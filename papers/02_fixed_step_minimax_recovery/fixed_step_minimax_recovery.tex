@@ -1,0 +1,1545 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array}
+\usepackage[hidelinks]{hyperref}
+\emergencystretch=1.5em
+\allowdisplaybreaks
+\raggedbottom
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\KL}{\operatorname{KL}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\Vol}{\operatorname{Vol}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newtheorem{pIIthm}{Theorem}[section]
+\newtheorem{pIIlem}[pIIthm]{Lemma}
+\newtheorem{pIIprop}[pIIthm]{Proposition}
+\newtheorem{pIIcor}[pIIthm]{Corollary}
+\newtheorem*{pIIimp}{Imported theorem}
+\theoremstyle{definition}
+\newtheorem{pIIex}[pIIthm]{Example}
+\newcommand{\pIIwrap}[1]{\ifx\relax#1\else#1\allowbreak\expandafter\pIIwrap\fi}
+\newcommand{\pIIdecimal}[1]{\par\noindent\begin{minipage}{\linewidth}
+\raggedright\small\ttfamily\pIIwrap#1\relax\par\end{minipage}\par}
+\title[Fixed-step gradient descent minimax recovery]{Fixed-Step Gradient Descent Minimax Recovery:
+Reversed Gram Cones, Finite-Horizon Chain $2\dots 201$,
+and an Unconditional Asymptotic Window $[0.5317, 0.53691]$}
+\subjclass[2020]{90C25, 90C22, 49N80}
+\keywords{gradient descent, minimax recovery, smooth strongly convex interpolation,
+Gram matrices, semidefinite programming, bounded variation}
+\date{}
+\begin{document}
+\begin{abstract}
+Can the gradient record improve on the last iterate as an estimate
+of the minimizer? For $0<q<1$ we take $N$ gradient steps of size
+$2/(1+q)$ on $1$-smooth, $q$-strongly convex functions with
+$\norm{x_0-x_*}\le1$. We observe points and gradients, optionally
+values, with no extra evaluation at $x_N$. For terminal squared
+Euclidean distance loss in dimension $d\ge N+1$, the last iterate
+is minimax among all randomized estimators of this record exactly
+when a reversed Gram cone is feasible. Write $h_*(N)$ for the
+least feasible value of $h=(1-q)/(1+q)$ in the closed cone problem.
+Rational certificates give $h_*(2)<\cdots<h_*(201)$ and a strict
+enclosure of width $10^{-300}$ at $N=14$. For $c_N=N(1-h_*(N))$,
+a separating flux yields $\limsup c_N\le53691/100000$.
+We prove $\liminf c_N\ge5317/10000$ by sampling two radial patches,
+controlling the diagonal jump in the Schur complement and restoring
+the prescribed first row by random delays.
+\end{abstract}
+\maketitle
+\section{Introduction}
+
+Gradient descent (GD) fixes the query points but need not dictate the
+reported estimate. After $N$ steps the last iterate $x_N$ and every
+observed increment are available at no further oracle cost. When
+can a function of this record locate the minimizer more accurately
+than $x_N$ in the worst case?
+
+\subsection*{A test on the maximal-error face}
+For smoothness one, strong convexity $q\in(0,1)$ and step
+$2/(1+q)$, the worst terminal distance from an initial unit ball
+is $h^N$, where $h=(1-q)/(1+q)$. To attain this bound a trajectory
+must attain equality at every step. In Section~\ref{p2:optimization}
+we reverse the normalized errors on this face.
+Feasibility of the resulting Gram cone is equivalent, in dimension
+$d\ge N+1$, to a maximal-error realization whose terminal displacement
+is orthogonal to every observed increment. Reflection fixes the entire
+record and gives two minimizers separated by $2h^N$. If no such
+realization exists in dimension $N+1$, one linear correction improves
+the worst-case error in every dimension (Theorem~\ref{p2:reversal}).
+
+The feasible parameters form $[h_*(N),1]$ in the closed matrix
+problem. Theorem~\ref{p2:chain} separates the thresholds at every
+successive horizon from $2$ through $201$. For longer runs the
+relevant scale is $c_N=N(1-h_*(N))$. Section~\ref{p2:limits} proves
+\[
+ 0.5317\le\liminf c_N\le\limsup c_N\le0.53691 .
+\]
+The two directions use different arguments. A bounded-variation (BV)
+limit and a flux inequality exclude large scaled parameters
+(Theorem~\ref{p2:upper}). For the lower bound, sampling must preserve
+both directed inequalities and positive semidefiniteness. Direct
+sampling can fail even at lag two (Lemma~\ref{p2:trap}). We correct
+the sample near the origin, bound its Schur complement, then repair
+its boundary exactly (Theorem~\ref{p2:window}).
+Corollary~\ref{p2:decision} gives the resulting regimes for $Nq$.
+Neither bound assumes convergence of $c_N$.
+
+\subsection*{Performance estimation and recovery}
+Drori--Teboulle (2014)~\cite{p2:dt} formulated worst-case performance
+estimation for prescribed first-order methods.
+Taylor--Hendrickx--Glineur (2017)~\cite{p2:thg} gave exact smooth
+strongly convex interpolation conditions. We use their ordered
+inequalities to describe feasible records. The additional question
+is whether \emph{every} estimator of the same record can be forced
+to incur the last iterate's worst-case loss.
+
+Teboulle--Vaisbourd (2023)~\cite{p2:tv} give direct proofs of tight
+complexity bounds for gradient methods. Rotaru--Glineur--Patrinos
+(2024)~\cite{p2:rgp} determine exact worst-case rates for the minimum
+gradient norm along constant-step trajectories. Both the loss and
+the freedom to choose an output matter here. Changing the steps
+also changes the information: Grimmer--Shu--Wang (2024)~\cite{p2:gsw}
+use long-step schedules for the objective gap and squared gradient
+norm, and Altschuler--Parrilo (2024)~\cite{p2:ap} use the silver
+schedule to accelerate strongly convex minimization. We keep every
+step fixed.
+
+\subsection*{Postprocessing the same record}
+For a convex $L$-smooth objective with $\norm{x_0-x_*}\le R$,
+$L,R>0$, consider $N$ steps of size $u/L$ and write
+$g(z)=f(z)-f(x_*)$. For $0<u\le1$ and $N\ge1$,
+Drori--Teboulle~\cite[Theorem 3.1]{p2:dt} bound the objective
+gap by $g(x_N)\le LR^2/(4Nu+2)$. For $N>1$, Luner--Grimmer
+(2025)~\cite[Corollary 4.2]{p2:lg} improve this guarantee
+without another query: with $a=1+1/(4\sqrt{N\log N})$,
+the extrapolate $z_a=x_0+a(x_N-x_0)$ satisfies
+$g(z_a)\le LR^2/(4Nua+2)$.
+
+For gradient-norm loss, Liu's 2026 preprint~\cite[Lemma 2]{p2:liu}
+gives a lower bound for $0<u<2$. Any deterministic output $z$
+from the full GD record (values included, $f_*$ unknown) satisfies
+$\sup_{f,x_0}\norm{\nabla f(z)}\ge LR/(3+(N-1)u)$.
+Here we allow private randomization and measure squared distance
+to the unique minimizer of a strongly convex objective. We do not
+query the proposed output.
+
+\section{Fixed-step minimax recovery and reversed Gram geometry}\label{p2:optimization}
+For a prescribed descent rule the last iterate gives one estimate
+of the minimizer. We ask when the full record permits a strictly
+smaller worst-case error. Only the final estimator may vary.
+
+\subsection{From a minimax experiment to a cone}
+Use differentiable $q$-strongly convex functions on $\R^d$ with
+one-Lipschitz gradient, $0<q<1$, initial distance at most one and
+minimum value normalized to zero. Set
+\[
+ h=(1-q)/(1+q),\quad s=1+h,\quad
+ x_{i+1}=x_i-sg_i,\quad g_i=\nabla f(x_i).
+\]
+For integer $N\ge1$, the record consists of $(x_i,g_i)$ for
+$0\le i<N$; $x_N$ is computed without another query. Write
+\[
+ \mathcal R_N=\inf_{\widehat x}\sup_{f,x_0}
+ \E\norm{\widehat x-x_*}^2 ,
+\]
+where $\norm{x_0-x_*}\le1$, $x_*$ minimizes $f$, and the
+expectation is over any private randomization of the estimator.
+Here $\mathcal R_N$ denotes the minimax squared loss; write
+$V_N:=\sqrt{\mathcal R_N}$ for the minimax root-mean-square error.
+No other oracle calls are allowed. Including $f_i=f(x_i)$ for
+$i<N$ leaves the following equality test unchanged.
+
+Use coordinates $E_i=x_i-x_*$ and $d_{ij}=E_i-E_j$.
+\begin{pIIimp}[Taylor--Hendrickx--Glineur, 2017]
+Finite triples $(E_i,g_i,f_i)$ admit interpolation in this
+curvature class iff for every ordered pair~\cite[Theorem 4]{p2:thg}
+\[
+ 2(1-q)(f_i-f_j)\ge\norm{g_i-g_j}^2+q\norm{d_{ij}}^2+
+ 2\ip{g_j-qg_i}{d_{ij}} .
+\]
+\end{pIIimp}
+To fix the minimum at the origin with value zero,
+adjoin the stationary triple $(0,0,0)$.
+
+\begin{pIIthm}[Symmetry and reversal]\label{p2:reversal}
+Fix $N\ge1$, $0<q<1$, $d\ge N+1$. For $1$-smooth,
+$q$-strongly convex functions on $\R^d$, start in the initial unit
+ball $\norm{x_0-x_*}\le1$ and take $N$ gradient steps of size
+$s=2/(1+q)$. Only $(x_i,\nabla f(x_i))_{0\le i<N}$ and optionally
+$(f(x_i))_{0\le i<N}$ are observed, with no extra evaluation at
+$x_N$. For terminal squared Euclidean distance loss
+$\norm{\widehat x-x_*}^2$ in expectation, allowing private randomization, the
+last iterate is minimax, i.e.\ $\mathcal R_N=h^{2N}$
+(equivalently $V_N=h^N$) with $h=(1-q)/(1+q)$,
+if and only if there is a real symmetric matrix
+indexed from zero through $N$ satisfying
+\begin{equation}\label{p2:cone}
+\begin{gathered}
+ G\succeq0,\qquad G_{ii}=1,\qquad G_{0i}=h^i,\\
+ L_{ij}^{\pm}(G):=G_{i-1,j-1}-G_{ij}
+ \pm(G_{i,j-1}-G_{i-1,j})\ge0,\quad i>j\ge1 .
+\end{gathered}
+\end{equation}
+Infeasibility gives strict improvement by a fixed linear correction
+in every dimension. Feasibility alone gives no such equality
+claim for $d<N+1$.
+\end{pIIthm}
+\begin{proof}
+Apply the imported test to the augmented data.
+Adding the two stationary tests gives
+$(1+q)\ip{g_i}{E_i}\ge\norm{g_i}^2+q\norm{E_i}^2$,
+hence $\norm{E_{i+1}}\le h\norm{E_i}$. This proves the upper
+bound. The tests on Gram entries of the $E_i$ and the values
+are affine after substitution of the increments. Their feasible
+set is compact by the contraction and stationary bounds, convex,
+and realizable in dimension $N+1$.
+
+On the terminal equality face all contractions are equalities.
+Both stationary tests bind, giving $2f_i=\ip{g_i}{E_i}$.
+Write $X_i=h^{-i}E_i$, $m_{ij}=\ip{X_i}{X_j}$.
+Expanding the right minus the left of the ordered test and
+multiplying by $s^2$ gives
+\[
+ 2h^{i+j+2}(m_{ij}-m_{i,j+1}+m_{i+1,j}-m_{i+1,j+1}).
+\]
+Thus reversing $m$ gives exactly the two directed inequalities
+in \eqref{p2:cone}. Explicitly $G_{ij}=m_{N-i,N-j}$. The zero-projection slice
+$\ip{E_N}{E_i-E_N}=0$ for $0\le i<N$ imposes exactly
+$G_{0j}=h^j$. Conversely a feasible $G$ gives the unit vectors
+$X_i$ by reversed Gram factorization. Restore $E_i=h^iX_i$,
+$g_i=(E_i-E_{i+1})/s$ and the binding values. All ordered
+inequalities now hold, so interpolation realizes these data.
+
+On this slice $E_N\perp(x_i-x_N)$ for all $i<N$ and
+$\norm{E_N}=h^N>0$. Hence $\operatorname{aff}\{x_0,\dots,x_N\}$
+is a proper affine subspace. Reflect the objective across it.
+All query points and values are fixed; so are the gradients,
+since $sg_i=x_i-x_{i+1}$ lies in its direction space, even for
+$i=N-1$. The two minimizers are $x_N\pm E_N$. For every output
+the average squared loss is $\norm{\widehat x-x_N}^2+h^{2N}$.
+The identical transcripts give the same output law, proving
+the lower bound even after randomization.
+
+The equality face itself is nonempty: $f(x)=q\norm{x}^2/2$
+from a unit vector attains the contraction at each step. If the
+zero-projection slice is empty, the compact convex image of this
+face under the Gram-linear map
+$G_{\!E}\mapsto(\ip{E_N}{E_i-E_N})_{i<N}$ misses zero.
+Strict separation gives $a_i$ with
+$\ip{E_N}{\sum a_i(E_i-E_N)}$ uniformly positive on that face
+and on a relative neighborhood. Subtract a small positive multiple of
+$\sum a_i(x_i-x_N)$ from $x_N$. The quadratic remainder is
+uniformly bounded times the squared multiple; the complement
+already has uniform slack. One choice improves everywhere.
+\end{proof}
+
+Let $h_*(N)$ be the least feasible $h\in[0,1]$ in \eqref{p2:cone}
+and put $c_N=N(1-h_*(N))$. The cases $h=0$ and $h=1$ are
+algebraic boundary closures of the matrix constraints only
+($G_{00}=1$ throughout). They make no assertion about the oracle
+at $q=1$ or $q=0$, respectively.
+All subsequent limits of $c_N$ refer to these matrix problems. Feasibility is
+closed by compactness; the all-ones matrix works at one. It is
+inherited by prefixes. To pass from $h$ to $k\in(h,1)$ freeze
+the vectors for a random time $T\le N$, replacing index $i$ by
+$(i-T)_+$ with
+\[
+ \Pr(T\ge j)=\frac{k-h}{1-h}k^{j-1},\qquad 1\le j\le N.
+\]
+Each delayed Gram matrix retains the inequalities: at a frozen
+index they reduce to monotonicity of the first row. The averaged
+first row satisfies $b_j=hb_{j-1}+(1-h)\Pr(T\ge j)=k^j$.
+Consequently the feasible sets are nested intervals. At zero,
+$e_1,e_2,-e_2$ work through two, hence $h_*(1)=h_*(2)=0$.
+For $r_i=G_{i,i+1}$, monotonicity along diagonals implies
+$G_{i,i+2}\le h^2$ and thus
+$r_i-r_{i+1}\ge1-h^2$. Summation gives
+$(N-1)(1-h)\le1$; every scaled limit belongs to $[0,1]$.
+
+\subsection{Finite separation by integer certificates}
+\begin{pIIthm}[Finite separation by rational certificates]\label{p2:chain}
+The thresholds satisfy $h_*(2)<h_*(3)<\cdots<h_*(201)$. At horizon fourteen,
+\[
+ 0.9593840631459549<h_*(14)<0.9593840631459550 .
+\]
+More precisely, the lower endpoint $H_{14}$ in
+Appendix~\ref{p2:provenance} satisfies
+$H_{14}<h_*(14)<H_{14}+10^{-300}$.
+The integer rows and seed are part of the 32.3 MB five-file
+bundle prepared for permanent deposit upon submission
+(Zenodo or arXiv ancillary files).
+\end{pIIthm}
+\begin{proof}
+We give the rational certificate algorithm. The supplementary
+integer rows are indexed by $3\le n\le201$ and contain
+$(l,u,x,P,a,b)$. Use boundary denominator $K=10^{10}$ and
+matrix denominator $D_{\rm grid}=10^{14}$, except for $13\le n\le64$
+where both are divided by ten. Unpack lower triangles by rows:
+$x,a,b$ use $i>j\ge1$, and $P$ includes diagonal and index zero.
+The following tests pass on all 199 rows.
+\begin{enumerate}
+\item $0<l<u<K$, and $l/K$ exceeds the preceding upper fraction
+(start at zero). Fill the upper witness with diagonal $D_{\rm grid}$, entries
+$x$ and first column $\lfloor D_{\rm grid}(u/K)^i\rfloor$, then reflect.
+Both integer slacks exceed four. Subtract $(n+1)I$ and test
+positive definiteness. Restoring exact boundary entries costs at
+most $n+1$ in row norm and at most four in a test.
+\item Test $P$ positive definite and $a,b\ge0$. Collect the
+coefficients $C_{ij}$ on independent lower entries in
+\[
+ \tr(PG)+\sum_{i>j\ge1}(a_{ij}L^+_{ij}+b_{ij}L^-_{ij}).
+\]
+The exact upper bound
+$\sum_i C_{ii}+\sum_{i>0} C_{i0}(l/K)^i+
+\sum_{i>j\ge1}|C_{ij}|$ is strictly negative.
+This contradicts positivity for any feasible $G$ at $l/K$
+since $|G_{ij}|\le1$.
+\end{enumerate}
+For each definiteness test multiply by $10^{25}$ and eliminate
+successive positive pivots $\zeta$. Replace a remaining entry by
+$A_{ij}-\lfloor A_{ik}A_{jk}/\zeta\rfloor$ and subtract the initial
+order on every remaining diagonal at each step. The rounded update
+lies below the exact Schur complement by the absolute row bound.
+Backward induction proves the test. These strict separated
+intervals suffice for the chain.
+
+For the finer calculation write $M(t)$ for the order-fifteen
+matrix with first row $t^i$ and diagonal one. Among the 91 pairs
+impose equality with sign $(-1)^{i-j+1}$ except at $(2k,1)$,
+$2\le k\le7$, and $(14,3),(14,5)$. Add positive equalities
+at $(14,8),(14,10),(14,12)$. Let $T$ be their coefficient matrix
+on the 91 entries, $I$ the five free positions $(14,j)$,
+$1\le j\le5$, and $J$ the rest. Then
+\[
+ |\det T_{:,J}|=97263333925992000 .
+\]
+The six supplied seed integers in units $1/L$, $L=10^{340}$,
+give $t_0$ and the five fixed values; $H_{14}$ truncates $t_0$.
+Solve the 86 equations with these five held fixed at either
+endpoint. Solve the first fourteen null equations at $t_0$ with
+last coordinate one and take a nearby grid vector $v$. No accuracy
+assumption about this null solve is needed. For
+$C_{ij}=v_iv_j$, $\ell=-T_{:,J}^{-\top}C_J$,
+$r=C+T^\top\ell$, exact arithmetic gives
+\[
+\begin{gathered}
+ \min\ell>1/100,\quad r_J=0,\quad
+ P_0=2\sum_{k\in I}|r_k|(1+|M(H_{14})_k|)<10^{-325},\\
+ v^\top M(H_{14})v+P_0<-10^{-305}.
+\end{gathered}
+\]
+Indeed denominators $|\det T_{:,J}|L^{14}$ for entries and
+$|\det T_{:,J}|L^2$ for prices suffice. The sum of the square
+and twice the weighted slacks on any feasible matrix could exceed
+its value at $M(H_{14})$ by at most $P_0$. This excludes $H_{14}$.
+At the upper endpoint all 96 inactive slacks exceed $1/4000$;
+$\lfloor LM\rfloor-15I$ passes the pivot test. The active
+equalities hold identically and the strict tests persist in a
+neighborhood. Closedness and delay give the strict enclosure.
+
+There are $86+96=182$ cone tests. As a separate check, reconstruction
+at the upper endpoint gives $15\cdot14=210$ ordered interpolation
+comparisons among the fourteen queries and the stationary triple;
+the computed terminal point is not a fifteenth query.
+\end{proof}
+
+\section{Scaled thresholds: bounds and the sampling problem}\label{p2:limits}
+A fixed finite block need not admit a geometric extension
+(Example~\ref{p2:extension} in Appendix~\ref{p2:provenance}).
+We therefore let the entire matrix vary.
+Here $h$ remains a cone parameter and $c$ a scaled limit or a
+candidate for it. We distinguish the exponential trace $p_c$,
+the polynomial $P_6$ and the grid denominator $D_{\rm grid}$.
+All inequalities involving limits refer to the closed matrix
+problem, including its formal endpoint values.
+
+\subsection{Two channels of bounded variation}
+Let $T=\{0<y<x<1\}$. An inequality between measures below
+means domination on every nonnegative test function. Write
+$p_c(x)=e^{-cx}$. For $0\le c\le1$ consider symmetric, real,
+bounded-variation kernels $C,S$ on the unit square, each
+bounded by one in absolute value. Require
+\[
+ C-p_c\otimes p_c\succeq0,\qquad S\succeq0,\qquad
+ -C_x\ge |S_y|,\qquad -C_y\ge |S_x|.
+\]
+Positivity is for integral operators on real $L^2$; derivatives
+are distributional on the open square. Require interior traces
+$C(x,0)=p_c(x), S(x,0)=0$ and on the diagonal
+\[\begin{gathered}
+ C(t,t)=B(t),\quad S(t,t)=1-B(t),\\
+ 0\le B(t)\le1-ct,\qquad B(t)+ct\ \text{nonincreasing}.
+\end{gathered}\]
+Take traces in averaged strips in $L^1$, with one-sided
+limits. Write $c_{\rm BV}$ for the supremum of feasible $c$.
+
+\begin{pIIlem}[Compactness and traces]\label{p2:compact}
+Every subsequential limit of $c_N$ is feasible in this problem.
+\end{pIIlem}
+\begin{proof}
+Take threshold unit vectors $x_i$ and put
+$Z_i=x_i-x_{i+1}$, $y_i=(x_i+x_{i+1})/2$,
+$z_i=(-1)^iZ_i/2$, $0\le i<N$. Use the step kernels
+$C_{ik}=\ip{y_i}{y_k}$ and $S_{ik}=\ip{z_i}{z_k}$ on cells
+of side $1/N$. Write $W_{ik}=\ip{Z_i}{y_k}\ge0$.
+Column sums of $W$ are at most two by telescoping. Exactly,
+\[
+ \begin{split}
+ C_{ik}-C_{i+1,k}&=(W_{ik}+W_{i+1,k})/2,\\
+ S_{ik}-S_{i,k+1}&=(-1)^{i+k}(W_{ik}-W_{i,k+1})/2 .
+ \end{split}
+\]
+Both variations in each direction are at most two, since a
+grid edge has length $1/N$. For an elementary compactness
+argument, averaging over squares of side $1/m$ costs at most
+$4/m$ in $L^1$: compare two points by changing one coordinate
+at a time and integrate the intervening variation. Extract
+converging averages for all integer $m$ by a diagonal choice.
+The resulting sequence is Cauchy in $L^1$, hence also in
+$L^2$ by boundedness. The measures with cell densities
+$NW_{ik}$ have mass at most two; against compactly supported
+smooth tests shifting the array one cell costs at most twice
+the modulus of continuity at that distance. Thus the first
+identity gives their interior distributional limit $-C_x$;
+the second gives domination of both signs of $S_y$ by it.
+Transpose for the other direction. Projection off $x_0$
+gives the first operator inequality since
+$\ip{y_i}{x_0}=(1+h)h^i/2$ converges uniformly to $p_c(i/N)$.
+The other follows directly from the Gram property.
+
+Put $r_i=G_{i,i+1}$ and $B_i=C_{ii}=(1+r_i)/2$, so $S_{ii}=1-B_i$.
+The decrement $B_i-B_{i+1}\ge(1-h^2)/2$ and $B_0\to1$
+give a monotone subsequential limit with the stated cap
+and drift (extract first on rational points). For $i\le k$
+we have $B_k\le C_{ik}\le B_i$ and
+\[
+ |S_{ik}-S_{ii}|\le \tfrac12\sum_{\ell=i}^{k-1}
+       (W_{i\ell}+W_{i,\ell+1}).
+\]
+For each column $j$, summing $W_{ij}$ from $(j-m)_+$
+through $j$ costs at most
+$2(B_{(j-m)_+}-B_{j+1})$ when $j<N-1$, by the first
+identity and monotonicity. The final column costs at most
+two. Summing over $j$ and dividing by $N$ bounds the
+mean discrepancy for any fixed offset at most $m$ by
+$2(m+2)/N$. This also controls strip averages. Letting
+the strip width tend to zero after the subsequential limit
+identifies both diagonal traces. At the bottom,
+$\|y_j-x_0\|^2\le2-(1+h)h^j$ and
+$\|z_j\|^2\le1-((1+h)h^j/2)^2$ give the traces directly.
+\end{proof}
+
+\subsection{An unconditional upper bound}
+\begin{pIIthm}[Separating flux]\label{p2:upper}
+The rational mesh certificate of Appendix~\ref{p2:provenance}
+gives a strictly negative upper estimate in \eqref{p2:cost} at
+$U=53691/100000$ even after paying the error terms. Consequently
+\[
+ \limsup_{N\to\infty} c_N\le c_{\rm BV}\le 53691/100000=0.53691 .
+\]
+The mesh and flux arrays are in the 32.3 MB five-file bundle
+prepared for permanent deposit upon submission (Zenodo or
+arXiv ancillary files).
+\end{pIIthm}
+
+\begin{pIIlem}[Normal-flux inequality]\label{p2:flux}
+Write $C_0=1-cx$, $S_0=cy$ on $T$. Use piecewise
+affine fields $f,g,j$ with $f\ge0$, $g\ge |j|$ on each
+triangle and a symmetric step kernel $K\succeq0$. Define
+\[
+ \begin{split}
+ V={}&\int_T (|f_x+g_y+K|+|f_y-j_x|)\\
+ &+\sum_e\int_e (|[f]n_x+[g]n_y|+|[f]n_y-[j]n_x|)\\
+ &+\int_0^1 (|f(1,y)|+|j(1,y)|)\,dy
+ +\int_0^1(g-2f-j)_+(t,t)\,dt .
+ \end{split}
+\]
+On an interior edge orient the unit normal $n$ from the minus
+to the plus element and take jumps as $[f]=f^+-f^-$, similarly for $g,j$.
+On the exterior use outward normals: $(0,-1)$ below, $(1,0)$
+on the right and $(-1,1)/\sqrt2$ on the diagonal, where arc
+length is $\sqrt2\,dt$. Volume derivatives are elementwise.
+Feasibility requires
+\begin{equation}\label{p2:cost}
+ 0\le 2\int_T K(C_0-p_c\otimes p_c)
+ +2\int_0^1g(x,0)(p_c(x)-1+cx)\,dx+4V .
+\end{equation}
+Here $V_d$ denotes the last integral in $V$.
+The term $4V$ may be reduced to $4(V-V_d)+V_d/2$.
+\end{pIIlem}
+\begin{proof}
+Indeed the pairing of $(-C_x-S_y,-C_y,S_x)$ with $(f,g,j)$
+is nonnegative for smooth fields, and vanishes on the
+reference pair. Integrating the difference by parts yields
+volume coefficients $f_x+g_y,f_y-j_x$.
+At the bottom only $g(C-C_0)$ remains, and on the
+diagonal one gets $(2f-g+j)(B-1+ct)$ in parameter $t$.
+The right boundary costs at most twice its displayed budget,
+using only the uniform bounds. Equivalently use cutoffs in
+shrinking strips at all three sides: corners cost a vanishing
+area times the inverse strip width and no terminal trace
+assumption is needed. The two volume errors cost at most
+twice their absolute integrals. Finally
+$2\int_T K(C-p_c\otimes p_c)\ge0$ by testing the projected
+operator on a finite square decomposition of $K$.
+
+To justify jumps, first convolve the fields at radius
+$\epsilon/4$ and evaluate at
+$((1-3\epsilon)x+2\epsilon,(1-3\epsilon)y+\epsilon)$.
+All samples are interior and retain the two cone signs.
+The two distributional divergences have interior singular
+parts precisely the two normal jumps, by ordinary integration
+on each triangle. The integrated absolute residuals after
+smoothing are bounded by the volume and jump budgets times
+$(1-3\epsilon)^{-1}$, plus the $L^1$ change of the smoothed step kernel, which tends
+to zero. Boundary integrals converge by dominated convergence
+away from the finitely many vertices.
+Indeed $B(t)\ge p_c(t)^2$ almost everywhere. To see this,
+test the projected kernel on the normalized indicator of
+$[t,t+e]$, then let $e$ decrease to zero on compact interior
+subintervals. The averages of $C$ on these squares converge
+to $B$ in $L^1(dt)$: replace $C(x,y)$ by $B(\max(x,y))$.
+After integrating in $t$, the cost is bounded by twice the
+mean absolute strip discrepancy of width $e$, by symmetry
+and the bound $e$ on the length of contributing $t$. The
+remaining cost tends to zero by translation continuity of
+$B$. This gives the assertion. Consequently
+\[
+ 0\le1-ct-B(t)\le 1-ct-(1-ct)^2\le1/4 .
+\]
+The doubled diagonal term is bounded above by half the
+positive defect $(g-2f-j)_+$. 
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{p2:upper}]
+The integer flux certificate lists 212 positive widths normalized
+by their sum, a symmetric step matrix $K$, and three vertex arrays
+$f,g,j$ in units $10^{-16}$. Order cells by row $i$ then column
+$k\le i$, starting at zero. Split from lower left to upper right;
+list the triangle through the lower right first, the other second
+when $k<i$, with the two endpoints of the splitting diagonal first
+and last. The pivot test of Theorem~\ref{p2:chain} is positive
+on the matrix, and the vertex tests $f\ge0$, $g\ge|j|$ hold.
+Residuals are constant in each triangle. For each edge integrate
+the linear interpolant of endpoint absolute values or positive
+parts, an upper bound by convexity. Multiply the normal by
+edge length before taking its dot product, thus avoiding radicals.
+
+At $U=53691/100000$ replace $p_U$ by its Taylor polynomial
+of degree 22 at zero. Integrate each power $x^k$ on an interval
+$[a,b]$ by $(b^{k+1}-a^{k+1})/(k+1)$. For $C_0$ reflected to
+the square use $1-U\max(x,y)$; the mean maximum on a diagonal
+cell exceeds the midpoint by one sixth of its width.
+All field and matrix magnitudes are below $10^6$. The exponential
+remainder is bounded by $U^{23}/23!$ and both approximant and
+function are bounded by one. The following exact comparisons use
+the edge upper sums just described:
+\[
+\begin{aligned}
+ V-V_d&<11\cdot10^{-9},\qquad V_d<157\cdot10^{-9},\\
+ I_{22}+4(V-V_d)+V_d/2+6\cdot10^6 U^{23}/23!
+ &<-2\cdot10^{-9}.
+\end{aligned}
+\]
+Here $I_{22}$ is the sum of the two polynomial integrals in
+\eqref{p2:cost}. The allowance dominates both product error and
+bottom error. This contradicts Lemma~\ref{p2:flux}. Feasibility at
+a larger $c$ would imply it at $U$ by restriction and composition
+with $(x,y)\mapsto(Ux/c,Uy/c)$, preserving the forms by change of
+variables and the traces by rescaling. Lemma~\ref{p2:compact}
+completes the upper bound.
+\end{proof}
+
+\subsection{Two radial patches and a continuous operator bound}
+Put $c=5317/10000$,
+$\rho=10001/10000$, $\eta=10^{-6}$. On $0\le y\le x\le1$
+write $t=y/x$ off the vertex and set
+\[
+\begin{gathered}
+ P_6(x)=\sum_{k=1}^6(-1)^{k+1}c^{k-1}x^k/k!,\quad P=P_6',\\
+ \mathcal H=x+x^2 f(x,t),\qquad \mathcal D=y+x^2 g(x,t),\\
+ a=2f+xf_x-tf_t,\quad l=f_t,\quad r=2g+xg_x-tg_t,\quad v=g_t .
+\end{gathered}
+\]
+Reflect the profiles, setting both to zero at the origin. Thus
+$\mathcal H_x=1+xa,\mathcal H_y=xl,\mathcal D_x=xr,\mathcal D_y=1+xv$ on the triangle.
+
+The following dictionary fixes the variables used in the rational
+calculation. The mesh for the operator is distinct from the
+angular knot partition.
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Quantity & Meaning\\
+\midrule
+$x_0,\ell_x$ & radial left endpoint and width; $X=(x-x_0)/\ell_x$\\
+$t_i,\ell_i$ & angular knot and width $\ell_i=t_{i+1}-t_i$\\
+$z$ & local angular coordinate $(y/x-t_i)/\ell_i$\\
+$\mathcal H,\mathcal D$ & normalized deficits, before scaling by $\rho c$\\
+$P_6,P$ & degree-six boundary polynomial and its derivative\\
+$m,b_i$ & projection dimension and cell lengths $(2i+1)/m^2$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The angular certificate contains $m=2100$, $c$, and two arrays
+of $22$ by $59$ integer controls in units of $10^{-16}$.
+Use degree ten in local radial coordinates $X=(x-x_0)/\ell_x$ on the
+two intervals split at $3/4$, where $x_0,\ell_x$ are the left endpoint
+and width. The Bernstein basis of degree $\ell$ is
+$\binom{\ell}{i} X^i(1-X)^{\ell-i}$. For each column with first eleven
+controls $b$ reset the first four controls of the second piece to
+\[
+ \sum_{j=0}^i\binom ij3^{-j}(\Delta^j b)_{10-j},
+ \qquad i=0,1,2,3,
+\]
+using forward differences. This imposes equality of physical
+derivatives through order three. In $t$ use clamped cubic splines
+with simple inner knots $t_i=(iK+15i^2)/(16K^2)$, $K=56$,
+$0\le i\le K$, both end knots repeated four times.
+Reset the first columns to $(P_6(x)-x)/x^2$ and zero in the local
+basis. Reset the last $g$ column to the last $f$ column and
+its penultimate one to that column less $wa(x,1)/3$,
+$w=1-t_{K-1}$. In computing $a,r$ the Euler derivative is
+$(X+x_0/\ell_x)\partial_X$. The last reset uses one derivative, leaving
+two matching derivatives across the radial seam.
+
+On interval $i$ use the local Bernstein form of degree three
+in $z=(t-t_i)/(t_{i+1}-t_i)$. To obtain column $j$, start
+with the four consecutive columns starting at $i$ (zero based).
+Take $3-j$ arguments $t_i$ followed by $j$ arguments $t_{i+1}$.
+At argument $z$ in step $s=1,2,3$, for $k=3,\ldots,s$ in
+decreasing order replace column $k$ of the working block by
+the interpolation of columns $k-1,k$ at fraction
+\[
+ (z-T_{i+k})/(T_{i+k+4-s}-T_{i+k}),
+\]
+where $T$ lists the knots with multiplicities. Return column
+three. The resulting rational Bernstein ordinates, with degree elevation
+where necessary, satisfy
+\[
+ a-v,l-r,l+r\ge-10^{-9},\qquad 2+a+v>1/100.
+\]
+The boundary identities are $\mathcal H(x,0)=P_6(x)$, $\mathcal D(x,0)=0$,
+$\mathcal H(x,x)=\mathcal D(x,x)$, and on $t=1$ one has $a=v$, $l=r$,
+$a-l>0$. For $a-v,l-r$ the last angular ordinate vanishes identically.
+On the last patch $1-z^3\le3(1-z)=3(1-t)/w$, while on earlier
+patches $1-t\ge w$. Thus the first two lower errors are at most
+$3\cdot10^{-9}(1-t)/w$ in absolute loss.
+We have $6\cdot10^{-9}/w<\eta/4$. The second derivatives are
+bounded on each triangle, the third derivatives on each patch
+are $O(1/x)$, and the first two derivatives match across the interior patch seams.
+These claims follow by differentiating $t=y/x$ and the two
+quadratic prefactors. In particular Taylor estimates along a
+segment may be split at a seam.
+
+For example the first angular interval has width $71/50176$.
+On the left radial piece $x_0=0$, $\ell_x=3/4$. The lower-left
+control of $f$ after resetting is $-c/2$ and that of $g$ is zero.
+The constant monomial in a squared kernel on this patch contributes
+$2(71/50176)\int_0^{3/4}x\,dx=639/802816$ per unit coefficient.
+Thus the integration weights below include the Jacobian $x$ and
+both halves of the square.
+
+\begin{pIIlem}[Continuous coercivity by rational projection]\label{p2:coercive}
+Put $d(x)=1+x(a-l)(x,1)$. Reflect the ordinary kernels
+$A=\mathcal H_{xy}+\rho cP(x)P(y)$ and $B=-\mathcal D_{xy}$ off the diagonal.
+In the controls these ordinary mixed derivatives are $a_t,r_t$,
+respectively before signing and adding the product; thus the
+local angular derivative divides by $\ell_i$.
+Each operator $dI-A,dI-B$ dominates $0.00011 I$ on real
+$L^2[0,1]$.
+The two Hilbert--Schmidt residuals are at most $0.019257$
+and $0.005673$, respectively, for the projection below. These
+bounds concern the continuous operators, before any stride-two
+stencil or boundary corrections. Both radial patches are in the
+32.3 MB five-file bundle of Appendix~\ref{p2:provenance}, prepared
+for permanent deposit upon submission (Zenodo or arXiv ancillary files).
+\end{pIIlem}
+\begin{proof}
+Let $\Pi$ average over the $m$ intervals with endpoints
+$(i/m)^2$, lengths $b_i$, and let $J_i$ integrate $d$ on cell
+$i$. For $K=A,B$ let $Y_{ij}$ integrate $K$ on the cell product.
+The rectangular forward differences of $\mathcal H$ plus
+$\rho c\,\Delta P_{6,i}\Delta P_{6,j}$, or of $-\mathcal D$, give
+$X=Y-\diag(J_i)$. Indeed reflection of a profile $F$ contributes
+$F_y-F_x$ on the diagonal to its mixed derivative. For $\mathcal H$ and $-\mathcal D$ it equals $-d$ in both
+cases, so $-X$ represents the full projected form before
+normalizing the indicators.
+
+Compute $\norm K_{\rm HS}^2$ by expanding each radial piece in
+powers of $x$ and each angular piece in local powers of
+$z=(t-t_i)/(t_{i+1}-t_i)$. A product $x^k z^j$ contributes
+\[
+ 2(t_{i+1}-t_i)\frac{(x_0+\ell_x)^{k+2}-x_0^{k+2}}{(k+2)(j+1)}
+\]
+including reflection and Jacobian. Floor corner values, the
+continuous primitive of $d$, and the product contribution to
+$10^{-27}$ units. This costs at most 16 such units per entry
+by the four differences and $0\le P_6\le1$. Subtract from the
+energy the sum of
+$(|Y_{ij}^{\rm rounded}|-16\cdot10^{-27})_+^2/(b_i b_j)$,
+each rounded down to $10^{-18}$. The residual bounds the squared
+Hilbert--Schmidt norm of $K-\Pi K\Pi$ by orthogonal projection.
+Taking upper square roots gives $0.019257,0.005673$, respectively.
+The oscillation of $d$ per interval is below $0.001439$:
+multiply $2/m$ by the largest last-column bound for $|a-l|$
+plus ten times the largest adjacent radial difference divided
+by the physical piece width, using the maximum over pieces.
+
+For the projected matrix set $Z=(5\cdot10^8)^2$, $\pi_0=0.00045$.
+Floor $-ZX_{ij}/\sqrt{b_i b_j}$ with
+$\sqrt{(2i+1)(2j+1)}$ floored to $10^{-40}$, then subtract
+$\lceil Z\pi_0\rceil+3m$ on the diagonal to obtain $G$.
+The three units per entry pay for corner, radical and final
+rounding since $16m^2Z<10^{27}$, $100m^2Z<10^{40}$,
+and $|X_{ij}|<100$. An integer proposal $R$ is obtained by
+rounding a Cholesky factor of $G/Z-0.00002I$ times $\sqrt Z$.
+In both cases direct integer products with $E=G-RR^\top$ give
+\[
+ \max|G_{ij}|<2Z,\quad\max_i\sum_jR_{ij}^2<4Z,\quad
+ 2E_{ii}-\sum_j|E_{ij}|>4\cdot10^{12}.
+\]
+Thus even partial dot products are bounded by $4Z$, and strict
+diagonal dominance proves the projected lower bound $\pi_0$.
+
+For either residual norm bound $r$, symmetry assigns equal squared
+norms to the two off-diagonal blocks, so either costs at most
+$r/\sqrt2$. Multiplication by $d$ contributes at most its cell
+oscillation $\omega$ across blocks and $d\ge1$ on the complement.
+For $z=0.00011$, exact substitution gives
+\[
+ (\pi_0-z)(1-r-z)>(0.71r+0.001439)^2,\qquad 1-r>z.
+\]
+Completing the square on the two component norms proves the claim.
+\end{proof}
+
+\subsection{Sampling the patches: orders at the vertex}
+Set $\delta=1/N$, $x_i=i\delta$, $s=i+j$, $b=i-j$ and
+$p_{ij}=(-1)^b$. On $i\ge j$ sample
+\[
+ F_{ij}=\mathcal H(x_i,x_j)-p_{ij}\mathcal D(x_i,x_j)
+\]
+and reflect. For any deficit array use
+$\Delta F=F_{ij}-F_{i-1,j-1}$ and
+$\nabla F=F_{i,j-1}-F_{i-1,j}$. For $G=1-\rho c F$ the
+two slacks in \eqref{p2:cone} are $\rho c(\Delta F\mp\nabla F)$.
+The parity in the transverse difference is opposite to that in
+the longitudinal difference.
+
+\paragraph{A replacement at small indices.}
+In lattice units put $t=i-3j$, $\phi(t)=t_+^2$,
+$\psi(t)=\max(t,1)^2$ and define two symmetric arrays by
+their lower triangles:
+\[
+\begin{array}{c|cc}
+ & b\text{ even}& b\text{ odd}\\ \hline
+ C^{\rm g}_{ij}&sb-\phi(t)&5(s^2-\phi(t))/8\\
+ Q_{ij}&b(3i+j)-4\phi(t)&i^2+6ij+j^2-2\psi(t).
+\end{array}
+\]
+With $R(x)=P_6(x)-x+cx^2/2$ let
+\[
+ F'_{ij}=x_i-p_{ij}x_j+(c/2)\delta^2Q_{ij}
+                   +R(x_i)-p_{ij}R(x_j)\quad(i\ge j).
+\]
+Both $F,F'$ vanish on the diagonal and have boundary $P_6(x_i)$:
+$Q_{i0}=-i^2$ also for odd $i\ge1$. The guard $C^{\rm g}$ vanishes
+on both sets. Use
+\[
+ \lambda_s=\min\{1,\epsilon\log\max(1,s/I)\},\qquad
+ \widehat F_{ij}=\lambda_sF_{ij}+(1-\lambda_s)F'_{ij}
+                    +\eta\delta^2 C^{\rm g}_{ij}.
+\]
+
+In the directed tests below, $b=i-j$ is the lag and $s=i+j$ is
+the radial index. The two longitudinal endpoints have radial
+indices $s,s-2$, while both transverse endpoints have index $s-1$.
+
+\begin{pIIlem}[Simultaneous directed tests]\label{p2:orders}
+There are fixed $I\ge4$ and $\epsilon>0$ for which, for all
+sufficiently large $N$ and every $i>j\ge1$,
+$\Delta\widehat F\pm\nabla\widehat F\ge0$.
+\end{pIIlem}
+\begin{proof}
+For the guard let $X=\phi(t+2)-\phi(t)$,
+$Y=\phi(t+3)-\phi(t-1)$. The smaller even test is
+$2b+X-5Y/8$. In the four cases $t\le-4$, $t=-2$,
+$t=0$, $t\ge2$ for even $t$, respectively,
+$X-5Y/8$ equals $0,-5/8,-13/8,-(t+1)$.
+Since $b=t+2j\ge2$ on even lags, the gain is at least $b$.
+Odd minus gives $(s-1)/2+5X/8+Y$ and odd plus gives
+$9(s-1)/2+5X/8-Y\ge-8s$ since $Y\le8s$.
+Call the two even tests and odd minus the small tests, and
+write $m_b=b$ on even lags and $m_b=(s-1)/2$ otherwise.
+
+At the midpoint $((i-1/2)\delta,(j-1/2)\delta)$ the leading
+terms of $(\Delta F\pm\nabla F)/(2\delta)$ are
+\[
+ \begin{array}{c|cc}
+ &+&-\\\hline
+ \text{even}&\mathcal H_x-\mathcal D_y&\mathcal H_y-\mathcal D_x\\
+ \text{odd}&\mathcal H_x+\mathcal D_y&\mathcal H_y+\mathcal D_x .
+ \end{array}
+\]
+Choose $M\ge1$ bounding $x$ times every third partial of either
+profile on each closed patch off the vertex. Indeed, differentiating
+$x^2 f(x,y/x)$ or $x^2g(x,y/x)$ three times costs at most
+one inverse power of $x$, with bounded polynomial coefficients
+on the finite collection of patches. Each segment stays in
+$x\ge y$ with $x\ge s\delta/4$, also when $b=1$ and an endpoint
+is on the diagonal. Restrict to the segment and split at every
+angular ray and the radial seam. The second derivatives agree,
+so the fundamental theorem of calculus bounds their variation
+by the sum of the subsegment lengths times the same derivative
+bound. At a junction there is no extra term; a segment lying
+on a seam uses either tangential trace. Taylor's formula with
+midpoint displacement of $\ell^1$ length $\delta$ thus costs at
+most $4M\delta^2/(6s)$ per endpoint per profile, or
+$8M\delta^2/s$ for an entire unnormalized test.
+
+For even lags the leading tests before division are at least
+$-(6\cdot10^{-9}/w)b\delta^2$, using $x-y=b\delta$ at the
+midpoint. Odd minus is at least $-2\cdot10^{-9}s\delta^2$,
+and odd plus at least $0.02\delta$ by $2+x(a+v)>0.01$.
+Thus the small leading deficits cost at most
+$\eta m_b\delta^2/4$. Fix an integer $I\ge4$ with
+$8M/I\le\eta/4$; whenever $\lambda_s>0$ the total small-test
+loss for $F$ is at most $\eta m_b\delta^2/2$.
+
+For $F'$ the linear parts give zero on the small tests and
+$4\delta$ on odd plus. At even $t$,
+$\psi(t+3)-\psi(t-1)=2X$ (split at $-2,0,2$), giving
+$\Delta Q=-\nabla Q=4b+4X$. At odd $t$,
+\[
+ \Delta Q-\nabla Q=8j-4+2(\psi(t+2)-\psi(t))+4Y\ge0 .
+\]
+On $s\le J$, for fixed $J$, the four remainder values cost
+at most $8J^3\delta^3$ because $|R(x)|\le x^3$.
+No third derivative at the origin has been used.
+
+For the transition there is a constant $D_0\ge1$ independent of
+$I,\epsilon,N$ such that
+\begin{equation}\label{p2:blend}
+ |F_{ij}-F'_{ij}|\le D_0\delta^2
+ \begin{cases}sb&b\text{ even},\\s^2&b\text{ odd}.\end{cases}
+\end{equation}
+Indeed the nonlinear parts of the profiles have gradients bounded
+by a constant times $x$ and values bounded by a constant times
+$x^2$. On even lags integrate their difference from the diagonal;
+also $(i-3j)_+\le b$ and $|R'(x)|\le x^2$. On odd lags use the
+value bounds and $\psi(t)\le s^2$. This proves \eqref{p2:blend}
+including the axes.
+Compared with mixing the tests at weight $\lambda_{s-1}$,
+only the two endpoints of $\Delta$ change. If there is any change,
+$s>I$ and $\lambda_s-\lambda_{s-2}\le4\epsilon/s$.
+Thus the additional cost is at most
+$4\epsilon D_0\delta^2 b$ or $4\epsilon D_0\delta^2 s$.
+Choose $\epsilon>0$ with $12\epsilon D_0\le\eta/4$,
+using $s\le3m_b$ on odd lags. Now fix
+\[
+ J=\lceil I\exp(1/\epsilon)\rceil+4 .
+\]
+All contributions involving $F'$ are confined to $s\le J$.
+For large $N$, $8J^3\delta\le\eta/4$; the small tests therefore
+pass after adding the guard. Odd plus has leading gain at least
+$0.02\delta$, guard loss at most $16\eta\delta$, and all other
+losses are bounded by a fixed multiple of $\delta^2$:
+the transition has $s\le J$, $|Q_{ij}|\le8J^2$ there,
+and the Taylor estimate is uniform elsewhere.
+\end{proof}
+
+\subsection{An exact stride formula and a norm estimate}
+For $G^0_{ij}=1-\rho c\widehat F_{ij}$ retain index zero and subtract row
+$i^-=(i-2)_+$ from row $i$ for every $i\ge1$, simultaneously,
+then do the same on columns. This is an invertible triangular
+congruence. Write $\partial_i,\partial_j$ for the two differences,
+$J_i=(x_{i^-},x_i]$ and $u_i=\int_{J_i}P$. The new first
+column below the pivot one is $-\rho c u_i$. Let $\mathcal S$
+denote the Schur complement of that pivot. The table distinguishes
+the cone matrix $G$ from the intermediate matrix $G^0$, whose
+first row will still need correction.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cccc@{}}
+\toprule
+Gram matrix & Deficit & Guard & Normalized Schur matrix\\
+\midrule
+$G^0_{ij}=1-\rho c\widehat F_{ij}$ &
+$\widehat F_{ij}$ & $\eta\delta^2 C^{\rm g}_{ij}$ &
+$T=\mathcal S/(4\rho c\delta)$\\
+$G^0\to G$ by delay & blend plus guard & additive term & after pivot removal\\
+\bottomrule
+\end{tabular*}
+\end{center}
+The factor $4\rho c\delta$ divides the \emph{entire} Schur
+complement, including the negative rank-one term
+$-(\rho c)^2uu^\top$. Cancelling $\rho c$ gives
+\begin{equation}\label{p2:stride}
+\begin{aligned}
+ T_{ij}&=-\frac{\partial_i\partial_j\widehat F+\rho c u_i u_j}{4\delta},
+ &T_{11}&=\frac{2u_1-\rho c u_1^2}{4\delta},\\
+ T_{i1}&=-\frac{\widehat F_{i1}-\widehat F_{i^-,1}-u_i+\rho c u_i u_1}{4\delta}.
+\end{aligned}
+\end{equation}
+Pair $(2k,2k+1)$ for $1\le k\le m_N=\lfloor(N-1)/2\rfloor$.
+For even $N$ the unpaired last row is
+\[
+\begin{aligned}
+ T_{Nj}&=-\frac{\widehat F_{Nj}-\widehat F_{N-2,j}
+ -\widehat F_{N,j^-}+\widehat F_{N-2,j^-}+\rho c u_Nu_j}{4\delta},
+ \\
+ T_{NN}&=\frac{2\widehat F_{N,N-2}-\rho c u_N^2}{4\delta}.
+\end{aligned}
+\]
+Let $O_N$ take pair sums and even-minus-odd differences divided by
+$\sqrt2$, grouped by channel, leaving singletons unchanged.
+Let $R_N$ be the direct sum of $1/2$, the compressions of
+$dI-A,dI-B$ to normalized indicators of
+$E_k=((2k-2)\delta,2k\delta]$, and $d(1)$ when $N$ is even.
+The cells need not cover the interval; extend test functions
+by zero. Write $T=T^0+T^{\rm v}+T^{\rm g}$ for the raw sample
+(including the rank-one subtraction), vertex change and guard.
+
+For the sampling estimate, recall the lag $b=i-j$ and radial
+index $s=i+j$: $p_{ij}=(-1)^b$ selects the channel, while
+$\lambda_s$ controls the vertex correction.
+
+\begin{pIIlem}[Paired compression error]\label{p2:sampling}
+With the parameters of Lemma~\ref{p2:orders} fixed, a constant
+$D_1\ge1$ depending only on the profiles satisfies
+\begin{equation}\label{p2:residual}
+\begin{aligned}
+ \norm{T^{\rm g}}&\le8\eta\le100\eta=0.00010,\\
+ \norm{O_N(T-T^{\rm g})O_N^\top-R_N}
+ &\le D_1\left(2\sqrt\delta+2\delta+
+        \delta\sqrt{28+12\log N}\right)+D_0 J^3\delta .
+\end{aligned}
+\end{equation}
+In particular the second norm is eventually strictly below
+$0.00001$.
+\end{pIIlem}
+\begin{proof}
+\emph{Rectangles and the reflected diagonal.}
+Write $K_p=A+pB$ for $p=\pm1$. On a stride rectangle all four
+corners have the same parity unless an index clips at zero.
+At zero either formula gives $P_6$ on the axis, so always use
+the single profile $\mathcal H-p_{ij}\mathcal D$ throughout.
+For a reflected profile $U$, integrating first in $x$ and
+then differencing in $y$ picks up the jump $U_y-U_x$ of
+the first partial as $y$ increases through $x$, in addition
+to the ordinary mixed integral. Here the two jumps for
+$\mathcal H,\mathcal D$ are $-d,+d$ respectively, since
+$a=v,l=r$ at angular coordinate one. In particular the
+reflected odd sum has matching gradients; its mixed derivative
+has no line term even on rectangles straddling the diagonal.
+Across angular and radial seams the partials match. Splitting
+each slice at these intersections proves the formula by ordinary
+integration; the vertex adds no mass since the gradients are
+bounded and the ordinary second derivatives are bounded on
+both triangles. Equivalently one may truncate at $x=\tau$
+and let $\tau\downarrow0$, with discarded slice integrals
+bounded by a constant times $\tau$.
+
+Since $u_i u_j$ integrates $P(x)P(y)$ on the rectangle,
+\eqref{p2:stride} now gives the exact identity
+\begin{equation}\label{p2:rectangle}
+ T^0_{ij}=\frac{(1+p_{ij})\int_{J_i\cap J_j}d(x)\,dx
+           -\int_{J_i\times J_j}K_{p_{ij}}}{4\delta}.
+\end{equation}
+Thus even lags off the diagonal have disjoint intervals up to
+endpoints; odd lags have zero jump coefficient. Only the diagonal
+retains a multiplier, $(2\delta)^{-1}\int_{J_i}d$.
+This includes the half-length first interval.
+
+\emph{Comparison before rotating.}
+Choose $D_1$ bounding $1$, $\operatorname{Lip}(d)$, both
+$|K_p|$ and $\max(x,y)|\partial_\alpha K_p|$ for either
+partial on every open patch and its reflection. Such a bound
+follows from the third derivative estimate and the polynomial
+product. The ordinary kernels extend continuously across
+all seams off the vertex: second derivatives match within
+a triangle and reflection preserves the mixed partial on
+the diagonal. Hence on a segment with $\max(x,y)\ge a_0>0$,
+their variation is bounded by $D_1/a_0$ times its $\ell^1$
+length, by summing over the pieces.
+
+In $O_N^\top R_NO_N$ the pair multipliers are the means
+of $d$ on $E_k$. For $i=2k+\alpha,j=2l+\beta$,
+$\alpha,\beta\in\{0,1\}$, the kernel entry is
+\[
+ -\delta\,\mathop{\rm avg}_{E_k\times E_l}K_{p_{ij}} .
+\]
+Indeed each normalized compression gives $-2\delta$ times
+the corresponding mean, and undoing the rotation contributes
+a half and the parity sign. In \eqref{p2:rectangle} the very
+same mean is taken after translation by $(\alpha,\beta)\delta$.
+The multiplier error is at most $2D_1\delta$ in norm,
+including the singletons since $d(0)=1$. All kernel entries
+touching a singleton are bounded by $D_1\delta$ and there are
+at most $4N$ of them, costing at most $2D_1\sqrt\delta$ in
+Frobenius norm.
+
+For $r=\max(k,l)\ge2$, the translation stays in
+$\max(x,y)\ge(2r-2)\delta$, so each kernel error is at most
+$D_1\delta/(r-1)$, even across knots or the diagonal. For
+$r=1$ use $2D_1\delta$ instead. Counting the $4(2r-1)$
+ordered entries on shell $r$ bounds the squared Frobenius
+error on all pairs by
+\[
+ D_1^2\delta^2\left(16+
+ \sum_{r=2}^{m_N}\frac{4(2r-1)}{(r-1)^2}\right)
+ \le D_1^2\delta^2(28+12\log N).
+\]
+The vertex change has zero boundary, so no product term
+changes. By \eqref{p2:blend} its four differences after division
+by $4\delta$ cost at most $D_0 J^2\delta$ per entry and vanish
+outside the first $J$ rows and columns taken together as a
+square. Its norm is at most $D_0J^3\delta$.
+
+\emph{The guard.}
+In lattice coordinates the two fixed-parity formulas vanish
+on the axes. Off the diagonal the even formula has mixed
+derivative $0$ or $6$, the odd one $5/4$ or $5$.
+The squared hinge has continuous first derivatives. Even
+off-diagonal rectangles cannot cross the diagonal, while the
+odd polynomial there is symmetric with matching gradients
+also at the origin. Integrating over area at most four gives
+$|\partial_i\partial_j C^{\rm g}|\le24$ for $i\ne j$,
+including clipped strides. At $i=1$ the diagonal difference
+is zero; for $i\ge2$ its modulus is
+$2|C^{\rm g}_{i,i-2}|\le8N$. Thus the absolute row sum after
+multiplication by $\eta\delta/4$ is at most $8\eta$.
+Symmetry gives the same operator bound. This proves
+\eqref{p2:residual}; all terms in the second bound vanish
+with $I,\epsilon,J$ fixed. More explicitly, $\log N\le N$
+bounds the second right side by $(11D_1+D_0J^3)/\sqrt N$.
+Hence for the norm test alone it suffices to take
+$N>10^{10}(11D_1+D_0J^3)^2$.
+\end{proof}
+
+\subsection{Repairing the boundary without losing an order}
+\begin{pIIthm}[Scaled window and dilation]\label{p2:window}
+For all sufficiently large $N$, \eqref{p2:cone} is feasible
+at $h=\exp(-5317/(10000N))$. In particular
+\[
+ 5317/10000=0.5317\le\liminf c_N\le\limsup c_N\le0.53691 .
+\]
+For each fixed $a>53691/53170$, eventually
+$h_*(\lceil aN\rceil)>h_*(N)$. The ratio is approximately
+$1.009798759$.
+\end{pIIthm}
+\begin{proof}
+By Lemma~\ref{p2:coercive}, $R_N\succeq0.00011 I$.
+Using Lemma~\ref{p2:sampling} we spend at most $0.00010$
+on the guard and strictly less than $0.00001$ on everything
+else. Thus $T\succ0$ and the congruence in \eqref{p2:stride}
+gives $G^0\succ0$. Lemma~\ref{p2:orders} gives both orders.
+The first row is still $1-\rho c P_6(x_i)$.
+
+Put $e=c/N$, $h=\exp(-e)$, $q_6(z)=cP_6(z/c)$ and
+\[
+ A_i=q_6(ie)-q_6((i-1)e),\qquad B_i=(1-h)h^{i-1}.
+\]
+On $[0,c]$, $-q_6''$ is the fourth Taylor sum for $\exp(-z)$
+and dominates it. Thus $q_6'$ decreases to a value above
+$0.48$, and $0\le\exp(-z)-q_6'(z)\le c^6/720<0.48/10000$.
+Integrating gives $0<A_i\le B_i\le\rho A_i$.
+Integrating $-q_6''\ge\exp(-z)$ at $(i-1)e+u+v$ over
+$[0,e]^2$ gives $A_i-A_{i+1}\ge B_i-B_{i+1}$.
+
+Define $W_{-1}=0$, $W_N=1$, and for $0\le k<N$ set
+\[
+ \rho A_1 W_k=B_{k+1}+
+ \rho\sum_{j=1}^k(A_j-A_{j+1})W_{k-j}.
+\]
+We have $1\le\rho W_0$ and $W_0\le1$. Inductively
+$W_k\le1$ since $B_{k+1}\le\rho A_{k+1}$ and the sum
+telescopes after replacing previous values by one. Moreover
+\[
+ \begin{aligned}
+ \rho A_1(W_k-W_{k-1})={}&\rho(A_k-A_{k+1})W_0-(B_k-B_{k+1})\\
+ &+\rho\sum_{j=1}^{k-1}(A_j-A_{j+1})(W_{k-j}-W_{k-j-1})
+ \end{aligned}
+\]
+for $1\le k<N$. The first line is nonnegative, so induction
+proves monotonicity.
+
+With probabilities $w_k=W_k-W_{k-1}$ average
+$G^{(k)}_{ij}=G^0_{(i-k)_+,(j-k)_+}$. Each is a Gram matrix
+of repeated unit vectors. If $j>k$, both tests are translates,
+including $j=k+1$. If $i\le k$ both vanish. If $j\le k<i$,
+write $a=i-k$. Then the four entries in the two differences
+of \eqref{p2:cone} are respectively
+$G^0_{a-1,0},G^0_{a,0},G^0_{a,0},G^0_{a-1,0}$.
+Thus $L^+=0$, $L^-=2\rho A_a\ge0$. Finally the averaged
+first-row decrement at $i$ is
+\[
+ \rho\sum_{k=0}^{i-1}w_k A_{i-k}
+ =\rho A_1 W_{i-1}
+ -\rho\sum_{j=1}^{i-1}(A_j-A_{j+1})W_{i-1-j}=B_i .
+\]
+Starting at one this gives exactly $h^i$ without a further
+perturbation. Hence $c_N\ge N(1-\exp(-c/N))$; the right side tends to $c$. Theorem~\ref{p2:upper} supplies the
+other endpoint. For $a>53691/53170$, choose $\xi>0$ with
+$(0.53691+\xi)/a<0.5317-\xi$. Eventually
+$c_{\lceil aN\rceil}/\lceil aN\rceil<c_N/N$, as claimed.
+\end{proof}
+
+\begin{pIIcor}[A decision interval for the oracle]\label{p2:decision}
+Suppose $0<q_N<1$ and $d_N\ge N+1$. For the fixed-step record
+of Theorem~\ref{p2:reversal}, the last iterate is eventually
+minimax if $\limsup Nq_N<0.26585$. If
+$\liminf Nq_N>0.268455$ it is eventually strictly improvable
+by a linear correction, even without the dimension restriction.
+\end{pIIcor}
+\begin{proof}
+By reversal and the delay interval the critical value is
+$q_*(N)=(1-h_*(N))/(1+h_*(N))$, with minimaxity on the
+$q_N\le q_*(N)$ side in the stated dimensions. Since
+$Nq_*(N)=c_N/(2-c_N/N)$, Theorem~\ref{p2:window}
+gives the two cutoffs by division by two. On the infeasible
+side the correction in Theorem~\ref{p2:reversal} works in
+every dimension.
+\end{proof}
+
+\subsection{A conditional criterion for consecutive separation}
+\begin{pIIprop}[Conditional tail curvature]\label{p2:tail}
+Let $\delta_n=c_{n+1}-c_n$, $\Delta^2 c_n=\delta_{n+1}-\delta_n$.
+For $n\ge110$ take $m=\lfloor n/55\rfloor$ and put
+\[
+ E_i=(\delta_i-\delta_{i+1}-24/i^2)_+,\qquad
+ R_n=\frac n m\sum_{j=0}^{m-2}(m-1-j)E_{n+j}.
+\]
+If $R_n\le 0.004$ eventually, then eventually
+\[
+ h_*(n+1)-h_*(n)\ge\frac{0.005}{n(n+1)}.
+\]
+In particular, $\Delta^2 c_n\ge-24/n^2$ eventually suffices.
+Neither eventual bound on the input sequence is assumed in
+Theorem~\ref{p2:window} or proved by the finite certificates.
+\end{pIIprop}
+\begin{proof}
+By induction $\delta_{n+i}\ge \delta_n-24i/n^2-\sum_{j<i}E_{n+j}$.
+Sum for $0\le i<m$. Theorem~\ref{p2:window} implies eventually
+$c_n\ge 0.5306$ and $c_{n+m}-c_n\le 0.0054$.
+Since $n/56\le m\le n/55$ for $n\ge3080$,
+\[
+ n\delta_n\le 56\cdot 0.0054+12/55+0.004<0.5306-0.005 .
+\]
+The increment has numerator $c_n-n\delta_n$ over $n(n+1)$.
+This also allows sparse violations of the pointwise bound.
+It does not establish the curvature hypothesis for the optimizers.
+\end{proof}
+
+\subsection{A short-lag obstruction}
+The construction in Lemma~\ref{p2:orders} changes the sample
+near the vertex. To see why this matters, write
+$U_{\rm raw}=1-C$ and $V_{\rm raw}=S$ for the unscaled deficits, distinct from
+$\mathcal H,\mathcal D$. Define them for $x\ge y$ and reflect.
+Sample on the mesh $\delta=1/N$ by
+$G_{ij}=C(i\delta,j\delta)+(-1)^{i-j}S(i\delta,j\delta)$.
+Thus $F=1-G$ equals ${U_{\rm raw}}-{V_{\rm raw}}$ on even lags and ${U_{\rm raw}}+{V_{\rm raw}}$ on odd lags.
+Use $\Delta F=F_{ij}-F_{i-1,j-1}$,
+$\nabla F=F_{i,j-1}-F_{i-1,j}$.
+
+\begin{pIIlem}[Continuous sampling can fail]\label{p2:trap}
+There is a Lipschitz feasible continuum pair with Lipschitz
+gradients on the closed lower triangle for which
+$\Delta F+\nabla F<0$ at $(3,1)$ on every mesh $N\ge3$.
+\end{pIIlem}
+\begin{proof}
+Take $c=1/100$, $a=c/4$, $R(t)=(1-e^{-ct})/c-t+ct^2/2$,
+$w=(x-3y)_+$, and set
+\[
+ \begin{split}
+ {U_{\rm raw}}/c&=x+a(x^2+2xy-y^2-3w^2)+R(x),\\
+ {V_{\rm raw}}/c&=y+a(-x^2+2xy+y^2+w^2)+R(y).
+ \end{split}
+\]
+Both bottom traces are exact. On the diagonal ${U_{\rm raw}}={V_{\rm raw}}$ with
+${U_{\rm raw}}/c=x+2ax^2+R(x)$, giving the drift and bounds. Here $R'$ is
+nonnegative and increasing. The common part of ${U_{\rm raw}}_x/c,{V_{\rm raw}}_y/c$
+is $1+2a(x+y-3w)\ge 0.99$, to which $R'(x),R'(y)$ are added.
+Also $x-y+9w\ge |y-x+w|$, giving ${U_{\rm raw}}_y\ge|{V_{\rm raw}}_x|$.
+The uniform bounds follow directly from the formulas.
+
+For positivity use the mixed derivatives of $C-p_c\otimes p_c$
+and $S$, both with zero bottom and left edges. Divided by $c$,
+their diagonal line densities are both $1+4ax+R'(x)$,
+hence at least $1+4ax$; the ordinary
+parts have modulus at most $20a+c$ and $4a$ respectively.
+Indeed reflection gives line coefficient $F_y-F_x$ for a kernel
+$F$ specified on $x>y$; the squared hinge adds no singular part.
+Integrating these derivatives from the axes proves positivity
+on each finite set: the quadratic form is the derivative pairing
+against the product of two copies of the suffix sum of point
+weights. The ordinary part costs at most its supremum times
+the squared $L^2$ norm of that sum. Approximation gives operator
+positivity as well. Nevertheless at the specified cell,
+\[
+ (\Delta F+\nabla F)/c
+ =-2a\delta^2+2(R(3\delta)-R(2\delta)-R(\delta))<0 ,
+\]
+since $0\le R(t)\le c^2t^3/6$. The transverse stencils sample
+different sides of the hinge. There is no jump in the values or
+their first derivatives within the triangle.
+\end{proof}
+
+\subsection{Quantitative transfer in both directions}
+To go beyond Theorem~\ref{p2:window}, one would like a
+sampling argument uniform in the continuum pair. In view of
+Lemma~\ref{p2:trap}, we allow a correction even for very smooth
+input. Call a feasible pair regular at $c>0$ with constants $M\ge1$,
+$\kappa>0$ if ${U_{\rm raw}}=1-C,{V_{\rm raw}}=S$ have continuous representatives
+with Lipschitz gradients on the closed triangle, and third partials
+bounded by $M/x$ away from the origin, continuous up to the sides.
+Require ${U_{\rm raw}}_x+{V_{\rm raw}}_y\ge\kappa$ and both $C-p_c\otimes p_c$ and
+$S$ to dominate $\kappa\min(x,y)$ in the positive semidefinite
+order, not merely pointwise.
+
+On a stencil where the hinge is inactive, take the unweighted
+guard to be $us^2$ at odd lags and $s(i-j)$ at even lags, with
+$s=i+j$. At an odd lag the weighted $\Delta-\nabla$ test,
+divided by $s w_{s-1}$, is
+\[
+ R_s=\frac{u[s^2w_s-(s-2)^2w_{s-2}]-2(s-1)w_{s-1}}{s w_{s-1}} .
+\]
+For the shifted power weight $w_s=(s+c)^{-\alpha}$ with fixed
+$c\ge0$ (here $c$ denotes only the shift),
+\[
+ \frac{w_{s-1\pm1}}{w_{s-1}}
+ =\left(1\pm\frac{1}{s-1+c}\right)^{-\alpha}
+ =1\mp\frac{\alpha}{s}+O(s^{-2}).
+\]
+Substitution gives $R_s=4u-2-2\alpha u+O(s^{-1})$.
+Equivalence to $s^{-\alpha}$ alone does not suffice:
+for $w_s=s^{-\alpha}(1+s^{-1/2}\sin(\pi s/2))$ the two odd
+perturbations have opposite signs, so subtraction adds
+$2u(-1)^{(s-1)/2}\sqrt{s}\,(1+O(s^{-1}))$ to the unperturbed test.
+
+For shifted powers the leading coefficient is $-1/5$ at
+$u=3/4$, $\alpha=4/5$. The construction below uses $u=7/8$,
+hinge $i-15j$, exponent $6/7$ and shift $256$. The coefficient
+then vanishes, so we retain the constant-order terms.
+\begin{pIIlem}[A six-sevenths inner guard]\label{p2:inner}
+For a regular pair,
+\[
+ 4\cdot10^8 M N^{-6/7}\le\kappa
+ \quad\Longrightarrow\quad
+ h_*(N)\le e^{-c/N},\qquad c_N\ge c-1/(2N).
+\]
+\end{pIIlem}
+\begin{proof}
+In grid units let $i>j\ge1$ and write $b'=i-j$ for the lag.
+Set $s=i+j$, $t=i-15j$,
+$\delta=1/N$ and $\phi(t)=t_+^2$. Reflect the following
+correction to the sampled deficit, extending it by zero on the
+axes and diagonal:
+\[
+ 65536M\delta^2w_s U_{ij},\qquad w_s=(s+256)^{-6/7},
+ \quad U_{ij}=
+ \begin{cases}
+ sb'-\phi(t)& b'\text{ even},\\
+ 7(s^2-\phi(t))/8& b'\text{ odd}.
+ \end{cases}
+\]
+Write $X=\phi(t+14)-\phi(t)$ and
+$Y=\phi(t+15)-\phi(t-1)$. Both are nonnegative.
+In the centered tests divide the
+guard part by $65536M\delta^2w_{s-1}$. Only the endpoints
+of $\Delta$ now have displaced weights. Concavity of the
+six-sevenths power and $1-1/v\le v-1$ for $v\ge1$ bound the
+loss by
+\[
+ \frac6{7(s+254)}(U_{ij}+U_{i-1,j-1}).
+\]
+
+The smaller even gain before this loss is $2b'+X-7Y/8$.
+Outside $[-14,0]$ at integer $t$ the hinge contribution is
+zero; inside it is $(t+7)^2/8-7$. The loss is at most
+$12b'/7$, enough to leave $1/16$ outside the transition or
+when $b'\ge26$. In the remaining transition $b'\le24$
+implies $j\le2$ and $s\le28$, so the loss is at most $b'/5$.
+This suffices for $b'\ge10$. For $b'\le8$ we have $j=1$;
+the raw gain is $(b'+1)^2/8-1$ and the loss at most one.
+At $b'=2$ use the direct loss bound $48/(7\cdot258)$ since $U_{3,1}=8$ and $U_{2,0}=0$;
+the gain still exceeds $1/16$.
+
+For odd minus the raw gain is $7(4(s-1)+X)/8+Y-2(s-1)$.
+Subtracting at most $3(s^2+(s-2)^2)/(4s)$ leaves
+$3/2-3/s\ge1/2$. Since $sw_{s-1}\ge s/(s+255)\ge1/100$,
+the smallest gain pays the $32M\delta^2/s$ Taylor error: the segments have
+$x\ge s\delta/4$, each midpoint displacement has sum norm
+$\delta$, and there are four third-order remainders for each
+of two channels. On the active hinge the unweighted
+polynomials are $30ij-226j^2$ and $28ij-196j^2$,
+respectively. Thus both first derivatives have modulus at
+most $32s$ on either piece. For odd plus the two differences
+cost at most $200s$ before restoring the common factors,
+including the weight loss. With $sw_{s-1}\le2N^{1/7}$ the
+stated mesh condition pays this and the Taylor error from
+the leading $2\kappa\delta$.
+
+For positivity test the continuous kernel inequalities on normalized
+shrinking indicators to get finite Gram inequalities. After
+projecting off zero the uncorrected matrix dominates $\kappa$
+times the Brownian minimum kernel plus its alternating conjugate.
+Subtract index $(i-2)_+$ at each positive index. The comparison
+is now diagonal, with entries $2\kappa\delta$ at one and
+$4\kappa\delta$ thereafter, by disjoint same-parity increments. On each off-diagonal rectangle use the
+fixed parity formula; the even rectangle cannot cross the
+diagonal and the odd polynomial near the diagonal is symmetric.
+The first derivatives match across the hinge. At coordinate sum
+$v$ the value, first and mixed derivatives are bounded in
+modulus by $v^2,32v,30$. The weight derivatives are bounded
+by $w_v/(v+256)$ and $2w_v/(v+256)^2$. The product rule
+therefore gives $96w_v$ for the mixed derivative. Integration
+over area at most four costs at most $384j^{-6/7}$ in column
+$j$ since $v+256\ge j$, also for clipped strides. On the
+diagonal the two lag-two terms together cost at most
+$16N^{1/7}$, including the zero first stride contribution.
+Since $\sum_{j\le N}j^{-6/7}\le7N^{1/7}$, the absolute row
+cost is below $3000N^{1/7}$ before the prefactor. After scaling
+it is below $\kappa\delta$, preserving the diagonal comparison
+whose smallest entry is $2\kappa\delta$. The axes are
+unchanged, and $N(1-e^{-c/N})\ge c-1/(2N)$ gives the result.
+For a fixed pair the uniform perturbation is bounded by
+$65536M\delta^2(2N)^{8/7}$; averaging neighboring grid vectors cancels alternating signs and taking their signed differences cancels the regular part, giving both limiting kernels by continuity.
+\end{proof}
+
+Call a smooth separating test at $c$ a choice as in
+Lemma~\ref{p2:flux} with $C^1$ fields of sup norm and
+Lipschitz constants at most $M\ge1$, $f(1,y)=j(1,y)=0$,
+$2f+j\ge g$ on the diagonal, and a symmetric kernel
+$|K|\le M$ defining a positive semidefinite integral operator
+(not necessarily a step kernel).
+Let $A(c)$ be the right side of \eqref{p2:cost} with volume
+residual only. For a general bounded positive kernel its pairing
+with a positive bounded covariance is nonnegative by compressing
+both to common interval partitions and passing in $L^2$.
+
+\begin{pIIlem}[Boundary cancellation]\label{p2:outer}
+If $h=1-c/N$ is feasible, every such test has $A(c)\ge-64M/N$.
+\end{pIIlem}
+\begin{proof}
+Put $\delta=1/N$.
+Take the two step kernels in Lemma~\ref{p2:compact}, with their
+notation $W$. Pair the interior edge derivatives on $T$ with
+the fields, in the combination
+\[
+ I=\int_T f(-C_x-S_y)-g C_y+j S_x .
+\]
+We detail a bound independent of the vectors. For $i>k$ the
+coefficient of $W_{ik}$ in $I/\delta$ receives half the mean
+of $f$ at each of the two vertical edges of cell $(i,k)$ and
+half the mean of $(-1)^{i+k} f$ at its two horizontal edges.
+For $W_{ki}$ it receives half the mean of $g$ on the two
+horizontal edges and half the mean of $-(-1)^{i+k}j$ on the
+vertical ones. These formulas follow from the two difference
+identities there; an outside edge is omitted. They hold adjacent
+to the diagonal, since its cell has a single constant value.
+Moreover $W_{ii}=0$. Replacing means by lower-left values
+costs at most $2M\delta$ per mean. With all four means present
+both coefficients are nonnegative after replacement. The terminal
+missing means are zero. For $a_i=\ip{y_i}{x_0}$,
+$d_i=(1-h)h^i$, $\sigma_i=(-1)^i$ the bottom identities are
+\[
+ C_{i0}=a_i-W_{0i}/2,\qquad
+ S_{i0}=\sigma_i(d_i-W_{i0})/2 .
+\]
+Indeed $y_0=x_0-Z_0/2$ and $z_0=Z_0/2$. Define
+\[
+ J=\tfrac{\delta}2\sum_{0\le i<N}
+ [g(i\delta,0)W_{0i}+\sigma_i f(i\delta,0)W_{i0}].
+\]
+In this edge sum, replacing all present edge averages
+by the lower-left values costs at most $8M\delta$ after
+summation. Include the upper horizontal edge adjoining each
+diagonal cell. Terminal missing means are zero and may be
+included before replacement. Restoring the two missing bottom
+contributions adds precisely $J$ since $W_{00}=0$.
+The full coefficients are $f(1+\sigma)$ and $g-\sigma j$
+for the two orders, $\sigma=(-1)^{i+k}$. Hence
+$I+J\ge-8M\delta$.
+
+After integration by parts the bottom terms in $I$ are
+$g(C_{i0}-C_0)+f S_{i0}$ integrated along the bottom.
+Adding $J$ cancels both unresolved traces up to $2M\delta$:
+replace the sampled fields in $J$ by bottom cell means,
+using $|W|\le2$. What remains beyond the reference price
+$g(p_c-C_0)$ costs at most $5M\delta/2$ since
+$|a_i-p_c(x)|\le2\delta$ and $|d_i|\le\delta$.
+Indeed the mean error follows by telescoping the one-step
+exponential error $\le\delta^2/2$ and allowing a half step and
+a cell width. Since $B_i\le1-i(1-h^2)/2$, the diagonal excess
+$B_i-1+cx$ is at most $2\delta$. The volume error is $2V$, the diagonal error at most
+$8M\delta$ and the full-square projection error at most
+$4M\delta$. Doubling the triangular estimate costs at most
+$[2(8+2+5/2+8)+4]M\delta<64M\delta$ besides $4V$.
+
+\end{proof}
+
+\begin{pIIprop}[Conditional BV recovery]\label{p2:rate}
+Let $b=c_{\rm BV}$. Assume there are constants $A\ge1$ and
+$r_0>0$, independent of $N$, such that for every
+$0<t<\min(r_0,1-b)$ both conditions hold:
+\begin{enumerate}
+\item There is a regular pair at some $c\in[b-t,b]$ with
+$M\le A/t$ and $\kappa\ge t/A$.
+\item At $b+t$ there is a smooth separating test with $M\le A/t$
+and price at most $-t$.
+\end{enumerate}
+Then for $r=20001 A N^{-3/7}<\min(r_0,1-b)$,
+\[
+ b-r-1/(2N)\le c_N\le b+8\sqrt{A/N}\le b+r .
+\]
+\end{pIIprop}
+\begin{proof}
+Since $20001^2>4\cdot10^8$, the first assumption at $r$
+meets Lemma~\ref{p2:inner}. For $0<t\le r$ with $c_N\ge b+t$,
+delay to $h=1-(b+t)/N$. Lemma~\ref{p2:outer} gives
+$t\le64A/(tN)$. As $8\sqrt{A/N}<r$, this proves the upper
+estimate as well. The first assumption alone implies convergence
+by fixing $t$, passing to the limit and then sending $t$ to
+zero. We have not established either family of witnesses as
+$t\downarrow0$. The flux and radial certificates do not
+supply them.
+\end{proof}
+
+\section{Open problems}
+Theorem~\ref{p2:chain} stops at $201$; even the comparison
+$201\to202$ is not certified here. The fixed dilation in
+Theorem~\ref{p2:window} does not control consecutive differences.
+Can one bound the averaged curvature in
+Proposition~\ref{p2:tail} directly from the optimal faces?
+Closing the gap in Corollary~\ref{p2:decision} requires finer
+control of the scaled thresholds.
+For convergence, even the first approximation hypothesis of
+Proposition~\ref{p2:rate} would suffice. Neither existence of
+those approximants nor sharpness of either endpoint is known here.
+
+\clearpage
+\appendix
+\section{Certificate inputs and verification scope}\label{p2:provenance}
+
+The 32.3 MB five-file certificate bundle is prepared for permanent
+deposit upon submission, via Zenodo or as arXiv ancillary files.
+No public deposit has been made and no DOI has been assigned.
+The archive \texttt{paper2-certificates.zip} has 32,261,069 bytes
+and SHA-256
+\begin{center}\small\ttfamily
+e6df2cf6cde9ce213f858a41af6d9f7f84ffa526e9c073c03ddfafd289dd1b04
+\end{center}
+
+\subsection*{Replay and checksums}
+The supplementary checker uses Python 3.10 or later with NumPy,
+SymPy and mpmath. In a directory containing the following five
+files, run \texttt{python3 -B certificates.py} with assertions
+enabled. The four data digests are checked before arithmetic.
+Each digest below is SHA-256 of the file bytes, without
+decompressing the two gzip streams.
+\begin{center}
+\begin{tabular}{@{}l@{}}
+\toprule
+File and role, followed by its SHA-256\\
+\midrule
+\texttt{chain.json.gz}: 199 rows, Theorem~\ref{p2:chain}\\
+{\small\ttfamily 64d1576170f6eca806b4798037d5c1f6982e8d670c208522beb84cd24b79bc4d}\\[2pt]
+\texttt{seed.txt}: six integers, $N=14$ in Theorem~\ref{p2:chain}\\
+{\small\ttfamily 2bdcd05b58aa65c409c1172f293c09eaff4c82a0c5093d52cdb6289a3b8286e8}\\[2pt]
+\texttt{flux.json.gz}: 212 widths and flux arrays, Theorem~\ref{p2:upper}\\
+{\small\ttfamily 387281048f8917ffe97bae7d549de17f6e49d1f6709d9f6c5176b116c326df58}\\[2pt]
+\texttt{angular.json}: two radial pieces, Lemma~\ref{p2:coercive}\\
+{\small\ttfamily ef09e2bbaa34dfd99f2d31ceffe4d1f5b396cbb68f7c7c7f228699541f9d6695}\\[2pt]
+\texttt{certificates.py}: standalone arithmetic checker\\
+{\small\ttfamily 646455dc6853d8e4e0df39673dd1ad22978758b220af8b977608c7c2a5b614f5}\\[2pt]
+\bottomrule
+\end{tabular}
+\end{center}
+
+The chain and flux use integer entry checks before elimination,
+including every width and every entry of $K,f,g,j$. The seed
+solve and Cholesky factors are proposals only; exact residuals
+and diagonal charges decide acceptance. The exit message
+\texttt{CERTIFICATES PASS} covers the finite tests, not the
+analytic deductions. In particular the trace proof in
+Lemma~\ref{p2:compact} and the sampling and delay arguments in
+Theorem~\ref{p2:window} are outside the checker.
+
+\subsection*{The strict enclosure at horizon fourteen}
+The lower endpoint $H_{14}$ of Theorem~\ref{p2:chain} is the
+first seed integer divided by $10^{340}$ and truncated to
+$300$ decimal places. Its denominator as printed is $10^{300}$.
+The SHA-256 after the decimal covers exactly its 302 ASCII
+characters, including the leading zero and decimal point, with
+no whitespace. This is a lower endpoint, not a rounding rule.
+\smallskip\pIIdecimal{0.959384063145954937838328681705022131487593762862309926120624998655030649350615059945014422499824574551642736612065711541860988441800144506974892120601878064957493782679722571552225241790805980614107524743567924356760710981158165205416474646843291180111776841362295889628077236253562702652931933131031}
+\noindent{\small\ttfamily 01cf74aa8e6d3231df66c4a582b2d06fda3df1f55657289af0b2109d45998b83}
+
+\begin{samepage}
+\begin{pIIex}[Why a frozen extension fails]\label{p2:extension}
+Retain the positive-index block of the order-$182$ witness
+for $N=181$. For $n=185,190,195,200$, round
+$1-0.53165/n-0.006/n^2$ to ten decimal places, call it $u$,
+and use first column $u^i$. Extend rows $i>181$ with
+$G_{181,j}u^{i-181}$ for $j<181$ and $u^{i-j}$ for
+$181\le j\le i$, flooring new entries in units $10^{-14}$.
+The minimum directed slack in each case is below $-2$ in
+unscaled units (below $-2\cdot10^{14}$ integer units).
+This test excludes only the specified completion. In particular,
+it does not contradict the independently certified feasible
+matrices at these horizons in Theorem~\ref{p2:chain}.
+\end{pIIex}
+\end{samepage}
+To reproduce Example~\ref{p2:extension}, use the integer grid of the
+chain and check the slacks before any definiteness calculation.
+
+\begin{thebibliography}{99}
+\bibitem{p2:ap}
+J. M. Altschuler and P. A. Parrilo, \emph{Acceleration by
+stepsize hedging: Multi-step descent and the silver stepsize
+schedule}, J. ACM \textbf{72} (2025), Art. 12, 1--38.
+Published online 2024. \arx{2309.07879}.
+\bibitem{p2:dt}
+Y. Drori and M. Teboulle, \emph{Performance of first-order
+methods for smooth convex minimization: a novel approach},
+Math. Program. \textbf{145} (2014), 451--482.
+\bibitem{p2:gsw}
+B. Grimmer, K. Shu and A. L. Wang, \emph{Accelerated objective
+gap and gradient norm convergence for gradient descent via long
+steps}, 2024. \arx{2403.14045}.
+\bibitem{p2:liu}
+K. Liu, \emph{Terminal and periodic extrapolation in gradient
+descent}, preprint, 2026. \arx{2612.21818}.
+\bibitem{p2:lg}
+A. Luner and B. Grimmer, \emph{On averaging and extrapolation
+for gradient descent}, v4, 2025. \arx{2402.12493}.
+\bibitem{p2:rgp}
+T. Rotaru, F. Glineur and P. Patrinos, \emph{Exact worst-case
+convergence rates of gradient descent: a complete analysis for
+all constant stepsizes over nonconvex and convex functions},
+2024. \arx{2406.17506}.
+\bibitem{p2:thg}
+A. B. Taylor, J. M. Hendrickx and F. Glineur,
+\emph{Smooth strongly convex interpolation and exact worst-case
+performance of first-order methods}, Math. Program.
+\textbf{161} (2017), 307--345. \arx{1502.05666}.
+\bibitem{p2:tv}
+M. Teboulle and Y. Vaisbourd, \emph{An elementary approach to
+tight worst case complexity analysis of gradient based methods},
+Math. Program. \textbf{201} (2023), 63--96.
+\end{thebibliography}
+\end{document}

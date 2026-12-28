@@ -1,0 +1,1185 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\usepackage[textwidth=5.38in,textheight=8.05in]{geometry}
+\linespread{1.08}
+\usepackage[hidelinks,unicode]{hyperref}
+\emergencystretch=1.5em
+\allowdisplaybreaks
+\raggedbottom
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\pIIId}{\,\mathrm d}
+\newcommand{\pIIIG}{\mathcal N}
+\title[Stopping and certificates for Gaussian selection]{When to Stop Gaussian Selection:\\
+Matched Weights and Polynomial Certificates}
+\date{}
+\subjclass[2020]{62C20, 62K05, 90C22, 90C23}
+\keywords{Gaussian selection, robust stopping, exact design,
+spherical moments, sums of squares, integer service costs}
+\begin{document}
+\begin{abstract}
+How many draws strictly improve the expected utility of the
+highest-scoring proposal when the same weights must serve every
+batch size? For Gaussian scores with matched quadratic losses,
+a positive distance from zero to the error hull determines the
+largest first optimum over fixed weights. At zero distance a
+cancelling mixture improves forever. We give the sharp stopping
+rule under bounded mean bias and uncertain signal gain. For an
+unbiased panel with a spanning nearest design and positive distance,
+integer schedules preserve measurement efficiency asymptotically
+and eventually attain the same first optimum.
+The degree-six relaxation is exact under matching. With homogeneous
+quadratic penalty loadings, the magnitude of the quadratic regression
+coefficient is $cb^2Q/(a^2+b^2)$, where $Q$ ranges over finite
+sums of squares of real homogeneous cubic forms. For the spherical
+relaxation of degree $2j$, $j\ge3$, we compute two ternary gaps
+that close at degree eight. On $W(3,3)$ the incidence penalty
+$Q=RH_0$ is a sum of cubic squares; the shifted test polynomial
+$F=Q-\varepsilon R^3$ is not. The first optimum is finite but
+its spherical upper bound remains infinite through degree fourteen. Under full-slot charging we invert the service cost and
+exhibit a budget at which the degree-six bound changes the purchase.
+\end{abstract}
+\maketitle
+\section{The first non-improving draw}
+
+A larger batch raises the expected maximum score. It can also
+raise the expected penalty for the errors that helped a proposal
+win. Best-of-$N$ overoptimization has been measured with learned
+proxy rewards \cite{p3:gao}. We study a specified Gaussian law and
+ask for the first batch size at which another draw ceases to help.
+This is a decision about the length of a batch before sampling,
+not a rule that observes its running maximum.
+
+\subsection{One choice before the tests}
+Write $V_j(w;\lambda)$ for the mean utility of the winner among
+$j$ independent draws, scored using $w$, under law $\lambda$.
+Let $\Lambda$ be a nonempty set of laws consistent with the
+available data. Put $\Delta_j=V_{j+1}-V_j$ and define the guaranteed
+length by
+\begin{equation}\label{p3:prefix}
+ n(w;\Lambda)=\inf\{j\ge1:\exists\lambda\in\Lambda,\
+               \Delta_j(w;\lambda)\le0\},
+ \qquad N(\Lambda)=\sup_w n(w;\Lambda).
+\end{equation}
+An empty infimum is infinite. A tie stops the count. This definition
+uses true expected utilities, not utilities estimated from the batch.
+When each law has gains changing sign once and a finite optimum,
+$n$ is the earliest of the first optima. Replacing the supremum
+by a different optimizing rule at each $j$ would not specify a
+single procedure. Taking the best \emph{value} among all procedures
+is another objective entirely.
+
+\subsection{Principal result and its uses}
+Here is a preview in units where the signal has variance one.
+The panel has unit error vectors $v_i$ and matched score and loss
+weights $w_i\ge0$ summing to one. Set $v=\sum w_i v_i$ and
+\[
+ m=\min_w\norm{v}^2,\qquad
+ z(w)=\sum_i w_i\ip{v_i}{v}^2.
+\]
+With standard independent Gaussian signal and noise, the turning
+point at a given $w$ depends on \emph{both} $\norm v^2$ and $z(w)$.
+At a nearest hull point $z=m^2$. More importantly, the same point
+is optimal when the signal coefficient in the utility lies in a
+positive interval and the noise mean ranges over a Euclidean ball.
+Let $\ell$ be the lower coefficient and $D$ the radius. With
+$a,b,c>0$ the sharp threshold for $m>0$ is
+\[
+ \frac{\sqrt{a^2+b^2m}}{2cb^2m^2}
+       \big(\ell a-2cbD m^{3/2}\big)_+ ,
+\]
+where $a,b$ are score coefficients and $c$ is the penalty price.
+A strictly increasing sequence of normal tilts converts
+this number into an integer. In particular there is a sharp radius
+at which even the second draw loses its guarantee.
+Theorem~\ref{p3:robust} proves the formula including a variable
+signal scale. Its proof needs a direction of the mean perturbation
+that depends on the panel, not just a bound on score variance.
+
+Two restrictions on this decision lead to different questions.
+If weights must be empirical frequencies, can the same integer
+schedule serve the measurement objective and attain the first
+optimum of Theorem~\ref{p3:hull}? Theorems~\ref{p3:round}
+and~\ref{p3:joint} give a joint guarantee for a fixed panel.
+If weights are replaced by truncated moments, which upper bounds
+on the first optimum remain valid? Theorems~\ref{p3:sosc}
+and~\ref{p3:realize} separate matched penalties from quadratic
+loadings. Under the service model of Proposition~\ref{p3:service},
+Theorem~\ref{p3:price} converts a budget to a cap. The example
+in Section~\ref{p3:end} asks whether to buy a fourth draw.
+
+\subsection{Relation to polynomial optimization}
+Parrilo's semidefinite approach to sums of squares
+\cite{p3:parrilo} and Lasserre's moment hierarchy
+\cite{p3:lasserre} provide the certificate framework.
+Blekherman \cite{p3:blekherman} compares the volumes of normalized
+cones of nonnegative forms and sums of squares as dimension grows.
+Reznick \cite{p3:reznick} shows that multiplying a positive definite
+form by a sufficiently high power of the squared radius gives a
+sum of squares. Neither comparison specifies the first useful
+degree for a fixed decision. For approximation bounds on the sphere
+in the quartic case see Saunderson \cite{p3:saunderson}.
+For the two classical sextics in Theorem~\ref{p3:mot} we pair
+explicit lower certificates with attaining moments and track the
+effect of equality at an integer cutoff.
+
+Grigoriev's parity lower bounds \cite{p3:grig} and Schoenebeck's
+bounds for constraint problems \cite{p3:schoen} motivate the local
+sign witnesses below. In the other direction, Barak, Brand\~ao,
+Harrow, Kelner, Steurer and Zhou \cite{p3:bbhksz} give low-degree
+certificates for specific hypercontractive norm bounds.
+Theorem~\ref{p3:inc} concerns one finite incidence system:
+its spherical moments leave a denominator at zero through degree
+fourteen although every actual choice gives a positive value.
+This does not give a computational lower bound for selection.
+
+We write $\phi,\Phi$ for the standard normal density and distribution
+function, $x_+=\max(x,0)$ and $\pIIIG(\mu,C)$ for the Gaussian law
+with mean $\mu$ and covariance $C$.
+
+\section{Which batch sizes still improve the decision?}
+
+\subsection{Selection with matched losses}
+Each proposal draws a fresh standard normal $Z$ and an independent
+standard Gaussian vector $G$. Verifier errors within that proposal
+are $H_i=\ip{v_i}G$ for unit vectors $v_i$. Let $w$ range over
+simplex weights on a finite nonempty index set $I$. For fixed
+$a,b,c>0$ define the score and raw utility
+\[
+ S=aZ+b\ip vG,\quad v=\sum_i w_i v_i,\qquad
+ Y=Z-c\sum_i w_i H_i^2 .
+\]
+The same deterministic weights enter the score and the utility
+penalty: changing $w$ changes the objective as well as the ranking.
+Fix $w$ before any draws and hold it constant across batch sizes.
+From $j$ iid proposals return the highest score, breaking ties by
+index. Denote its expected utility by $V_j(w)$, abbreviated $V_j$
+when $w$ is fixed. Define
+\[
+ h=\norm v^2,\quad z=\sum_i w_i\ip{v_i}v^2,\quad
+ s=\sqrt{a^2+b^2h},\quad A=a/s,\quad B=cb^2z/s^2.
+\]
+
+Here $\Delta_I$ is the probability simplex and $\N$ starts at
+one. Write $M_j$ for the maximum of $j$ independent standard
+normals. The distribution of $M_j$ depends on the ranking
+only through standardization of the scalar score. The next
+calculation uses a second, distinct property: the conditional
+mean of the utility is quadratic in this standardized score.
+
+\begin{lemma}[Integer tilt clock]\label{p3:tilt}
+Set $W_j(x)=\Phi(x)^j(1-\Phi(x))$,
+$d_j=\int_\R W_j(x)\pIIId x$ and
+$r_j=d_j^{-1}\int_\R x W_j(x)\pIIId x$. Then
+\[
+ V_{j+1}-V_j=d_j(A-2Br_j),\qquad
+ r_1=0,\qquad r_j\sim\sqrt{2\log j}.
+\]
+The tilts increase strictly. For $z>0$ the first maximizing
+batch size is
+\[
+ L(T)=1+\sum_{j\ge1}\one_{\{r_j<T\}},\qquad
+ T=\frac{as}{2cb^2z}.
+\]
+A tie gives one further maximizer. As $T\to\infty$,
+$\log L(T)\sim T^2/2$. At $z=0$ there is no finite maximum.
+\end{lemma}
+\begin{proof}
+Condition on $X=S/s=x$. Gaussian regression gives
+$\E[Z\mid X=x]=Ax$ and
+\[
+ \E[H_i^2\mid X=x]=1+
+       b^2\ip{v_i}v^2(x^2-1)/s^2 .
+\]
+Thus the conditional mean utility is $Ax-B(x^2-1)-c$.
+Independence across proposals preserves this regression for the
+winner, whose standardized score has cdf $\Phi^j$. Integrating
+the quadratic against $-\pIIId W_j$ gives the gain; Gaussian
+tails annihilate boundary terms. Symmetry gives $r_1=0$.
+Multiplying the normalized weight by $\Phi$ and renormalizing
+increases its mean, since the covariance of $x$ and $\Phi(x)$
+is strictly positive by the independent-copy difference formula.
+
+For the tail estimate let $b_j=\sqrt{2\log j}$. At $x\ge1$
+the normal upper tail is between two positive constant multiples
+of $\phi(x)/x$: integrate on $[x,x+1/x]$ below and use the
+first tail moment above. On $[b_j,b_j+1/b_j]$ the factor
+$\Phi^j$ is bounded below for large $j$, giving
+$d_j\ge c_0/(jb_j^2)$. For each $0<\delta<1$ the integral
+above $(1+\delta)b_j$ even with weight $1+|x|$ is
+$o(1/(jb_j^2))$ by the same upper bound. Between zero and
+$(1-\delta)b_j$ the power is at most
+$\exp(-c_\delta j^{2\delta-\delta^2}/b_j)$.
+On the negative half-line bound it by $2^{1-j}\Phi(x)$.
+This localizes the normalized first moment at $b_j$ up to
+arbitrary relative error. Strict gain and the bracketing tilts
+at the first peak now give the integer rule and its asymptotic
+inverse. When $B=0$ every gain is positive.
+\end{proof}
+
+\begin{theorem}[Largest first optimum under matched penalties]\label{p3:hull}
+For the iid proposals above with $a,b,c>0$, require the utility
+penalty weights to equal the chosen score weights. Put
+$m=\operatorname{dist}(0,\operatorname{conv}\{v_i:i\in I\})^2$.
+If $m>0$, first optimize the batch size at fixed weights, taking
+the smaller integer in a tie. Then maximize that first optimum
+over the probability simplex $\Delta_I$:
+\[
+ N^*=\max_{w\in\Delta_I}\ \min\operatorname*{arg\,max}_{j\in\N,\ j\ge1}V_j(w)
+    =L\left(\frac{a\sqrt{a^2+b^2m}}{2cb^2m^2}\right).
+\]
+Along a sequence of finite panels with $m>0$ and fixed $a,b,c$,
+$N^*\to\infty$ iff $m\to0$,
+and in that case
+\[
+ \log N^*\sim\frac{a^4}{8c^2b^4}\,m^{-4}.
+\]
+Thus the exponent is inverse eighth power in ordinary distance.
+At $m=0$ a cancelling mixture has $z=0$ and no finite maximizer;
+the displayed nested finite optimum is not defined for that panel.
+For $K$ verifiers with $\ip{v_i}{v_j}=\rho$ for all distinct
+indices $i\ne j$, $\rho\in[0,1]$, $m=\rho+(1-\rho)/K$.
+As $K\to\infty$ at fixed positive
+$\rho$, $N^*$ eventually
+equals a finite integer. The logarithm of that integer is
+$\Theta(\rho^{-4})$ as $\rho\downarrow0$. Pairwise orthogonality
+is unnecessary.
+\end{theorem}
+\begin{proof}
+The weighted mean of $\ip{v_i}v$ is $h$, so Jensen and
+Cauchy--Schwarz give $h^2\le z\le h$. At the nearest hull point
+$v_*$ the directional derivative toward $v_i$ gives
+$\ip{v_i}{v_*}\ge m$. Their weighted average is $m$, so every
+active vector gives equality and $z=m^2$. The squared threshold
+for any mixture is at most
+\[
+ \frac{a^2}{4c^2b^4}(a^2h^{-4}+b^2h^{-3}),
+\]
+strictly decreasing in $h>0$. The nearest point attains the
+upper bound. Apply Lemma~\ref{p3:tilt}. If $m$ does not vanish
+a subsequence stays bounded away from zero, bounding the first
+peak there. Compactness ensures attainment even for a singular
+Gram matrix.
+
+Under equicorrelation $h=\rho+(1-\rho)\sum w_i^2$ is minimized
+by uniform weights. The thresholds converge from below, or are
+constant. Since the strict tilt counting function is left
+continuous the count eventually equals its limiting value, even
+at a tie. With $\rho=0$ the logarithm instead grows as a constant
+times $K^4$. To see that orthogonality is not needed, use
+$H_{i+1}=H_i/2+\sqrt3\,E_i/2$ starting with a standard normal
+and fresh independent standard innovations. Coefficient vectors
+in this independent basis have pairwise inner products
+$2^{-|i-j|}>0$. Uniform averaging gives
+\[
+ h=K^{-2}\left(K+2\sum_{j=1}^{K-1}(K-j)2^{-j}\right)<3/K .
+\]
+Conversely positive equicorrelation below one gives full rank
+without vanishing distance.
+\end{proof}
+
+\par\smallskip\noindent\textbf{Counterexample: fixed weights on the same panel.}
+Take $v_1=e_1,v_2=e_2$ and $a=b=c=1$. Both choices below have
+$m=1/2$. At $w=(1,0)$ we have $(h,z)=(1,1)$ and $T=\sqrt{2}/2$.
+At $w=(1/2,1/2)$ we have $(h,z)=(1/2,1/4)$ and $T=\sqrt{6}$.
+In fact
+\[
+ \sqrt{2}/2<r_3=\frac{\sqrt{3\pi}}{12\arcsin(1/3)}
+       \simeq 0.7528072<\sqrt{6}.
+\]
+For a direct check let $M_j$ be the maximum of $j$ independent
+standard normals. Integrating the difference of their distribution
+functions gives $d_3=\E M_4-\E M_3$ and
+$2d_3r_3=\E M_4^2-\E M_3^2$. Integrating $j\phi\Phi^{j-1}$
+against $x,x^2$ by parts gives
+\begin{align*}
+ \E M_j&=j(j-1)\int\phi^2\Phi^{j-2},\\
+ \E M_j^2&=1+\tfrac12 j(j-1)(j-2)\int\phi^3\Phi^{j-3}
+                 \qquad (j=3,4).
+\end{align*}
+For independent standard normals $Z,U,V$,
+$\E\Phi(Z/\sqrt2)^2$ is the probability that both
+$Z/\sqrt2-U$ and $Z/\sqrt2-V$ are positive. Their correlation
+is $1/3$; by rotational symmetry the fraction of angles in the
+intersection of the two half-planes is
+$1/4+\arcsin(1/3)/(2\pi)$. Since $\phi^2$ normalizes to the
+density of $Z/\sqrt2$, symmetry gives
+$d_3=3\arcsin(1/3)/\pi^{3/2}$ and
+$2d_3r_3=\sqrt3/(2\pi)$. The strict bounds follow by integrating
+the derivative of arcsine:
+$1/3<\arcsin(1/3)<1/\sqrt8$ and $3<\pi<4$.
+By strict tilt ordering the first optimum is at most three for the single
+weight and at least four for equal weights. Alternatively
+$c=1/r_3$ scales the two original thresholds by $r_3>0$ and
+separates them without computing the tilt.
+
+Theorem~\ref{p3:hull} maximizes the location of a peak. It does not
+maximize its height, assign a price to proposals or compare
+adaptive trees. A batch-wide common
+offset cancels from rankings; the theorem uses fresh proposal
+noise. Fixed loss weights $\lambda_i$ independent of the score
+weights replace $z$ by $\sum\lambda_i\ip{v_i}v^2$ by the
+same regression. Its convergence to zero is then the criterion
+for a given sequence with positive quadratic coefficients, but
+nearest hull weights need not be optimal.
+
+For example, if a fixed loss always prices only $H_1^2$ on the
+two-vector panel, scoring with $e_2$ leaves no curvature and no
+finite peak. Equal weights do not. This is different from the
+fixed matched choices above, for both of which a peak exists.
+
+\subsection{From exact laws to robust decisions}
+Now let $Z\sim\pIIIG(\mu,\sigma^2)$, $\sigma>0$, and let $G$
+be independent with law $\pIIIG(d,I)$, $\norm d\le D$.
+Here $d$ is a vector, not the number of tests.
+Keep the score, and replace the first term $Z$ of the utility
+by $\theta Z$ with $0<\ell\le\theta\le u$. Each batch uses fresh
+independent draws from one law. The uncertainty set is rectangular
+in $\theta,d$; $\mu,\sigma$ are fixed. In particular a shift of
+the verifier noise changes both score and loss, even though a
+common shift in scores alone would not affect the order.
+Extend $L(T)$ in Lemma~\ref{p3:tilt} by the same strict count
+for all real $T$.
+
+\begin{theorem}[Simultaneous stopping frontier]\label{p3:robust}
+For $m>0$ the guaranteed length \eqref{p3:prefix} is attained
+at any nearest hull mixture and equals $L(T_{\rm safe})$, where
+\begin{equation}\label{p3:safe}
+ T_{\rm safe}=
+ \frac{\sqrt{a^2\sigma^2+b^2m}}{2cb^2m^2}
+       \big(\ell a\sigma^2-2cbD m^{3/2}\big)_+ .
+\end{equation}
+Thus the critical mean radius for which the transition $j\to j+1$
+is still strictly profitable has boundary
+\[
+ D_j=\frac{\ell a\sigma^2}{2cbm^{3/2}}
+        -\frac{b\sqrt m}{\sqrt{a^2\sigma^2+b^2m}}r_j :
+ \qquad D<D_j .
+\]
+If $D_j\le0$ no nonnegative radius passes. If $m=0$, a cancelling
+mixture improves forever under all these laws.
+\end{theorem}
+\begin{proof}
+Write $p_i=\ip{v_i}v$, $q=\sum_i w_i p_i v_i$,
+$s_h=\sqrt{a^2\sigma^2+b^2h}$ and center the score before
+dividing by $s_h$. Conditional on the result $x$, the means of
+$Z,H_i$ are $\mu+a\sigma^2 x/s_h$ and
+$\ip{v_i}d+bp_i x/s_h$; conditional variances do not depend on
+$x$. The linear and negative quadratic coefficients of expected
+utility are therefore
+\[
+ A'=(\theta a\sigma^2-2cb\ip qd)/s_h,\qquad
+ B'=cb^2 z/s_h^2 .
+\]
+The integration in Lemma~\ref{p3:tilt} holds for every sign
+of $A'$. For $m>0$, $z\ge h^2>0$. At fixed $w$ the least
+threshold $A'/(2B')$ occurs at $\theta=\ell$ and
+$d=Dq/\norm q$ since $\ip qv=z>0$. The same law is worst
+at every step, so taking this threshold loses no comparisons.
+
+By Cauchy--Schwarz $\norm q/z\ge1/\sqrt h$. Consequently
+\[
+ \min_{\theta,d}\frac{A'}{2B'}
+ \le\frac{s_h}{2cb^2 h^2}
+          (\ell a\sigma^2-2cbD h^{3/2}) .
+\]
+Both factors on the right are nonincreasing while the expression
+is positive, the first strictly so. If it is nonpositive at $m$
+there can be no strictly positive gain at the first step.
+At the nearest point, the supporting condition in
+Theorem~\ref{p3:hull} gives $q=mv$ and $z=m^2$;
+both inequalities are equalities. Replacing a negative threshold
+by zero preserves the first count, though not necessarily the tie.
+Solving $r_j<T_{\rm safe}$ gives the stated boundary.
+At cancellation $v=0$ the score ranks the signal alone, and
+the independent penalty has constant conditional mean.
+\end{proof}
+
+\subsection{When do two bias budgets give different decisions?}
+Consider two independent-restart models whose attainable mean
+balls have radii $\delta u_1$ and $\delta u_2$, where
+$0\le u_1<u_2$ and $\delta\ge0$. The smaller ball gives a weakly
+longer guarantee by \eqref{p3:safe}. For $m>0$ and $\delta>0$
+we can make the distinction strict by varying $c$. Pick
+$D$ strictly between the two radii and set
+\[
+ c=\frac{\ell a\sigma^2}{2b m^{3/2}D}.
+\]
+Reflection of $\Phi(1-\Phi)$ gives $r_1=0$, so $D_1=D$ in
+Theorem~\ref{p3:robust}. Only the smaller ball guarantees a gain
+from one draw to two. If $\delta=0$ the balls coincide. If $m=0$
+a cancelling design ranks the signal alone under both models;
+both counts are infinite and $D_1$ is undefined.
+
+\subsection{Uncertain error directions}
+A simultaneous permutation of vectors and weights leaves the
+optimized frontier invariant. A sign flip need not. With two
+unit vectors of absolute correlation $\gamma\in(0,1)$ the two
+possible squared distances are $(1-\gamma)/2$ and
+$(1+\gamma)/2$, by minimizing the squared norm on the segment.
+Equal weights minimize in both cases, so \eqref{p3:safe} at the
+larger distance gives the exact guarantee even if the signs
+remain unknown.
+
+For larger panels a common optimizer can fail. The next
+calculation also illustrates why $\min$ over laws in the
+definition of length precedes the design optimization. Take
+three collinear unit vectors with exactly one reversed, of
+unknown index. In each law $m=0$, yet for any common weights
+\[
+ \max_i |1-2w_i|\ge1/3
+\]
+by averaging the signed expressions. With $D=0,\ell=\sigma=1$,
+$h_i=(1-2w_i)^2$ and $z_i=h_i$, the worst finite threshold
+decreases strictly with the largest $h_i$. Uniform weights
+attain $h_i=1/9$, so the guaranteed length is exactly
+$L(9a\sqrt{a^2+b^2/9}/(2cb^2))$.
+
+\section{One schedule for measurement and selection}
+Suppose an index is used both to measure a parameter and to
+score proposals. The measurement rows need not have the geometry
+of the score errors. We first round a design for a product of
+measurement efficiencies, then control the error incurred by
+using its empirical frequencies in the score.
+
+\subsection{Scheduling measurements rather than mixing laws}
+For a finite spanning list $a_i\in\R^d$ and design distribution
+$p$, put $\mathcal I=\mathcal I(p)=\sum p_i a_i a_i^\top\succ0$. A schedule of $M\ge d$
+measurements with repetitions gives $J$, the average of their
+outer products. Write $D(\mathcal I)=\det(\mathcal I)^{1/d}$ and
+$A_C(\mathcal I)=1/\tr(C\mathcal I^{-1})$ for a nonzero positive semidefinite
+loss matrix $C$. Assign value zero to singular schedules: full
+rank is required even for a rank-one loss.
+
+For rounding see \cite{p3:pr,p3:sx,p3:nst}. In particular the
+determinant and ordinary inverse-trace rates at the two endpoints
+below are known. The question here is whether the two rates
+interpolate for a \emph{single} schedule, even when several
+different linear losses are priced.
+
+\begin{theorem}[One schedule for a priced product]\label{p3:round}
+Choose nonnegative $\alpha_0,\ldots,\alpha_k$ summing to one,
+$F=D^{\alpha_0}\prod_{i=1}^k A_{C_i}^{\alpha_i}$ and
+$c_j=\prod_{l=0}^{j-1}(1-l/M)$. One can select a schedule with
+\[
+ \frac{F(J)}{F(\mathcal I)}
+ \ge c_d^{\alpha_0/d}(1-(d-1)/M)^{1-\alpha_0}
+ \ge 1-(d-1)/M .
+\]
+The schedule may depend on the prices. For the ordinary
+inverse-trace criterion the last factor cannot be improved
+uniformly over spanning lists.
+\end{theorem}
+\begin{proof}
+Initially draw all slots independently from $p$. Then
+$\E\det J=c_d\det \mathcal I$ and $\E\operatorname{adj}J=c_{d-1}
+\operatorname{adj} \mathcal I$. In every minor expand the columns in
+slot indices. A repeated slot gives proportional columns and
+distinct slots factor by independence, including the
+nonprincipal minors needed in the adjugate. The empty minor
+is one. Define
+\[
+ U=\frac{\det J}{c_d\det \mathcal I},\qquad
+ V_i=\frac{\tr(C_i\operatorname{adj}J)}
+ {c_{d-1}\tr(C_i\operatorname{adj}\mathcal I)},\qquad b=\alpha_0/d .
+\]
+All have mean one and are nonnegative, including at singular
+outcomes by continuity of the adjugate. Put
+$Z=(1-\alpha_0+b)U-\sum_{i=1}^k\alpha_i V_i-b$.
+Fix successive slots to maximize the conditional expectation
+of $(Z,U)$ lexicographically. This cannot decrease that pair
+because its current value is an average over possible next
+choices. At termination $(Z,U)\ge_{\rm lex}(0,1)$, forcing
+$U>0$: if $U=0$ then $Z\le0$. The resulting $V_i$ are positive.
+Weighted arithmetic--geometric means give
+\[
+ U^{1-\alpha_0+b}\ge\prod_{i=1}^k V_i^{\alpha_i}.
+\]
+Substitute $\operatorname{adj}J=(\det J)J^{-1}$ and
+$c_d/c_{d-1}=1-(d-1)/M$. All $d$ factors in $c_d$ are at least
+the last one. This selection argument requires no efficiency
+assumption on computing the conditional expectations.
+
+For the tight endpoint we invoke the integrality gap with
+repetitions \cite[Corollary 1.6]{p3:nst} for $C=I$; reciprocation
+changes their cost ratio $M/(M-d+1)$ to our efficiency.
+\end{proof}
+
+A prescribed optimal product does not imply componentwise
+attainment. On the coordinate list $a_i=e_i$ with $d=M=2$ and
+$p=(3/4,1/4)$ the only full-rank schedule is balanced. Its
+efficiency in the first coordinate loss is $2/3$ and that in
+the second is $2$. In particular the product with equal powers
+can improve while its first factor worsens.
+Below we will apply the same minor calculation directly to
+the integer implementation of a Gaussian panel.
+
+\subsection{Rounding the design without losing the peak}
+Retain the vectors $v_i$ for scoring and associate to each index a possibly
+different measurement row $a_i\in\R^d$ as in
+Theorem~\ref{p3:round}. Assume that one nearest mixture $p$
+gives $\mathcal I(p)\succ0$. Use unbiased standard inputs as in
+Theorem~\ref{p3:hull}. There is no mean uncertainty here.
+A list of $M$ measurements fixes the score weights to its empirical
+frequencies $w$. The following joint comparison applies even
+when a direction of $\mathcal I$ is supplied by a very rare measurement.
+
+\begin{theorem}[Simultaneous measurement and selection]\label{p3:joint}
+Let $m>0$, $M\ge d$, $\eta>0$,
+$\beta=1-\alpha_0+\alpha_0/d$, and
+$K=c_d^{\alpha_0/d}(1-(d-1)/M)^{1-\alpha_0}$.
+There is a single schedule with
+\begin{align*}
+ F(J)/F(\mathcal I)&\ge K(1+\eta)^{-\beta},\\
+ T(w)&\ge\frac{T(p)}{1+(2m+1)R_M/m^2},\\
+ R_M&=(1+1/\eta)\{4d^2+(M-d)(1-m)\}/M^2 .
+\end{align*}
+Here $T(w)$ is the tilt threshold of Lemma~\ref{p3:tilt}.
+For fixed panel and prices, these schedules can have full-rank
+measurement efficiency of lower limit at least one and eventually
+attain the exact optimal first integer, including at a tie.
+\end{theorem}
+\begin{proof}
+Bias the independent schedule distribution by the unit-mean
+$U$ in Theorem~\ref{p3:round}. Singular schedules have zero
+biased mass. Under this law $\E_{\rm b}(1/U)\le1$ and
+$\E_{\rm b}(V_i/U)\le1$ because singular terms dropped from
+the original expectations are nonnegative. Therefore
+\[
+ Z_0=\frac{(\alpha_0/d)/U+\sum_{i=1}^k\alpha_i V_i/U}{\beta}
+ \quad\text{satisfies}\quad
+ \E_{\rm b}Z_0\le1,\qquad F(J)/F(\mathcal I)\ge K Z_0^{-\beta}
+\]
+by weighted arithmetic--geometric means.
+
+By Cauchy--Binet, $\det J$ is $M^{-d}$ times the sum over
+$d$-slot subsets of their squared row determinants. Thus the
+biased law is a mixture over such subsets; in each component
+the other $M-d$ slots remain independent with law $p$. Subtract
+$v_*=\sum p_i v_i$ from every sampled vector. The sum on the
+special slots has norm at most $2d$; conditional on the special
+slots, the other sum is centered, with expected squared norm
+$(M-d)(1-m)$.
+For $R=\norm{v-v_*}^2$ this gives
+$\E_{\rm b} R\le R_M/(1+1/\eta)$. There is an outcome with
+\[
+ Z_0+\eta(1+1/\eta)R/R_M\le1+\eta .
+\]
+Both terms are nonnegative, giving $Z_0\le1+\eta$ and $R\le R_M$.
+
+All sampled indices lie on the supporting plane
+$\ip{v_i}{v_*}=m$. Hence $h=m+R$ and
+\[
+ z=m^2+2mR+\sum_i w_i\ip{v_i}{v-v_*}^2\le m^2+(2m+1)R .
+\]
+Use $s_h\ge s_m$ at unit signal scale in the threshold. With
+$\eta=M^{-1/2}$, $R_M\to0$ and the efficiency lower bound tends
+to one. The thresholds approach the maximum from at most its
+value. Strict counting in Lemma~\ref{p3:tilt} proves eventual
+integer equality.
+\end{proof}
+
+\subsection{Two failures of the spanning hypothesis}
+In both examples take three measurement rows $a_i=e_i$ in
+$\R^3$, so spanning requires all three indices. First let
+$v_1=e_1,v_2=-e_1,v_3=e_2$ in $\R^2$. Only the first two
+indices can represent zero. Every spanning schedule leaves this
+exact representing support and has a finite peak. Here $m=0$:
+the equation $\ip{v_i}{v_*}=m$ holds for every vector and defines
+no supporting plane. A relative bound with denominator $m^2$
+cannot cover cancellation.
+
+For a genuine departure from the supporting plane, take
+\[
+ v_{1,2}=(1/2,\ \pm\sqrt{3}/2),\qquad v_3=(1,0).
+\]
+Every convex combination has first coordinate at least $1/2$.
+The midpoint $v_*=(1/2,0)$ attains this norm, so $m=1/4$.
+The supporting plane is the line with first coordinate $1/2$;
+$\ip{v_3}{v_*}=1/2>m$. A spanning schedule must give positive
+mass to this off-plane vector. Thus the identity $h=m+R$ in
+the proof of Theorem~\ref{p3:joint} need not hold for such a
+schedule.
+
+\section{How much polynomial information certifies a stop?}
+
+\subsection{The spherical relaxation}
+Write $R=\sum_i x_i^2$. A spherical pseudoexpectation through
+degree $2j$ is a linear functional $U$ on these polynomials with
+$U(1)=1$, $U((R-1)h)=0$ for $\deg h\le2j-2$, and $U(f^2)\ge0$
+for $\deg f\le j$. Let $\nu_{2j}(F)$ be the infimum of $U(F)$.
+Actual sphere measures are feasible. Thus negative values on a
+nonnegative polynomial quantify a failure of this specific
+relaxation.
+
+\subsection{Why matching is special}
+Set $w_i=x_i^2$ on $R=\sum x_i^2=1$. The matched selection
+problem has a quartic $h$ and a sextic $z$. For $m>0$ define
+the relaxed threshold at degree $2j\ge6$ as the supremum over
+the preceding $U$ of
+\[
+ \frac{a\sqrt{a^2+b^2 U(h)}}{2cb^2 U(z)} .
+\]
+This definition relaxes the pair of moments before applying the
+scalar objective. It does not square a rational inequality or
+introduce higher moments implicitly. Point evaluations are included.
+
+\begin{theorem}[Exactness at the first available level]\label{p3:sosc}
+For a matched Gaussian panel with $m>0$, the relaxed threshold
+at degree six and every higher even degree is exactly the threshold
+in Theorem~\ref{p3:hull}. Moreover with $v=\sum x_i^2 v_i$,
+\[
+ U(z)-m^2\ge 2m\,U(\norm{v-v_*}^2)
+       +4m\sum_i U(x_i^2)(\ip{v_i}{v_*}-m) .
+\]
+\end{theorem}
+\begin{proof}
+Modulo the radius relation,
+$h-m=\norm{v-v_*}^2+2\sum_i x_i^2(\ip{v_i}{v_*}-m)$.
+The supporting plane gives nonnegative coefficients. For any
+real $t$ one has the degree-six identity
+\[
+ U(z)-2tU(h)+t^2=\sum_i U\big((x_i(\ip{v_i}v-t))^2\big)\ge0.
+\]
+Use $t=m$ for the quantitative inequality, and $t=U(h)$ for
+$U(z)\ge U(h)^2$. We have $U(h)\ge m$, so the decreasing
+bound of Theorem~\ref{p3:hull} applies verbatim. The nearest
+point has an actual spherical representative attaining it.
+\end{proof}
+
+There is a decision-theoretic difference between a certified
+positive denominator and a formal sum of squares. If the latter
+can have pseudoexpectation zero, a degree-limited calculation
+may permit improvement at every finite batch size. We now show
+that this can occur with a genuine sum-of-squares penalty in a
+Gaussian selection problem, without changing the normal tilt
+sequence.
+
+\subsection{Quadratic penalty loadings}
+Use independent standard Gaussian inputs $Z,G$ and choose a real
+unit vector $x$ and take
+\[
+ S=aZ+b\ip{x}G,\qquad
+ Y=Z-c\sum_{\ell}\ip{L_\ell(x)}G^2 .
+\]
+There are finitely many loadings $L_\ell$, each with real
+homogeneous quadratic entries. The score variance is constant.
+Write
+\[
+ Q(x)=\sum_\ell\ip{x}{L_\ell(x)}^2,\qquad
+ B(x)=\frac{cb^2}{a^2+b^2}Q(x),\qquad
+ C=\frac{a\sqrt{a^2+b^2}}{2cb^2}.
+\]
+The coefficient of the squared standardized score is $-B(x)$.
+The unconditional mean penalty can vary with $x$ but cancels in
+successive gains at a fixed $x$.
+
+\begin{theorem}[Realization of the stopping obstruction]\label{p3:realize}
+The possible $Q$ are exactly the finite sums of squares of real
+homogeneous cubic forms. If $\kappa=\min_{R=1}Q>0$, the largest
+first optimum is $L(C/\kappa)$. For each integer $j\ge3$, replacing
+the minimum of $Q$ by its degree-$2j$ spherical relaxation
+gives the upper bound $L(C/\nu_{2j}(Q))$, interpreted as
+infinite for zero denominator. In particular any instance with
+$\nu_{2j}(Q)=0<\kappa$ admits no finite upper certificate by
+this relaxation, however large the proposed limit.
+\end{theorem}
+\begin{proof}
+Each $\ip{x}{L_\ell(x)}$ is a homogeneous cubic form.
+Conversely for $Q=\sum_\ell P_\ell^2$ with homogeneous cubic
+forms $P_\ell$, use $L_\ell=\nabla P_\ell/3$ by Euler's
+homogeneous identity.
+Conditioning on the standardized score yields linear coefficient
+$a/\sqrt{a^2+b^2}$ and quadratic coefficient
+$-B(x)=-cb^2 Q(x)/(a^2+b^2)$. Apply Lemma~\ref{p3:tilt} and compactness
+of the sphere. For any $j\ge3$ positivity on cubic squares gives
+$0\le\nu_{2j}(Q)\le\kappa$. At zero, even if the infimum is not
+used as a minimizer, arbitrarily small curvature passes any
+fixed finite tilt. The statement concerns a specific relaxation,
+not every proof exploiting $Q$.
+\end{proof}
+
+The degree restriction is needed to evaluate a sextic.
+Homogeneity is essential even after restriction to the sphere:
+$(1+x_1^3)^2$ takes different values at $e_1$ and $-e_1$,
+whereas every admissible $Q$ is antipodally even.
+
+\subsection{Exact ternary obstructions}
+To match the lower certificates we work with just the top
+homogeneous block. Here is the normalization used in both examples.
+
+\begin{lemma}[Homogeneous lift]\label{p3:lift}
+A functional $L$ on forms of degree $2j$ nonnegative on squares
+of degree-$j$ forms with $L(R^j)>0$ gives a feasible functional by
+\[
+ U(f_{2i})=L(R^{j-i}f_{2i})/L(R^j),\qquad U(f_{2i+1})=0
+\]
+on homogeneous parts.
+\end{lemma}
+\begin{proof}
+Radius relations cancel term by term. Split $f$ into parities and
+raise its pieces by powers of $R$ to degrees $j$ and $j-1$,
+respectively, obtaining forms $a,b$. Its squared value after
+scaling is $L(a^2+Rb^2)\ge0$ since $Rb^2=\sum(x_i b)^2$.
+\end{proof}
+
+Set $X=x^2,Y=y^2,Z=z^2$, $R=X+Y+Z$. Use the Motzkin and
+Robinson forms
+\[
+ H=X^2Y+XY^2+Z^3-3XYZ,\qquad
+ P=X^3+Y^3+Z^3-\sum_{\rm sym}X^2Y+3XYZ ,
+\]
+where the sum has six terms. The even symmetric sextic $P$
+belongs to the class characterized by Choi, Lam and Reznick
+\cite{p3:clr}; we give the moments for the radial shift used
+in the selection rule. For this same homogenized Motzkin
+form, Kellner \cite[Example 2.4.6]{p3:kellner} reports the numerical
+bound $-0.0045964$ for a unit-ball relaxation ($1-R\ge0$, his
+$\mu(4)$). Here $R=1$ is an equality and the degree refers to
+the highest moment. Agreement of decimals does not identify
+the hierarchies or prove an algebraic optimum.
+\begin{theorem}[Spherical values at degrees six and eight]\label{p3:mot}
+The displayed ternary forms have minimum zero on $R=1$.
+For the equality-constrained pseudoexpectations defined above,
+their values are as follows. Let $A$ be the root in
+$(13,14)$ of $27A^3-161A^2-2575A-5483=0$. Then
+\begin{align*}
+ \nu_6(H)&=-1/((A-1)(A+3))=-0.0045964114\ldots,\\
+ \nu_6(P)&=-1/48,\qquad \nu_8(H)=\nu_8(P)=0 .
+\end{align*}
+\end{theorem}
+\begin{proof}
+The degree-eight certificates, verified by expanding squares, are
+\begin{align*}
+ RH={}&(x^2yz-yz^3)^2+(xy^2z-xz^3)^2\\
+ &+(x^2y^2-z^4)^2+\tfrac14(xy^3-x^3y)^2\\
+ &+\tfrac34(xy^3+x^3y-2xyz^2)^2,\\
+ 2RP={}&\sum_{\rm cyc}(X-Y)^2((X+Y-Z)^2+2XY).
+\end{align*}
+The first is the radial Motzkin identity \cite{p3:parrilo}.
+Both vanish at equal positive coordinates on the sphere. The
+radius relation allows dropping $R$ at degree eight.
+
+For Robinson, expansion gives
+$48P+R^3=\sum_{\rm cyc}X(7X-5Y-5Z)^2$.
+For the opposite bound set odd coordinate moments to zero and
+assign permutation-symmetric values $10/7,1,2/5$ to
+$X^3,X^2Y,XYZ$. The $xyz$ block has value $2/5$.
+For each cyclic triple $(x^3,xy^2,xz^2)$ the quadratic form on
+coefficients $u,v,w$ is
+\[
+ \tfrac7{10}(v+w+10u/7)^2+\tfrac3{10}(v-w)^2.
+\]
+Hence the lift is feasible. Dividing $30/7-6+6/5$ by
+$30/7+18+12/5$ gives $-1/48$.
+
+The shift $P+R^3/48$ now has a homogeneous cubic-square representation
+with true minimum $1/48$ but relaxed minimum zero. This is the
+first example in Theorem~\ref{p3:realize}.
+
+For Motzkin denote the displayed cubic in $A$ by $p_0(A)$.
+Its translate at $13+t$ is
+$27t^3+892t^2+6928t-6848$, strictly increasing for $t\ge0$
+and positive at one. Set
+\[
+ K=(A-1)(A+3),\quad B=-3(A+3)/4,\quad
+ c=(3-B^2)/(2(K+1)).
+\]
+Expansion gives
+$(3-B^2)^2-4(K+1)(3-2B)=3(A-1)p_0(A)/256$.
+At the root, $(K+1)c^2=3-2B$. Together with
+$4B(A-1)=-3K$ and $A^2+2A=K+3$ this yields
+\begin{align*}
+ KH+R^3={}&X(X+AY+BZ)^2+Y(Y+AX+BZ)^2\\
+           &+(K+1)Z(Z+c(X+Y))^2 .
+\end{align*}
+This proves the lower bound. For a matching functional set
+\begin{align*}
+ C&=-1/(2c),\quad h=C(-B-2C)/(A-1),\quad D=2C^2-h,\\
+ l&=-Bh/(A+1),\qquad L_0=-BD-Al .
+\end{align*}
+Evaluate a homogeneous sextic at $z=1$, then take moments
+$(1,C,D,h,L_0,l)$ on $(1,X,X^2,XY,X^3,X^2Y)$, extending by
+exchange of $x,y$ and vanishing of odd coordinate moments.
+The cubic square blocks, after dehomogenizing, are $(h)$,
+one copy of the first matrix and two of the second:
+\[
+ \begin{pmatrix}1&C&C\\C&D&h\\C&h&D\end{pmatrix},
+ \qquad
+ \begin{pmatrix}C&D&h\\D&L_0&l\\h&l&l\end{pmatrix}.
+\]
+Since $13<A<14$, substitution gives $1<C<2$ and
+$2C<-B<(A+1)C$, hence $0<h<C^2<D$.
+The matrices kill $(1,c,c)$ and $(B,1,A)$ respectively:
+use $D+h=2C^2$, $BC+D+Ah=0$, $Bh+(A+1)l=0$ and
+$BD+L_0+Al=0$. Deleting the third coordinate in the first
+and the second in the other gives positive definite blocks
+with determinants $D-C^2$ and $Cl-h^2=h(D-h)/(A+1)$.
+The deleted coordinates have nonzero kernel coefficients,
+so both full matrices are positive semidefinite. The normalizer
+$1+6C+6D+6h+6l+2L_0$ is positive. Each of the three lower
+certificate squares is killed by a displayed kernel. Apply
+Lemma~\ref{p3:lift} to attain $-1/K$.
+\end{proof}
+
+\subsection{A longer plateau from signed incidence}
+
+Following the parity arguments of \cite{p3:grig,p3:schoen},
+we construct spherical moments and separately bound the true
+minimum. Index $n$ real coordinates by variables. A row
+$e=(i,j,k,l)$ with four distinct indices and prescribed sign
+$b_e\in\{-1,1\}$ imposes the constraint
+$s_i s_j s_k s_l=b_e$ on variable signs $s_i\in\{-1,1\}$.
+For a set $D$ of rows let $\partial D$ consist of variables
+occurring an odd number of times. For $\varepsilon>0$ define
+\[
+ H_0=\sum_i(x_i^2-R/n)^2+
+           \sum_e(x_i x_j-b_e x_k x_l)^2,\qquad
+ F=RH_0-\varepsilon R^3 .
+\]
+
+\begin{theorem}[Signed incidence and spherical pseudoexpectations]\label{p3:inc}
+Suppose $L\ge3$ is integral, $|\partial D|\ge|D|$ for
+$|D|\le4L$, every variable occurs at most $q$ times, $q\ge1$,
+and every sign assignment violates at least $u$ rows. Then
+\[
+ \min_{R=1}H_0\ge u/(4qn^2),\qquad
+ \nu_{2j}(F)=-\varepsilon\quad(3\le j\le L).
+\]
+In the symplectic quadrangle $W(3,3)$ the 40 projective points
+and 40 totally isotropic lines index 80 sign constraints. The
+160 incident pairs index the $n=160$ variables. With exactly one
+negative row sign and $\varepsilon=1/409600$, $F$ is strictly
+positive on the sphere and the plateau $-\varepsilon$ holds at
+degrees $6,8,10,12,14$.
+\end{theorem}
+\begin{proof}
+Round by signs, using positive at zero. A violated row all of
+whose coordinate squares are at least $1/(2n)$ costs at least
+$1/n^2$ in its residual, since the two products have opposite
+signs. Otherwise charge a deficient coordinate, costing at least
+$1/(4n^2)$ in flatness and charged at most $q$ times. This proves
+the first assertion.
+
+For a monomial $x^\alpha$ through degree $2L$ take its odd
+support $A$ and assign
+\[
+ U(x^\alpha)=n^{-|\alpha|/2}\chi(A),\qquad
+ \chi(A)=
+ \begin{cases}
+ \prod_{e\in D}b_e&\partial D=A,\ |D|\le2L,\\
+ 0&\text{if no such witness exists}.
+ \end{cases}
+\]
+Two witnesses have symmetric difference of size at most $4L$
+with empty boundary, hence coincide. Normalization and the radius
+recurrence follow since each $x_i^2$ acts as $1/n$.
+For parity sets of size at most $L$ declare $A,B$ related if
+$\chi(A\triangle B)\ne0$. Compose two witnesses by symmetric
+difference. It has size at most $4L$ and boundary of size at
+most $2L$, so expansion reduces its size to at most $2L$.
+Thus this is an equivalence relation and signs multiply. Inside
+each class the matrix of signs is the outer product of signs to
+a fixed representative. Multiplying rows and columns by the
+monomial factors gives positivity on all squares; different
+classes have zero cross entries. A singleton witness makes every
+row residual square vanish, and flatness vanishes too. Restriction
+gives the upper bounds; $RH_0$ is already a sum of squares, so
+no lower value is possible.
+
+For the finite instance take projective points of $\mathbb F_3^4$
+with alternating pairing
+$x_1y_2-x_2y_1+x_3y_4-x_4y_3$. Join each point to its totally
+isotropic projective lines. There are $(3^4-1)/2=40$ points,
+and the perpendicular quotient by a point has dimension two,
+giving four lines through it. Each line has four points, hence
+there are 40 lines. Use the 160 incidences as variables and
+the 80 vertices as rows, ordering each row arbitrarily. One
+negative row sign forces a violation by multiplying all equations.
+Each variable occurs twice.
+
+If $B$ is the point-line incidence matrix, then $BB^\top=4I+A$,
+where $A$ is adjacency of distinct perpendicular points with
+degree twelve. Two distinct points have four common perpendicular
+points by linear independence of their defining equations; for
+adjacent points remove both endpoints. Thus
+\[
+ A^2=8I-2A+4\one\one^\top.
+\]
+Off constants its eigenvalues belong to $\{2,-4\}$. The bipartite
+adjacency therefore has upper eigenvalue at most $\sqrt6$ on
+the complement of constants (the eigenvalue $-4$ does not hurt).
+For a vertex subset of size $t\le28$ split its indicator along
+the constants. Twice the internal edge count is at most
+\[
+ t\{4t/80+\sqrt6(1-t/80)\}\le3t .
+\]
+The last inequality at $t=28$ reduces to $6\cdot13^2\le32^2$ and the bracket
+is increasing. Its edge boundary has size at least $t$, exactly
+the required odd boundary. Apply the preceding result with $L=7$,
+$q=2,u=1$. The shift $1/(16\cdot160^2)$ leaves a positive
+minimum.
+\end{proof}
+
+\subsection{A comparison at common signal and noise levels}
+The table lists the forms $Q$ in Theorem~\ref{p3:realize},
+before multiplication by $cb^2/(a^2+b^2)$. For $j\ge3$ the same
+factor multiplies $\nu_{2j}(Q)$ to give the relaxed magnitude of
+the quadratic regression coefficient. In the last row write
+$H_0=\sum_k f_k^2$ with homogeneous quadratics $f_k$. It is
+\[
+ Q=RH_0=\sum_{i,k}(x_i f_k)^2
+\]
+that is a sum of squares of homogeneous cubic forms, not the
+shifted test polynomial $F=Q-\varepsilon R^3$. Indeed
+$\nu_{14}(F)=-\varepsilon$ rules out such a representation of
+$F$, while $\nu_{14}(Q)=0$ since $U(R^3)=1$.
+
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+$Q$ & true minimum & $\nu_6(Q)$ & $\nu_8(Q)$\\
+\midrule
+$H+R^3/K$ & $1/K$ & $0$ & $1/K$\\
+$P+R^3/48$ & $1/48$ & $0$ & $1/48$\\
+$RH_0$ on $W(3,3)$ & $\ge1/(8\cdot160^2)$ & $0$ & $0$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Here $K=(A-1)(A+3)$ in Theorem~\ref{p3:mot}. Thus the first
+two peaks are $L(CK)$ and $L(48C)$, respectively. At degree
+eight both integers are certified exactly, including at a tie.
+Theorem~\ref{p3:inc} bounds the third peak above by
+$L(8\cdot160^2 C)$, but the relaxation still returns no finite
+upper limit at degree fourteen. This is a comparison with the
+same $a,b,c$ and the same scalar score distribution. The change
+is in the admissible loadings, not the tails of the score.
+
+In contrast, Theorem~\ref{p3:sosc} permits singular panel Gram
+matrices; exactness there needs the common weight in each
+cubic square. It does not follow from Gaussianity, polynomial
+degree or the existence of a sum-of-squares representation
+alone.
+
+\section{Full-slot service costs and the inverse budget}
+The stopping rule gives a workload in draws. We now determine
+which workloads fit a spending cap. In this section $m$ counts
+processors, $m_{\rm hull}$ denotes the squared hull distance,
+and $D$ is a reset cost parameter.
+
+\subsection{The reset model}
+For a reset of positive scaled length $d_i$ in time $t_i$,
+assume the minimum excess work is $d_i^2/t_i$ and is attained.
+For instance, translating a distribution at constant mobility
+$\mu_i$ by a vector $b_i$ gives $d_i=\norm{b_i}/\sqrt{\mu_i}$
+in the quadratic velocity model: the mean displacement fixes the
+average velocity and constant translation attains Jensen's bound.
+In the transport formulation \cite{p3:bb}, unrestricted minimization
+uses $d_i=W_{2,i}/\sqrt{\mu_i}$. No assumption is made that a
+particular actuator realizes all such transports.
+For serial resets with these lengths, use the entire time.
+For positive available time $x$ and total squared length parameter
+$D=(\sum_i d_i)^2$, Cauchy--Schwarz gives
+\[
+ \sum_i d_i^2/t_i\ge D/x,\qquad \sum_i t_i=x,
+\]
+attained at proportional times when all positive-length resets
+can attain their bounds. Omit free zero lengths.
+With baseline $B$ and constant power $P>0$ the resulting
+attainable price model is $E(x)=B+Px+D/x$. If the motion
+bounds cannot be attained this remains only a lower envelope.
+
+\begin{proposition}[Integer service optimum]\label{p3:service}
+For $P>0$, $D>0$, require a mandatory full-slot charge
+$E(x)=B+Px+D/x$ with no other count-dependent cost.
+Use $k$ independent processors round-robin at fixed
+interdeparture period $\tau>0$ with overhead $g\ge0$ per job.
+The entire reset slot $x=k\tau-g=:x_k>0$ is used and paid;
+earlier completion gives no power rebate.
+The least minimizing positive integer without further caps is
+\[
+ k_*=\left\lceil
+ \frac g\tau+\frac{\sqrt{1+4D/(P\tau^2)}-1}{2}
+                    \right\rceil.
+\]
+The next integer ties exactly when $Px_k(x_k+\tau)=D$ at $k_*$.
+\end{proposition}
+\begin{proof}
+A processor receives a new job every $k\tau$. The increment is
+$\tau(P-D/[x_k(x_k+\tau)])$, strictly increasing through
+zero. Solve the quadratic for the first nonnegative increment;
+its real threshold already has $x_k>0$. With contiguous integer
+caps clip the optimizer to the feasible interval. A separate
+spending budget $\mathcal B$ requires
+$(2Px_k-(\mathcal B-B))^2\le(\mathcal B-B)^2-4PD$ by completing the square.
+Even a nonnegative discriminant need not leave a feasible integer.
+\end{proof}
+
+\par\smallskip\noindent\textbf{Counterexample: free idling.}
+If the operator may choose any $0<x\le k\tau-g$ and pay only
+for time used, the minimizer is $\min(k\tau-g,\sqrt{D/P})$.
+For $B=g=0$, $P=D=1$ and $\tau=2$, one processor can choose
+$x=1$. The two costs satisfy $E(1)=2<5/2=E(2)$. Every
+larger count can also pay two. The tie rule in
+Proposition~\ref{p3:service} therefore needs compulsory charging.
+
+\subsection{Converting a peak to a price}
+Suppose a job consists of a batch of $j$ draws. Each entails the
+same serial resets, of total scaled length $d_0>0$ per draw.
+The overhead $g$ and the fixed charge $B$ are per job.
+Thus $D=j^2d_0^2$, not $jd_0^2$: the reset durations share
+one slot. Define $C_j=\min_{k:\,x_k>0}E_j(x_k)$ and
+$J(\mathcal B)=\max(\{j\ge1:C_j\le \mathcal B\}\cup\{0\})$,
+where $\mathcal B$ denotes the spending cap (distinct from the
+design weights $w_i$).
+
+\begin{theorem}[Integer envelope and inverse]\label{p3:price}
+At fixed $P,\tau,d_0>0$, $C_j$ is strictly increasing and
+\[
+ C_j=B+2j d_0\sqrt P+O(j^{-1}).
+\]
+For $\mathcal B>B$ put $y=(\mathcal B-B)/(2P)$ and let $\delta$ be the distance
+from $y$ to the positive grid $\{k\tau-g:k\ge1,\ k\tau>g\}$.
+Then
+\begin{equation}\label{p3:inverse}
+ J(\mathcal B)=\left\lfloor\frac{\sqrt{P(y^2-\delta^2)_+}}{d_0}\right\rfloor .
+\end{equation}
+It is zero for $\mathcal B\le B$. In the setting of
+Theorem~\ref{p3:robust}, if at least one draw fits, the largest
+guaranteed length under the spending cap is exactly
+$\min(J(\mathcal B),N(\Lambda))$. With unbiased standard inputs,
+as the squared hull distance $m_{\rm hull}\downarrow0$,
+\[
+ \log C_{N^*}\sim\frac{a^4}{8c^2b^4}\,m_{\rm hull}^{-4}.
+\]
+\end{theorem}
+\begin{proof}
+Use Proposition~\ref{p3:service} for existence and the exact
+minimizer. Evaluating the smaller workload at the larger one's
+minimizer proves strict growth. At the continuous optimum
+$x_*=jd_0/\sqrt P$ the excess at any grid point over the
+continuous minimum is $P(x-x_*)^2/x$. For large $j$ the nearest
+grid point is within $\tau/2$, proving the asymptotic. For the
+inverse, a positive $x$ permits $j$ iff
+\[
+ j^2d_0^2\le (\mathcal B-B)x-Px^2=P\{y^2-(x-y)^2\}.
+\]
+Nearest-grid rounding is exact for this inverse, although the
+forward minimization uses the product of adjacent times.
+All smaller positive batches are feasible whenever one is.
+Truncating the successive gains therefore gives the asserted
+minimum; choose the attaining weights of
+Theorem~\ref{p3:robust}. Finally $C_j/j\to2d_0\sqrt P>0$
+and Theorem~\ref{p3:hull} gives the logarithmic equivalent.
+\end{proof}
+
+For an integer measurement constraint as well, suppose the
+calibration schedule is already paid for and its only effect
+is to restrict $w_i$ to empirical frequencies. Under the
+hypotheses of Theorem~\ref{p3:joint}, for sufficiently many
+measurements one can attain this same capped first optimum in
+the unbiased case while retaining the stated measurement
+efficiency. The assertion is for each fixed panel. As
+$m_{\rm hull}$ vanishes, the necessary number of measurements
+need not stay bounded.
+
+\subsection{A price at which degree matters}\label{p3:end}
+Fix standard inputs and the quadratic loadings of
+Theorem~\ref{p3:realize}. Set $a=b=1$ and choose
+$c=24\sqrt{2}/r_3$, where $r_3$ is the explicit tilt in
+the counterexample following Theorem~\ref{p3:hull}. This makes
+$48C=r_3$ exactly. Use the shifted
+Robinson penalty $Q=P+R^3/48$. Its true first optimum is three,
+with an exact tie at four (under the least-stopping tie
+convention, stopping at three is optimal). The degree-eight
+certificate in Theorem~\ref{p3:mot} certifies the exact positive
+curvature floor and recovers stopping at three, whereas the
+degree-six relaxation yields a zero lower curvature bound and
+therefore fails to certify optimality at three---it permits
+purchasing four draws (a failure of the degree-six relaxation to
+rule out a fourth draw, rather than a proof that a true fourth
+draw strictly helps). Under $B=g=0$ and $P=\tau=d_0=1$ in the
+service model (now $P$ denotes power), $C_j=2j$ by
+Proposition~\ref{p3:service}.
+Formula~\eqref{p3:inverse} of Theorem~\ref{p3:price} gives $J(8)=4$.
+Consequently a spending cap of $\mathcal B=8$ does not override
+the degree-six relaxation: the relaxed rule permits spending eight
+on four draws, whereas three draws already attain the true optimum
+at charge six.
+
+With the same coefficients and the shifted Motzkin penalty the
+true threshold is $Kr_3/48>r_3$ since $A>13$ gives $K>192$. Here
+the fourth draw genuinely and strictly improves the objective, so
+spending eight on four draws is strictly optimal. Thus the two
+experiments have identical score laws, identical degree-six lower
+curvature bounds, and different true purchase decisions under the
+same spending cap $\mathcal B=8$ and least-stopping tie rule.
+With the incidence penalty, Theorem~\ref{p3:inc} shows why raising
+the degree by two does not provide a general repair. For any fixed
+score coefficients choose an integer cap exceeding
+$L(8\cdot160^2C)$ and fund it at twice that integer. The
+degree-fourteen relaxation still permits spending the full cap
+even though an earlier stop already attains the true optimum.
+
+\subsection{Limits and questions}
+For an ellipsoid of means the adverse term in
+Theorem~\ref{p3:robust} uses the dual norm of $q$. Which
+ellipsoids preserve a common optimizer across prices? For dependent
+proposals the maximum need not have distribution $\Phi^j$;
+when do the corresponding tilts still increase? Finally,
+Theorem~\ref{p3:inc} leaves open the first exact degree for the
+signed quadrangle. Failure through degree fourteen concerns only
+the stated relaxation.
+
+\begin{thebibliography}{99}
+\bibitem{p3:bbhksz} B. Barak, F. G. S. L. Brand\~ao, A. W. Harrow,
+J. A. Kelner, D. Steurer and Y. Zhou, Hypercontractivity,
+sum-of-squares proofs, and their applications, \arx{1205.4484v3}.
+\bibitem{p3:bb} J.-D. Benamou and Y. Brenier, A computational
+fluid mechanics solution to the Monge--Kantorovich mass transfer
+problem, Numer. Math. \textbf{84} (2000), 375--393.
+\bibitem{p3:blekherman} G. Blekherman, There are significantly
+more nonnegative polynomials than sums of squares,
+\arx{math/0309130}.
+\bibitem{p3:clr} M.-D. Choi, T. Y. Lam and B. Reznick, Even
+symmetric sextics, Math. Z. \textbf{195} (1987), 559--580.
+\bibitem{p3:gao} L. Gao, J. Schulman and J. Hilton, Scaling laws
+for reward model overoptimization, Proc. Mach. Learn. Res.
+\textbf{202} (2023), 10835--10866.
+\bibitem{p3:grig} D. Grigoriev, Linear lower bound on degrees of
+Positivstellensatz calculus proofs for the parity, Theoret.
+Comput. Sci. \textbf{259} (2001), 613--622.
+\bibitem{p3:kellner} K. Kellner, Positivstellensatz Certificates
+for Containment of Polyhedra and Spectrahedra, Ph.D. thesis,
+Goethe University Frankfurt, 2015,
+\href{https://d-nb.info/1074192540/34}{Example 2.4.6, p.~23}.
+\bibitem{p3:lasserre} J. B. Lasserre, Global optimization with
+polynomials and the problem of moments, SIAM J. Optim.
+\textbf{11} (2001), 796--817.
+\bibitem{p3:nst} A. Nikolov, M. Singh and U. Tantipongpipat,
+Proportional volume sampling and approximation algorithms for
+A-optimal design, \arx{1802.08318} (2018).
+\bibitem{p3:parrilo} P. A. Parrilo, Structured Semidefinite Programs
+and Semialgebraic Geometry Methods in Robustness and Optimization,
+Ph.D. thesis, California Institute of Technology, 2000.
+\bibitem{p3:pr} F. Pukelsheim and S. Rieder, Efficient rounding of
+approximate designs, Biometrika \textbf{79} (1992), 763--770.
+\bibitem{p3:reznick} B. Reznick, Uniform denominators in Hilbert's
+seventeenth problem, Math. Z. \textbf{220} (1995), 75--97.
+\bibitem{p3:saunderson} J. Saunderson, A convex form that is
+not a sum of squares, \arx{2105.08432v2}.
+\bibitem{p3:schoen} G. Schoenebeck, Linear level Lasserre lower
+bounds for certain $k$-CSPs, FOCS (2008), 593--602.
+\bibitem{p3:sx} M. Singh and W. Xie, Approximation algorithms for
+D-optimal design, \arx{1802.08372}.
+\end{thebibliography}
+\end{document}

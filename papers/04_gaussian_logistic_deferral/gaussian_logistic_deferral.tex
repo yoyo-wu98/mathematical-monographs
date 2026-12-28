@@ -1,0 +1,715 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[letterpaper,textwidth=5.35in,textheight=8.05in,centering]{geometry}
+\usepackage{amssymb,microtype}
+\usepackage[unicode,hidelinks]{hyperref}
+\hypersetup{pdftitle={Gaussian Characterization by One-Step Logistic Deferral},pdfsubject={Characterization of the normal law by indifference cutoffs}}
+\linespread{1.12}
+\emergencystretch=1.5em
+\allowdisplaybreaks
+\raggedbottom
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\KL}{\operatorname{KL}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\Vol}{\operatorname{Vol}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newtheorem{pIVthm}{Theorem}[section]
+\newtheorem{pIVlem}[pIVthm]{Lemma}
+\newtheorem{pIVprop}[pIVthm]{Proposition}
+\newtheorem{pIVcor}[pIVthm]{Corollary}
+\newcommand{\pIVimport}[2]{\par\smallskip\noindent\textbf{Imported Theorem (#1).} #2\par\smallskip}
+\title[Gaussian characterization by logistic deferral]{Gaussian Characterization by One-Step Logistic Deferral}
+\subjclass[2020]{Primary 60E05; Secondary 62C05}
+\keywords{Normal characterization, logistic response, moment determinacy,
+strong log-concavity, Student distribution}
+\date{}
+\begin{document}
+\begin{abstract}
+An agent can take a payoff, stop for zero, or defer to an observer
+who sees the payoff and accepts it with logistic probability.
+For a centered integrable payoff $X$, let $b(X+a)$ be the inverse
+temperature at indifference after a shift $a$. If $b(X+a)=2|a|/v$
+along two sequences tending to zero from opposite sides, then
+$X$ is normal with variance $v$. The sequences need not be paired.
+A signed remainder first recovers the variance and then excludes
+each odd-moment discrepancy before recovering the next even moment.
+Under symmetry one sequence suffices. In contrast, any finite list
+of Gaussian cutoffs and moments admits smooth strongly log-concave
+alternatives. For any prescribed finite list of further distinct
+absolute shifts $u>0$, the signs of the deferral advantages at
+the Gaussian cutoffs can be chosen independently. We also determine
+the local effect of a third moment and the cutoff scale for Student
+laws as the first moment ceases to exist.
+\end{abstract}
+\maketitle
+\section{Introduction}
+
+How many points on a decision boundary determine a probability
+law? Consider a centered integrable random payoff $X$. After a known
+shift $a$, an agent may take $X+a$ without seeing it, stop for zero,
+or ask an observer to decide. The observer sees the realized value
+$u$ and accepts it with probability $(1+e^{-\beta u})^{-1}$.
+The observation we study is the inverse temperature $b(X+a)$ at
+which asking and the better of the other two actions have equal
+expected payoff. It is a population quantity, not a sample of the
+observer's binary choices.
+
+Write $G_v\sim N(0,v)$ for $v>0$. Its boundary is the pair of rays
+\[
+                       b(G_v+a)=2|a|/v .
+\]
+For centered payoffs we prove the converse
+(Theorem~\ref{p4:rigidity}), initially assuming only a finite first moment. Exact agreement along any two sequences of shifts
+approaching zero from opposite sides determines the entire law.
+In particular, the slope determines the variance before we know
+that a variance exists. With symmetry, reflection supplies the
+second sequence.
+
+No finite set of exact answers has this force. Fix the shifts
+to be tested and a finite list of further distinct absolute shifts
+$u>0$ not among the tested magnitudes. Two smooth strongly log-concave
+laws can match any finite number of Gaussian moments and all tested
+cutoffs, yet give opposite strict decisions at the Gaussian price
+for each listed $u$ (Theorem~\ref{p4:finite}). The alternatives may depend on
+both lists. The distinction persists for deterministic adaptive
+queries that stop after finitely many answers on the Gaussian.
+
+\subsection{Relation to earlier work}
+Hadfield-Menell et al.~\cite[Sec.~4]{p4:off} study the forward
+decision in the off-switch game, including a Gaussian payoff and
+a Boltzmann observer. We keep their one-step comparison and ask
+which payoff laws reproduce the Gaussian indifferences. In
+Chow's optimal rejection rule \cite{p4:chow}, a classifier may
+decline to assign a label. Here the value of deferral depends on
+how a second decision maker responds to the realized payoff.
+Proper scoring rules, as in Savage \cite{p4:savage} and Gneiting
+and Raftery \cite{p4:gneiting}, elicit a report by making truthful
+reporting optimal in expectation. Here no distribution is reported:
+each observation is a zero of an expected payoff difference.
+
+The inverse question belongs to the characterization problems
+surveyed by Kagan, Linnik and Rao \cite{p4:klr}. In contrast to
+the characteristic-function approach described by Lukacs
+\cite{p4:lukacs}, we do not observe a transform at arbitrary
+frequencies. Stein's characterization of the normal law
+\cite{p4:stein} tests $\E[Xh(X)]=v\E[h'(X)]$ over a determining
+class of functions, for instance smooth compactly supported $h$.
+Here the shift fixes both the argument and the scale of a single
+response function. Differentiating the resulting expectations
+repeatedly would presuppose the moments to be recovered. Instead,
+a global bound on each finite remainder allows Fatou's lemma to
+precede dominated convergence at every order.
+
+\subsection{What the boundary measures}
+The advantage of deferral is stable under mean absolute payoff
+error (Proposition~\ref{p4:budget}). This does not give the same
+error bound for its zero. Under symmetry the order of contact with
+the Gaussian boundary measures moment agreement
+(Corollary~\ref{p4:jet}), yet equal variances alone can give
+opposite actions (Proposition~\ref{p4:bimodal}). Without symmetry
+the difference of the two cutoffs isolates a third moment
+(Proposition~\ref{p4:orientation}). Finally, Theorem~\ref{p4:student}
+shows how rapidly a fixed-shift cutoff can collapse for integrable
+payoffs of infinite variance.
+
+\section{Indifference and stability of the advantage}
+\subsection{The one-step comparison}
+The agent knows the law of the payoff $U$ but only the observer
+sees its realization before acting. Both value execution at $U$
+and refusal at zero.
+
+\pIVimport{One-step incentive, Hadfield-Menell et al.~\cite[Eq.~1]{p4:off}}{For
+acceptance probability $\pi(U)$ the gain from deferral over the
+better outside action is $\E[U\pi(U)]-\max(\E U,0)$.}
+
+Take $\pi(u)=(1+e^{-\beta u})^{-1}$, $\beta\ge0$.
+Our $\beta$ is inverse temperature, reciprocal to the
+temperature convention in \cite[Eq.~5]{p4:off}; zero means random
+choice. We assume $\E|U|<\infty$ and write $\mu=\E U$. Put
+\[
+ D(t,U)=\E[U\tanh(tU/2)],\qquad
+ \Delta(\beta,U)=\tfrac12\{D(\beta,U)-|\mu|\}.
+\]
+This is exactly the imported incentive. The absolute value comes
+from the option to stop. Reflection of the entire payoff leaves
+$\Delta$ unchanged. We call the unique finite zero of
+$\Delta(\,\cdot\,,U)$ the \emph{cutoff} or \emph{price} $b(U)$
+when it exists.
+
+\begin{pIVlem}[Unique critical inverse temperature]\label{p4:cutoff}
+For positive probability on both signs there is a unique finite
+$b(U)\ge0$ at which the agent is indifferent. It strictly prefers
+deferral precisely for $\beta>b(U)$. A nonzero centered integrable
+payoff has cutoff zero. A nonzero one-sided law has no finite tie,
+and the identically zero law gives universal indifference. For $d>0$,
+$b(dU)=b(U)/d$ when defined.
+\end{pIVlem}
+\begin{proof}
+The integrand of $D$ is even in $U$ and strictly
+increasing in $\beta$ off zero, bounded by $|U|$. By dominated
+convergence it increases continuously from zero to $\E|U|$,
+strictly greater than $|\mu|$ exactly in the two-sided case.
+The other cases and scaling follow by substitution.
+\end{proof}
+
+For a symmetric base law tilted by $e^{\theta u}$ with finite
+normalizer and finite tilted absolute first moment, mass off zero
+implies cutoff $2|\theta|$. Indeed for $\theta\ge0$ pairing signs
+gives nonnegative mean and
+$e^{\theta u}/(1+e^{2\theta u})$ is even, so the expectation of
+$u/(1+e^{2\theta u})$ under the tilt is zero. Reflect for negative
+tilt. The Gaussian has a special property: tilting is translation.
+
+\subsection{A sharp error bound}
+An approximation $V$ to the payoff may suffice for a decision even
+when the zero of the advantage is poorly conditioned.
+
+\begin{pIVprop}[Uniform stability of the advantage]\label{p4:budget}
+Let $z_0>0$ solve $z_0\tanh z_0=1$ and $C_0=(1+z_0)/2$.
+For any coupled integrable $U,V$,
+\begin{equation}\label{p4:radius}
+ \sup_{\beta\ge0}|\Delta(\beta,U)-\Delta(\beta,V)|
+ \le C_0\,\E|U-V|.
+\end{equation}
+The constant is sharp, and for equal means $z_0/2$ suffices.
+\end{pIVprop}
+\begin{proof}
+The derivative of $u\tanh(\beta u/2)$ in $u$ is
+$F_0(z)=\tanh z+z(1-\tanh^2z)$ at $z=\beta u/2$.
+It is odd with derivative $2(1-\tanh^2z)(1-z\tanh z)$.
+On the positive half-line $z\tanh z$ increases from zero to
+infinity and $F_0(z_0)=z_0$. Thus $D$ has Lipschitz constant
+$z_0$ in mean absolute displacement. The absolute mean adds at
+most one more unit before division by two. To see sharpness, set
+$\beta=2$ and give $U$ equal masses at $z_0$ and $-2z_0$.
+Form $V$ by increasing the first atom by $\delta>0$. The mean
+stays negative for small $\delta$ and the ratio in
+\eqref{p4:radius} tends to $C_0$.
+\end{proof}
+
+In particular, given $\E|U-V|\le r$, the sign of $\Delta(\beta,V)$
+settles whether to defer for $U$ whenever $|\Delta(\beta,V)|>C_0r$.
+For paired lists of $n$ payoffs sampled at a uniform index, one
+may take $r=(n^{-1}\sum_i|U_i-V_i|^2)^{1/2}$ by Cauchy--Schwarz.
+A uniform bound of this kind for the cutoff itself is impossible.
+Take any two-sided $U$ with $b(U)>0$. For $d>0$, the payoffs $dU$
+and $2dU$ are $d\E|U|$ apart in mean absolute displacement, yet
+their cutoffs differ by $b(U)/(2d)$ by Lemma~\ref{p4:cutoff}.
+
+\section{Identification from accumulating cutoffs}
+\subsection{A global remainder with alternating sign}
+Write $q(x)=\tanh x$. Let $c_j>0$ be the magnitude of the coefficient
+of $x^{2j-1}$ in its Maclaurin series (DLMF 4.33.3 \cite{p4:dlmf}) and put
+\[
+ P_n(x)=\sum_{j=1}^n(-1)^{j-1}c_j x^{2j-1},\qquad P_0=0.
+\]
+The product for $\cosh x$ (DLMF 4.36.2 \cite{p4:dlmf}) has factors
+$1+a_j x^2$ with $a_j=4/[\pi^2(2j-1)^2]$. To take expectations
+without assuming higher moments, we use a global remainder bound.
+
+\pIVimport{Chen and Paris~\cite[Theorem~2, Eqs.~(12)--(14)]{p4:chenparis}}{For
+every integer $n\ge0$ and $x>0$, the remainder $q(x)-P_n(x)$ has
+the sign of the next term and is strictly smaller in magnitude.}
+
+\begin{pIVlem}[Coefficient translation]\label{p4:tanh}
+In this notation, Chen--Paris (13) gives, for $x>0$,
+\[
+ 0<(-1)^n(\tanh x-P_n(x))
+ =2x^{2n+1}\sum_{j\ge1}\frac{a_j^{n+1}}{1+a_j x^2}
+ <c_{n+1}x^{2n+1}.
+\]
+The identity extends to $x=0$ by continuity. After division by $x^{2n+1}$,
+dominated convergence (majorant $2a_j^{n+1}$) gives the limit
+$2\sum_{j\ge1}a_j^{n+1}=c_{n+1}$ as $x\downarrow0$ by the Maclaurin expansion.
+\end{pIVlem}
+
+\subsection{Accumulation from two sides}
+Symmetry makes every integrable odd power have mean zero.
+To remove it we need one more use of the sign in Lemma~\ref{p4:tanh}.
+At the next order an unmatched odd moment would cause a negative
+divergence on one of the two sides. There is no need to pair the
+positive and negative shifts at the same distance from the origin.
+
+\begin{pIVthm}[Gaussian characterization by one-step logistic deferral]\label{p4:rigidity}
+Let $X$ be centered and integrable, and fix $v>0$.
+The following are equivalent:
+\begin{enumerate}
+\item $X$ has law $N(0,v)$.
+\item For every real $\mu$ there is a finite unique cutoff and
+\begin{equation}\label{p4:gaussthreshold}
+ b(X+\mu)=\frac{2|\mu|}{v}.
+\end{equation}
+\item Equation \eqref{p4:gaussthreshold} holds with finite unique
+cutoffs on some sequence of positive shifts tending to zero and
+on some sequence of negative shifts tending to zero.
+\end{enumerate}
+If $X$ is symmetric, just the positive sequence suffices.
+In particular no variance assumption is needed in the converse.
+\end{pIVthm}
+\begin{proof}
+For $G=G_v$, the density of $G+\mu$ is the exponential tilt of
+the centered density by $\mu/v$. The pairing following
+Lemma~\ref{p4:cutoff} gives the formula for every shift.
+The second assertion implies the third. For a symmetric law one
+may reflect each positive shift, since $-X$ has the same law as $X$.
+
+\paragraph{Normalization of the comparison.}
+For a sign $\epsilon\in\{-1,1\}$ let $t=|\mu|/v$ run through
+the corresponding positive sequence. Write $Y=X+\epsilon vt$,
+$Y_G=G+\epsilon vt$. At the prescribed prices,
+\[
+ \E[Yq(tY)]=vt=\E[Y_G q(tY_G)] .
+\]
+Use the sign-normalized residual
+\[
+ B_n(t,y)=\frac{(-1)^n y(q(ty)-P_n(ty))}{t^{2n+1}},
+ \qquad t>0 .
+\]
+By oddness and Lemma~\ref{p4:tanh},
+\begin{equation}\label{p4:fatou}
+ 0\le B_n(t,y)\le c_{n+1}|y|^{2n+2},\qquad
+ B_n(t,y_t)\longrightarrow c_{n+1}|y|^{2n+2}
+ \quad(y_t\to y,\ t\downarrow0).
+\end{equation}
+At $y=0$ the bound alone proves the limit. The Gaussian expectation
+therefore converges to $c_{n+1}\E G^{2n+2}$ by domination by
+$c_{n+1}(|G|+v)^{2n+2}$ for $t\le1$.
+
+\paragraph{Starting without a variance.}
+At $n=0$, $P_0=0$ and $\E B_0(t,Y)=v$. Fatou's lemma gives
+$\E X^2\le v$. Only now may one dominate by $(|X|+v)^2$;
+dominated convergence gives $\E X^2=v$. This step uses just
+one sequence and rules out infinite second moments.
+
+\paragraph{Excluding an odd discrepancy.}
+Suppose for $n\ge1$ that $\E X^{2n}=\E G^{2n}$ is finite and
+all moments through $2n-2$ agree. The only possible discrepancy
+through $2n$ is
+$\delta=\E X^{2n-1}-\E G^{2n-1}$, which exists by the even
+moment. For $n=1$ it is already zero by centering.
+Every term of $YP_n(tY)$ except the last has matching expectation.
+In the last term the binomial expansion of $Y^{2n}$ gives
+\[
+ \E Y^{2n}-\E Y_G^{2n}=2n\epsilon vt\,\delta .
+\]
+Subtract the two polynomial expectations from the equal response
+integrals. The two minus signs, one from subtraction and one from
+the adjacent coefficient signs, give the exact identity
+\begin{equation}\label{p4:odd}
+ \E B_n(t,Y)=\E B_n(t,Y_G)
+              +\frac{2n c_n\epsilon v\,\delta}{t}.
+\end{equation}
+The expectations on the left exist: the original response needs
+only a first moment, and the polynomial uses at most $2n$.
+If $\delta\ne0$, choose the sequence with $\epsilon\delta<0$.
+The right side then tends to $-\infty$, contradicting the first
+inequality in \eqref{p4:fatou}. This is the only point at which
+the second ray is needed.
+
+\paragraph{Obtaining the next moment before integrating it.}
+Now \eqref{p4:odd} is equality of the two residual expectations.
+Fatou and the Gaussian limit yield
+\[
+ c_{n+1}\E |X|^{2n+2}
+ \le\liminf_{t\to0}\E B_n(t,Y)=c_{n+1}\E G^{2n+2}<\infty
+\]
+along either sequence. Since $c_{n+1}>0$, we may use the majorant
+$c_{n+1}(|X|+v)^{2n+2}$ on that side too. Dominated convergence
+gives equality of the moments of order $2n+2$. The induction
+hypothesis is restored with $n+1$ in place of $n$.
+
+\paragraph{Determination of the law.}
+All integer moments now agree. Monotone convergence of the
+nonnegative series for $\cosh(sX)$ gives
+$\E\cosh(sX)=e^{vs^2/2}$ for real $s$. Consequently
+$\E e^{|sX|}<\infty$ by $e^{|sX|}\le2\cosh(sX)$.
+Absolute integrability permits expectation term by term in
+$e^{sX}$, including the odd powers, so the moment generating
+function is the Gaussian one. Uniqueness gives the law.
+\end{proof}
+
+\subsection{What precision buys at a finite order}
+The preceding sign argument has a truncated version. The order of
+an error in a cutoff is not the order of a difference between the
+two signed rays. Keeping these observations distinct also gives
+a check on the coefficient of the first asymmetric term.
+
+\begin{pIVcor}[A finite-order moment test]\label{p4:jet}
+Let $X$ be symmetric about zero with variance $v>0$.
+Fix an integer $m\ge2$.
+Agreement of the moments through $2m$ with $G_v$ is equivalent to
+\[
+             b(X+a)-2a/v=o(a^{2m-1})
+\]
+along some sequence $a\downarrow0$. In the forward direction it
+holds as $a\downarrow0$ without restriction. If the moments
+through $2m-2$ agree and the $2m$th moment is finite, the limit
+of the quotient by $a^{2m-1}$ is
+\[
+ \frac{2(-1)^m c_m}{v^{2m}}
+     \left(\E X^{2m}-\E G_v^{2m}\right).
+\]
+\end{pIVcor}
+\begin{proof}
+For small $a$ both signs occur. At any fixed positive inverse
+temperature $D(t,X+a)$ tends to a positive value by domination;
+Lemma~\ref{p4:cutoff} implies that the root tends to zero.
+On every path $(t,a)\to(0,0)$ the derivative
+\[
+ \partial_t D(t,X+a)=\tfrac12\E[(X+a)^2
+             (1-\tanh^2(t(X+a)/2))]\longrightarrow v/2
+\]
+by domination. The mean value theorem therefore converts the
+cutoff difference into $-2/v$ times the response residual
+$D(2a/v,X+a)-a$, up to a factor tending to one.
+
+Set $t=a/v$. If the cutoff error is little-oh as stated, at each
+step $1\le n\le m-1$ of Theorem~\ref{p4:rigidity} the right
+side of \eqref{p4:odd} has an extra error
+$o(t^{2m-1})/t^{2n+1}=o(1)$. The odd difference vanishes by
+symmetry. The Fatou and domination argument therefore recovers
+all the required even moments. Conversely, with agreement through
+$2m-2$ subtract $YP_{m-1}(tY)$ on both sides. Apply
+\eqref{p4:fatou} with the assumed finite moment to obtain
+\[
+ \frac{D(2a/v,X+a)-a}{t^{2m-1}}
+ \longrightarrow (-1)^{m-1}c_m(\E X^{2m}-\E G_v^{2m}).
+\]
+The derivative conversion gives the coefficient and sufficiency.
+\end{proof}
+
+\section{What finite cutoffs leave undetermined}
+\subsection{Opposite decisions at equal mean and variance}
+Take a fair choice between $3$ and $-1$. It is a unit shift of a
+symmetric law of variance four. Let $U$ denote the resulting payoff, with or without the independent
+smoothing specified below. For a positive mean let
+$R_t(u)=u/(1+e^{tu})$ so that its expectation equals $-\Delta(t,U)$.
+With $z=e^t$ the two-point expectation is
+\[
+ \frac12\left(\frac3{1+z^3}-\frac z{1+z}\right)
+       =-\frac{z^3-z^2+z-3}{2(1+z^3)}.
+\]
+The numerator polynomial has derivative $3(z-1/3)^2+2/3>0$.
+Thus even at the atomic level the location formula has a
+nontrivial error.
+
+\begin{pIVprop}[Bimodal decision reversal]\label{p4:bimodal}
+Add independent noise of continuous triangular density
+$(d-|y|)_+/d^2$, $d=10^{-4}$. Then
+\[
+ 0.44<b(U)<0.47,\qquad
+ b_{\mathrm{Gauss}}=\frac{2}{4+d^2/6}\simeq0.50.
+\]
+At $\beta=0.48$ the two laws of the same mean and variance have
+opposite strict decisions.
+\end{pIVprop}
+\begin{proof}
+The two disjoint translated triangles have mean one in mixture and
+variance $4+d^2/6$ by integration. Since
+$|\partial_u R_t(u)|\le1+|tu|e^{-|tu|}\le1+1/e<2$, smoothing
+changes the expectation by at most $2d$. At $t=0.44$ the atomic
+value exceeds $0.009$, while at $0.47$ it is below $-0.009$.
+For explicit rational brackets sum $e^t$ through degree six with
+tail between zero and $t^7/[7!(1-t/8)]$. This gives
+$1.552<e^{0.44}<1.553$ and $1.599<e^{0.47}<1.601$.
+Use the upper endpoint of the first bracket and lower endpoint of
+the second in the decreasing two-term expression. The signs survive
+smoothing. Lemma~\ref{p4:cutoff} and
+Theorem~\ref{p4:rigidity} finish the comparison.
+\end{proof}
+
+\subsection{Ordering shifts of one log-concave density}
+Let $f$ be an even log-concave density with support interior
+$(-s,s)$, $0<s\le\infty$. The cutoff is strictly increasing in
+the absolute shift below $s$.
+Indeed for $0\le a<c<s$ put $\lambda=f(-c)/f(-a)$. Secant
+increments of the concave function $\log f$ decrease with translation,
+so $f(u-c)/f(u-a)$ is nondecreasing on the overlap. With zero
+extension at the ends this gives
+\[
+ u\{f(u-c)-\lambda f(u-a)\}\ge0
+\]
+almost everywhere. Strictness holds on a set of positive measure:
+otherwise the densities agree up to the constant, which must be one
+by normalization, forcing a nonzero integrable periodic density.
+Multiply by $(1+e^{tu})^{-1}$ at the smaller cutoff and integrate.
+The new residual is positive, hence the larger cutoff is strictly
+higher. At a finite support edge the shifted law is one-sided. The argument
+compares shifts of a single shape, not priors ordered by variance.
+
+\subsection{Finite probes cannot certify the law}
+Thus even a strict ordering of prices is compatible with many
+shapes. The two-mode example could suggest that extra shape restrictions
+or a sufficiently large number of exact tests would settle the
+decision. In fact the ambiguity can be made local to an arbitrarily
+small part of a strictly log-concave density. The following result
+separates the \emph{number} of queries from their precision.
+
+\begin{pIVthm}[An untested price can move either way]\label{p4:finite}
+Fix $v>0$, an integer $m\ge2$, a finite set $A\subset(0,\infty)$,
+and a nonempty finite set $B\subset(0,\infty)$ disjoint from $A$.
+For each $u\in B$ prescribe independently a strict sign. There is
+a symmetric, everywhere positive $C^\infty$ density $f$ with
+$(\log f)''\le-1/(2v)$ such that:
+\begin{enumerate}
+\item its moments through $2m$ equal those of $G_v$;
+\item $b(X+a)=2a/v$ for every $a\in A$ when $X$ has density $f$;
+\item at every $u\in B$, $\Delta(2u/v,X+u)$ has the prescribed sign.
+\end{enumerate}
+For every $0 < \epsilon < 1$ the density can be chosen at total
+variation distance less than $\epsilon$ from the Gaussian and equal
+to it outside any prescribed symmetric pair of open intervals away
+from zero.
+\end{pIVthm}
+\begin{proof}
+For $a>0$ symmetrize the response at the Gaussian test price:
+\[
+ k_a(x)=\tfrac12\big[(x+a)\tanh(a(x+a)/v)
+                    +(x-a)\tanh(a(x-a)/v)\big].
+\]
+For even $f$ its integral against $f$ equals $D(2a/v,X+a)$.
+By Theorem~\ref{p4:rigidity} the integral against the Gaussian
+density $\varphi_v$ is $a$. We claim that the functions
+\[
+      1,x^2,\ldots,x^{2m},\qquad k_a\quad(a\in A\cup B)
+\]
+are linearly independent on every open subinterval of the positive
+axis. Any linear relation extends to all real $x$ by real
+analyticity. As $x\to+\infty$, for each fixed $a>0$,
+\begin{align*}
+ k_a(x)&=x-2e^{-2ax/v}
+       \{x\cosh(2a^2/v)-a\sinh(2a^2/v)\}\\
+       &\hspace{18mm}+O_a(xe^{-4ax/v}).
+\end{align*}
+This follows by substituting $\tanh z=1-2e^{-2z}+O(e^{-4z})$
+in both terms. A relation forces the even polynomial plus $x$
+times the sum of the coefficients of the $k_a$ to tend to zero.
+That polynomial vanishes identically. Among any remaining nonzero
+coefficients take the smallest shift $a_0$. Divide the relation
+of the $k_a-x$ by $xe^{-2a_0x/v}$. Only the $a_0$ term survives,
+with nonzero factor $-2\cosh(2a_0^2/v)$, a contradiction.
+
+Take even smooth perturbations $\psi$ compactly supported inside
+the two prescribed intervals. The map sending $\psi$ to its
+integrals against this finite list is onto the full coordinate
+space. Otherwise a nonzero linear functional annihilates its
+image. The corresponding continuous even combination would have
+zero integral against every such test. If it were nonzero at a
+point of the positive interval, a nonnegative bump around that
+point plus its reflection would contradict this. Independence
+proves surjectivity.
+
+Choose one $\psi$ with zero polynomial and $A$ coordinates and
+values $+1$ or $-1$ on $B$ as prescribed. Set
+$f=\varphi_v+\tau\psi$ with $\tau>0$. The mass and all required
+moments are exact; odd moments vanish. On the compact support,
+$\varphi_v$ is bounded below by a positive constant and $f$
+converges in $C^2$ there to $\varphi_v$. Consequently $f>0$ and
+$f''/f-(f'/f)^2\le-1/(2v)$ there for small enough $\tau$.
+Off the support nothing changes. Total variation is
+$\tau\int|\psi|/2$. The response residual $D(2u/v,X+u)-u$ is zero
+on $A$ and $\pm\tau$ on $B$. Lemma~\ref{p4:cutoff} turns the
+equalities into unique cutoffs, and the signs give the decisions.
+\end{proof}
+
+For $u\in B$ the advantage is half the response residual, hence
+$\pm\tau/2$. Opposite sign patterns give two laws that agree on $A$
+and disagree at all the further distinct absolute shifts in $B$.
+
+\paragraph{Adaptivity and finite order.}
+Run a deterministic procedure querying finitely many exact prices
+on the Gaussian. Let $A$ consist of the distinct absolute shifts
+queried, excluding zero, and choose any finite nonempty set $B$
+of further distinct absolute shifts $u>0$. Zero is automatic,
+and negative queries follow by reflection.
+Both perturbations in Theorem~\ref{p4:finite} force exactly that
+transcript by induction, including the stopping time. By
+Corollary~\ref{p4:jet} they can in addition have cutoff errors
+$o(a^{2m-1})$ at the origin for any preassigned finite $m$.
+These perturbations depend on the query list. This argument
+does not interchange a choice of perturbation and a continuously
+randomized query. If a fixed finite set of queries is given and
+only the final decision is randomized, identical observations do
+give a worst-case error of at least one half at the Gaussian price
+for any fixed $u\in B$.
+
+\section{Asymmetry and the loss of a moment}
+\subsection{Orientation under minimal cubic integrability}
+Whole-law reflection and changing just the shift are different
+operations. A direct expansion of the two levels separately would
+bring in a fourth moment and require control of the next remainder.
+The difference can instead be taken before integration.
+\begin{pIVprop}[Local orientation]\label{p4:orientation}
+For centered $X$ of variance $v>0$ with finite absolute third moment, set
+$M_j=\E X^j$ and $b_\pm=b(X\pm a)$ for $a>0$. Then as $a\downarrow0$,
+\[
+ b_\pm\sim2a/v,\qquad
+ b_+-b_-=\frac{16M_3}{3v^4}a^4+o(a^4).
+\]
+\end{pIVprop}
+\begin{proof}
+As in Corollary~\ref{p4:jet}, both signs persist for small shifts,
+the roots vanish and the inverse-temperature derivative tends to
+$v/2$. That argument uses only the second moment and centering,
+not symmetry. Comparing each root with zero gives $b_\pm\sim2a/v$.
+
+Use the derivative function $F_0$ from the proof of
+Proposition~\ref{p4:budget}. It satisfies
+\[
+ F_0(z)=2z-\tfrac43z^3+o(z^3),\qquad
+ |F_0(z)-2z|\le C|z|^3\quad(z\in\R)
+\]
+by Taylor expansion at zero and boundedness away from the origin.
+For $t=b_-$, integrate the spatial derivative from $X-a$ to $X+a$:
+\begin{align*}
+ D(t,X+a)-D(t,X-a)
+ &=a\int_{-1}^1\E F_0(t(X+ar)/2)\,dr\\
+ &=-\tfrac13 a t^3 M_3+o(at^3).
+\end{align*}
+The linear term integrates to zero by centering. After subtracting
+it and dividing by $t^3$, a constant times $(|X|+1)^3$ dominates
+uniformly for $|r|\le1,a\le1$. Dominated convergence thus gives
+the coefficient without postulating a fourth moment. Since
+$D(b_-,X-a)=D(b_+,X+a)=a$, the mean value theorem gives
+$b_+-b_-=(2/(3v))a b_-^3 M_3+o(a^4)$ as claimed.
+\end{proof}
+
+For a concrete orientation let $X$ take $2$ with probability
+$1/3$ and $-1$ otherwise. Here $v=M_3=2$, so the positive ray
+has higher cutoff by $(2/3)a^4+o(a^4)$. The corresponding first
+difference of the \emph{advantages} at a common inverse temperature
+$t\sim2a/v$ is $-4M_3a^4/(3v^3)+o(a^4)$. Thus recovering the
+orientation from approximate reports can require resolution far
+finer than the common linear scale of the prices.
+
+Numerical checks on this bounded two-point law test the orientation
+coefficient and its sign. They cannot test the sufficiency of a
+finite absolute third moment in the absence of a fourth moment;
+that conclusion uses the integrable majorant in the proof.
+
+\subsection{A singular limit with no variance}
+The distinction between a finite mean and a finite variance matters
+even if the response function is smooth. The next equivalent keeps
+the full coefficient inside a diverging power.
+\begin{pIVthm}[Approach to loss of integrability]\label{p4:student}
+Let $T_\nu$ have the standard Student law and $a\ne0$ be fixed.
+For $1<\nu<2$ set
+\[
+ C_\nu=\frac{\Gamma((\nu+1)/2)\nu^{\nu/2}}
+                {\sqrt\pi\,\Gamma(\nu/2)},\qquad
+ I_\nu=\int_0^\infty y^{-\nu}\tanh(y/2)\,dy .
+\]
+Then as $\nu\downarrow1$,
+\[
+ b(a+T_\nu)\sim
+       \left(\frac{|a|}{2C_\nu I_\nu}\right)^{1/(\nu-1)} .
+\]
+\end{pIVthm}
+\begin{proof}
+Lemma~\ref{p4:cutoff} gives a unique finite price for every
+$\nu>1$ since both signs occur. Reflect to $a>0$. Put $\delta=\nu-1$ and restrict to
+$1<\nu\le3/2$. Near zero bound the integrand by $y^{1-\nu}/2$;
+above one replace $\tanh(y/2)$ by one with exponentially small
+error. Thus $I_\nu=1/\delta+O(1)$. The density is
+$f_\nu(x)=C_\nu(\nu+x^2)^{-(\nu+1)/2}$. For $x>2a+2$,
+\[
+ f_\nu(x-a)+f_\nu(x+a)=2C_\nu x^{-1-\nu}+O_a(x^{-3-\nu}).
+\]
+Factor out $x^{-1-\nu}$ and Taylor expand in $1/x$: the linear
+terms cancel and the second derivatives are bounded uniformly
+because $1-a/x>1/2$. The absolute error times $x^2$ therefore has
+uniformly bounded integral, also on the omitted interval by
+integrability of $x^{1-\nu}$ at zero. Using $\tanh(tx/2)\le tx/2$
+in that error and substituting $y=tx$ in the leading term gives
+\[
+ D(t,a+T_\nu)=2C_\nu I_\nu t^\delta+O_a(t).
+\]
+At $t=\delta^2$ the leading term diverges, since
+$\delta^{2\delta}\to1$ and $C_\nu\to1/\pi$. Thus the root $b$ is
+below $\delta^2$ eventually. At the root take logs of
+$2C_\nu I_\nu b^\delta=a+O_a(b)$. The log error after division
+by $\delta$ is $O_a(b/\delta)=o(1)$. Exponentiating proves the
+relative equivalent.
+\end{proof}
+The cutoff tends to zero. At $0<\nu\le1$ the original comparison
+of finite outside expectations is unavailable. Approximating the
+base of an expression raised to $1/(\nu-1)$ by its leading term
+need not preserve a ratio limit.
+
+\subsection{Two questions about identification}
+\paragraph{A single ray without symmetry.}
+With only one ray, nonnegativity in \eqref{p4:odd} rules out
+divergence to minus infinity but does not exclude positive divergence.
+If all moments exist the issue disappears: the residuals have
+finite limits at every step. For merely integrable nonsymmetric
+laws, can the single-ray condition alone force normality, or can
+a tail supply the required divergence at every tested scale?
+
+\paragraph{An inverse modulus.}
+Even with exact prices at finitely many distinct absolute shifts,
+Theorem~\ref{p4:finite} shows nonuniqueness arbitrarily near the
+Gaussian. One can instead ask for the largest
+distance consistent with a noisy grid of prices on a specified
+shape class. Corollary~\ref{p4:jet} suggests using a hierarchy of
+measurement accuracies. A finite-sample theorem would also need
+to estimate the expectations defining the prices and account for
+small derivatives at the crossing.
+
+\begin{thebibliography}{99}
+\bibitem{p4:chenparis}
+C.-P. Chen and R. B. Paris, \emph{Series representations of the
+remainders in the expansions for certain trigonometric functions
+and some related inequalities, I}, Math. Inequal. Appl.
+\textbf{20} (2017), no.~4, 1003--1016.
+\href{https://doi.org/10.7153/mia-2017-20-64}{doi:10.7153/mia-2017-20-64}.
+
+\bibitem{p4:chow}
+C. K. Chow, \emph{On optimum recognition error and reject tradeoff},
+IEEE Trans. Inform. Theory \textbf{16} (1970), 41--46.
+
+\bibitem{p4:gneiting}
+T. Gneiting and A. E. Raftery, \emph{Strictly proper scoring rules,
+prediction, and estimation}, J. Amer. Statist. Assoc.
+\textbf{102} (2007), 359--378.
+
+\bibitem{p4:off}
+D. Hadfield-Menell, A. Dragan, P. Abbeel and S. Russell,
+\emph{The off-switch game}, Proc. IJCAI (2017), 220--227.
+
+\bibitem{p4:klr}
+A. M. Kagan, Yu. V. Linnik and C. R. Rao,
+\emph{Characterization Problems in Mathematical Statistics},
+Wiley, New York, 1973.
+
+\bibitem{p4:lukacs}
+E. Lukacs, \emph{Characteristic Functions}, 2nd ed.,
+Griffin, London, 1970.
+
+\bibitem{p4:dlmf}
+National Institute of Standards and Technology,
+\emph{NIST Digital Library of Mathematical Functions},
+\href{https://dlmf.nist.gov/4.33.E3}{Eq.~4.33.3} and
+\href{https://dlmf.nist.gov/4.36.E2}{Eq.~4.36.2}.
+
+\bibitem{p4:savage}
+L. J. Savage, \emph{Elicitation of personal probabilities and
+expectations}, J. Amer. Statist. Assoc. \textbf{66} (1971), 783--801.
+
+\bibitem{p4:stein}
+C. Stein, \emph{Approximate Computation of Expectations},
+Institute of Mathematical Statistics, Hayward, CA, 1986.
+\end{thebibliography}
+\end{document}

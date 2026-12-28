@@ -1,0 +1,772 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,array}
+\usepackage[hidelinks,unicode]{hyperref}
+\emergencystretch=1.5em
+\allowdisplaybreaks
+\raggedbottom
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\KL}{\operatorname{KL}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\Vol}{\operatorname{Vol}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newcommand{\pVim}{\operatorname{im}}
+\newcommand{\pVCF}{\operatorname{CF}}
+\title[Posterior covariance and noisy flags]{Posterior Covariance in Persuasion:\\
+Support, Spectral Floors, and Noisy Flags}
+\date{}
+\subjclass[2020]{91A28, 62B15, 90C22}
+\keywords{Bayesian persuasion, posterior covariance, support size,
+semidefinite programming, contextual fraction, identification}
+\begin{document}
+\begin{abstract}
+In multi-sender persuasion with rich signals, we characterize
+the joint ranges of residual and revealed covariance from posterior
+support. For $n\ge2$ states, maximizing the residual range for all
+linear readings simultaneously requires $2n-2$ distinct posterior
+atoms in the worst case. An attained semidefinite dual gives the
+largest common variance floor on this range. For a binary state,
+the signal serves as a noisy flag shared across a cycle of parity
+measurements. We determine the interval of contextual fractions
+at fixed prior and residual variance, and characterize the contact
+sets that make the fraction unique at every feasible variance.
+\end{abstract}
+\maketitle
+\section{What does posterior covariance identify?}
+
+A receiver forecasts a numerical function of the state after observing
+a public signal. Can one equilibrium leave positive prediction error
+for every function that some equilibrium fails to reveal? How many
+distinct posteriors does this take? What can the receiver infer about
+a nonlinear statistic from those errors?
+
+Suppose a hidden bit selects one of two sets of parity
+constraints on a cycle. An observer sees an adjacent pair of signs
+and a public signal about the bit. The contextual fraction measures
+how much probability mass cannot be explained by a joint assignment
+to the whole cycle. With prior $1/2$ and residual variance $1/6$,
+two equilibrium signals in the same game can give fractions $0$
+and $1/4$. Changing just two admissible posterior values can instead
+make the fraction unique at every feasible variance. The examples
+following Theorem~\ref{p5:price} use the same cycle and prior.
+
+\paragraph{Posterior laws and information design.}
+Kamenica and Gentzkow (2011) \cite{p5:kg} formulate persuasion as
+a choice of posterior law subject to Bayes plausibility. Gentzkow
+and Kamenica (2016) \cite{p5:gkmeans} characterize the distributions
+of scalar posterior means induced by signals. In their rich
+multi-sender model (2017) \cite{p5:gk}, equilibrium further restricts
+the support to \emph{simultaneous contacts}: beliefs at which no
+sender gains from a split. Taking this characterization as given,
+we ask which directions of uncertainty these equilibria can sustain.
+
+Dworczak and Martini (2019) \cite{p5:dm} use prices for posterior
+beliefs to certify optimal persuasion. Kleiner, Moldovanu and Strack
+(2021) \cite{p5:kms} characterize extreme points under majorization
+and apply them to information design. Here it matters which states
+can have positive probability together at a contact. Even a contact
+of arbitrarily small weight may add a direction to a covariance
+range. Theorems~\ref{p5:joint} and~\ref{p5:cost} in
+\S\ref{p5:persuasion} distinguish the joint range problem from the
+cost of maximizing the residual range alone. To control the size
+of the error as well, Theorem~\ref{p5:design} applies the usual
+$E$-optimality criterion \cite[Theorem~2.1]{p5:dg} to residual
+covariance. The dual prices the fixed prior as well as the least
+protected directions.
+
+\paragraph{From posterior laws to local observations.}
+Abramsky and
+Brandenburger (2011) \cite{p5:ab} formulate the extension problem
+for general measurement covers. For the broader range of
+contextuality notions see Budroni et al.\ (2022) \cite{p5:bud}.
+We use the contextual fraction of Abramsky, Barbosa and Mansfield
+\cite{p5:cf} and the known cyclic formula \cite{p5:dkc,p5:cervantes}.
+No quantum realization of the tables is assumed.
+
+In \S\ref{p5:context} each flag value selects a posterior probability
+$x$ of the incompatible sector. For an odd number $h$ of sign changes, a cell
+contributes $(hx-h+1)_+$ per unit mass to the contextual fraction,
+but $x(1-x)$ to residual variance. Theorem~\ref{p5:flag} also gives
+the cost of repairing the tables while keeping the flag marginal
+fixed. Theorem~\ref{p5:box} varies the prior through a coupling
+constraint. Theorem~\ref{p5:price} then fixes the prior and varies
+the equilibrium signal. The two state probabilities supply separate
+budgets for replacing fully revealing posteriors by interior ones.
+
+\paragraph{Notation.}
+Probability vectors are columns. Write $\Delta(S)$ for the simplex
+on a finite nonempty set $S$, $e_s$ for its vertices, $\pVim$ for
+image, $\one$ for the all-ones vector and $\succeq$ for positive
+semidefinite order. Set $x_+=\max(x,0)$ and
+$\TV(P,Q)=\frac12\sum_x|P(x)-Q(x)|$ on finite alphabets.
+
+\section{Residual and revealed covariance in persuasion}\label{p5:persuasion}
+\subsection{The feasible posterior laws}
+
+Let $n=|S|$ and $p_s>0$ for every $s$. There are at least two
+senders. They choose pure commitments simultaneously, each a
+finite measurable partition of $S\times[0,1]$, without a common
+upper bound on partition size. The second coordinate is one
+uniform seed independent of the state and shared across the
+partitions. The receiver knows the rules and sees the joint cell,
+not the seed. Payoffs are continuous functions of the action and
+state on a compact metric action space; the receiver has a unique
+best action at every belief. All players have prior $p$.
+This is the rich signal model of \cite[\S\S3--5]{p5:gk}.
+Replacing it by independent private randomizations changes the
+feasible deviations.
+
+Write $u_i(q)$ for sender $i$'s expected payoff at the receiver's
+optimal action at $q$. Put
+\[
+ V_i(q)=\sup\left\{\sum_j w_j u_i(q_j):
+       w_j\ge0,\ \sum_jw_j=1,\ \sum_jw_j q_j=q\right\}
+\]
+using finite sums, and $C=\bigcap_i\{q:u_i(q)=V_i(q)\}$.
+The points of $C$ are the simultaneous contacts.
+Every vertex belongs to $C$, since its only positive-weight
+constituent in a split can be itself.
+
+\begin{theorem}[Imported: Gentzkow--Kamenica, 2017]\label{p5:residual}
+A finite law $\nu$ is an equilibrium outcome exactly when
+$\E_\nu q=p$ and $\supp\nu\subseteq C$
+\cite[Proposition 2, manuscript p.~15]{p5:gk}.
+\end{theorem}
+
+In particular the restriction concerns the \emph{support}, not
+which point of a face one chooses for a given risk criterion.
+All the range arguments below work for any prescribed $C$
+containing the vertices, with feasibility defined by these two
+conditions. This separates the linear algebra from the equilibrium
+input.
+
+The barycenter constraint fixes the first moment of the posterior.
+Prediction error also depends on its second moment.
+Take readings $z_s\in\R^k$ and write $Z$ for the matrix with
+these columns. Set
+\[
+ \begin{aligned}
+ K(q)&=\diag(q)-qq^\top,&
+ R_Z(\nu)&=\E_\nu[ZK(q)Z^\top],\\
+ m(q)&=Zq,&
+ B_Z(\nu)&=\E_\nu[(m(q)-Zp)(m(q)-Zp)^\top].
+ \end{aligned}
+\]
+The residual and revealed matrices add to $ZK(p)Z^\top$.
+For example, $v^\top R_Z v$ is the squared prediction error of
+the conditional mean for the scalar $v^\top z_s$.
+
+\begin{theorem}[Imported: Blackwell, 1953]\label{p5:blackinput}
+For finite experiments, dominance in all finite decision problems
+at every prior is equivalent to obtaining the weaker experiment
+by a stochastic garbling of the stronger \cite{p5:blackwell}.
+\end{theorem}
+
+Theorem~\ref{p5:blackinput} orders experiments, not just losses
+for one reading. We will see that even maximizing the residual
+\emph{range} simultaneously for every reading need not produce
+a least informative experiment.
+
+\subsection{All attainable pairs of ranges}
+
+For $q\in C$ define the contrast space and the displacement
+\[
+ W(q)=\operatorname{span}\{e_s-e_t:q_s q_t>0\},
+ \qquad b(q)=q-p .
+\]
+For finite nonempty $A\subseteq C$ write
+$W_A=\sum_{q\in A}W(q)$ and $H_A=\operatorname{span}\{b(q):q\in A\}$.
+Call $A$ admissible if $p\in\operatorname{relint}\operatorname{conv} A$.
+All interiors here are relative to affine hulls.
+
+\begin{theorem}[Joint range test]\label{p5:joint}
+The possible ordered pairs $(\pVim R_Z,\pVim B_Z)$ are exactly
+\[
+          (ZW_A,ZH_A),\qquad A\subseteq C
+                  \text{ finite, nonempty and admissible}.
+\]
+For the residual coordinate alone the admissibility constraint may
+be deleted. A single law realizes the prescribed pair for all
+linear readings whenever the same admissible $A$ is used.
+\end{theorem}
+\begin{proof}
+The support of a positive convex combination with mean $p$ is
+admissible: a relative supporting hyperplane at $p$ would
+contain every positive constituent. Conversely, from $p$ one
+may move slightly away from any specified $q\in A$ within
+$\operatorname{conv} A$. Expressing $p$ between the new point
+and $q$ gives a representation with positive mass on $q$.
+Average these representations over $A$. The one-point case
+uses the point mass. Theorem~\ref{p5:residual} now applies.
+
+For these weights $w_q>0$ write $y_s=v^\top z_s$. The two
+quadratic forms are
+\begin{equation}\label{p5:energy}
+ \begin{aligned}
+ v^\top R_Z v&=\sum_{q\in A}w_q\sum_{s<t}q_sq_t(y_s-y_t)^2,\\
+ v^\top B_Z v&=\sum_{q\in A}w_q(v^\top Zb(q))^2 .
+ \end{aligned}
+\end{equation}
+Here $<$ is any total ordering of the states. In the first line
+the coefficient of $y_s^2$ within a contact is $q_s(1-q_s)$
+and that of $y_s y_t$ is $-2q_sq_t$. Thus the kernels are exactly
+$(ZW_A)^\perp$ and $(ZH_A)^\perp$; the images follow by symmetry.
+
+For the residual alone assign a small common positive mass to
+each point of $A$, so the coordinatewise sum of the weighted
+vectors is at most $p$. Put the remainder on vertices. This
+preserves $ZW_A$ because each added $W(e_s)$ is zero. Such
+completion need not preserve $ZH_A$, which explains the
+asymmetry of the two tests.
+\end{proof}
+
+\begin{corollary}[Simultaneous attainment]\label{p5:range}
+Join $s,t$ when $q_s q_t>0$ at some contact and put
+$U=\operatorname{span}\{z_s-z_t:s,t\text{ joined}\}$.
+Every equilibrium satisfies $\pVim R_Z\subseteq U$.
+One equilibrium attains equality for \emph{all} $Z$ at once;
+it can also attain the full revealed image $\pVim ZK(p)Z^\top$
+for every $Z$ at once.
+\end{corollary}
+\begin{proof}
+Choose a spanning tree in each nontrivial component of the
+contact graph and one witnessing contact per tree edge. The
+telescoping sum along a tree path represents every joined
+difference already before application of $Z$. Complete this
+finite set as in Theorem~\ref{p5:joint}, leaving strictly positive
+mass on every vertex. Their displacements span $\one^\perp$,
+and $K(p)$ has exactly this image by full support and
+\eqref{p5:energy}. Isolated states require no tree edge.
+\end{proof}
+
+Thus the scalar readings known exactly in every equilibrium are
+the functions constant on each connected component. This is
+stronger than finding an adverse signal after a direction has been
+announced. In contrast, an individual edge need not be an attainable
+one-dimensional image: a single interior nonvertex contact on
+three states, together with the vertices, gives only zero and the
+whole contrast plane for $Z=I$.
+
+\subsection{How many posterior atoms are necessary?}
+
+The support cost below counts distinct positive posterior values,
+not messages that repeat a posterior. For a nonzero attainable
+image $W$ let $c(W)$ be the least number of nonvertex contacts
+whose projected contrast spaces sum to $W$. This number exists
+by Theorem~\ref{p5:joint}; one can discard redundant contacts
+until each addition increases dimension. In particular
+$c(W)\le\dim W$.
+
+\begin{theorem}[Sharp support cost]\label{p5:cost}
+The least number of nonvertex atoms realizing $W$ is $c(W)$.
+At most $n+c(W)-1$ total atoms suffice. For $n\ge2$ the
+worst-case cost of realizing the maximal residual image for
+every reading simultaneously is exactly $2n-2$.
+\end{theorem}
+\begin{proof}
+Necessity follows from \eqref{p5:energy}. Given $c=c(W)$
+witnesses $q^j$, let $\bar q=c^{-1}\sum_j q^j$ and put
+\begin{equation}\label{p5:implant}
+       \beta=\min_{\bar q_s>0}p_s/\bar q_s .
+\end{equation}
+Give each witness mass $\beta/c$ and vertex $e_s$ mass
+$p_s-\beta\bar q_s$. At least one vertex mass vanishes; all are
+nonnegative. This attains the image. Taking $Z=I$ and using
+Corollary~\ref{p5:range} gives the universal upper bound since
+the dimension is at most $n-1$. If the target is zero use the
+$n$ vertices, which still fit for $n\ge2$.
+
+For sharpness index states by $0,\ldots,n-1$ and choose
+$p_0<\min_{i>0}p_i$. In addition to all vertices let $C$
+contain just $q^i=(e_0+e_i)/2$ for $i>0$. Every spoke must
+occur to span the contrast space $\one^\perp$. The entire mass
+it can contribute at its leaf is at most $p_0$. Thus every leaf
+vertex must also occur. This forces $2(n-1)$ atoms.
+
+These contact sets are implementable in the imported model.
+Let the action be a reported distribution $a\in\Delta(S)$ with
+receiver payoff $-\|a-e_s\|^2$ in state $s$. Its unique optimum
+is $q$, by expansion. Give each sender continuous payoff
+$-\operatorname{dist}(a,C)^2$. Vertex splitting gives value
+zero everywhere and no positive payoff is possible; the contacts
+are exactly $C$. The same implementation works for any closed
+set containing the vertices.
+\end{proof}
+
+\paragraph{Two different requirements.}
+The bound in Theorem~\ref{p5:cost} concerns the residual image
+alone. For a bit with prior $0<t<1$ and contacts $\{0,t,1\}$,
+positive residual variance requires mass at $t$. Positive revealed
+variance then requires both endpoints to keep the mean at $t$.
+Thus attaining both maximal images in Corollary~\ref{p5:range}
+can require three atoms already when $2n-2=2$.
+
+Maximal image also differs from greatest covariance.
+In the spoke example with
+$n\ge3$, mass $2p_0$ on any one spoke is feasible by
+\eqref{p5:implant}. A greatest residual matrix would need its
+$i$th leaf diagonal at least $p_0/2$ for every $i>0$.
+That requires mass at least $2p_0$ on each spoke, impossible at
+the center. A least informative equilibrium would have to
+satisfy those inequalities by Theorem~\ref{p5:blackinput},
+using squared loss on each leaf indicator. For any two finite
+signals the union of their posterior mean actions is a sufficient
+finite action set for this comparison.
+
+\subsection{A common spectral floor}
+
+Support alone need not protect against a nearly invisible
+direction. Restrict $M(q)=ZK(q)Z^\top$ to the nonzero space $U$
+of Corollary~\ref{p5:range}; let $d=\dim U$. In this subsection
+$C$ is compact. Indeed in the game above the best response varies
+continuously: every convergent subsequence of actions at beliefs
+tending to $q$ maximizes at $q$, by continuity and compactness,
+and uniqueness identifies that limit. Hence each $u_i$ is
+continuous. If $q$ has a strictly profitable split, nearby $q'$
+can retain it at weight $\min(1,\min_{q_s>0}q'_s/q_s)$, tending
+to one, with the remainder assigned to vertices. Strict
+profitability persists. Thus the complement of $C$ is open.
+
+\begin{theorem}[Imported: Rockafellar, 1970]\label{p5:rockinput}
+In finite dimensions a proper convex function has a subgradient
+on the relative interior of its domain; disjoint nonempty convex sets,
+one open, admit separation \cite[\S\S11, 23]{p5:rock}.
+\end{theorem}
+
+For finite $C$ the design problem is the semidefinite program
+\[
+ \max_{w,\lambda}\ \lambda\quad\text{subject to}\quad
+ w_q\ge0,\quad \sum_{q\in C}w_q q=p,\quad
+ \sum_{q\in C}w_q M(q)\succeq\lambda I_U .
+\]
+The mean constraint normalizes the weights. For general compact
+$C$ the dual below has one inequality per contact.
+
+\begin{theorem}[Uniform residual design]\label{p5:design}
+The best common floor satisfies
+\[
+ 0<\lambda_*:=\max_{\nu}\lambda_{\min}(\E_\nu M)
+    =\min_{H,a} p^\top a ,
+\]
+where the dual constraints are
+\[
+ H\succeq0,\quad \tr H=1,\quad
+ a^\top q\ge\tr(HM(q))\quad(q\in C).
+\]
+The maximum is over equilibrium laws; $H$ acts on $U$ and
+$a\in\R^n$. Both extrema are attained. Some maximizing law needs
+at most $n+d(d+1)/2-1$ atoms. At optimality all positive atoms
+are tight and $H$ lives on the bottom eigenspace.
+\end{theorem}
+\begin{proof}
+Take the convex hull of the compact graph $(q,M(q))$ over $C$.
+By the finite-dimensional Carath\'eodory theorem
+\cite[\S17]{p5:rock} this hull is compact and every point
+represents a finite law. Its fibre $\mathcal M$ over $p$ is
+nonempty, convex and compact. Positivity follows from
+Corollary~\ref{p5:range}. For a constructive lower bound take
+the witnesses of Theorem~\ref{p5:cost}: the floor of
+$(\beta/c)\sum_j M(q^j)$ is positive when these witnesses span
+$U$. For any feasible $H,a$ and $M\in\mathcal M$ we have
+$\lambda_{\min}(M)\le\tr(HM)\le p^\top a$.
+
+Separate $\mathcal M$ from the open set
+$\lambda_* I+\{P:P\succ0\}$ by Theorem~\ref{p5:rockinput},
+taking the open set on the high side of a nonzero trace
+functional $H$. Negative quadratic values would make the
+infimum there $-\infty$ by adding arbitrarily large rank-one
+increments. Thus $H\succeq0$ and we may normalize its trace to
+one. The infimum on the high side is $\lambda_*$; every primal
+optimizer has trace pairing at least this large, hence equality.
+
+For a prior $x$ let $g(x)$ be the maximum pairing with $H$ over
+the graph hull at $x$. This is finite and concave on the whole
+simplex by vertex feasibility and convexity. Apply
+Theorem~\ref{p5:rockinput} to $-g$ at $p$; absorb the constant
+of the affine majorant into its coefficients using $\one^\top x=1$.
+The result is $a$ with $p^\top a=g(p)=\lambda_*$ and the required
+pointwise inequalities. Zero average slack forces tightness on
+the support. Diagonalizing an optimal $M$, the equality
+$\tr(H(M-\lambda_*I))=0$ forces $H$ to vanish off the bottom
+eigenspace, since a zero diagonal of a positive matrix forces
+the corresponding row to vanish.
+
+The tight graph lies in the two independent affine hyperplanes
+$\one^\top q=1$ and $a^\top q=\tr(HM)$ of an ambient space of
+dimension $n+d(d+1)/2$. Apply Carath\'eodory there to retain
+the same pair of moments at the stated cost.
+\end{proof}
+
+For the star in Theorem~\ref{p5:cost}, $n\ge3$, one can read the
+dual certificate without an optimization solver. Take $Z=I$.
+Equal spoke weights $2p_0/(n-1)$ give a weighted star Laplacian
+with edge weight $w=p_0/(2(n-1))$. Leaf contrasts of zero sum
+have eigenvalue $w$ and the remaining contrast
+$(n-1,-1,\ldots,-1)$ has eigenvalue $nw$. Take $H$ to be the
+orthogonal projection onto those leaf contrasts divided by
+$n-2$. Its pairing with every spoke covariance is
+$1/(4(n-1))$ and with vertices is zero. Hence
+$a=e_0/(2(n-1))$ is dual feasible with price $w$.
+Theorem~\ref{p5:design} shows that the symmetric allocation is
+optimal even though the prior masses at the leaves can be
+different.
+
+\section{How much incompatibility survives a noisy flag?}\label{p5:context}
+
+We now specialize the state to a bit. In this section $n\ge3$
+counts edges, not states. The variables $x_1,\ldots,x_n$ take
+values in $\{-1,1\}$, with $x_{n+1}=x_1$. At edge $i$ we observe
+the pair $(x_i,x_{i+1})$, possibly together with a common flag.
+An edge sign $\sigma_i$ prescribes $x_i x_{i+1}=\sigma_i$.
+A complete word has product of edge signs $+1$.
+
+A context is a set of jointly observed variables. Its table is
+a probability distribution; tables agree on intersections. A
+packing is a nonnegative mass on complete assignments whose
+context marginals are bounded entrywise by the given tables
+\cite{p5:ab,p5:cf}. The contextual fraction $\pVCF$ is one
+minus its maximum total mass. On finite sets the maximum exists
+by compactness. The value zero means there is a joint probability
+law, allowing zero entries. On a four-cycle, Fine's criterion
+\cite{p5:finepaper} says that consistent binary tables admit such
+a law exactly when all eight CHSH sums are at most two
+\cite{p5:chsh}.
+
+On a five-cycle with fair, perfectly anticorrelated pairs, the
+events $x_i=1$ have probabilities summing to $5/2$. In a joint
+assignment the positive vertices would form an independent set,
+so the sum could not exceed $\alpha(C_5)=2$. A positive edge
+allows adjacent ones, so this bound need not apply after mixing
+sectors. For fair pairs we use the following quantitative formula.
+
+\begin{theorem}[Imported: Dzhafarov et al., 2020; Cervantes, 2022]\label{p5:cyclic}
+For fair binary cycles \cite{p5:dkc,p5:cervantes},
+$\pVCF=(S-n+2)_+/2$.
+\end{theorem}
+
+Here $S=\max_{\prod s_i=-1}\sum_i s_i r_i$ for edge
+correlations $r_i$, $s_i=\pm1$ and $n\ge3$. Theorem~\ref{p5:cyclic} uses
+the consistently connected case of the cyclic formula and
+the normalization $\pVCF=2\,\mathrm{CNT}_2$. For example
+$r_i=v s_i$ on the square with $\prod s_i=-1$, $0\le v\le1$,
+gives $(2v-1)_+$, hence $0,\sqrt2-1,1$ at $v=1/2,1/\sqrt2,1$.
+
+\subsection{Observation through a common channel}
+
+Let a hidden bit $B$ have probability $t$ of one. At $B=0$
+use all positive signs; at $B=1$ negate precisely a fixed odd
+number $h$ of the $n$ edges. In either case sample uniformly
+among solutions in the measured context. Include the same
+finite-valued flag $Y$ in every context, conditionally independent
+of the local sample given $B$, with laws $K_0,K_1$. The observer
+sees $Y$ and the local pair only. Write $\pi_y=\Pr(Y=y)$ and
+$T_y=\Pr(B=1\mid Y=y)$ on positive cells. Set $\tau=1-1/h$.
+For repair, minimize over joint laws of $(Y,x_1,\ldots,x_n)$
+with the prescribed $Y$ marginal. The cost is the maximum
+over edges of TV between the two laws of the observed triple.
+
+\begin{theorem}[Noisy flag and simultaneous repair]\label{p5:flag}
+The fraction and the minimum repair cost are respectively
+\begin{equation}\label{p5:flagformula}
+ \Phi_K(t)=h\E(T_Y-\tau)_+
+      =\sum_y[tK_1(y)-(h-1)(1-t)K_0(y)]_+,
+ \qquad \Phi_K(t)/n .
+\end{equation}
+In particular $\Phi_K$ is continuous, convex and nondecreasing.
+\end{theorem}
+\begin{proof}
+Fix a positive flag cell, and put $x=T_y$. Relative to the odd
+target the failure probabilities $q_i$ are $1-x$ on changed
+edges and zero elsewhere. When $x\ge1/2$ the odd signing itself
+maximizes the cyclic sum, which is $n-2h(1-x)$. When $x<1/2$
+all correlations are positive, so one negates a smallest one,
+giving $n-2hx-2(1-2x)$. For $h\ge3$ the latter is at most
+$n-2$; for $h=1$ it gives fraction $x$. Thus in both regimes
+Theorem~\ref{p5:cyclic} gives $c_y=(1-\sum_i q_i)_+$.
+A global assignment contains exactly one flag. The packing
+problems therefore separate by $y$ with budgets $\pi_y$,
+giving \eqref{p5:flagformula} by Bayes' rule. Each positive-part
+term is an increasing or constant affine function clipped at
+zero.
+
+For a repair write $d_{iy}$ for conditional edge TV.
+Any complete word fails an odd number of the odd target's
+constraints, so $\sum_i d_{iy}\ge c_y$. Since the marginal of
+$Y$ is fixed, edge TV is $\sum_y\pi_y d_{iy}$. Averaging over
+edges yields the stated lower bound. For $c_y>0$ prescribe
+exactly one failure, at edge $i$ with probability $q_i+c_y/n$.
+These numbers sum to one. Choose a fair starting value and
+propagate the resulting consistent signs. Equal splitting
+between the two words of each edge parity gives
+$d_{iy}=c_y/n$ on every edge. For $c_y=0$ the conditional
+tables already extend. Mixing the repairs attains the bound.
+\end{proof}
+
+Observing the bit itself gives $\Phi_K(t)=t$. With no flag,
+$\Phi_K(t)=(ht-h+1)_+$. In particular hiding the flag on a
+triangle with three sign changes and $t=1/2$ erases the entire
+obstruction: all four pairs on each edge are then equiprobable.
+For $h=1$, \eqref{p5:flagformula} gives $\Phi_K(t)=t$ for
+every channel. Thus the sign
+product determines the conditional obstruction but does not
+determine how much survives a loss of information.
+
+More generally, coarsen $Y$ through a channel to $Y'$. By
+iterated conditioning, the new posterior on each positive cell
+is $T'=\Pr(B=1\mid Y')=\E[T_Y\mid Y']$. Jensen's inequality
+in \eqref{p5:flagformula} shows that the fraction cannot increase,
+while the residual variance increases by
+$\E[(T_Y-T')^2]$. The changes need not be strict together:
+pooling different posteriors on the same side of $\tau$ preserves
+the fraction but increases the variance.
+
+\subsection{Dependence on the gate}
+
+Let $U,V$ be events of probabilities $a,d$ and let the sector
+pass precisely when $B=\one_{U\cap V\cap E}=1$, where $E$ is
+a third event of probability $m$. The experiment uses only this bit;
+there is no additional observable copy of $U,V,E$.
+Set $L=\max(0,a+d-1)$ and $H=\min(a,d)$.
+
+\begin{theorem}[Conditional coupling interval]\label{p5:box}
+Suppose $\ell\le\Pr(E\mid U,V)\le u$ on every positive
+indicator cell, with $0\le\ell\le m\le u\le1$. Draw uniformly
+as in Theorem~\ref{p5:flag}. All and only the following
+fractions occur:
+\[
+ [\Phi_K(t_-),\Phi_K(t_+)],\qquad
+ \begin{aligned}
+ t_-&=\max\{\ell L,m-u(1-L)\},\\
+ t_+&=\min\{uH,m-\ell(1-H)\}.
+ \end{aligned}
+\]
+For a public pass flag and $E$ independent of the pair $(U,V)$
+this reduces to $[mL,m\min(a,d)]$.
+\end{theorem}
+\begin{proof}
+Write $x=\Pr(U\cap V)$. The four cell masses are
+$x,a-x,d-x,1-a-d+x$, so $L\le x\le H$. The accepted mass
+$t$ uses budget inside the first cell, the rest of $m$ outside:
+\[
+       \ell x\le t\le ux,\qquad
+       \ell(1-x)\le m-t\le u(1-x).
+\]
+These conditions suffice. Give the first cell rate $t/x$
+and every other cell rate $(m-t)/(1-x)$, omitting empty parts.
+The feasible set in $(x,t)$ is convex and contains $(x,mx)$
+for each allowed $x$. Both endpoint functions of $x$ are
+nondecreasing, so projection gives exactly $[t_-,t_+]$.
+Continuity and monotonicity in Theorem~\ref{p5:flag} give
+the image including both endpoints. Taking $\ell=u=m$
+gives independence.
+\end{proof}
+
+\paragraph{Coupled counterexample.}
+Keep $a=d=m=1/2$ and let $U=V=E$ be the same fair event.
+This preserves all three marginals and the uniform conditional
+tables. The public fraction is $1/2>1/4$, beyond the independent
+upper endpoint in Theorem~\ref{p5:box}. Even with $E$
+independent of the pair, $a=d=1/2$ leaves worst absolute error $m/4$
+for a prediction using the three marginals and no joint data.
+For a fixed noisy channel the analogous minimax error is half
+the width $\Phi_K(t_+)-\Phi_K(t_-)$. Indeed, one of the two
+endpoints is at least that far from any prediction, and the
+midpoint attains this bound.
+
+\subsection{Exact envelopes under equilibrium contact restrictions}
+
+Fix a bit prior $0<t<1$ and vary the common flag channel.
+In addition to the prior, report one number,
+\[
+ r=\E[T_Y(1-T_Y)]\in[0,t(1-t)].
+\]
+This is $R_Z$ in \S\ref{p5:persuasion} with binary state $B$
+and $Z=(0,1)$. It fixes the posterior second moment $t-r$.
+Take the flag itself to be a joint signal from the rich game
+of Theorem~\ref{p5:residual} with this state. The receiver in
+the game sees the flag alone. The local tables are drawn
+subsequently, with the observer seeing the flag and measured
+pair; they are not additional signals in the game. Identify
+simultaneous contacts with their bit probabilities, so that
+$\{0,1\}\subseteq C\subseteq[0,1]$. One may fix any realization
+of $t$ in Theorem~\ref{p5:box} before making this comparison.
+
+Without a support constraint, pricing a positive part at fixed
+moments is the classical stop-loss problem
+\cite{p5:stop}. Our question is which \emph{contact sets}
+make the fraction identifiable from the two moments, and how
+large the ambiguity is when they do not. Define, for odd $h\ge3$
+and $x\in C^\circ:=C\setminus\{0,1\}$,
+\[
+ d_h(x)=\frac{x-h(x-\tau)_+}{x(1-x)}
+       =\min\left\{\frac1{1-x},\frac{h-1}{x}\right\}.
+\]
+Thus $d_h$ is the drop in the public fraction per unit of
+residual variance when some vertex mass is replaced by a
+contact at $x$. The two sides meet at $\tau=1-1/h$.
+
+\begin{theorem}[Contact test for identifying the fraction]\label{p5:price}
+Let $h\ge3$ be odd.
+At $r=0$ the only value is $t$. For $r>0$ the precise range is
+\begin{equation}\label{p5:budget}
+ \left\{t-r\E_\eta d_h(X):
+   r\E_\eta\frac1{1-X}\le t,\quad
+   r\E_\eta\frac1X\le1-t\right\},
+\end{equation}
+where $\eta$ ranges over finitely supported probability laws
+on $C^\circ$. For compact
+$C$ the nonempty range is a closed interval; either endpoint
+requires at most three flag values. For each fixed interior
+prior, the fraction is determined at \emph{every} feasible $r$
+iff $C^\circ$ has at most one member or consists of two points
+$x<\tau<y$ with $y=(h-1)(1-x)$.
+\end{theorem}
+\begin{proof}
+For any joint flag let $\nu$ be the law of its posterior.
+Theorem~\ref{p5:residual} specifies all such laws, subject
+only to the mean and contacts. If $r=0$ only vertices occur.
+Otherwise tilt the mass at $x\in C^\circ$ by $x(1-x)/r$,
+obtaining a probability $\eta$. The total masses of state one
+and state zero used by interior contacts are respectively
+$r\E_\eta(1-X)^{-1}$ and $r\E_\eta X^{-1}$. This gives the
+two separate budgets. Conversely, from any feasible $\eta$ put
+mass $r\eta_x/(x(1-x))$ on each of its atoms, and use the two
+slacks for vertex masses at one and zero. The masses sum to
+one and the mean is $t$. The definition of $d_h$ and
+\eqref{p5:flagformula} now give \eqref{p5:budget}. The same
+calculation determines the exact range of the repair cost by
+division by $n$.
+
+To prove compactness work before tilting, since $C^\circ$ need
+not be closed. Intersect the convex hull of
+\[
+       \{(x,x(1-x),h(x-\tau)_+):x\in C\}
+\]
+with the vertical line at $(t,r)$. This compact convex hull
+represents exactly the finite laws by Carath\'eodory
+\cite[\S17]{p5:rock}. An endpoint is on a supporting plane
+if the hull is full dimensional; all positive constituents
+then lie on the plane. Otherwise the entire hull has dimension
+at most two. In either case three constituents suffice, and
+the corresponding posterior values themselves may label the
+flag.
+
+A constant $d_h$ on the interior contacts gives identification
+by \eqref{p5:budget}. Conversely take any two interior contacts
+$x,y$. Both point masses are feasible tilted laws at the
+\emph{same} positive $r$ whenever
+\[
+ r\le\min\{t(1-x),t(1-y),(1-t)x,(1-t)y\}.
+\]
+So identification forces equality of their $d_h$ values.
+The left branch increases strictly to $h$ and the right
+decreases strictly from $h$. A two-point level set therefore
+straddles $\tau$ with precisely the displayed relation.
+This also proves failure of identification at every sufficiently
+small positive $r$ when the condition fails.
+\end{proof}
+
+\paragraph{Closed forms on a finite contact set.}
+For finite nonempty $C^\circ$, let $x_-,x_+$ minimize and
+maximize $d_h$. Until either of the point-mass budgets for
+$x_-,x_+$ binds, the exact ambiguity width is
+\[
+                  r\bigl(d_h(x_+)-d_h(x_-)\bigr).
+\]
+After that, the endpoint test in Theorem~\ref{p5:price} is
+still finite: for every triple of distinct contacts $x_i$ solve
+\[
+ \sum_i w_i(1,x_i,x_i(1-x_i))=(1,t,r).
+\]
+The matrix is invertible by the Vandermonde determinant.
+Keep nonnegative solutions and take the extreme values of
+$\sum_i w_i h(x_i-\tau)_+$, also testing singles and pairs.
+No search over arbitrary signal alphabets is needed.
+
+At $h=3$, $C=\{0,1/3,2/3,1\}$, $t=1/2$ and $r=1/6$ the
+fractions range from zero to $1/4$. The lower law has masses
+$1/4,3/4$ on $0,2/3$, the upper $3/4,1/4$ on $1/3,1$.
+These two equilibria have identical residual and revealed
+matrices, not just the ranges in Theorem~\ref{p5:joint}.
+For $C=\{0,3/5,4/5,1\}$,
+both drops equal $5/2$, so the fraction is $t-5r/2$ at every
+feasible pair, in particular $1/12$ at the same $(t,r)$.
+
+Theorem~\ref{p5:cost} implements both sets by continuous payoffs.
+Both contact graphs consist of a single edge. What determines
+identification in Theorem~\ref{p5:price} is the location of the
+contacts on that edge, information the graph does not record.
+\begin{thebibliography}{99}
+\bibitem{p5:ab} S. Abramsky and A. Brandenburger,
+The sheaf-theoretic structure of non-locality and contextuality,
+\emph{New J. Phys.} \textbf{13} (2011), 113036. \arx{1102.0264}.
+\bibitem{p5:cf} S. Abramsky, R. S. Barbosa and S. Mansfield,
+The contextual fraction as a measure of contextuality,
+\emph{Phys. Rev. Lett.} \textbf{119} (2017), 050504.
+\arx{1705.07918}.
+\bibitem{p5:blackwell} D. Blackwell,
+Equivalent comparisons of experiments, \emph{Ann. Math. Statist.}
+\textbf{24} (1953), 265--272.
+\bibitem{p5:bud} C. Budroni, A. Cabello, O. G\"uhne, M. Kleinmann
+and J.-{\AA}. Larsson, Kochen--Specker contextuality,
+\emph{Rev. Mod. Phys.} \textbf{94} (2022), 045007.
+\bibitem{p5:cervantes} V. H. Cervantes, A note on the relation
+between the contextual fraction and $\mathrm{CNT}_2$,
+\emph{J. Math. Psych.} \textbf{112} (2023), 102726.
+\arx{2110.07113} (2022 version), Theorem~1.
+\bibitem{p5:chsh} J. F. Clauser, M. A. Horne, A. Shimony and
+R. A. Holt, Proposed experiment to test local hidden-variable
+theories, \emph{Phys. Rev. Lett.} \textbf{23} (1969), 880--884.
+\bibitem{p5:dg} H. Dette and Y. Grigoriev, $E$-optimal designs
+for second-order response surface models,
+\emph{Ann. Statist.} \textbf{42} (2014), 1635--1656.
+\bibitem{p5:dm} P. Dworczak and G. Martini,
+The simple economics of optimal persuasion,
+\emph{J. Polit. Econ.} \textbf{127} (2019), 1993--2048.
+\bibitem{p5:dkc} E. N. Dzhafarov, J. V. Kujala and V. H. Cervantes,
+Contextuality and noncontextuality measures and generalized Bell
+inequalities for cyclic systems,
+\emph{Phys. Rev. A} \textbf{101} (2020), 042119. \arx{1907.03328}.
+\bibitem{p5:finepaper} A. Fine, Hidden variables, joint probability,
+and the Bell inequalities, \emph{Phys. Rev. Lett.}
+\textbf{48} (1982), 291--295.
+\bibitem{p5:gkmeans} M. Gentzkow and E. Kamenica,
+A Rothschild--Stiglitz approach to Bayesian persuasion,
+\emph{Amer. Econ. Rev.} \textbf{106} (2016), 597--601.
+\bibitem{p5:gk} M. Gentzkow and E. Kamenica,
+Bayesian persuasion with multiple senders and rich signal spaces,
+\emph{Games Econom. Behav.} \textbf{104} (2017), 411--429.
+\href{https://doi.org/10.1016/j.geb.2017.05.004}{Published article}; March 2016 manuscript, Proposition~2, p.~15.
+\bibitem{p5:stop} R. Kaas and M. J. Goovaerts,
+Extremal values of stop-loss premiums under moment constraints,
+\emph{Insurance Math. Econom.} \textbf{5} (1986), 279--283.
+\bibitem{p5:kg} E. Kamenica and M. Gentzkow,
+Bayesian persuasion, \emph{Amer. Econ. Rev.}
+\textbf{101} (2011), 2590--2615.
+\bibitem{p5:kms} A. Kleiner, B. Moldovanu and P. Strack,
+Extreme points and majorization: Economic applications,
+\emph{Econometrica} \textbf{89} (2021), 1557--1593.
+\bibitem{p5:rock} R. T. Rockafellar, \emph{Convex Analysis},
+Princeton University Press, 1970.
+\end{thebibliography}
+\end{document}
