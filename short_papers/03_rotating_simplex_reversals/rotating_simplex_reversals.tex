@@ -1,0 +1,434 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb}
+\ifdefined\pdfgentounicode
+\input{glyphtounicode}
+\pdfgentounicode=1
+\fi
+\ifdefined\pdfinfo
+\pdfinfo{
+ /Title (Contracting Multi-Peak Rotating Simplex Dynamics Under a Single Frequency-Dependent Driver)
+ /Author (Shuang (Yoyo) Wu)
+}
+\else
+\AtBeginDvi{\special{pdf:docinfo << /Title (Contracting Multi-Peak Rotating Simplex Dynamics Under a Single Frequency-Dependent Driver) /Author (Shuang (Yoyo) Wu) >>}}
+\fi
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\R}{\mathbb R}
+\newcommand{\sci}[2]{#1\times 10^{#2}}
+\newcommand{\dwn}[1]{\lfloor #1\rfloor_*}
+\newcommand{\upp}[1]{\lceil #1\rceil_*}
+\setlength{\textwidth}{34pc}
+\setlength{\textheight}{53pc}
+\calclayout
+\raggedbottom
+\title[Contracting Multi-Peak Rotating Simplex Dynamics]{Contracting Multi-Peak Rotating Simplex Dynamics Under a Single Frequency-Dependent Driver}
+\author{Shuang (Yoyo) Wu}
+\address{Bank of China}
+\uppercasenonmath\addresses
+\subjclass[2020]{37N25, 39A30, 92D15}
+\keywords{Discrete replicator map, frequency-dependent selection, contraction,
+damped oscillation, strict extrema}
+\date{}
+\begin{document}
+\begin{abstract}
+In a three-type selection map, the middle frequency alone sets
+every fitness ratio. We show that this frequency can have infinitely
+many strict local maxima and minima even though all orbits converge to a
+unique fixed point. For retention $0<c<1/10$, one step brings the
+entire simplex into a region of strict contraction. Starting from the uniform
+law, for all but at most countably many retentions the increments
+rotate and their middle components never vanish. The proof uses the orbit without refresh to rule out
+identically zero increments. Rational enclosures certify peaks at
+times $65$ and $131$ for $c=0.05$ and $0.09$.
+\end{abstract}
+\maketitle
+
+\section{Introduction}
+
+Suppose selection favors type $2$ over type $1$ and type $1$ over
+type $0$, and the frequency of type $1$ alone sets the strength of
+both advantages. After selection, replace a fixed fraction of the
+population from a common source. If replacement is strong enough to
+make the dynamics contract, must the middle frequency eventually
+approach its limit monotonically?
+
+The answer is negative even when the two adjacent fitness ratios are
+identical. The ratio determines how strongly selection tilts the
+population, but the effect of that tilt on the middle type depends
+on which of the two other types is more abundant. Their imbalance
+provides a second state variable. On the trapping rectangle an increase in the
+middle frequency raises the excess of type $2$ over type $0$, which in turn depresses
+the next middle frequency. The two effects produce rotation while
+the distance between successive states decreases geometrically.
+
+\subsection{Relation to earlier work}
+Normalized fitness weighting is the discrete replicator update
+\cite[Ch.~18]{s3:hs}. With column frequencies, the subsequent refresh
+acts by the mutation matrix $cI+(1-c)r\mathbf 1^{\mathsf T}$:
+a type is retained with probability $c$ and otherwise redrawn from
+$r$. For general background on evolutionary dynamics see
+Sandholm~\cite{s3:sandholm}. Zeeman~\cite{s3:zeeman} studies
+continuous game dynamics on a simplex. In discrete time,
+Hofbauer~\cite[Theorem~4]{s3:hof} treats three strategies with
+a circulant payoff matrix. In that model the fitness of each
+strategy is a cyclic permutation of a linear form in the frequencies.
+Here the log fitnesses are multiples of one coordinate, and the
+fitness ordering never reverses.
+
+In three-species rock--paper--scissors dynamics, Mobilia~\cite{s3:mob}
+distinguishes stable coexistence, limit cycles born in a Hopf
+bifurcation and, without mutation, heteroclinic cycles. Demographic
+noise can also sustain large oscillations around a stable equilibrium.
+Toupo and Strogatz~\cite{s3:ts} obtain attracting periodic solutions
+through supercritical Hopf bifurcations for several mutation patterns.
+Our question concerns the damped regime itself. No noise is present,
+and every trajectory in the contracting family tends to the same
+interior point for a given retention. From the uniform law, outside
+the at-most-countable exceptional set, the middle frequency has
+infinitely many strict extrema even as its increments tend to zero.
+
+A planar contraction can rotate. The restriction here is
+that the observed coordinate also drives all relative fitnesses.
+We prove rotation for this specific update on a common trapping
+rectangle. To infer strict peaks we must also rule out ties:
+a positive increment followed by a zero and a negative increment
+would give a flat maximum. An analytic argument in the retention
+parameter deals with all finite times at once.
+
+\subsection{Scope}
+Proposition~\ref{s3:two} gives a finite comparison in the same family
+at weaker refresh, where the map need not contract.
+Theorem~\ref{s3:spiral} separates convergence from the conclusion
+about extrema: convergence holds for every initial state, while
+the strict-extrema assertion uses the uniform initial state.
+The finite certificates do not decide whether either tested retention
+belongs to the exceptional set.
+
+\section{A frequency with two certified peaks}\label{s3:first}
+
+Let $\Delta=\{p\in\R^3:p_i\ge0,\ \sum_{i=0}^2p_i=1\}$. Fix a refresh
+law $r\in\Delta$, retention $c\in[0,1]$ and gain $k>0$. Define
+\begin{equation}\label{s3:map}
+ F_i(p)=(1-c)r_i+c\,\frac{p_i e^{ki p_1}}{\sum_{j=0}^2p_j e^{kj p_1}},
+ \qquad p(0)=r,\qquad p(t+1)=F(p(t)).
+\end{equation}
+Write $q_t=p_1(t)$ and $d_t=q_{t+1}-q_t$. A strict peak at time
+$t\ge1$ means $d_{t-1}>0>d_t$; a strict local minimum means
+$d_{t-1}<0<d_t$. Although $p_1$ sets the relative gains,
+the normalizing denominator in \eqref{s3:map} also depends on how the
+remaining mass is split.
+
+\begin{proposition}\label{s3:two}
+For $r=(8,7,5)/20$, $c=4/5$ and $k=19/20$, the strict peaks among
+$1\le t\le42$ occur precisely at $1$ and $42$. On the whole simplex
+$F$ is not a contraction in either $\ell_1$ or Euclidean distance.
+\end{proposition}
+
+\begin{proof}
+On the edge $p=(0,z,1-z)$, the first output $F_0$ is constant and
+\[
+ F_1(0,z,1-z)=0.07+\frac{0.8z}{z+(1-z)e^{19z/20}} .
+\]
+The derivative at $z=1$ from the left is
+$0.8e^{19/20}\approx2.06857>1$, with the strict inequality already
+following from $e^u\ge1+u$. The other variable output changes by the
+opposite amount. Thus the derivative is the limiting ratio of output
+to input distances in both norms. This tests the map on the edge,
+not expansion along the orbit from $r$.
+
+For the peak calculation we give the full enclosure rule, also used
+below at smaller $c$. Let $L_i,H_i$ bound the three coordinates,
+initially $L=H=r$. Subscripts $*$ on floors and ceilings denote
+rounding down and up to multiples of $10^{-220}$. At each step check
+$0\le L_i\le H_i$ and $0\le kL_1\le kH_1\le1$. For $y\in[0,1]$
+evaluate the degree $130$ exponential polynomial by setting
+$a_{130}^{\pm}=1$ and, for $j=130,\ldots,1$, taking
+\[
+ a_{j-1}^-=\dwn{1+ya_j^-/j},\qquad
+ a_{j-1}^+=\upp{1+ya_j^+/j}.
+\]
+The unrounded recurrence gives $\sum_{m=0}^{130}y^m/m!$.
+Monotonicity and Taylor's remainder bound $3/131!$ give the following
+simultaneous update:
+\begin{equation}\label{s3:loop}
+\begin{aligned}
+ b&=a_0^-(kL_1), & B&=\upp{a_0^+(kH_1)+3/131!},\\
+ v_i&=L_i b^i, &w_i&=H_i B^i,\\
+ L'_i&=\dwn{(1-c)r_i+\frac{cv_i}{\sum_j w_j}},&
+ H'_i&=\upp{(1-c)r_i+\frac{cw_i}{\sum_j v_j}} .
+\end{aligned}
+\end{equation}
+Indeed $v_i,w_i$ enclose each unnormalized weight, including the
+squared exponential for $i=2$. At $t=0$ we have $\sum_i L_i=1$
+and $b\ge1$. For $t\ge1$ in the three runs below, refresh ensures
+$L_i\ge\dwn{(1-c)r_i}>0$ since $(1-c)r_i\ge1/20$.
+Thus $\sum_i v_i>0$ at every step.
+Crossing the denominator bounds therefore preserves inclusion; neither
+endpoint vector is normalized separately.
+
+The companion script \texttt{verify\_short3.py} performs the 43 updates
+in \eqref{s3:loop} using exact \texttt{Fraction} arithmetic and
+integer floor division for directed rounding. It uses no floating
+point. For each $t$ it compares both ends of
+\[
+ I_t=[L_1(t+1)-H_1(t),\,H_1(t+1)-L_1(t)]
+\]
+with zero. The maximum tested $kH_1$ is below $0.337$ and the signs are
+\[
+\begin{array}{c|cccc}
+t&0&1\text{--}19&20\text{--}41&42\\ \hline
+\operatorname{sign} I_t&+&-&+&-
+\end{array}
+\]
+In particular $\inf I_0>0.00413$, $\sup I_1<-0.01271$, and
+\[
+ \inf I_{41}>\sci{2.6866}{-10},\qquad
+ \sup I_{42}<-\sci{6.4703}{-11}.
+\]
+These comparisons finish the finite assertion.
+\end{proof}
+
+\section{Contraction and rotation}\label{s3:rotation}
+
+We now change both $r$ and $k$. The second peak in
+Proposition~\ref{s3:two} alone gives no information about contraction
+or about the number of future peaks.
+
+\begin{theorem}\label{s3:spiral}
+Let $k=1/2$, $0<c<1/10$ and $r=(1,1,1)/3$. In coordinates
+$(q,x)=(p_1,p_2-p_0)$, one iteration maps $\Delta$ into
+\[
+ R=[0.3,0.4]\times[-0.1,0.1].
+\]
+The map is a strict contraction there in the maximum norm, and
+every initial state converges to the unique fixed point.
+There exists an at-most-countable set $\mathcal E\subset(0,1/10)$
+such that for every $c\in(0,1/10)\setminus\mathcal E$, starting from
+$p(0)=r=(1,1,1)/3$, the middle frequency $q_t$ has infinitely many
+strict peaks and infinitely many strict local minima.
+\end{theorem}
+
+\subsection{The Jacobian on the trapping rectangle}
+The simplex becomes the triangle $0\le q\le1$, $|x|\le1-q$, since
+$p_0=(1-q-x)/2$ and $p_2=(1-q+x)/2$. Put
+\[
+ u=q/2,\quad C=\cosh u,\quad S=\sinh u,\quad
+ Z=q+(1-q)C+xS,\quad Y=(1-q)S+xC .
+\]
+Dividing by the middle fitness in \eqref{s3:map} gives
+\begin{equation}\label{s3:planar}
+ T(q,x)=\left((1-c)/3+cq/Z,\ cY/Z\right).
+\end{equation}
+Here $q/Z$ is a probability and $Y/Z$ is a difference of
+probabilities. Thus $(1-c)/3\le q'\le(1+2c)/3$ and $|x'|\le c$.
+This proves entry into $R$, which lies inside the triangle.
+
+\begin{lemma}\label{s3:jac}
+Write $DT=cZ^{-2}M$. On $R$ the matrix $M$ has entries
+\begin{equation}\label{s3:entries}
+\begin{aligned}
+ A&=C+xS-qY/2, & B&=-qS,\\
+ E&=-S-x(C-1)+\tfrac12\big((1-q)^2-x^2+q(Z-q)\big),
+ &D&=1-q+qC ,
+\end{aligned}
+\end{equation}
+in row order $(A,B)$, $(E,D)$. Throughout $R$,
+\[
+ (A-D)^2+4BE\le-0.030042648<-0.030<0,\qquad
+ \|DT\|_\infty<0.18/0.97^2<1 .
+\]
+\end{lemma}
+
+\begin{proof}
+We have $Z_q=1-C+Y/2$, $Y_q=-S+(Z-q)/2$, $Z_x=S$ and $Y_x=C$.
+The quotient rule gives the rows $(Z-qZ_q,-qZ_x)$ and
+$(ZY_q-YZ_q,ZY_x-YZ_x)$. Expanding with $C^2-S^2=1$ gives
+\eqref{s3:entries}.
+
+To bound the discriminant, cancellation in the difference of the
+diagonal entries matters. Define
+\[
+ H=uS-(C-1),\qquad J=uC-S .
+\]
+As functions of $u$ they start at zero with derivatives $uC$ and
+$uS$, respectively. On $0.15\le u\le0.2$, the power series give
+\[
+ C\le1+\frac{u^2}{2}+\frac{u^4}{24(1-u^2)}<1.021,\qquad
+ \frac{S}{q}\le\frac12\left(1+\frac{u^2}{6}
+                  +\frac{u^4}{120(1-u^2)}\right)<0.50335 .
+\]
+The tails here are bounded by geometric series. Hence $S<0.202$,
+$0\le H\le1.021u^2/2$ and $0\le J\le0.202u^2/2$. Directly,
+\begin{align*}
+ A-D&=-(1-q)H-xJ,\\
+ E&=(1-q)/2-S+q(1-q)(C-1)/2-x^2/2+xH .
+\end{align*}
+It follows that $|A-D|<0.015$. Using $C-1\ge q^2/8$,
+$1-q\ge0.6$ and $H<0.021$, we obtain
+\[
+ E\ge f(q):=0.4929-1.00335q+0.0375q^3 .
+\]
+This decreasing polynomial is positive at $0.4$. The lower series
+bound $S\ge q/2+q^3/48$ now gives $-4BE\ge2w(q)f(q)$ with
+$w(q)=q^2(1+q^2/24)$.
+
+The product $wf$ is concave on the full interval. Indeed
+$f<0.2$, $f'<-0.98$, $f''\le0.09$, while $w<0.162$,
+$w'\ge0.6$ and $w''\le2.08$. Thus
+\[
+ (wf)''\le2.08(0.2)-2(0.6)(0.98)+0.162(0.09)<0.
+\]
+The smaller endpoint value of $2wf$ is $0.030267648$ at $q=0.4$.
+Subtracting it from $0.015^2$ proves the claimed upper bound.
+
+Finally $Z\ge1-0.1S>0.97$ and $|Y|<0.244$. The formulas above
+give $|A|<1.10$, $|B|<0.081$, $D<1.01$ and
+$0<E<0.35+0.25(0.021)/2+0.0021<0.36$.
+Both absolute row sums of $M$ are below $1.8$. Scaling gives
+the asserted norm bound. In particular $B<0<E$ throughout $R$:
+at fixed $q$, increasing $x$ lowers $q'$, whereas at fixed $x$,
+increasing $q$ raises $x'$.
+\end{proof}
+
+\subsection{From a rotating derivative to strict peaks}
+We record the step that transfers a complex eigenvalue pair to signs
+of increments. It is the increments, rather than the positions
+relative to the fixed point, that determine whether a given time is a strict extremum.
+
+\begin{lemma}\label{s3:angle}
+Suppose $z_{t+1}=T(z_t)$ converges to $z_*$ in the plane, $T$ is
+continuously differentiable near $z_*$ and $DT(z_*)$ has nonreal
+eigenvalues. Let $\ell$ be a nonzero real linear functional.
+If $\ell(z_{t+1}-z_t)\ne0$ for all sufficiently large $t$, then
+$\ell(z_t)$ has infinitely many strict local maxima and minima.
+\end{lemma}
+\begin{proof}
+Set $v_t=z_{t+1}-z_t$. For large $t$ integration along the chord gives
+\[
+ v_{t+1}=M_t v_t,\qquad
+ M_t=\int_0^1 DT(z_t+s v_t)\,ds\longrightarrow DT(z_*).
+\]
+Choose a fixed real change of basis $P$ from the real and imaginary
+parts of a complex eigenvector, choosing the orientation so that
+$P^{-1}DT(z_*)P=\rho R_\theta$ with $\rho>0$ and $0<\theta<\pi$.
+Here $R_\theta$ denotes planar rotation. The transformed matrices
+converge uniformly on the unit circle, and their images there have
+norm at least $\rho/2$ eventually. Normalizing these images therefore
+gives uniform convergence of directions to $R_\theta$.
+
+Consequently the angles of $P^{-1}v_t$ admit a lift to the real line
+whose successive differences lie in $[\eta,\pi-\eta]$ eventually,
+for some $\eta>0$. The lift tends to infinity. Each sign of
+$\ell(P\,\cdot\,)$ occupies an open semicircle; a step shorter than
+$\pi$ cannot skip it, and by hypothesis the orbit of directions
+does not hit either endpoint. Both sign transitions occur infinitely
+often, which proves the assertion.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{s3:spiral}]
+The uniform row bound and convexity of $R$ imply contraction there
+by integration over segments. Since $R$ is closed and invariant,
+all orbits converge to its unique fixed point. Lemma~\ref{s3:jac}
+gives a nonreal eigenvalue pair at that point: the discriminant for
+$DT$ is the displayed discriminant for $M$ multiplied by $c^2/Z^4$.
+
+It remains to exclude ties in the first coordinate. For fixed finite
+$t$, $d_t(c)$ is real analytic on a connected open interval containing
+$[0,1]$. Indeed, the finite recursion uses positive denominators
+throughout $[0,1]$ and continuity extends their nonvanishing slightly
+beyond both endpoints. At $c=1$ there is no refresh. Starting at the
+uniform law and multiplying the relative fitnesses gives weights
+\[
+ (e^{-a_t},1,e^{a_t}),\qquad a_t=\tfrac12\sum_{j<t}q_j,\qquad
+ q_t=(1+2\cosh a_t)^{-1}.
+\]
+Since $a_t$ increases strictly from zero, every $d_t(1)<0$. Thus
+no $d_t$ vanishes identically. Its zeros in $[0,1/10]$ are isolated
+and hence finite by compactness. The union over $t\ge0$ of their
+intersections with $(0,1/10)$ is at most countable. Outside this
+union apply Lemma~\ref{s3:angle} to $\ell(q,x)=q$.
+\end{proof}
+
+\subsection{Certified finite peaks}
+For $c=0.05$ and $0.09$ we apply \eqref{s3:loop} from the exact
+uniform law through step $132$. Every interval $I_0,\ldots,I_{131}$
+has width below $10^{-190}$ and excludes zero. In each run the
+strict peaks in $1\le t\le131$ occur precisely at $65$ and $131$,
+and the strict minima at $33$ and $98$. In particular $130$ is
+not a peak: both adjacent increments are positive.
+Table~\ref{s3:increments} gives six significant digits. Each entire
+interval lies strictly inside the rounding cell of its printed value.
+
+\begin{table}[ht]
+\caption{Increments bracketing selected times. The first two rows
+use Proposition~\ref{s3:two}; the others use the family of
+Theorem~\ref{s3:spiral}; only finite peaks are certified here.}
+\label{s3:increments}
+\centering
+\small
+\begin{tabular}{crrr}
+\hline
+$c$ & $t$ & $d_{t-1}$ & $d_t$\\
+\hline
+$0.80$ & 1 & $\sci{4.13013}{-3}$ & $-\sci{1.27139}{-2}$\\
+       &42 & $\sci{2.68666}{-10}$ & $-\sci{6.47040}{-11}$\\
+$0.05$ &33 & $-\sci{5.58561}{-47}$ & $\sci{1.84878}{-47}$\\
+       &65 & $\sci{4.60143}{-88}$ & $-\sci{7.20872}{-90}$\\
+       &130& $\sci{5.99428}{-173}$ & $\sci{5.06665}{-176}$\\
+       &131& $\sci{5.06665}{-176}$ & $-\sci{1.40238}{-175}$\\
+$0.09$ &33 & $-\sci{1.35945}{-38}$ & $\sci{8.39809}{-39}$\\
+       &65 & $\sci{1.60315}{-71}$ & $-\sci{4.68503}{-73}$\\
+       &130& $\sci{7.30857}{-140}$ & $\sci{3.30371}{-143}$\\
+       &131& $\sci{3.30371}{-143}$ & $-\sci{5.65867}{-142}$\\
+\hline
+\end{tabular}
+\end{table}
+
+Near $1/3$ the spacing of binary64 numbers is $2^{-54}$. Two
+successive frequencies can round to the same value long before
+the first minimum, even though their difference is well within the
+exponent range. This loss of resolution explains why direct
+subtraction can hide a peak. Neither finite run establishes the
+absence of ties at all later times.
+
+\subsection*{Reproducibility}
+In the paper directory run
+\begin{center}
+\texttt{python3 -B verify\_short3.py}
+\end{center}
+The script uses only the standard library (tested with Python 3.14.7).
+It checks all $307$ increment
+intervals, reads the table from the \LaTeX{} source to verify its
+rounding, and checks the constants in Lemma~\ref{s3:jac}. As a
+second check it covers $R$ with $1000$ closed strips of width
+$10^{-4}$ in $q$, each spanning the full $x$ interval.
+On each strip it bounds $C,S,H,J$ from above at the right endpoint
+and $S$ from below at the left. The resulting rational bounds give
+$\operatorname{disc}(M)\le-0.030112$ and $\|DT\|_\infty\le0.124229$
+after rounding the upper bounds upward to six decimal places.
+
+\begin{thebibliography}{9}
+\bibitem{s3:hof} J. Hofbauer,
+A difference equation model for the hypercycle,
+\emph{SIAM J. Appl. Math.} \textbf{44} (1984), 762--772.
+\bibitem{s3:hs} J. Hofbauer and K. Sigmund,
+\emph{Evolutionary Games and Population Dynamics},
+Cambridge University Press, Cambridge, 1998.
+\bibitem{s3:mob} M. Mobilia,
+Oscillatory dynamics in rock-paper-scissors games with mutations,
+\emph{J. Theor. Biol.} \textbf{264} (2010), 1--10.
+\bibitem{s3:sandholm} W. H. Sandholm,
+\emph{Population Games and Evolutionary Dynamics},
+MIT Press, Cambridge, MA, 2010.
+\bibitem{s3:ts} D. F. P. Toupo and S. H. Strogatz,
+Nonlinear dynamics of the rock-paper-scissors game with mutations,
+\emph{Phys. Rev. E} \textbf{91} (2015), 052907.
+\bibitem{s3:zeeman} E. C. Zeeman,
+Population dynamics from game theory,
+in \emph{Global Theory of Dynamical Systems},
+Lecture Notes in Math., vol.~819, Springer, Berlin, 1980, pp.~471--497.
+\end{thebibliography}
+\end{document}

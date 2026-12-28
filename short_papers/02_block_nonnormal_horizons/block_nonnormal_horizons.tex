@@ -1,0 +1,625 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage{amssymb}
+\usepackage[T1,OT1]{fontenc}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{Example}
+\newcommand{\R}{\mathbb R}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\Lip}{\operatorname{Lip}}
+\newcommand{\cE}{\mathcal E}
+\newcommand{\dd}{\,\mathrm d}
+\numberwithin{equation}{section}
+\raggedbottom
+\title[Invariant-Graph Thresholds and Hidden-Return Horizons]{Sharp Invariant-Graph Thresholds and Hidden-Return Horizons for Block Non-Normal Flows}
+\author{Shuang (Yoyo) Wu}
+\address{Bank of China}
+\makeatletter
+\uppercasenonmath\addresses
+\makeatother
+\date{}
+\subjclass[2020]{Primary 34C45; Secondary 37L25, 93B18, 15A60}
+\keywords{Invariant graph, Jordan block, weighted resolvent, transient growth, Gramian}
+\ifdefined\pdfinfo
+\pdfinfo{/Title (Sharp Invariant-Graph Thresholds and Hidden-Return Horizons for Block Non-Normal Flows) /Author (Shuang (Yoyo) Wu)}
+\else
+\AtBeginDvi{\special{pdf:docinfo << /Title (Sharp Invariant-Graph Thresholds and Hidden-Return Horizons for Block Non-Normal Flows) /Author (Shuang (Yoyo) Wu) >>}}
+\fi
+\begin{document}
+\begin{abstract}
+For a scalar neutral mode coupled to a Jordan block
+$J=-\mu I+\gamma S$ of size $n+1$, with decay $\mu>0$ and shear
+$\gamma\ge0$, we determine the largest open Lipschitz ball guaranteeing
+a forward invariant graph over the scalar axis. Its radius $\sigma$
+balances two weighted gains. At equality a weighted past can fail
+to exist even when graphs persist. Above the cut a linear reaction
+can exclude even discontinuous graphs. For $n\ge2$ and $\gamma>0$,
+observing the two ends of $J$ yields a first nonzero power defect
+at order $n$. At fixed $r=\gamma/\mu>1$, the dimensionless time
+$\mu\tau_\varepsilon$ to reach a fixed tolerance $\varepsilon>0$
+grows linearly in $n$, while $\sigma/\mu$ decays exponentially.
+At fixed size we relate the cut to an extremal Gramian quotient
+in the large-shear limit.
+\end{abstract}
+\maketitle
+\section{Introduction}
+
+A hidden Jordan chain can have two quite different effects on a
+reduced model. A signal sent along the chain must traverse every link
+before reaching the opposite end. In contrast, a perturbation of the
+vector field can act simultaneously on all the coordinates. We ask
+how long the first effect takes to become visible and how small the
+second can be while destroying a prescribed graph.
+
+Write $S=S_k$ for the upper shift, $S e_{j+1}=e_j$, $S e_1=0$, and put
+\[
+ J=-\mu I+\gamma S,\qquad \mu>0,\quad \gamma\ge0,\quad
+ k=n+1,\quad r=\gamma/\mu .
+\]
+All vector norms are Euclidean and all matrix norms are induced,
+unless a subscript indicates otherwise. Our graph problem adjoins
+one real coordinate $u$ to the chain:
+\begin{equation}\label{p2:model}
+  \dot u=f(u,y),\qquad \dot y=Jy+g(u,y),\qquad F=(f,g).
+\end{equation}
+We allow arbitrary globally Lipschitz $F$ on $\R^{1+k}$. For the
+observation problem we use $J$ alone and mark the two ends of the
+chain. In particular, we do not assume that the unperturbed $u$
+equation receives a signal from $y$.
+
+Theorem~\ref{p2:cut} determines the cut $\sigma$ by balancing
+$1/\sigma$ with $\norm{(-J-\sigma I)^{-1}}$. For example, at $k=2$ it is $\mu^2/(2\mu+\gamma)$,
+although the eigenvalue gap is always $\mu$. Theorem~\ref{p2:horizon}
+relates the cut to the time at which the end-to-end response of
+$J$ first attains a specified tolerance. At fixed $r>1$ an extra link
+asymptotically multiplies $\sigma/\mu$ by $1/r$. The delay, measured in
+units of $1/\mu$, grows instead in proportion to the number of links.
+Proposition~\ref{p2:gramian} gives a second comparison using all
+sensor directions.
+
+\subsection{Relation to earlier work}
+The graph construction belongs to the Perron approach to inertial
+manifolds. Foias, Sell and Temam~\cite{p2:fst} developed the
+dissipative evolution framework; Romanov~\cite{p2:rom} obtained sharp
+dimension estimates for self-adjoint linear parts.
+Kostianko and Zelik~\cite[Theorem~4.2 and Proposition~4.4]{p2:kz}
+balance weighted gains for Jordan cells and use eigenvalue collision
+followed by rotation to destroy injectivity of the base projection.
+We adapt this mechanism to a scalar base and a single fast cell of
+arbitrary length $k$ with independently variable shear $\gamma$.
+A closed two-dimensional quotient makes the obstruction apply to
+every trajectory over $u=1$; Section~\ref{p2:comparison} compares
+the thresholds.
+
+For $n\ge2$, a unit impulse at the last coordinate produces a response
+at the first that equals the observation error at each time. The
+horizon asks the inverse question: when, if ever, does the error
+reach a given tolerance? We express this first
+passage in terms of the full-state graph cut, including the
+tolerance-dependent correction in \eqref{p2:delay}. This comparison
+requires more than the corner entry of the resolvent.
+
+\subsection{Scope}
+All systems here are finite dimensional. The cut is uniform over a
+norm ball of perturbations, not a necessary test for an individual
+vector field. We require a graph over the entire specified axis and
+make no assertion about other bases, exponential tracking or a global
+attractor. The return test starts with zero hidden state. Its power
+and Schur-complement identities are classical realization arguments.
+The limits below distinguish increasing dimension from increasing
+shear.
+
+\section{The sharp graph cut}
+
+For $0<s<\mu$, let $X_s$ consist of measurable histories on
+$(-\infty,0]$, modulo equality almost everywhere, with norm
+\[
+  \norm{x}_s^2=\int_{-\infty}^0 e^{2st}\norm{x(t)}^2\dd t .
+\]
+A weighted past over $a$ is a solution in this space with $u(0)=a$.
+By a forward invariant graph we mean a set
+$\{(a,h(a)):a\in\R\}$ mapped into itself at every positive time.
+No regularity of $h$ is implicit in this definition.
+
+By a \emph{sharp} cut we mean the supremum of the radii
+$L>0$ for which every reaction with $\Lip(F)<L$ admits a Lipschitz
+forward invariant graph.
+
+\begin{theorem}[Sharp Jordan cut]\label{p2:cut}
+For $k\ge1$ and $\gamma\ge0$ there is exactly one $\sigma\in(0,\mu)$ satisfying
+\begin{equation}\label{p2:balance}
+ \sigma\norm{B_\sigma}=1,\qquad
+ B_s=((\mu-s)I-\gamma S)^{-1}.
+\end{equation}
+If $\Lip(F)<\sigma$, there is a unique past in $X_\sigma$ over each
+$a$. Its endpoints form a Lipschitz forward invariant graph.
+At $\Lip(F)=\sigma$ a linear example admits invariant graphs but
+no past in $X_\sigma$ over any $a\ne0$. For every $L>\sigma$ there
+is a real linear $F$ of norm at most $L$ for which no forward
+invariant graph exists. For $k=2$,
+$\sigma=\mu^2/(2\mu+\gamma)$.
+\end{theorem}
+
+For any radius larger than $\sigma$, take $L$ strictly between
+$\sigma$ and that radius. The linear counterexample then lies inside
+the larger ball, proving sharpness. The uniform open-ball guarantee
+leaves a separate endpoint question: does every reaction with
+$\Lip(F)=\sigma$ admit a forward invariant graph? The example at
+equality only shows loss of weighted pasts; it does not settle this
+question.
+
+\subsection{The weighted inverse}
+For a forcing $h=(p,q)$ define
+\[
+ (\mathcal T h)(t)=
+ \left(-\int_t^0 p(b)\dd b,\quad
+       \int_{-\infty}^t e^{(t-b)J}q(b)\dd b\right).
+\]
+The first component has terminal value zero. The condition at
+minus infinity on the second is imposed by membership in $X_s$.
+
+\begin{lemma}\label{p2:gain}
+The exact norm of $\mathcal T$ on $X_s$ is
+$\max\{1/s,\norm{B_s}\}$. It is minimized uniquely at the
+root in \eqref{p2:balance}.
+\end{lemma}
+\begin{proof}
+Multiply by $e^{st}$ and extend the weighted input by zero to the
+positive half-line. The scalar convolution kernel is
+$-e^{st}\mathbf1_{t\le0}$; the matrix kernel is
+$e^{(J+sI)t}\mathbf1_{t\ge0}$. For the latter the multiplier is
+\begin{equation}\label{p2:mult}
+ ((\mu-s+i\omega)I-\gamma S)^{-1}
+   =\sum_{j=0}^{k-1}\frac{\gamma^j S^j}{(\mu-s+i\omega)^{j+1}} .
+\end{equation}
+Its entrywise modulus is bounded by $B_s$. For any complex vector
+one can thus bound the output componentwise by applying $B_s$ to
+the vector of moduli. Hence the complex and real Euclidean operator
+norms of $B_s$ agree: a maximizer can be taken real and nonnegative.
+Plancherel and restriction give the upper
+bound, with a maximum because the two components are orthogonal.
+
+For the reverse inequality take a weighted input constant on
+$[-T,0]$ and zero elsewhere, of unit amplitude in one component.
+In the fast component choose a maximizing unit vector for $B_s$.
+On $[-T+d,-d]$ the output differs from the corresponding
+zero-frequency response by at most the integral of the kernel norm
+over $|t|>d$. Divide the output norm by $\sqrt T$, let $T$ tend to
+infinity, then let $d$ tend to infinity. This recovers both gains.
+
+The entries of $B_s$ are nonnegative. For $s'>s$ they increase by
+at least the factor $(\mu-s)/(\mu-s')$ wherever positive. Thus
+$\norm{B_s}$ increases strictly and continuously to infinity while
+$1/s$ decreases from infinity. Their intersection is the unique
+minimum of the maximum.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{p2:cut}]
+For $k=2$ diagonalization of $(B_s^{-1})^*B_s^{-1}$ gives
+\[
+ s_{\min}(B_s^{-1})=\tfrac12\big(\sqrt{\gamma^2+4(\mu-s)^2}-\gamma\big).
+\]
+Equating this to $s$ gives the asserted formula.
+
+\emph{Below the cut.}
+The map $x\mapsto (a,0)+\mathcal T(F\circ x)$ acts on $X_\sigma$:
+constants belong to this space and
+$\norm{F(x)}\le\norm{F(0)}+\Lip(F)\norm{x}$, so $F\circ x\in X_\sigma$.
+By Lemma~\ref{p2:gain} the contraction factor is at most
+$q_0=\Lip(F)/\sigma<1$. The scalar integral is locally absolutely
+continuous. For the fast integral multiply by $e^{\sigma t}$:
+the result is the convolution of $e^{\sigma b}q(b)$ (extended by
+zero) with $e^{(J+\sigma I)t}\mathbf1_{t\ge0}$. Both factors lie
+in $L^2$, so Cauchy--Schwarz and continuity of translations in
+$L^2$ give continuity. The fixed point thus has a continuous
+representative and solves \eqref{p2:model}. Conversely, subtracting the
+integrals from any weighted solution leaves only a homogeneous
+fast term $e^{tJ}c$. For $c\ne0$ its weighted norm diverges at
+minus infinity, since $e^{\gamma tS}c$ is a nonzero vector polynomial.
+This proves uniqueness in the stated class.
+
+For two endpoints the fixed points satisfy
+\[
+ \norm{x_a-x_b}_\sigma
+ \le \frac{|a-b|}{\sqrt{2\sigma}(1-q_0)} .
+\]
+Evaluation on $X_\sigma$ itself is not bounded. Instead, evaluate
+the fast integral at zero and use Cauchy--Schwarz to obtain
+\[
+ \norm{y_a(0)-y_b(0)}
+ \le \Lip(F)\left(\int_0^\infty
+     \norm{e^{(J+\sigma I)t}}^2\dd t\right)^{1/2}
+     \norm{x_a-x_b}_\sigma .
+\]
+The integral converges by exponential decay times a polynomial.
+Global Lipschitz continuity allows continuation through any finite
+positive time. Translating the extended history back to endpoint
+zero preserves membership in $X_\sigma$, so uniqueness gives forward
+invariance.
+
+\emph{At the cut.}
+Take unit vectors $w,v\ge0$ with $B_\sigma w=v/\sigma$ and
+$B_\sigma^*v=w/\sigma$. Indeed one may replace a maximizing vector
+by its coordinatewise modulus and normalize its image. Then
+$c=w^*v>0$ by the positive diagonal of $B_\sigma$. Write
+\[
+  J_0=J+\sigma wv^*,\qquad
+  J_0v=-\sigma v,\qquad w^*J_0=-\sigma w^* .
+\]
+The last identities follow by multiplying the singular vector
+relations by the inverse matrices. The map
+$F_0(u,y)=(-\sigma u,\sigma wv^*y)$ has norm $\sigma$ and leaves
+every line $y=\xi uv$, $\xi\in\R$, invariant. But
+$e^{\sigma t}u(t)=a$ cannot be square integrable for $a\ne0$.
+
+\emph{Above the cut.}
+For $0<\delta\le L-\sigma$ set
+\begin{equation}\label{p2:breaker}
+  F_\delta(u,y)=F_0(u,y)+\delta(-w^*y,uv).
+\end{equation}
+The added map has norm $\delta$. The coordinates $u$ and
+$z=w^*y/\sqrt c$ satisfy the closed equation
+\begin{equation}\label{p2:rotation}
+ \binom{\dot u}{\dot z}=
+ \begin{pmatrix}-\sigma&-\delta\sqrt c\\
+                 \delta\sqrt c&-\sigma\end{pmatrix}
+ \binom{u}{z}.
+\end{equation}
+Starting anywhere over $u=1$, the projected trajectory crosses
+$u=0$ infinitely often with alternating nonzero values of $z$.
+All these values would have to equal $w^*h(0)/\sqrt c$.
+This contradicts single-valuedness.
+\end{proof}
+
+\begin{example}[A three-dimensional obstruction]
+For $\mu=7$, $\gamma=7/3$ and $k=2$ the cut is $3$.
+One can use $v=(4,3)^*/5$ and $w=(3,4)^*/5$, since
+$B_3^{-1}v=3w$ and $(B_3^{-1})^*w=3v$.
+With $\delta=1/10$ the perturbation in \eqref{p2:breaker} has
+norm at most $31/10$, strictly below half the eigenvalue gap.
+The angular speed in \eqref{p2:rotation} is $\sqrt6/25$.
+\end{example}
+
+\subsection{Comparison of thresholds and obstructions}\label{p2:comparison}
+
+For a self-adjoint linear part with neighboring decay rates $a<b$,
+the two weighted gains are $(s-a)^{-1}$ and $(b-s)^{-1}$.
+Balancing gives the familiar gap test $b-a>2\Lip(F)$ in the same
+Hilbert norm; see \cite{p2:fst,p2:rom,p2:kz} for the inertial
+manifold setting and sharp gap theory. Here $\gamma=0$ gives
+$\sigma=\mu/2$ in every dimension. With shear present, using the
+same eigenvalue gap alone would miss the higher powers of
+$(\mu-s)^{-1}$ in \eqref{p2:mult}.
+
+More precisely, Kostianko and Zelik~\cite[Theorem 4.2 and
+Proposition 4.4]{p2:kz} take two copies of a Hilbert space with the
+product norm. Their decay block for a mode of rate $\lambda$ is
+$\lambda(I+S_2)$. (They write $\dot\xi+\mathbb A\xi=\mathbb F(\xi)$,
+so the generator is $-\lambda(I+S_2)$; reversing the sign of the
+second coordinate gives our $J$ for $\mu=\gamma=\lambda$.)
+The first $m$ whole cells form their base of
+dimension $2m$. For the unrestricted Lipschitz reaction their cut
+at $a=\lambda_m<b=\lambda_{m+1}$ is
+\[
+ K(a,b)=\frac{(b-a)^2}{a+b+2\sqrt{a^2-ab+b^2}} .
+\]
+One can see the difference directly in the distance between the
+rates. The smaller singular value of $dI\pm\lambda S_2$ equals $K$
+precisely when $d^2=K(K+\lambda)$ for $d\ge0$. Their two adjacent
+cells therefore consume a gap
+\[
+ b-a=\sqrt{K(K+a)}+\sqrt{K(K+b)} .
+\]
+Our scalar base and size-two fast cell instead give
+$\mu=\sigma+\sqrt{\sigma(\sigma+\gamma)}$.
+The formal limit $a\downarrow0$, $b=\gamma=\mu$ gives the same
+number $\mu/3$, not the same base. Allowing $\gamma$ to vary holds
+the rates fixed. A diagonal similarity that normalizes the shear
+also changes the Lipschitz ball.
+
+Their proof couples colliding modes by a small rotation and excludes
+an inertial manifold over the selected base. In \eqref{p2:breaker}
+a singular pair of a single fast cell produces the collision for
+any $k$. Equation~\eqref{p2:rotation} is a quotient equation for
+\emph{every} initial state, so the obstruction needs no tracking or
+continuity assumption. Conversely our existence assertion does not
+include the tracking property of their theorem.
+
+The fast gain also has a classical stability-radius interpretation
+\cite{p2:hp,p2:te}. Its reciprocal is the least complex matrix norm
+needed to move an eigenvalue of $J+sI$ to the imaginary axis:
+at frequency $\omega$ the least norm is the smallest singular value
+of $i\omega I-J-sI$, by testing a null vector and using a rank-one
+perturbation for equality. Equation~\eqref{p2:mult} selects frequency
+zero. This one-block test alone makes no assertion about graphs;
+the slow gain and the coupling in \eqref{p2:breaker} are also needed.
+
+\section{Hidden returns and their time scales}
+
+\subsection{The first visible defect}
+For a finite matrix on an orthogonal splitting write
+\[
+  A=\begin{pmatrix}M&C\\D&H\end{pmatrix},\qquad
+  Vx=(x,0),\qquad R_j=CH^jD\quad(j\ge0).
+\]
+The $R_j$ are Markov parameters of the hidden realization
+\cite{p2:kalman,p2:ho}. Eliminating the hidden variable gives the
+classical Schur complement \cite{p2:zhang}, for large real $\zeta$:
+\[
+ V^*(\zeta I-A)^{-1}V
+   =\big(\zeta I-M-C(\zeta I-H)^{-1}D\big)^{-1}.
+\]
+The feedback omitted by evolution with $M$ alone is therefore
+\[
+ C(\zeta I-H)^{-1}D=\sum_{j=0}^\infty \zeta^{-j-1} R_j,
+ \qquad |\zeta|>\norm{H}.
+\]
+
+\begin{lemma}\label{p2:return}
+If $R_j$ is the first nonzero parameter, the first nonzero
+$V^*A^iV-M^i$ occurs at $i=j+2$ and equals $R_j$.
+With $\nu$ hidden coordinates, either this happens by $i=\nu+1$
+or $V^*e^{tA}V=e^{tM}$ for all $t$.
+\end{lemma}
+\begin{proof}
+Writing $X_i=V^*A^iV$, iteration of the hidden component gives
+\[
+ X_{i+1}=MX_i+\sum_{b=0}^{i-1} R_{i-1-b}X_b,\qquad X_0=I.
+\]
+At $i=j+1$ only the summand $b=0$ survives for the first time.
+Cayley--Hamilton reduces every hidden power to powers below $\nu$.
+If all returns vanish, the exponential series gives the identity;
+conversely derivatives at zero recover the powers.
+\end{proof}
+
+Now let $A=J$, $n\ge2$, $\gamma>0$, and $V=(e_1,e_{n+1})$.
+Here $M=-\mu I_2$ and the hidden dimension is $n-1$. The only
+nonzero entry of the flow defect for $t>0$ is the upper right one:
+\begin{equation}\label{p2:defect}
+ d_n(t)=\norm{V^*e^{tJ}V-e^{tM}}
+       =e^{-\mu t}\frac{(\gamma t)^n}{n!}.
+\end{equation}
+Indeed $S^n$ alone joins the marked coordinates in the exponential
+series. The first power defect is $\gamma^n e_1e_2^*$ in the visible
+basis and attains the cutoff in Lemma~\ref{p2:return}. Marking the
+last coordinate alone gives zero defect at every time. If $\gamma=0$,
+even the two-end defect vanishes identically.
+
+\begin{example}[Delay versus maximum amplification]\label{p2:peak}
+The same distinction holds for powers. Set
+$T=(17I+44S_{12})/20$. The first end-to-end defect occurs at
+step $11$ with entry $(11/5)^{11}$. By contrast,
+$\norm{T^m}$ peaks at step $73$, with
+\[
+ 878754815521<\norm{T^{73}}<878754815522 .
+\]
+Here is a finite integer test for the bounds and the peak location.
+Put $X_m=(20T)^m$ and $G_m(b)=(b\,20^m)^2I-X_m^*X_m$.
+For $0\le m<73$ all leading minors of $G_m(878500000000)$
+are positive. At $m=73$ they are positive at the displayed upper
+bound and the determinant is negative at the lower bound.
+These tests use Sylvester's criterion; the accompanying script
+computes the minors by fraction-free elimination. For $m\ge73$
+the ratio of consecutive entries on superdiagonal $j$ is
+$17(m+1)/(20(m+1-j))<1$ for $0\le j\le11$, by the binomial
+formula. Entrywise comparison on absolute values now gives strict
+norm decrease. Neither the first defect nor its absence determines
+the time of maximum full-state gain.
+\end{example}
+
+\subsection{A tolerance horizon}
+For $\varepsilon>0$ put
+\[
+ \tau_\varepsilon=\inf\{t\ge0:d_n(t)\ge\varepsilon\},
+ \qquad \inf\varnothing=+\infty,\qquad x=\sigma/\mu .
+\]
+Here $n\ge2$ and $\gamma>0$ as in \eqref{p2:defect}. This first
+passage is distinct from the order of contact at zero.
+The return also enters the cut through the exact identity
+\[
+ (B_s)_{1,n+1}=\int_0^\infty e^{st}d_n(t)\dd t
+               =\frac{\gamma^n}{(\mu-s)^{n+1}}\qquad(0<s<\mu).
+\]
+A single entry need not give the
+operator norm, particularly as the length varies. In fact the
+corner alone gives the correct leading constant in the first limit
+below but misses a factor in the second.
+
+\begin{theorem}[Two horizon limits]\label{p2:horizon}
+The horizon is finite exactly when
+$\varepsilon\le e^{-n}(rn)^n/n!$. For fixed $\varepsilon>0$:
+\begin{enumerate}
+\item At fixed $n\ge2$, as $r\to\infty$,
+\[
+  x\sim r^{-n},\qquad \gamma\tau_\varepsilon\longrightarrow
+   (n!\varepsilon)^{1/n},\qquad
+   \frac{(\mu\tau_\varepsilon)^n}{x}\longrightarrow n!\varepsilon .
+\]
+\item At fixed $r>1$, as $n\to\infty$,
+\[
+  r^n x\longrightarrow 1-r^{-2},\qquad
+  \frac{\mu\tau_\varepsilon}{n}\longrightarrow \alpha_r,
+  \qquad \alpha_r e^{1-\alpha_r}=1/r,\quad 0<\alpha_r<1 .
+\]
+\end{enumerate}
+For fixed $0<r\le1$ the horizon is eventually infinite.
+\end{theorem}
+\begin{proof}
+Differentiate \eqref{p2:defect}. The response increases up to
+$t=n/\mu$ and then decreases, giving the criterion. At fixed $n$
+the function $d_n(z/\gamma)=e^{-z/r}z^n/n!$ converges uniformly
+on compact intervals to $z^n/n!$. Bracketing its first crossing on
+either side of the limiting root gives the claimed time limit.
+For increasing $n$, Stirling's formula gives, for fixed $a>0$,
+\[
+ d_n(na/\mu)\sim (2\pi n)^{-1/2}(ra e^{1-a})^n .
+\]
+At $a=1$ this tends to zero for $r\le1$. For $r>1$ bracket the
+first crossing by taking $a$ just below and just above $\alpha_r$
+in $(0,1)$, where $a e^{1-a}$ increases strictly.
+
+It remains to compute the norm, including its prefactor. The
+corner entry of $\mu B_\sigma$ is $r^n/(1-x)^{n+1}$. Hence
+$x\le r^{-n}$ and $(1-x)^{n+1}\to1$ in both limits.
+Reverse the columns of $\mu B_\sigma$ and divide by that corner.
+With indices starting at zero the resulting matrix is
+\[
+ C_n(q)_{ij}=q^{i+j}\mathbf1_{i+j\le n},\qquad
+ q=(1-x)/r,\qquad
+ r^n x=\frac{(1-x)^{n+1}}{\norm{C_n(q)}} .
+\]
+For fixed $n$ only the first entry survives as $r\to\infty$.
+For fixed $r>1$, extend by zeros to indices $i,j\ge0$. The entries
+converge to $r^{-i-j}$ and are dominated by that square-summable
+array. Thus convergence holds in Hilbert--Schmidt norm and hence
+in operator norm. The limit is a rank-one matrix of norm
+$\sum_{i\ge0}r^{-2i}=(1-r^{-2})^{-1}$. Substitution proves both
+cut limits and the fixed-size product formula.
+\end{proof}
+
+Greenbaum, Kyanfar and Salemi~\cite[\S4]{p2:gks} bound the ratio
+of the smallest to the next smallest singular value of a shifted
+Jordan block to locate regions where its resolvent is close to rank one. Their
+resolvent estimate is not an invariant-graph theorem. Here the shift
+is set by the balance equation: the norm of the limiting rank-one
+matrix supplies the factor $1-r^{-2}$ in the cut, which in turn
+fixes the additive constant in the delay.
+
+\subsection{Reading the delay from the cut}
+For a fixed $r>1$ the leading delay does not depend on the tolerance.
+Its dependence on $\varepsilon$ appears at the next orders. Define
+\[
+ N(x)=\frac{\log((1-r^{-2})/x)}{\log r}.
+\]
+Along the growing chains of Theorem~\ref{p2:horizon}, write
+$\alpha=\alpha_r$ and $N=N(x)$. The cut limit gives $N(x)=n+o(1)$,
+so $N(x)>0$ for all sufficiently large $n$. In this regime
+\begin{equation}\label{p2:delay}
+ \mu\tau_\varepsilon
+ =\alpha N+\frac{\alpha}{1-\alpha}
+      \log\!\big(\varepsilon\sqrt{2\pi N}\big)+o(1).
+\end{equation}
+Indeed, for
+$a_n=\mu\tau_\varepsilon/n$ the exact crossing equation and
+Stirling's formula give
+\[
+ n\big(\log(a_n/\alpha)-(a_n-\alpha)\big)
+     =\log\!\big(\varepsilon\sqrt{2\pi n}\big)+o(1).
+\]
+Since $a_n\to\alpha$ and $1/\alpha-1>0$, the mean value theorem
+gives $a_n-\alpha=O((\log n)/n)$. The quadratic Taylor remainder
+multiplied by $n$ is therefore $o(1)$. Solving for $na_n$ and
+replacing $n$ by $N$ proves \eqref{p2:delay}. In particular, changing
+the tolerance by a fixed factor $b>0$ changes the dimensionless
+delay by $(\alpha/(1-\alpha))\log b+o(1)$.
+
+\section{A Gramian calibration}
+
+A sensor can respond differently to a short impulse and to a
+constant input. For a Hurwitz matrix $A$ with identity input, put
+\[
+ W=\int_0^\infty e^{tA}e^{tA^*}\dd t,\qquad R=(-A)^{-1}.
+\]
+For a row sensor $u^*$ define the ratio
+\[
+ \rho_A(u)=\frac{u^*Wu}{\norm{R^*u}^2},\qquad u\ne0.
+\]
+The numerator is impulse energy summed over an orthonormal input
+basis. The denominator is the squared steady gain maximized over
+constant unit inputs. Thus $\rho_A$ has units of inverse time and
+is unchanged by rescaling the sensor.
+
+\begin{proposition}[Extremal response]\label{p2:gramian}
+The values of $\rho_A$ fill the interval between the smallest and largest
+eigenvalues of $AWA^*$. Write $\cE(A)$ for the larger endpoint.
+For $J$ of fixed size $n+1$, $n\ge1$, as $r\to\infty$,
+\begin{equation}\label{p2:product}
+ \frac{\cE(J)}{\mu r^{2n}}\longrightarrow c_n,\qquad
+ \frac{\sigma^2\cE(J)}{\mu^3}\longrightarrow c_n,\qquad
+ c_n=\frac{(2n-2)!}{2^{2n}n!(n-1)!}.
+\end{equation}
+\end{proposition}
+\begin{proof}
+Set $u=-A^*v$. The denominator becomes $\norm{v}^2$ and the
+numerator is $v^*AWA^*v$. The Rayleigh quotient gives the interval,
+including both endpoints.
+
+For clarity, direct integration gives the entire Gramian of $J$.
+For $1\le i,j\le n+1$ it is
+\[
+ W_{ij}=\frac1{2\mu}\sum_{\ell=\max(i,j)}^{n+1}
+ \binom{2\ell-i-j}{\ell-i}\left(\frac r2\right)^{2\ell-i-j}.
+\]
+Indeed the $h$th superdiagonal of $e^{tJ}$ is
+$r^h e^{-s}s^h/h!$ with $s=\mu t$. Multiplying rows and using
+$\int_0^\infty e^{-2s}s^m\dd s=m!/2^{m+1}$ gives the sum.
+
+To keep track of cancellation in $JWJ^*$, differentiate the
+semigroup before taking the Gramian. After division by $\mu r^{2n}$
+only the square of the derivative on the last superdiagonal
+contributes in the limit. All other terms have degree below $2n$
+in $r$. The limiting matrix is $c_ne_1e_1^*$, since
+\[
+ \frac1{(n!)^2}\int_0^\infty e^{-2s}s^{2n-2}(n-s)^2\dd s
+ =\frac{(2n-2)!}{2^{2n}n!(n-1)!}
+\]
+by the same moment formula. In fixed dimension entrywise convergence
+implies norm convergence. The cut asymptotic of
+Theorem~\ref{p2:horizon} (or the explicit cut for $n=1$) gives the
+second limit.
+\end{proof}
+
+The choice of sensor matters even for this comparison. For
+$u=e_{n+1}$ the ratio is $\mu/2$ for every $\gamma$, since the
+last row of the semigroup is $e^{-\mu t}e_{n+1}^*$. Thus the
+extremum in \eqref{p2:product} cannot in general be replaced by
+a single prescribed terminal sensor.
+
+\subsection*{Verification scope}
+Run {\fontencoding{T1}\fontfamily{lmtt}\selectfont
+\mbox{python3 -B verify\_short2.py}} in the paper directory.
+The script uses only the Python standard library. Integer and
+rational arithmetic check Example~\ref{p2:peak} and finite instances
+of the identities above. Floating-point checks of gains, crossings
+and asymptotic formulas are diagnostics only.
+\begin{thebibliography}{9}
+\bibitem{p2:fst}
+C. Foias, G. R. Sell and R. Temam,
+\emph{Inertial manifolds for nonlinear evolutionary equations},
+J. Differential Equations \textbf{73} (1988), 309--353.
+\bibitem{p2:gks}
+A. Greenbaum, F. Kyanfar and A. Salemi,
+\emph{When is the resolvent like a rank one matrix?}
+arXiv:2501.07686 (2025); published version doi:10.1137/24M1708759.
+\bibitem{p2:hp}
+D. Hinrichsen and A. J. Pritchard,
+\emph{Stability radii of linear systems},
+Systems Control Lett. \textbf{7} (1986), 1--10.
+\bibitem{p2:ho}
+B. L. Ho and R. E. Kalman,
+\emph{Effective construction of linear state-variable models from
+input/output functions}, Regelungstechnik \textbf{14} (1966), 545--548.
+\bibitem{p2:kalman}
+R. E. Kalman, \emph{Mathematical description of linear dynamical
+systems}, J. Soc. Indust. Appl. Math. Ser. A Control
+\textbf{1} (1963), 152--192.
+\bibitem{p2:kz}
+A. Kostianko and S. Zelik, \emph{Kwak transform and inertial
+manifolds revisited}, J. Dynam. Differential Equations
+\textbf{34} (2022), 2975--2995. Accepted 2020, published online 2021.
+doi:10.1007/s10884-020-09913-9.
+\bibitem{p2:rom}
+A. V. Romanov, \emph{Sharp estimates of the dimension of inertial
+manifolds for nonlinear parabolic equations},
+Russian Acad. Sci. Izv. Math. \textbf{43} (1994), 31--47.
+\bibitem{p2:te}
+L. N. Trefethen and M. Embree, \emph{Spectra and Pseudospectra:
+The Behavior of Nonnormal Matrices and Operators},
+Princeton University Press, Princeton, NJ, 2005.
+\bibitem{p2:zhang}
+F. Zhang (ed.), \emph{The Schur Complement and Its Applications},
+Numerical Methods and Algorithms, vol.~4, Springer, New York, 2005.
+\end{thebibliography}
+\end{document}

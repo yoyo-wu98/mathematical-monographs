@@ -1,0 +1,352 @@
+\documentclass[11pt,reqno]{amsart}
+% Target: Proc. AMS
+\usepackage{amsmath,amssymb}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\ifdefined\pdfgentounicode
+\input{glyphtounicode}
+\pdfgentounicode=1
+\fi
+\ifdefined\pdfinfo
+\pdfinfo{/Title (Three-Mode Heat Varentropy Reversals on the Two-Sphere)
+         /Author (Shuang (Yoyo) Wu)}
+\else
+\AtBeginDvi{\special{pdf:docinfo << /Title (Three-Mode Heat Varentropy Reversals on the Two-Sphere) /Author (Shuang (Yoyo) Wu) >>}}
+\fi
+% === BEGIN_CUSTOM_MACROS ===
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newcommand{\av}[1]{\langle #1\rangle}
+\newcommand{\dd}{\,d}
+\newcommand{\E}{\mathbb E}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+% === END_CUSTOM_MACROS ===
+
+\title[Heat Varentropy Reversals on the Two-Sphere]{Three-Mode Heat Varentropy Reversals on the Two-Sphere}
+\author{Shuang (Yoyo) Wu}
+\address{Bank of China}
+\makeatletter
+\uppercasenonmath\addresses
+\makeatother
+\date{}
+\subjclass[2020]{Primary 58J35; Secondary 60J60, 94A17}
+\keywords{Varentropy, heat equation, spherical harmonics, interval arithmetic}
+
+\begin{document}
+\begin{abstract}
+On the unit two-sphere we construct a positive heat flow for which
+the variance of the log density under the evolving law decreases,
+increases, and decreases again. The initial density is a polynomial
+in the height with nonconstant Legendre degrees $2$, $14$, and $16$.
+We certify positivity and three strict derivative signs by enclosing
+the integrands on a finite partition. In contrast, heat flow along
+a single eigendirection on any closed Riemannian manifold admits
+at most one reversal, and this bound is sharp.
+\end{abstract}
+\maketitle
+
+% === BEGIN_BODY ===
+\section{Introduction}
+
+Let $\sigma$ denote normalized area on the unit sphere $S^2$ and write
+$\av{u}=\int u\dd\sigma$. For a smooth positive probability density $p$
+solving $\partial_t p=\Delta p$, put $\ell=\log p$ and
+\[
+ H(t)=\av{p\ell},\qquad
+ V(t)=\Var_{p\,d\sigma}(\ell)=\av{p\ell^2}-H(t)^2.
+\]
+Thus $V$ measures fluctuations of information content $-\ell$ when the
+observation itself has law $p\dd\sigma$. Both the observable and the
+sampling law change with time.
+
+The relative entropy $H$ and the Fisher information
+$I=\av{p|\nabla\ell|^2}$ decrease along this flow. Indeed, the
+Bakry--\'Emery calculus gives $H'=-I$ and $I'\le -2I$:
+the unit sphere satisfies $\mathrm{CD}(1,2)$ since the Bochner formula
+gives
+\[
+ \tfrac12\Delta|\nabla u|^2-\nabla u\cdot\nabla\Delta u
+ =|\nabla^2u|^2+|\nabla u|^2
+ \ge \tfrac12(\Delta u)^2+|\nabla u|^2 .
+\]
+See Bakry, Gentil and Ledoux~\cite{p5:bgl}. Does the variance $V$,
+once decreasing, continue to decrease? We give a negative answer
+even for an antipodally symmetric polynomial density.
+
+For log-concave densities on $\mathbb R^d$, Bobkov and
+Madiman~\cite{p5:bm} proved concentration of information content.
+The sharp variance bound $d$ appears in Nguyen~\cite{p5:ng} and
+Fradelizi, Madiman and Wang~\cite{p5:fmw}. These estimates concern
+a single law. For a non-negatively curved diffusion started from a
+deterministic state, Salez~\cite[Lemma~3]{p5:salez} bounds varentropy
+by entropy dissipation: $V(t)\le -2tH'(t)$. This point-start estimate
+neither determines the sign of $V'(t)$ nor covers the smooth initial
+law used here.
+
+Write $z=x_3$ and let $P_n$ be the Legendre polynomial normalized by
+$P_n(1)=1$. We use the decreasing parameter $h=e^{-2t}$, and write
+$p(t,x)=p_h(z)$, so that $p_1$ is the initial density.
+
+\begin{theorem}\label{p5:main}
+The polynomial family
+\begin{equation}\label{p5:orbit}
+ p_h(z)=1+\tfrac{39}{20}h^3P_2(z)+h^{105}P_{14}(z)+h^{136}P_{16}(z)
+\end{equation}
+is a heat flow with $p_h(z)>1/1000$ for $0\le h\le1$ and
+$-1\le z\le1$. Put $t_i=-\tfrac12\log h_i$, where
+\[
+ (h_1,h_2,h_3)=(999,993,950)/1000 .
+\]
+Then $0<t_1<t_2<t_3$ and
+\[
+ V'(t_1)<-2,\qquad V'(t_2)>\tfrac12,\qquad V'(t_3)<-2 .
+\]
+In particular, $V$ has a strict local minimum in $(t_1,t_2)$
+and a strict local maximum in $(t_2,t_3)$.
+\end{theorem}
+
+\subsection*{Scope}
+The theorem gives at least two reversals, without counting all
+critical times. Three nonconstant modes suffice; whether two suffice
+remains open here. The finite interval bounds below are computer-assisted
+and are not formally verified. No sampled quadrature values enter the proof.
+
+\section{The derivative and a single eigendirection}
+
+In this section $\sigma$ may be normalized volume on any closed
+Riemannian manifold. For a positive smooth heat flow set $D=\partial_t p$.
+Since $\av{D}=0$, differentiation gives $H'=\av{D\ell}$ and
+\begin{equation}\label{p5:score}
+ V'=\av{D\ell^2}+2(1-H)\av{D\ell}
+    =\av{D\ell(\ell+2-2H)} .
+\end{equation}
+Integration by parts with $D=\Delta p$ yields
+\begin{equation}\label{p5:gradient}
+ V'=-2\av{p|\nabla\ell|^2(1+\ell-H)} .
+\end{equation}
+For $I>0$, let $Q$ have density $p|\nabla\ell|^2/I$ relative to
+$\sigma$. Thus $V'>0$ precisely when the mean of $\ell$ under $Q$
+lies more than one unit below its mean under $p\dd\sigma$.
+This criterion separates the sign question from decay of $I$.
+
+\begin{proposition}\label{p5:ray}
+On any closed Riemannian manifold, let $-\Delta u=\lambda u$ with
+$\lambda>0$ and $u\ne0$. If $p(0,\cdot)=1+u>0$, then $V'$ has at most one sign change, from positive
+to negative.
+\end{proposition}
+
+\begin{proof}
+Write $p=1+su$, $s=e^{-\lambda t}$. Since $\av{u}=0$ and $0<s\le1$,
+$p$ is a positive probability density. At every finite time $I(t)>0$:
+indeed $\av{|\nabla u|^2}=\lambda\av{u^2}>0$.
+Regard $H,\ell,Q$ as functions of $s$ and set $G=H-\E_Q\ell$. By~\eqref{p5:gradient},
+$V'=2I(G-1)$. The density of $Q$ is proportional to
+$|\nabla u|^2/p$. Since $s\partial_s\ell=1-1/p$, differentiation
+of the normalized integral gives
+\[
+ s\partial_s \E_Q\ell
+ =1-\E_Q(1/p)+\Cov_Q(\ell,1/p).
+\]
+Symmetrizing over independent $Q$-samples $X,Y$, we obtain twice
+the covariance as the mean of $(\ell(X)-\ell(Y))(1/p(X)-1/p(Y))$, which is nonpositive
+pointwise. Also $s\partial_s H=H-\av{\ell}$. Hence
+\[
+ s\partial_s G\ge H-\av{\ell}-1+\E_Q(1/p)
+ \ge H-1+\exp(-\E_Q\ell)\ge G,
+\]
+by Jensen's inequality and $e^x\ge1+x$. Thus $G/s$ is nondecreasing
+in $s$. If $G(s_0)=1$, then $G(s)\le s/s_0<1$ below $s_0$ and
+$G(s)\ge s/s_0>1$ above it. Finally $G\to0$ as $s\downarrow0$
+by uniform convergence of $\ell$ to zero. Time runs in the direction
+of decreasing $s$.
+\end{proof}
+
+\smallskip
+\noindent\emph{Sharpness.}
+On $S^2$ take $u=1.99P_2$, so $1+u\ge0.005$. The calculation in
+Lemma~\ref{p5:cover} gives $7.63<V'<7.64$ at $s=1$ and
+$-2.14<V'<-2.13$ at $s=0.9$. Thus exactly one reversal occurs.
+
+\smallskip
+\noindent\emph{How the modes compete.}
+In~\eqref{p5:orbit} the eigenvalues $210$ and $272$ damp modes $14$
+and $16$ much faster than mode $2$ (eigenvalue $6$). Split only
+$D=\Delta p$ in~\eqref{p5:score}, evaluating $\ell$ and $H$ at the
+full density. At $h=0.999$ the high-frequency curvature dominates:
+its contribution is below $-10$, against $7.50$ to $7.51$ from mode $2$.
+By $h=0.993$ the high modes contribute less than $1.30$ in magnitude
+while mode $2$ still contributes over $2$. At $h=0.950$ decay resumes:
+mode $2$ contributes less than $-3$ and the other modes together
+less than $0.01$ in magnitude.
+
+\section{A whole-interval certificate}
+
+For a function of height, $\av{u}=\tfrac12\int_{-1}^1 u(z)\dd z$ and
+$\Delta u=((1-z^2)u')'$. The Legendre equation gives
+$\Delta P_n=-n(n+1)P_n$; in particular $\av{P_n}=0$ for $n>0$.
+Each term of degree $n$ in~\eqref{p5:orbit} has time factor
+$h^{n(n+1)/2}=e^{-n(n+1)t}$. Thus the mass is one and
+\[
+ D_h=-2h\partial_h p_h
+ =-6\cdot\tfrac{39}{20}h^3P_2-210h^{105}P_{14}-272h^{136}P_{16}
+ =\Delta p_h .
+\]
+All integrands in~\eqref{p5:score} are even. Their normalized
+averages are therefore ordinary integrals over $[0,1]$.
+
+\begin{lemma}\label{p5:cover}
+For $1000h\in\{1000,999,993,950\}$ one has $p_h>1/1000$ throughout
+$[-1,1]$. At the three positive times the following open intervals
+contain the indicated quantities, with $t=-\tfrac12\log h$:
+\begin{equation}\label{p5:table}
+\begin{array}{c|cc}
+ 1000h & 100H(t) & 100V'(t)\\ \hline
+ 999 &(41,43)&(-292,-232)\\
+ 993 &(38,39)&(83,107)\\
+ 950 &(28,29)&(-306,-304)
+\end{array}
+\end{equation}
+For the single-eigenray profile $p=1+1.99sP_2$ on $S^2$, the same
+certificate yields $p>0.0049$ on $[-1,1]$ together with
+$7.63<V'<7.64$ at $s=1$ and $-2.14<V'<-2.13$ at $s=0.9$.
+\end{lemma}
+
+\begin{proof}
+Divide $[0,1]$ into $M=2^{13}$ equal closed cells with disjoint
+interiors. On each cell we enclose both the range and the mean
+of each polynomial with respect to uniform measure. Centering at the mean lets us bound the
+integration error by a product of two small oscillations.
+
+\smallskip
+\noindent\emph{Polynomial bounds.}
+For a polynomial $\sum_{i=0}^n b_i z^i$ use the Bernstein coefficients
+$\beta_j$ on $[0,1]$ given by
+\[
+ P_k(z)=2^{-k}\sum_{r=0}^{\lfloor k/2\rfloor}
+ (-1)^r\binom kr\binom{2k-2r}k z^{k-2r},\qquad
+ \beta_j=\sum_{i=0}^j b_i\binom ji\big/\binom ni .
+\]
+The first identity is Rodrigues' formula; the second follows by
+expanding $z^i(z+1-z)^{n-i}$ in the basis
+$\binom nj z^j(1-z)^{n-j}$. To bisect a row, repeatedly replace
+adjacent entries by their means. The first entries of successive
+rows and the last entries in reverse order give the child rows:
+substitution of $z=y/2$ gives the left coefficient
+$2^{-j}\sum_{i=0}^j\binom ji\beta_i$; reflection gives the right rule.
+With common denominator $d$, use sums instead of means and multiply
+the edge numerators at step $r$ by $2^{n-r}$. Both children then
+have denominator $2^n d$.
+
+After thirteen bisections the extreme entries enclose the range on
+each cell, and the arithmetic mean of the row equals the cell mean.
+Indeed the rescaled basis functions are nonnegative, sum to one and
+have equal integrals. For $p_1$ the least lower endpoint after
+rounding down is
+\[
+ c_0=9275893680835899/2^{60}\ge 0.008045555264405>0.001 .
+\]
+The same test gives a lower bound above $0.001$ at each other input.
+
+\smallskip
+\noindent\emph{Logarithms.}
+Write a positive endpoint as $2^e y$, $1\le y<2$, using integer bit
+length. With $v=(y-1)/(y+1)\le1/3$ we have
+\[
+ \log y\in 2\sum_{r=0}^{16}\frac{v^{2r+1}}{2r+1}+[0,3]v^{35},
+\]
+since the tail is at most $2v^{35}/(1-v^2)$. Evaluate by Horner's
+rule in $v^2$, starting with $[0,3]$, then multiply by $v$. Add
+$e\log 2$, using the same enclosure at $v=1/3$ and reversing the
+endpoints for $e<0$. On a cell let $p$ range in $A=[a,b]$ and
+write $m=\overline p$ for its cell mean. Enclose $\log m$ by
+monotonicity; for $\log p$ enlarge this interval by $(b-a)/a$
+on each side, since the derivative of the logarithm is at most $1/a$.
+
+\smallskip
+\noindent\emph{Integration.}
+Let $w$ range in $B$ on the cell and denote interval width by
+$\operatorname{wid}$. For $f\in C^1(A)$ we use
+\[
+ \left|\overline{w f(p)}-\overline w\,f(m)\right|
+ \le \tfrac14(b-a)\operatorname{wid}\bigl(B f'(A)\bigr).
+\]
+Indeed, write $f(p)-f(m)=q(p-m)$ with $q\in f'(A)$ by the mean
+value theorem. The difference is the cell covariance of $wq$ and
+$p$. Apply Cauchy--Schwarz: the standard deviation of a variable
+in an interval is at most half its width, by centering at the midpoint.
+
+Average these enclosures over the $M$ cells, first with $w=1$ and
+$f(x)=x\log x$ to obtain $H$, then with $w=D_h$ and
+$f(x)=\log x\,(\log x+2-2H)$ to obtain $V'$ by~\eqref{p5:score}.
+Here $f'(x)=(2\log x+2-2H)/x$. Repeating the second step with just
+the degree-two term of $D_h$ and subtracting from the total gives
+the high-degree contribution. For the sharpness example use
+$p=1+1.99sP_2$ and $D=-6(p-1)$.
+
+\smallskip
+\noindent\emph{Replication.}
+The calculation uses only the standard library of Python 3.10
+or later. In the source directory run
+\begin{center}
+\verb|python3 -B verify_short4.py|
+\end{center}
+Rational coefficients and integer subdivision give exact polynomial rows.
+Starting with the cell ranges and means, round outwards to
+$2^{-60}\mathbb Z$ using integer floor and ceiling, with
+$\lceil x\rceil=-\lfloor-x\rfloor$. Products use the extremes of
+all four endpoint products. The program checks strict containment
+in~\eqref{p5:table} and the bounds above by integer comparison
+before rounding the $H$ and $V'$ enclosures outwards to eight
+decimal places for display.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{p5:main}]
+The minimum principle propagates the strict initial lower bound
+of Lemma~\ref{p5:cover} to all $t\ge0$; at $h=0$ the density is one.
+The polynomial in~\eqref{p5:orbit} is smooth even at the poles.
+The positive floor justifies differentiation under the integral.
+In fact $V'$ is real analytic: near any fixed time $t_0$, expand
+$\log p(t,\cdot)$ about $p(t_0,\cdot)$, using that
+$|p(t,\cdot)/p(t_0,\cdot)-1|<1/2$ uniformly for complex $t$
+sufficiently close to $t_0$. The series may be integrated locally
+uniformly. By~\eqref{p5:table}, $V'$ is not identically zero and
+has signs $-,+,-$ in time order. Its zeros on $[t_1,t_3]$ are
+therefore isolated and finite. At least one zero in each intervening
+interval changes the sign in the stated direction.
+\end{proof}
+
+% === END_BODY ===
+% === BEGIN_BIB ===
+\begin{thebibliography}{9}
+
+\bibitem{p5:bgl}
+D.~Bakry, I.~Gentil and M.~Ledoux,
+\emph{Analysis and Geometry of Markov Diffusion Operators},
+Grundlehren Math. Wiss., vol.~348, Springer, Cham, 2014.
+
+\bibitem{p5:bm}
+S.~G.~Bobkov and M.~Madiman,
+\emph{Concentration of the information in data with log-concave
+distributions}, Ann. Probab. \textbf{39} (2011), 1528--1543.
+
+\bibitem{p5:fmw}
+M.~Fradelizi, M.~Madiman and L.~Wang,
+\emph{Optimal concentration of information content for log-concave densities},
+in High Dimensional Probability VII, Progr. Probab., vol.~71,
+Birkh\"auser, Cham, 2016, 45--60.
+
+\bibitem{p5:ng}
+V.~H.~Nguyen,
+\emph{Dimensional variance inequalities of Brascamp--Lieb type and a local
+approach to dimensional Pr\'ekopa's theorem},
+J. Funct. Anal. \textbf{266} (2014), 931--955.
+
+\bibitem{p5:salez}
+J.~Salez, \emph{Cutoff for non-negatively curved diffusions},
+arXiv:2501.01304, 2025.
+
+\end{thebibliography}
+% === END_BIB ===
+\end{document}

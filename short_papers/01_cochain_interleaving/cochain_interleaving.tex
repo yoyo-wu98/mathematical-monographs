@@ -1,0 +1,617 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[T1,OT1]{fontenc}
+\renewcommand{\ttdefault}{lmtt}
+\addtolength{\textheight}{20pt}
+\addtolength{\topmargin}{-10pt}
+\raggedbottom
+\emergencystretch=1em
+% === BEGIN_CUSTOM_MACROS ===
+\newcommand{\F}{\mathbb F}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\one}{\mathbf 1}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\im}{im}
+\DeclareMathOperator{\Hom}{Hom}
+\DeclareMathOperator{\End}{End}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\dist}{d_{\mathrm I}}
+\newcommand{\fl}[1]{\lfloor #1\rfloor}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{Example}
+% === END_CUSTOM_MACROS ===
+% Target: Journal of Applied and Computational Topology (JACT).
+\title[Interleavings of Floor Extensions]{From Cochain Rank Erosion to Interleavings of Floor Extensions}
+\author{Shuang (Yoyo) Wu}
+\address{Bank of China}
+\uppercasenonmath\addresses
+\date{}
+\subjclass[2020]{Primary 55N31; Secondary 16G20}
+\keywords{Multiparameter persistence, cohomology, rank invariant, interleaving distance}
+\ifdefined\pdfinfo
+\pdfinfo{/Author (Shuang (Yoyo) Wu) /Title (From Cochain Rank Erosion to Interleavings of Floor Extensions)}
+\else
+\AtBeginDvi{\special{pdf:docinfo << /Author (Shuang (Yoyo) Wu) /Title (From Cochain Rank Erosion to Interleavings of Floor Extensions) >>}}
+\fi
+\begin{document}
+% === BEGIN_BODY ===
+\begin{abstract}
+How much can cochain data change a rank table, and what does the
+table miss? We bound rank loss sharply by the costs of restricting
+cycles, changing the map and enlarging boundaries. The resulting
+rank tests on shifted windows are necessary for interleaving but
+cannot distinguish modules with equal tables. For floor extensions
+we give an exact lattice criterion at every real shift: the integer
+part shifts the morphisms, and the fractional part determines
+whether their composites are tested one step later. We use it to
+compute all pairwise distances in two known grid families with
+constant ranks and identical line barcodes. Distinct isomorphism
+classes have distance one in the four-arm family ($|\F|\ge3$)
+and in the five-arm family at fixed dimension over any field.
+\end{abstract}
+\maketitle
+
+\section{Introduction}
+
+For a persistence module $F$ over the coordinate order on $\R^d$, the
+ordinary rank invariant records
+\[
+             r_F(x,y)=\rank F[x,y]\qquad(x\le y),
+\]
+where $F[x,y]$ denotes the structure map. Its fibre at a given table
+consists of the modules with precisely those ranks, up to isomorphism.
+Two questions arise when the table is computed from cochains. If the
+cochain data change, how much can an entry decrease? If no entry
+changes, how far apart can the resulting modules be?
+
+Our main result computes the metric on two families in rank fibres.
+The key is to keep track of the maps that survive a double shift.
+For a floor extension, shifting by $m+\eta$ with $m$ integral and
+$0\le\eta<1$ sends each lattice vertex into the cell $m$ steps
+ahead. Shifting twice may advance one more cell. Lemma~\ref{p1:survive}
+turns this observation into a pair-level bijection with lattice
+equations without a finite-presentation hypothesis; their solvability
+changes only at half-integers (compare Lesnick's half-integer rounding
+for finitely presented lattice-graded modules
+\cite[Theorem~6.1 and Lemma~6.7]{p1:lesnick}).
+
+To see why equations of maps matter, we first derive the corresponding
+rank tests. Theorem~\ref{p1:cost} separates lost cycles, a change of
+map on common cycles and new boundaries by elementary rank
+subadditivity. All three costs can be attained together. Combining
+this estimate with the expanded-window factorization underlying
+erosion stability \cite{p1:puuska} gives two necessary tests for
+Lesnick's diagonal interleavings \cite{p1:lesnick}. Even the choice
+of window matters (Example~\ref{p1:windowex}). Yet when two tables
+agree, every shift passes both tests. The lattice equations detect
+the relative positions of images that these ranks miss.
+
+In one parameter, induced matchings give barcode stability
+\cite{p1:bauer} and the isometry theorem identifies bottleneck and
+interleaving distance \cite{p1:lesnick}. In several parameters,
+matching the summands of rectangle-decomposable modules
+\cite{p1:bjerkevik} differs from comparing restrictions to lines.
+We use ordinary ranks, not the generalized ranks over subposets
+of Kim and M\'emoli \cite{p1:kim}. For the fibered barcode see
+Vipond \cite[Definition~3]{p1:landscapes}. In a separate work,
+Vipond \cite[Example~2.1 and Fig.~3]{p1:vipond} gives
+interval-decomposable modules with identical fibered barcodes
+and prescribed positive interleaving distance. Neither this
+separation nor its rescaling is new.
+
+The four-arm grid specializes Buchet and Escolar's construction
+\cite[Fig.~4(c) and the adjoining matrix assignment]{p1:buchet}.
+For five arms we replace the two Jordan blocks in the five-star
+by arbitrary matrices and use the grid embedding of Botnan and
+Lesnick
+\cite[Eq.~(8.1), {\fontencoding{T1}\fontfamily{lmr}\selectfont\S\S}8.1--8.2]{p1:botnan}.
+Our contribution for these grids is the all-pairs calculation
+(Theorem~\ref{p1:distance}): within the $M_t$ family ($|\F|\ge3$)
+and within each fixed-size $N_{A,B}$ family, the distance between
+distinct classes is exactly one. The obstruction persists throughout
+$1/2\le\delta<1$, when the lattice morphisms
+need no longer be inverse.
+
+\subsection*{Scope}
+All spaces are finite-dimensional over a field $\F$. The cochain
+costs depend on chosen identifications in one degree. We use
+half-open unit cells and simultaneous shifts. We do not compute
+the diameter of a whole rank fibre or assume that every matrix
+pair gives an indecomposable module.
+
+\section{Directional loss of cohomological rank}
+
+Consider a cochain map $C^\bullet\to E^\bullet$ and fix a degree $k$.
+Write $V=C^k$, $W=E^k$ and denote the relevant maps by
+\[
+ D:V\to C^{k+1},\qquad A:E^{k-1}\to W,\qquad R:V\to W.
+\]
+Here $D,A$ are differentials and $R$ is the degree-$k$ component of
+the cochain map. Put $K=\ker D$, $L=\im A$ and let $\rho$ be the
+rank of the induced map on $H^k$. For a second such arrow identify
+its two degree-$k$ spaces with $V,W$ and denote its data by primes.
+The adjacent spaces may differ. Set
+\[
+ I=K\cap K',\qquad J=L+L',\qquad \pi:W\longrightarrow W/J.
+\]
+The costs in the direction from the first arrow to the second are
+\begin{equation}\label{p1:terms}
+ c=\dim(K/I),\qquad b=\dim(J/L),\qquad
+ a=\rank\bigl(\pi(R-R')|_I\bigr).
+\end{equation}
+The term $a$ is symmetric; $b$ and $c$ need not be. Write
+$d_-=c+a+b$ and $d_+=\dim(K'/I)+a+\dim(J/L')$.
+
+\begin{theorem}[Directional rank erosion]\label{p1:cost}
+For the block map $P:V\oplus E^{k-1}\to C^{k+1}\oplus W$ one has
+\begin{equation}\label{p1:block}
+ P=\begin{pmatrix}D&0\\ R&A\end{pmatrix},\qquad
+ \rho=\rank P-\rank D-\rank A .
+\end{equation}
+Moreover,
+\begin{equation}\label{p1:loss}
+                    -d_+\le \rho-\rho'\le d_- .
+\end{equation}
+For every triple of nonnegative integers $(c,a,b)$ there are cochain
+maps with these costs and $\rho-\rho'=c+a+b$.
+\end{theorem}
+
+\begin{proof}
+The map $R$ sends cycles to cycles and source boundaries into $L$.
+Consequently its cohomological image is $(RK+L)/L$. Projection of
+$\im P$ onto the first coordinate has image $\im D$ and kernel
+$\{0\}\oplus(RK+L)$. Subtracting $\dim L$ gives \eqref{p1:block}.
+
+Restrict the map $K\to W/L$ induced by $R$ to $I$. A complement
+of $I$ in $K$ has dimension $c$, so at most $c$ dimensions of
+the image are lost. The quotient $W/L\to W/J$ has kernel $J/L$,
+accounting for at most $b$ further dimensions. Now
+\[
+ \rho-c-b\le \rank(\pi R|_I)
+ \le \rank(\pi R'|_I)+a\le \rho'+a.
+\]
+The middle inequality follows by adding the two images for $R'$
+and $R-R'$ after restriction and projection. Since $I\subseteq K'$
+and $L'\subseteq J$, the map $\pi R'|_I$ factors through the map
+$K'\to W/L'$ induced by $R'$. Thus $\rank(\pi R'|_I)\le\rho'$;
+adding $a$ gives $\rho-c-b\le\rho'+a$. Subtract $\rho'$ and add
+$c+b$ to obtain $\rho-\rho'\le c+a+b=d_-$. Exchange the arrows
+to get the other inequality.
+
+For equality let $V=W=U\oplus H\oplus S$ with dimensions $c,a,b$
+in that order. Take $C^{k+1}=U$, $E^{k-1}=S$ in both systems,
+and all remaining spaces outside degree $k$ zero. Initially set
+$D=A=0$, $R=\id$. Use coordinate projections along the complementary
+summands: $D'(u,h,s)=u$ and $R'(u,h,s)=(u,0,s)$, with
+$A'(s)=(0,0,s)$. The adjacent components of both cochain
+maps are zero: each cochain square has a zero source or a zero
+target. Now $I=H\oplus S$ and $J=S$, so the map difference in
+\eqref{p1:terms} has rank $\dim H$. The original rank is $\dim V$
+and the new image is zero modulo $S$.
+\end{proof}
+
+Thus equality of two rank tables is equivalent, arrow by arrow, to
+$\Delta\rank P=\Delta\rank D+\Delta\rank A$, where $\Delta$ means
+the primed value minus the original value. Vanishing of all the costs
+is stronger. For example, with both degree-$k$ maps zero, changing
+the outgoing differential at the source can change $c$ without
+changing either image.
+
+\section{The two windows}
+
+For a diagram of cochain complexes take cohomology in the direction
+of the maps. For a contravariant diagram on $\R^d$, first reindex
+by $x\mapsto -x$ to obtain a covariant diagram.
+Let $F,F'$ be the resulting modules before and after replacement,
+with the identifications of Section~2 at every index. Use $d_\pm(x,y)$
+for the two costs of the arrow from $x$ to $y$.
+
+Write $x+e$ for $x+e\one$, where $\one=(1,\ldots,1)$. For $e\ge0$
+an $e$-interleaving of modules $H,G$ consists of linear maps
+$\alpha_x:H_x\to G_{x+e}$ and $\beta_x:G_x\to H_{x+e}$, natural
+in $x$, such that
+\begin{equation}\label{p1:inter}
+ \beta_{x+e}\alpha_x=H[x,x+2e],\qquad
+ \alpha_{x+e}\beta_x=G[x,x+2e].
+\end{equation}
+Naturality means $G[x+e,y+e]\alpha_x=\alpha_y H[x,y]$ for $x\le y$,
+and similarly for $\beta$. The distance $\dist(H,G)$ is the infimum
+of such $e$, with empty infimum $+\infty$.
+
+\begin{proposition}\label{p1:windows}
+Suppose $F'$ and $G$ are $e$-interleaved. For $x\le y$ let
+$o=(x-e,y+e)$ and $i=(x+e,y-e)$. Then
+\[
+ r_F(o)-d_-(o)\le r_G(x,y),\qquad
+ r_G(x,y)\le r_F(i)+d_+(i),
+\]
+where only the second inequality requires $x+e\le y-e$.
+\end{proposition}
+\begin{proof}
+Use \eqref{p1:inter} with $H=F'$. Naturality of $\beta$ gives
+\[
+ \beta_y G[x,y]\alpha_{x-e}
+ =F'[x+e,y+e]\,\beta_x\alpha_{x-e}
+ =F'[x-e,y+e].
+\]
+The rank on the right is at most $r_G(x,y)$ and by
+\eqref{p1:loss} at least $r_F(o)-d_-(o)$. When $i$ is ordered,
+exchange the modules in this factorization at $i$. Its expanded pair
+is $(x,y)$, giving $r_G(x,y)\le r_{F'}(i)$. The reverse cost at $i$
+bounds this last rank by $r_F(i)+d_+(i)$.
+\end{proof}
+
+\begin{example}[A boundary at the outer endpoint]\label{p1:windowex}
+Write $\F_{[s,t)}$ for the diagram equal to $\F$ on $[s,t)$ and
+zero elsewhere, with identities inside and zero maps otherwise.
+Over $\R$ use the following two complexes of diagrams in degrees
+$k-1,k$, with all other terms zero:
+\[
+ 0\longrightarrow \F_{[0,4)},\qquad
+ \F_{[3,4)}\ \xrightarrow{\ j\ }\ \F_{[0,4)} .
+\]
+The differential $j$ is the identity on $[3,4)$ and zero elsewhere.
+For $p\le q$ with $p\in[3,4)$, either $q$ is still in that interval
+or both target spaces vanish. If $p$ is outside it, the lower-degree
+source is zero. This proves commutation with all interval maps.
+In particular, both degree-$k$ spaces at time $3$ are one-dimensional.
+
+The resulting modules are $F=\F_{[0,4)}$ and $F'=\F_{[0,3)}$.
+For $e=1$ and $(x,y)=(1,2)$ the degree-$k$ maps at both the
+original and outer pairs are identities. At $(1,2)$ all costs vanish.
+At $(0,3)$ the source cycles still agree, but $L=0$ and $L'=\F$.
+Thus $b=1$, $a=c=0$, and the rank falls from one to zero.
+
+Set $G_z=F'_{z+1}$ with translated maps. The forward component
+$F'_z\to G_{z+1}$ is $F'[z,z+2]$, and the reverse component
+$G_z\to F'_{z+1}$ is the identity. Composition of structure maps
+gives naturality and both identities in \eqref{p1:inter}. Since
+$G_2=0$, using the original cost on the outer rank would give
+the false bound
+\[
+ r_F(0,3)-d_-(1,2)\le r_G(1,2)
+ \qquad\text{that is,}\qquad 1\le0.
+\]
+The outer cost $d_-(0,3)=1$ gives equality.
+\end{example}
+
+\section{Interleavings of floor extensions}
+
+If $r_F=r_G$, factorization along nested windows gives
+$r_F(o)\le r_G(x,y)\le r_F(i)$ whenever $i$ is ordered, and
+the first comparison holds unconditionally. Take $F'=F$ in Proposition~\ref{p1:windows}.
+Even with both costs zero, these tests pass at every shift.
+We now retain the maps in the factorization.
+
+For a diagram $M$ on $\Z^d$ define its floor extension by
+\[
+ \widehat M_x=M_{\fl{x}},\qquad
+ \widehat M[x,y]=M[\fl{x},\fl{y}],
+\]
+with coordinatewise floor and cells $v+[0,1)^d$. A diagram on
+an integer box is first extended by zero. This respects composition
+by order convexity: if both endpoints are inside, so are all
+intermediate points. Write $M(m)_v=M_{v+m}$ with translated
+maps, using the diagonal shift convention of Section~3.
+
+\begin{lemma}[Real shifts on the lattice]\label{p1:survive}
+Write $\delta=m+\eta$ with $m\in\Z_{\ge0}$ and $0\le\eta<1$.
+Set $h=\fl{2\eta}$, $p=v+2m$ and $w=p+h$. Interleavings of
+$\widehat M,\widehat N$ at shift $\delta$ correspond bijectively
+to lattice morphisms $f:M\to N(m)$ and $g:N\to M(m)$ satisfying
+at every $v\in\Z^d$
+\begin{equation}\label{p1:survival}
+ \begin{aligned}
+ M[p,w]\,g_{v+m}f_v&=M[v,w],\\
+ N[p,w]\,f_{v+m}g_v&=N[v,w].
+ \end{aligned}
+\end{equation}
+\end{lemma}
+\begin{proof}
+Restrict an interleaving to $f_v=\alpha_v$, $g_v=\beta_v$.
+Since $\fl{v+\delta}=v+m$, naturality at lattice vertices gives
+the indicated morphisms. On $v+m\le v+\delta$ naturality gives
+\[
+ \beta_{v+\delta}\,\widehat N[v+m,v+\delta]
+ =\widehat M[v+m+\delta,v+2\delta]\,\beta_{v+m}.
+\]
+Here $\widehat N[v+m,v+\delta]$ is the identity, and the
+structure map on the right is
+$M[p,w]$. Compose on the right with $f_v$ and apply
+\eqref{p1:inter} to get the first equation. Exchange the modules
+for the second.
+
+Conversely, put $v=\fl{x}$, $u=\fl{x+\delta}$ and
+$z=\fl{x+2\delta}$. Then $v+m\le u$, $u+m\le z$ and $w\le z$.
+Define
+\[
+ \alpha_x=N[v+m,u]f_v,\qquad \beta_x=M[v+m,u]g_v .
+\]
+Naturality along $v\le x$ forces these formulas since the
+unshifted cell map is the identity. They recover $f,g$ at integers.
+For $x\le y$ both routes in the $\alpha$ square give
+$N[v+m,\fl{y+\delta}]f_v$ by naturality of $f$; similarly for
+$\beta$. Using naturality of $g$ along $v+m\le u$ gives
+\[
+ \begin{aligned}
+ \beta_{x+\delta}\alpha_x
+ &=M[u+m,z]g_uN[v+m,u]f_v\\
+ &=M[p,z]g_{v+m}f_v\\
+ &=M[w,z]M[v,w]=M[v,z].
+ \end{aligned}
+\]
+The third line uses \eqref{p1:survival}, even if different coordinates
+cross different cell boundaries. Exchange $M,N$ for the other
+composite.
+\end{proof}
+
+At $\eta=0$ and for $0<\eta<1/2$, $h=0$: these are exactly the
+ordinary lattice $m$-interleaving equations. At $\eta=1/2$ and
+for $1/2<\eta<1$, $h=1$: the extra structure map cannot in general
+be cancelled. Hence if an interleaving exists at any
+$\delta\in[j/2,(j+1)/2)$ for $j\in\Z_{\ge0}$, the same lattice
+pair works throughout this interval, including $j/2$. Every finite
+distance between floor extensions is consequently attained and is
+a multiple of $1/2$. For finitely presented modules graded on an
+integer lattice, half-integer rounding and floor reconstruction
+already appear in Lesnick \cite[Theorem~6.1 and Lemma~6.7]{p1:lesnick};
+Lemma~\ref{p1:survive} supplies a pair-level bijection on the entire
+lattice without a finite-presentation hypothesis. For $m=0$ the first
+interval requires an isomorphism; the second tests the composites only
+after one step.
+
+\section{Two families in rank fibres}
+
+\subsection{Four arms}
+On $\{0,1,2\}^2$ define $M_t$ for $t\in\F^\times$. There are at least two
+distinct parameters precisely when $|\F|\ge3$; over $\F_2$ only
+$M_1$ occurs. With the second
+coordinate increasing upwards, the spaces are
+\[
+ \begin{array}{ccc}
+ \F&\F&0\\
+ \F&\F^2&\F\\
+ 0&\F&\F
+ \end{array}
+\]
+and the centre receives the columns $e_1,e_2$ from the left and
+bottom, respectively. It sends the rows $(1,1)$ and $(1,t)$ to
+the right and top. All remaining edges between nonzero spaces are
+identities. The left-to-top and bottom-to-right composites through
+the centre are both $1$, as on the outer paths. Each other square
+has zero source or target. Any two increasing edge paths with the
+same endpoints differ by successive swaps of adjacent horizontal
+and vertical steps, so the maps on all comparable pairs are defined.
+
+\begin{lemma}\label{p1:four}
+All $M_t$ have the same ranks. The space $\Hom(M_t,M_u)$ has
+dimension one if $t=u$ and zero otherwise.
+\end{lemma}
+\begin{proof}
+The bottom-to-top composite has scalar $t$; the other three
+composites across the centre have scalar $1$. All have rank one,
+as do the individual nonzero edges. These exhaust the strict
+comparisons with nonzero endpoints. Identity ranks are fixed.
+
+For a morphism let the left and bottom scalars be $p,q$. The
+incoming columns force the central matrix to be $\operatorname{diag}(p,q)$.
+If $r,s$ are the right and top scalars, the outgoing rows give
+\[
+                  (p,q)=r(1,1),\qquad (p,uq)=s(1,t).
+\]
+Hence $p=q=r=s$ and $p(t-u)=0$. The two remaining nonzero
+components are fixed by outer identities. Conversely any common
+scalar satisfying this equation defines a morphism.
+\end{proof}
+
+\subsection{Five arms}
+Fix a space $V$ of dimension $n>0$, let $U=V\oplus V$, and take
+$A,B\in\End(V)$. In $N_{A,B}$ on $\{0,\ldots,4\}^2$ the space at
+$(i,j)$ is zero for $i+j<4$, is $V$ for $i+j=4$, and is $U$
+for $i+j>4$. Call the last region upper. Upper maps are identities.
+For $v_i=(i,4-i)$ use the same injection $E_i$ for every strict
+map from $v_i$ to an upper vertex above it, where
+\[
+ \begin{aligned}
+ E_0x&=(x,0),& E_1x&=(0,x),& E_2x&=(x,x),\\
+ E_3x&=(x,Ax),& E_4x&=(x,Bx).
+ \end{aligned}
+\]
+Every path from $v_i$ to a strictly larger vertex starts with $E_i$
+and continues by identities. The remaining compositions are
+identities or have zero source. This defines a diagram.
+
+\begin{lemma}\label{p1:five}
+All $N_{A,B}$ at fixed $n$ have the same ranks. Two such diagrams
+are isomorphic precisely when some invertible $T:V\to V$ satisfies
+\begin{equation}\label{p1:similarity}
+                   TA=A'T,\qquad TB=B'T .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Each exit has rank $n$ and each upper map has rank $2n$; the
+other ranks are dimensions or zero. Any morphism has a common
+upper component $S$ by naturality to the greatest vertex $(4,4)$.
+Writing $T_i$ for its component at $v_i$, one has
+$SE_i=E'_i T_i$. For an isomorphism $S$ therefore carries each
+image onto its counterpart. The first two images force $S$ to be
+block diagonal. Preservation of the third makes the blocks equal,
+say $S=T\oplus T$. On the fourth graph, $(Tx,TAx)$ must equal
+$(Tx,A'Tx)$, and the fifth gives the equation for $B$. Conversely,
+such a $T$ at every $v_i$ and $T\oplus T$ above give an isomorphism.
+\end{proof}
+
+\subsection{The distance calculation}
+
+\begin{theorem}\label{p1:distance}
+Within the four-arm family, or within the five-arm family at fixed
+$n$, the unit floor extensions have identical ordinary rank invariants
+and identical barcodes on every line of direction $d\ge0$, $d\ne0$.
+For any two members $M,N$ of the same family (distinct classes
+require $|\F|\ge3$ for four arms),
+\[
+ \dist(\widehat M,\widehat N)=
+ \begin{cases}
+ 0 &\text{if } M\simeq N,\\
+ 1 &\text{otherwise}.
+ \end{cases}
+\]
+\end{theorem}
+\begin{proof}
+Equality of ranks passes through floor by definition. A line
+$x+sd$ with $d\ge0$, $d\ne0$, meets the rectangle of cells in a finite
+sequence of half-open intervals, possibly empty. A constant
+coordinate simply fixes one cell index. At simultaneous
+crossings the point belongs to the new cell, with no intervening
+singleton. Restriction is therefore determined by a finite chain.
+
+For completeness, number the cells on this chain $1,\ldots,m$.
+At the first nonzero space, say at $i$, choose a nonzero vector
+and follow its images to the last nonzero one at $j$. Their spans
+form an interval summand: take a functional at $j$ equal to one
+on the final vector and pull it back along the chain to $i$.
+These functionals, zero outside $[i,j]$, form a retraction to the
+interval since the space preceding $i$ is zero. Its kernel is a
+complement. Iteration decreases the sum of dimensions and gives an
+interval decomposition. Each interval contributes one to $r(p,q)$
+exactly when it contains $[p,q]$. Hence the multiplicity of $[i,j]$ is
+\[
+       r(i,j)-r(i-1,j)-r(i,j+1)+r(i-1,j+1),
+\]
+using zero beyond the chain. The cell endpoints are common, proving
+the barcode assertion.
+
+\smallskip
+\noindent\emph{Lower bound.}
+An isomorphism extends cellwise, giving a zero-interleaving.
+Suppose now that $M,N$ are nonisomorphic and $\delta<1$ is an
+interleaving shift. By Lemma~\ref{p1:survive} only
+$1/2\le\delta<1$ remains to consider. For four arms ($|\F|\ge3$), the forward
+morphism is zero by Lemma~\ref{p1:four}. But at $v=(0,1)$ the
+map to $w=(1,2)$ is the scalar $1$. Equation~\eqref{p1:survival}
+would set it equal to zero.
+
+For five arms use $v=(3,3)$ and $w=(4,4)$. Both structure maps
+are $\id_U$. By naturality to $(4,4)$ each of $f,g$ has a
+common upper component, as in Lemma~\ref{p1:five}. Equation
+\eqref{p1:survival} makes these components mutual inverses. In particular, with $S$ the upper component of
+$f$, naturality gives $S(\im E_i)\subseteq\im E'_i$ for all $i$.
+Both sides have dimension $n$, so equality holds. Since $E_i,E'_i$
+are injective, each component of $f$ on the diagonal is invertible.
+The vertexwise inverses are natural by multiplying the naturality
+squares by the inverses. This contradicts nonisomorphism.
+
+\smallskip
+\noindent\emph{Unit interleavings.}
+In the four-arm grid only $(0,0)$ and $(2,2)$ can be the endpoints
+of a double unit shift inside the rectangle, and both spaces are
+zero. Thus zero transformations satisfy \eqref{p1:inter}.
+
+For five arms identify the upper spaces with $U$ in both diagrams.
+For the forward component $M_v\to N_{v+\one}$ use zero if the
+source vanishes or the shifted target lies outside the rectangle.
+Otherwise use $\id_U$ at an upper source and $E_i$ at $v_i$.
+The reverse rule uses $E'_i$ at $v_i$. In particular the injection
+is always that of the \emph{source} diagram.
+
+For $v\le q$ the naturality square has zero composites if $M_v=0$
+or $N_{q+\one}=0$. Otherwise $v$ and $q+\one$ lie inside, and
+order convexity places both $q$ and $v+\one$ inside. The shifted
+vertices are upper. For $v=q$ the square is tautological; for
+$v<q$ both paths are identities at an upper source and both are
+$E_i$ at a diagonal source. The same reasoning gives reverse
+naturality. If $v+2\one$ stays inside and the source is nonzero,
+the intermediate vertex is upper. The composite is then the
+source exit or the upper identity, exactly the structure map.
+With zero source or exterior endpoint both sides vanish. Lemma~\ref{p1:survive}
+with $m=1$ and $\eta=0$ now gives the unit interleaving on all
+real cells.
+\end{proof}
+
+For a concrete cochain comparison, concentrate $M_t,M_u$ in
+degree $k$ with $t\ne u$ and $|\F|\ge3$. On the central-to-top
+edge the difference of the rows is $(0,t-u)$, so $a=1$ and
+$b=c=0$, yet both ranks are one. On every window the block
+ranks balance. For a putative shift below one, where $m=0$, naturality
+forces the forward morphism to vanish, which the surviving left-to-top
+map rules out.
+
+The unit in the theorem is the cell width. Replacing $\fl{x}$ by
+$\fl{x/b}$ for $b>0$ takes an interleaving of shift $e$ to one of
+shift $be$ by reindexing, and division by $b$ reverses the operation.
+For example, the one-dimensional matrix pairs $(0,0)$ and $(1,0)$
+fail \eqref{p1:similarity} over every field. Their rescaled diagrams
+therefore have equal tables and distance $b$. They can themselves
+be viewed as complexes concentrated in degree $k$, since the
+dimensions agree at every index. Thus even exact rank balance in
+\eqref{p1:block} on every window gives no scale-independent upper
+bound on interleaving distance.
+
+\subsection*{Finite checks}
+Run \mbox{\fontencoding{T1}\texttt{python3 -B verify\_short1.py}} in the paper directory.
+The script checks rational examples and rational grids of points
+and shifts, not all fields or all real shifts.
+% === END_BODY ===
+
+% === BEGIN_BIB ===
+\begin{thebibliography}{9}
+\bibitem{p1:bauer}
+U. Bauer and M. Lesnick,
+Induced matchings and the algebraic stability of persistence barcodes,
+\emph{J. Comput. Geom.} \textbf{6} (2015), no.~2, 162--191.
+doi:10.20382/jocg.v6i2a9.
+
+\bibitem{p1:bjerkevik}
+H. B. Bjerkevik,
+On the stability of interval decomposable persistence modules,
+\emph{Discrete Comput. Geom.} \textbf{66} (2021), 92--121.
+doi:10.1007/s00454-021-00298-0.
+
+\bibitem{p1:botnan}
+M. B. Botnan and M. Lesnick,
+An introduction to multiparameter persistence, in
+\emph{Representations of Algebras and Related Structures},
+EMS Press, Berlin, 2023, 77--150. doi:10.4171/ECR/19/4.
+Preprint: arXiv:2203.14289 (2022).
+
+\bibitem{p1:buchet}
+M. Buchet and E. G. Escolar,
+Realizations of indecomposable persistence modules of arbitrarily large
+dimension, in \emph{34th International Symposium on Computational Geometry},
+LIPIcs \textbf{99} (2018), 15:1--15:13. doi:10.4230/LIPIcs.SoCG.2018.15.
+
+\bibitem{p1:kim}
+W. Kim and F. M\'emoli,
+Generalized persistence diagrams for persistence modules over posets,
+\emph{J. Appl. Comput. Topol.} \textbf{5} (2021), 533--581.
+doi:10.1007/s41468-021-00075-1.
+
+\bibitem{p1:lesnick}
+M. Lesnick,
+The theory of the interleaving distance on multidimensional persistence
+modules, \emph{Found. Comput. Math.} \textbf{15} (2015), 613--650.
+doi:10.1007/s10208-015-9255-y.
+
+\bibitem{p1:puuska}
+V. Puuska,
+Erosion distance for generalized persistence modules,
+\emph{Homology Homotopy Appl.} \textbf{22} (2020), no.~1, 233--254.
+doi:10.4310/HHA.2020.v22.n1.a14.
+
+\bibitem{p1:landscapes}
+O. Vipond,
+Multiparameter persistence landscapes,
+\emph{J. Mach. Learn. Res.} \textbf{21} (2020), no.~61, 1--38.
+
+\bibitem{p1:vipond}
+O. Vipond,
+Local equivalence of metrics for multiparameter persistence modules,
+arXiv:2004.11926 (2020), Example~2.1 and Fig.~3.
+\end{thebibliography}
+% === END_BIB ===
+\end{document}
