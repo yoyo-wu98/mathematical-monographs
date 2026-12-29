@@ -1,0 +1,34 @@
+{
+  "title": "Mathematical Monographs & Deterministic Verification Kits (Papers 01-09 and Short Papers S01-S04)",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "access_right": "open",
+  "license": "cc-by-4.0",
+  "creators": [
+    {
+      "name": "Wu, Shuang (Yoyo)",
+      "affiliation": "Bank of China"
+    }
+  ],
+  "description": "<p>Nine standalone full-length mathematical manuscripts and four single-topic short papers with clean LaTeX sources, zero-warning PDFs, arXiv source bundles, and deterministic verification kits.</p><ul><li><strong>Paper 01:</strong> Volume-rank profiles, variance envelopes, and changes of optimizer (53 pp., math.PR)</li><li><strong>Paper 02:</strong> Fixed-step gradient descent minimax recovery: reversed Gram cones, chain 2 to 201, and window [0.5317, 0.53691] (25 pp., math.OC)</li><li><strong>Paper 03:</strong> When to stop Gaussian selection: matched weights and polynomial certificates (20 pp., math.OC / cs.IT)</li><li><strong>Paper 04:</strong> Gaussian characterization by one-step logistic deferral (12 pp., math.ST / math.PR)</li><li><strong>Paper 05:</strong> Posterior covariance in persuasion: support, spectral floors, and noisy flags (12 pp., econ.TH / cs.IT)</li><li><strong>Paper 06:</strong> Thin-shell variance in affine position: polygonal minima and simplex face cuts (21 pp., math.MG / math.FA)</li><li><strong>Paper 07:</strong> Freezing in shrinking-power balls and the local geometry of volume ranks (17 pp., math.PR / math.MG)</li><li><strong>Paper 08:</strong> A high-dimensional switch for volume ranks and local stability of the simplex (20 pp., math.MG / math.PR)</li><li><strong>Paper 09:</strong> Spectral blindness and verification budgets in recursive learning (28 pp., math.PR / cs.LG)</li><li><strong>Short Papers S01-S04:</strong> Cochain interleaving (9 pp.), block non-normal horizons (10 pp.), rotating simplex reversals (6 pp.), and sphere heat varentropy reversals (5 pp.)</li></ul><p>Interactive showcase and web full texts: <a href=\"https://yoyo-wu98.github.io/\">https://yoyo-wu98.github.io/</a></p>",
+  "keywords": [
+    "high-dimensional probability",
+    "convex geometry",
+    "thin-shell variance",
+    "volume-rank profiles",
+    "minimax optimization",
+    "sum-of-squares",
+    "Bayesian persuasion",
+    "non-convex geometry",
+    "recursive learning",
+    "deterministic verification"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://yoyo-wu98.github.io/",
+      "relation": "isSupplementedBy",
+      "scheme": "url"
+    }
+  ],
+  "notes": "Contact: wushuang.nji@gmail.com. Verification scripts and code are released under the MIT License; manuscripts and PDFs under CC BY 4.0."
+}
