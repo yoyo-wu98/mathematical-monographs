@@ -1,3 +1,4 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
 \documentclass[11pt,reqno]{amsart}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs,array}
@@ -30,12 +31,15 @@
 \newtheorem{corollary}[theorem]{Corollary}
 \theoremstyle{definition}
 \newtheorem{definition}[theorem]{Definition}
+% === BEGIN_CUSTOM_MACROS ===
 \newcommand{\pVim}{\operatorname{im}}
 \newcommand{\pVCF}{\operatorname{CF}}
+% === END_CUSTOM_MACROS ===
 \title[Posterior covariance and noisy flags]{Posterior Covariance in Persuasion:\\
 Support, Spectral Floors, and Noisy Flags}
 \author{Shuang (Yoyo) Wu}
 \address{Bank of China}
+\email{wushuang.nji@gmail.com}
 \date{}
 \subjclass[2020]{91A28, 62B15, 90C22}
 \keywords{Bayesian persuasion, posterior covariance, support size,
@@ -54,6 +58,7 @@ at fixed prior and residual variance, and characterize the contact
 sets that make the fraction unique at every feasible variance.
 \end{abstract}
 \maketitle
+% === BEGIN_BODY ===
 \section{What does posterior covariance identify?}
 
 A receiver forecasts a numerical function of the state after observing
@@ -718,7 +723,9 @@ Theorem~\ref{p5:cost} implements both sets by continuous payoffs.
 Both contact graphs consist of a single edge. What determines
 identification in Theorem~\ref{p5:price} is the location of the
 contacts on that edge, information the graph does not record.
+% === END_BODY ===
 \begin{thebibliography}{99}
+% === BEGIN_BIB ===
 \bibitem{p5:ab} S. Abramsky and A. Brandenburger,
 The sheaf-theoretic structure of non-locality and contextuality,
 \emph{New J. Phys.} \textbf{13} (2011), 113036. \arx{1102.0264}.
@@ -770,5 +777,6 @@ Extreme points and majorization: Economic applications,
 \emph{Econometrica} \textbf{89} (2021), 1557--1593.
 \bibitem{p5:rock} R. T. Rockafellar, \emph{Convex Analysis},
 Princeton University Press, 1970.
+% === END_BIB ===
 \end{thebibliography}
 \end{document}

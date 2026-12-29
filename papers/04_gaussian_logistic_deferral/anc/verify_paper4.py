@@ -15,14 +15,20 @@ import unicodedata
 try:
     import mpmath as mp
 except ModuleNotFoundError:
-    # The default system Python on some Macs has no scientific packages.
-    pass  # install mpmath/scipy/sympy in your Python environment
-    if not alt.exists() or alt.resolve() == Path(sys.executable).resolve():
-        raise SystemExit("Install mpmath in the interpreter used to run this script.")
-    os.execv(str(alt), [str(alt), "-B", __file__, *sys.argv[1:]])
+    raise SystemExit("Install mpmath in the interpreter used to run this script.")
 
-HERE = Path(__file__).resolve().parent
-STEM = "paper4_frontier_ai_principles"
+# Public arXiv layout: reconstruct the PDF and log away from the source.
+STEM = "gaussian_logistic_deferral"
+_release = Path(__file__).resolve().parent
+if _release.name == "anc":
+    _release = _release.parent
+_source = _release / (STEM + ".tex")
+if not _source.is_file() or _source.is_symlink():
+    raise FileNotFoundError(_source)
+_build = tempfile.TemporaryDirectory(prefix="verify-")
+HERE = Path(_build.name)
+(HERE / _source.name).write_bytes(_source.read_bytes())
+subprocess.run(["tectonic", "--keep-logs", _source.name], cwd=HERE, check=True)
 TITLE = "Gaussian Characterization by One-Step Logistic Deferral"
 CHEN_PARIS = "https://doi.org/10.7153/mia-2017-20-64"
 NAMES = "cutoff budget tanh rigidity jet bimodal finite orientation student".split()

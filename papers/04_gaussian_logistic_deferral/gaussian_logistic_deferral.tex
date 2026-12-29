@@ -1,3 +1,4 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
 \documentclass[11pt,reqno]{amsart}
 \usepackage[letterpaper,textwidth=5.35in,textheight=8.05in,centering]{geometry}
 \usepackage{amssymb,microtype}
@@ -26,17 +27,20 @@
 \newcommand{\ip}[2]{\langle #1,#2\rangle}
 \newcommand{\one}{\mathbf{1}}
 \newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+% === BEGIN_CUSTOM_MACROS ===
 \newtheorem{pIVthm}{Theorem}[section]
 \newtheorem{pIVlem}[pIVthm]{Lemma}
 \newtheorem{pIVprop}[pIVthm]{Proposition}
 \newtheorem{pIVcor}[pIVthm]{Corollary}
 \newcommand{\pIVimport}[2]{\par\smallskip\noindent\textbf{Imported Theorem (#1).} #2\par\smallskip}
+% === END_CUSTOM_MACROS ===
 \title[Gaussian characterization by logistic deferral]{Gaussian Characterization by One-Step Logistic Deferral}
 \subjclass[2020]{Primary 60E05; Secondary 62C05}
 \keywords{Normal characterization, logistic response, moment determinacy,
 strong log-concavity, Student distribution}
 \author{Shuang (Yoyo) Wu}
 \address{Bank of China}
+\email{wushuang.nji@gmail.com}
 \date{}
 \begin{document}
 \begin{abstract}
@@ -57,6 +61,7 @@ the local effect of a third moment and the cutoff scale for Student
 laws as the first moment ceases to exist.
 \end{abstract}
 \maketitle
+% === BEGIN_BODY ===
 \section{Introduction}
 
 How many points on a decision boundary determine a probability
@@ -670,7 +675,9 @@ measurement accuracies. A finite-sample theorem would also need
 to estimate the expectations defining the prices and account for
 small derivatives at the crossing.
 
+% === END_BODY ===
 \begin{thebibliography}{99}
+% === BEGIN_BIB ===
 \bibitem{p4:chenparis}
 C.-P. Chen and R. B. Paris, \emph{Series representations of the
 remainders in the expansions for certain trigonometric functions
@@ -713,5 +720,6 @@ expectations}, J. Amer. Statist. Assoc. \textbf{66} (1971), 783--801.
 \bibitem{p4:stein}
 C. Stein, \emph{Approximate Computation of Expectations},
 Institute of Mathematical Statistics, Hayward, CA, 1986.
+% === END_BIB ===
 \end{thebibliography}
 \end{document}

@@ -1,3 +1,4 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
 \documentclass[11pt,reqno]{amsart}
 \usepackage{amsmath,amssymb,amsthm,booktabs}
 \usepackage[textwidth=5.38in,textheight=8.05in]{geometry}
@@ -17,12 +18,15 @@
 \newcommand{\ip}[2]{\langle #1,#2\rangle}
 \newcommand{\one}{\mathbf{1}}
 \newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+% === BEGIN_CUSTOM_MACROS ===
 \newcommand{\pIIId}{\,\mathrm d}
 \newcommand{\pIIIG}{\mathcal N}
+% === END_CUSTOM_MACROS ===
 \title[Stopping and certificates for Gaussian selection]{When to Stop Gaussian Selection:\\
 Matched Weights and Polynomial Certificates}
 \author{Shuang (Yoyo) Wu}
 \address{Bank of China}
+\email{wushuang.nji@gmail.com}
 \date{}
 \subjclass[2020]{62C20, 62K05, 90C22, 90C23}
 \keywords{Gaussian selection, robust stopping, exact design,
@@ -51,6 +55,7 @@ its spherical upper bound remains infinite through degree fourteen. Under full-s
 exhibit a budget at which the degree-six bound changes the purchase.
 \end{abstract}
 \maketitle
+% === BEGIN_BODY ===
 \section{The first non-improving draw}
 
 A larger batch raises the expected maximum score. It can also
@@ -1142,7 +1147,9 @@ Theorem~\ref{p3:inc} leaves open the first exact degree for the
 signed quadrangle. Failure through degree fourteen concerns only
 the stated relaxation.
 
+% === END_BODY ===
 \begin{thebibliography}{99}
+% === BEGIN_BIB ===
 \bibitem{p3:bbhksz} B. Barak, F. G. S. L. Brand\~ao, A. W. Harrow,
 J. A. Kelner, D. Steurer and Y. Zhou, Hypercontractivity,
 sum-of-squares proofs, and their applications, \arx{1205.4484v3}.
@@ -1183,5 +1190,6 @@ not a sum of squares, \arx{2105.08432v2}.
 bounds for certain $k$-CSPs, FOCS (2008), 593--602.
 \bibitem{p3:sx} M. Singh and W. Xie, Approximation algorithms for
 D-optimal design, \arx{1802.08372}.
+% === END_BIB ===
 \end{thebibliography}
 \end{document}

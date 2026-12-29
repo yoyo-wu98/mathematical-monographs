@@ -13,8 +13,19 @@ from math import prod
 from pathlib import Path
 from urllib.parse import unquote
 
-ROOT = Path(__file__).resolve().parent
-STEM = "paper5_five_crown_foundations"
+# Public arXiv layout: reconstruct the PDF and log away from the source.
+import tempfile
+STEM = "posterior_covariance_persuasion"
+_release = Path(__file__).resolve().parent
+if _release.name == "anc":
+    _release = _release.parent
+_source = _release / (STEM + ".tex")
+if not _source.is_file() or _source.is_symlink():
+    raise FileNotFoundError(_source)
+_build = tempfile.TemporaryDirectory(prefix="verify-")
+ROOT = Path(_build.name)
+(ROOT / _source.name).write_bytes(_source.read_bytes())
+subprocess.run(["tectonic", "--keep-logs", _source.name], cwd=ROOT, check=True)
 REPORT = ROOT / "verify_paper5.txt"
 HALF = Q(1, 2)
 results = []

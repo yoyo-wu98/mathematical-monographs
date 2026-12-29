@@ -4,7 +4,7 @@
 import re
 from fractions import Fraction as F
 from math import factorial
-from os.path import dirname, join
+from os.path import dirname, join, isfile
 
 
 def bounds():
@@ -142,7 +142,10 @@ def orbit(c):
 
 def table(runs):
     """Both endpoints must lie strictly in each printed rounding cell."""
-    with open(join(dirname(__file__), "rotating_simplex_reversals.tex"),
+    source_dir = dirname(__file__)
+    if not isfile(join(source_dir, "rotating_simplex_reversals.tex")):
+        source_dir = dirname(source_dir)
+    with open(join(source_dir, "rotating_simplex_reversals.tex"),
               encoding="utf-8") as source:
         body = source.read().split(r"\begin{tabular}", 1)[1].split(r"\end{tabular}", 1)[0]
     rows = []

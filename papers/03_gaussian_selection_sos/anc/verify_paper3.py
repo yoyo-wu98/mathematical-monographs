@@ -19,15 +19,25 @@ try:
 except ModuleNotFoundError as exc:
     if exc.name != "mpmath":
         raise
-    # Optional pure-Python fallback for the bundled macOS Anaconda installation.
-    pass  # install mpmath/scipy/sympy in your Python environment
-    import mpmath as mp
+    raise SystemExit("Install mpmath in the interpreter used to run this script.")
 
-base = Path(__file__).resolve().parent
-P = base / "paper3_markov_causal_thermo"
+# Public arXiv layout: reconstruct the PDF and log away from the source.
+import tempfile
+STEM = "gaussian_selection_sos"
+_release = Path(__file__).resolve().parent
+if _release.name == "anc":
+    _release = _release.parent
+_source = _release / (STEM + ".tex")
+if not _source.is_file() or _source.is_symlink():
+    raise FileNotFoundError(_source)
+_build = tempfile.TemporaryDirectory(prefix="verify-")
+base = Path(_build.name)
+(base / _source.name).write_bytes(_source.read_bytes())
+subprocess.run(["tectonic", "--keep-logs", _source.name], cwd=base, check=True)
+P = base / STEM
 SOURCE = P.with_suffix(".tex")
 
-PINS = {SOURCE: "0a95f4c7ac287fa2df72cca3f34521cddd904c8238fe12c1617ebb02ba633c24"}
+PINS = {SOURCE: "029271a96fb708f05c014f7a0d9a872993b6d5e9b0af58aa95320ff7c7b0274f"}
 
 
 def pinned(path):
@@ -209,7 +219,7 @@ def audit_references(tex, body):
     }
     check(set(keys["cite"]) == set(keys["bibitem"]) == citations, "uncited or missing bibitem")
     check(set(keys["label"]) == set(keys["ref"] + keys["eqref"]), "unused labels")
-    check(tex.startswith(r"\documentclass[11pt,reqno]{amsart}"), "document class")
+    check(tex.startswith(r"\ifx\XeTeXversion\undefined\pdfoutput=1\fi" + "\n" + r"\documentclass[11pt,reqno]{amsart}"), "document class")
     for env in ("theorem", "proposition", "lemma", "corollary", "definition"):
         statements = re.findall(r"\\begin\{" + env + r"\}([^\n]*)", tex)
         check(all(r"\label{p3:" in head for head in statements), "unlabeled " + env)
