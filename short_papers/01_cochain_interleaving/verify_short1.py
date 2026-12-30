@@ -6,6 +6,18 @@ from itertools import product
 from typing import NamedTuple
 
 
+# The original tests run over Q. Switch once, clearing the elimination cache:
+# identical 0/1 inputs can have different ranks in the two characteristics.
+BINARY = False
+
+
+def scalar(x):
+    if not BINARY:
+        return Q(x)
+    check(isinstance(x, int), "nonintegral input in binary mode")
+    return x & 1
+
+
 def check(value, context):
     if not value:
         raise AssertionError(context)
@@ -29,7 +41,7 @@ class Matrix(NamedTuple):
 
 
 def mat(m, n, entry):
-    return Matrix(m, n, tuple(tuple(Q(entry(i, j)) for j in range(n))
+    return Matrix(m, n, tuple(tuple(scalar(entry(i, j)) for j in range(n))
                               for i in range(m)))
 
 
@@ -70,10 +82,14 @@ def reduce_matrix(a):
             continue
         work[p], work[h] = work[h], work[p]
         scale = work[h][j]
-        work[h] = [x / scale for x in work[h]]
+        if BINARY:
+            check(scale == 1, "binary pivot")
+        else:
+            work[h] = [x / scale for x in work[h]]
         for i, row in enumerate(work):
             if i != h and row[j]:
-                work[i] = [x - row[j] * y for x, y in zip(row, work[h])]
+                work[i] = ([(x ^ y) for x, y in zip(row, work[h])] if BINARY else
+                           [x - row[j] * y for x, y in zip(row, work[h])])
         pivots.append(j)
     return pivots, work
 
@@ -188,7 +204,7 @@ def erosion():
         check(image_rank(old) == n and image_rank(new) == 0, "attainment")
     # The two restrictions below differ by a target boundary.
     x = zero(0, 2), rows([1], [0]), eye(2)
-    y = x[0], x[1], rows([0, Q(3, 2)], [0, 1])
+    y = x[0], x[1], rows([0, 1 if BINARY else Q(3, 2)], [0, 1])
     check(rank(x[2] - y[2]) == 1 and costs(x, y) == (0, 0, 0), "quotient")
     print("Cochains: block identity, 27 sharp triples and residual quotient")
 
@@ -279,7 +295,7 @@ def hom_dimension(m, n, *, singular_at=None):
                 for k in range(a.m):
                     row[col[w, i, k]] -= a.rows[k][j]
                 eq.append(row)
-    system = rows(*eq)
+    system = rows(*eq) if eq else zero(0, len(keys))
     dimension = len(keys) - rank(system)
     if singular_at is not None:
         # A one-dimensional Hom need not yield an isomorphism. Check a
@@ -446,10 +462,418 @@ def grids():
     print("Five arms: (3,3)->(4,4) identity; n=1,2; zero and singular Hom; unit squares and composites")
 
 
-if __name__ == "__main__":
+def block(*parts):
+    a = zero(0, 0)
+    for b in parts:
+        a = stack(join(a, zero(a.m, b.n)), join(zero(b.m, a.n), b))
+    return a
+
+
+def direct(*xs):
+    return Grid(xs[0].side, lambda v: sum(x.dim(v) for x in xs),
+                lambda v, w: block(*(x.arrow(v, w) for x in xs)))
+
+
+def weight(x):
+    return sum(rank(x.arrow(v, shift(v))) for v in x.cells)
+
+
+def vee(independent):
+    z = (3, 3)
+    dims = {z: 2, (4, 3): 1, (3, 4): 1}
+    return Grid(5, lambda v: dims.get(v, 0),
+                lambda v, w: (rows([0, 1]) if independent and w == (3, 4)
+                              else rows([1, 0])))
+
+
+def natural(x, y, f):
+    for (v, w), a in x.maps.items():
+        check(y.arrow(v, w) @ f[v] == f[w] @ a, ("naturality", v, w))
+
+
+def space(a):
+    cols = reduce_matrix(a)[0]
+    return mat(a.m, len(cols), lambda i, j: a.rows[i][cols[j]])
+
+
+def contained(a, b):
+    return rank(join(a, b)) == rank(b)
+
+
+def fitting(s):
+    # Stable kernel/image, not ker(s) and im(s) at exponent one.
+    p = eye(s.n)
+    for _ in range(max(1, s.n)):
+        p = p @ s
+    k, h = kernel(p), space(p)
+    check(rank(join(k, h)) == k.n + h.n == s.n, "Fitting direct sum")
+    check(p @ k == zero(s.m, k.n) and contained(s @ k, k), "nilpotent part")
+    check(rank(s @ h) == h.n and contained(s @ h, h), "invertible part")
+    check(rank((eye(s.n) - s) @ k) == k.n, "1-s on kernel")
+    return k, h
+
+
+def fit_pair(x, y, f, g):
+    natural(x, y, f)
+    natural(y, x, g)
+    outputs = []
+    for m, n, a, b in ((x, y, f, g), (y, x, g, f)):
+        s = {v: b[v] @ a[v] for v in m.cells}
+        parts = {v: fitting(s[v]) for v in m.cells}
+        defects = {}
+        for v in m.cells:
+            k, h = parts[v]
+            t = a[v] @ b[v]
+            l, j = fitting(t)
+            check(a[v] @ s[v] == t @ a[v] and contained(a[v] @ k, l),
+                  ("intertwining", v))
+            check(contained(a[v] @ h, j) and rank(a[v] @ h) == h.n == j.n,
+                  ("common invertible part", v))
+            tau = m.arrow(v, shift(v))
+            d = tau @ (eye(m.dim(v)) - s[v])
+            defects[v] = rank(d)
+            check(rank(d) == rank(tau @ k) + rank(d @ h), ("defect split", v))
+            if not defects[v]:
+                check(rank(tau @ k) == 0, ("nilpotent survival", v))
+        for (v, w), arrow in m.maps.items():
+            if sum(w) == sum(v) + 1:
+                for u, z in zip(parts[v], parts[w]):
+                    check(contained(arrow @ u, z), ("Fitting subdiagram", v, w))
+        outputs.append(defects)
+    return outputs
+
+
+def check_half(x, y, f, g):
+    natural(x, y, f)
+    natural(y, x, g)
+    for m, a, b in ((x, f, g), (y, g, f)):
+        for v in m.cells:
+            tau = m.arrow(v, shift(v))
+            check(tau @ b[v] @ a[v] == tau, ("half composite", v))
+
+
+def mixed_maps(x, k, match, reverse):
+    flip = rows([0, 0, 1], [0, 1, 0], [1, 0, 0])
+    out = {}
+    for v in x.cells:
+        h = k.dim(v)
+        core = block(*([flip] * (h // 3))) if match else zero(h, h)
+        if v == (3, 3):
+            small = (rows([0, 0], [1, 0]) if reverse else rows([1, 0], [0, 0]))
+        elif v == (4, 3) and not reverse:
+            small = eye(1)
+        else:
+            small = zero(x.dim(v) - 1 - h, x.dim(v) - 1 - h)
+        out[v] = block(eye(1), core, small)
+    return out
+
+
+def mixed_unit(x, y, k, l):
+    # The short parts have zero component. Check the full direct-sum pair.
+    def component(m, n, core, v):
+        u = shift(v)
+        if not m.dim(v) or not n.dim(u):
+            return zero(n.dim(u), m.dim(v))
+        a = core.arrow(v, u)
+        return block(eye(1), a, zero(n.dim(u) - a.m - 1, m.dim(v) - a.n - 1))
+
+    for m, n, source, dest in ((x, y, k, l), (y, x, l, k)):
+        for v in m.cells:
+            a = component(m, n, source, v)
+            check(component(n, m, dest, shift(v)) @ a == m.arrow(v, shift(v, 2)),
+                  ("mixed unit", v))
+            for w in m.cells:
+                if le(v, w):
+                    check(n.arrow(shift(v), shift(w)) @ a ==
+                          component(m, n, source, w) @ m.arrow(v, w),
+                          ("mixed unit naturality", v, w))
+
+
+def intertwiners(a, b):
+    # Solve TA=BT on the 3-dimensional labeled source. No determinant
+    # sampling: the basis also certifies the obstruction in characteristic 0.
+    units = [mat(3, 3, lambda i, j: int((i, j) == ij))
+             for ij in product(range(3), repeat=2)]
+    columns = [u @ a - b @ u for u in units]
+    ker = kernel(mat(9, 9, lambda i, j: columns[j].rows[i // 3][i % 3]))
+    return [mat(3, 3, lambda i, j: ker.rows[3 * i + j][h]) for h in range(ker.n)]
+
+
+def singular_blocks(j):
+    square = j @ j
+    check((rank(j), rank(square), rank(j @ square)) == (2, 1, 0), "Jordan ranks")
+    check(len(intertwiners(j, j)) == 3, "cyclic centralizer")
+    left, right = intertwiners(j, square), intertwiners(square, j)
+    check(len(left) == len(right) == 3, "singular Hom dimensions")
+    # Every product in the indicated order is strictly upper triangular.
+    # Therefore (gf)^3=0 and (fg)^4=0 for arbitrary linear combinations.
+    for a, b in product(left, right):
+        check(a @ j == square @ a and b @ square == j @ b, "Hom basis")
+        check(all((b @ a).rows[i][h] == 0 for i in range(3) for h in range(i+1)),
+              "product in Jordan radical")
+
+
+def cochain(x, v, w, swap):
+    """Add the acyclic two-axis complex of Section 6."""
+    r = x.arrow(v, w)
+    d = rows([0] * r.n + ([1, 0] if swap else [0, 1]))
+    a = stack(zero(r.m, 1), rows([0], [1]) if swap else rows([1], [0]))
+    return d, a, block(r, eye(2))
+
+
+def lift(maps, target_swap):
+    out = {}
+    for v, a in maps.items():
+        # A boundary correction at just one vertex: natural only modulo L.
+        axis = a.m + int(target_swap)
+        out[v] = mat(a.m + 2, a.n + 2, lambda i, j:
+                     a.rows[i][j] if i < a.m and j < a.n else
+                     int(v == (3, 3) and i == axis and j == 0))
+    return out
+
+
+def admissible(x, y, f, swap):
+    strict_failures = 0
+    for v in x.cells:
+        d, a, _ = cochain(x, v, v, swap)
+        e, b, _ = cochain(y, v, v, not swap)
+        k = kernel(d)
+        check(rank(e @ f[v] @ k) == 0, "cycles")
+        check(contained(f[v] @ a, b), "boundaries")
+        for w in x.cells:
+            if le(v, w) and sum(w) == sum(v) + 1:
+                _, _, r = cochain(x, v, w, swap)
+                _, l, t = cochain(y, v, w, not swap)
+                diff = (f[w] @ r - t @ f[v]) @ k
+                check(contained(diff, l), "cover")
+                strict_failures += int(rank(diff) > 0)
+    return strict_failures
+
+
+def local_budgets(old, s, e):
+    # In these examples the defect is identity on the unmatched upper
+    # coordinates, which follow the common constant coordinate.
+    d, a, r = old
+    for c in range(e + 1):
+        for b in range(e - c + 1):
+            new_d = stack(d, mat(c, d.n, lambda i, j: int(j == 1 + i)))
+            new_a = join(a, mat(a.m, b, lambda i, j: int(i == 1 + c + j)))
+            check(costs(old, (new_d, new_a, s)) == (c, e - c - b, b), "budgets")
+            check(image_rank((new_d, new_a, r - s)) == e - c - b, "loss")
+
+
+def bridge(x, y, f, g, defects):
+    ff, gg = lift(f, True), lift(g, False)
+    profiles = []
+    for swap, m, n, a, b in [(False, x, y, ff, gg), (True, y, x, gg, ff)]:
+        check(admissible(m, n, a, swap), "expected non-strict lift")
+        profile = {}
+        for (v, w), r in m.maps.items():
+            old = cochain(m, v, w, swap)
+            new = cochain(n, v, w, not swap)
+            d, l, t = old
+            check(image_rank(old) == rank(r), "acyclic summand")
+            raw = costs(old, new)
+            expected = (2 if v == (3, 1) and v != w else
+                        int((v, w) == ((3, 3), (3, 4))))
+            check(raw == (1, expected, 1) and rank(r - n.arrow(v, w)) == expected,
+                  ("raw triple", v, w))
+            profile[v, w] = raw
+            if w == shift(v):
+                s = b[w] @ new[2] @ a[v]
+                e = defects[swap][v]
+                check(costs(old, (d, l, s)) == (0, e, 0), "round trip")
+                check(image_rank((d, l, t - s)) == e, "block residual")
+                check(costs(old, (new[0], new[1], s)) == (1, e, 1), "common tests")
+                if v == (3, 3):
+                    local_budgets(old, s, e)
+        profiles.append(profile)
+    return profiles
+
+
+def reject(tag, fn, *args):
+    try:
+        fn(*args)
+    except AssertionError as exc:
+        cause = exc.args[0]
+        check((cause[0] if isinstance(cause, tuple) else cause) == tag,
+              ("unrelated failure", cause, tag))
+    else:
+        raise AssertionError(("mutation survived", tag))
+
+
+def controls(x, z, f, g):
+    # Mutate a single required property; count only the intended rejection.
+    origin = (0, 0)
+    for i, j, why in [(x.dim(origin), 0, "cycles"), (0, x.dim(origin), "boundaries"),
+                      (0, 0, "cover")]:
+        bad = lift(f, True)
+        m = bad[origin]
+        bad[origin] = m - mat(m.m, m.n, lambda u, v: int((u, v) == (i, j)))
+        reject(why, admissible, x, z, bad, False)
+    reject("half composite", check_half, x, z, f, g)
+    # An inclusion and retraction satisfy the first composite only.
+    full = Grid(2, lambda v: 1, lambda v, w: eye(1))
+    empty = Grid(2, lambda v: 0, lambda v, w: eye(0))
+    into = {v: zero(1, 0) for v in full.cells}
+    back = {v: zero(0, 1) for v in full.cells}
+    reject("half composite", check_half, empty, full, into, back)
+    reject("half composite", check_half, full, empty, back, into)
+    print("Negative controls: cycle, boundary, cover, unmatched core, "
+          "first-only and second-only composites rejected")
+
+
+def mixed():
+    j = rows([0, 1, 0], [0, 0, 1], [0, 0, 0])
+    jt = rows([0, 0, 0], [1, 0, 0], [0, 1, 0])
+    singular_blocks(j)
+    l = Grid(5, lambda v: 1, lambda v, w: eye(1))
+    p, q = vee(False), vee(True)
+    check(weight(p) == weight(q) == 0 and p.table() == q.table(), "short")
+    for small, expected in ((p, 1), (q, 2)):
+        joint = stack(*(small.arrow((3, 3), w) for w in [(4, 3), (3, 4)]))
+        check(rank(joint) == expected, "nonisomorphic short diagrams")
+    k, h, u = [five(t, zero(3, 3)) for t in (j, jt, j @ j)]
+    check([weight(t) for t in (l, k, h, u)] == [16, 27, 27, 27], "weights")
+    x, y, z = direct(l, k, p), direct(l, h, q), direct(l, u, q)
+    check(x.table() == y.table() == z.table(), "mixed rank fibre")
+    v = (3, 3)
+    check(x.dim(v) == 9 and rank(x.arrow(v, shift(v))) == 7, "singular one-step")
+    raw = []
+    for dest, match in ((y, True), (z, False)):
+        f, g = [mixed_maps(x, k, match, reverse) for reverse in (False, True)]
+        e = fit_pair(x, dest, f, g)
+        expected = {w: 0 if match else rank(k.arrow(w, shift(w))) for w in x.cells}
+        check(e == [expected, expected], "pointwise cancellation formula")
+        check(sum(map(sum, (d.values() for d in e))) == (0 if match else 54), "Delta")
+        raw.append(bridge(x, dest, f, g, e))
+        if match:
+            check_half(x, dest, f, g)
+            s = g[v] @ f[v]
+            check(rank(s) == 8 and rank(s @ s) == 7, "nonzero nilpotent block")
+        else:
+            controls(x, z, f, g)
+            mixed_unit(x, z, k, u)
+    check(raw[0] == raw[1], "identical raw triples")
+    print(("F2" if BINARY else "Q") + ": mixed distances 1/2, 1; Delta=0,54; "
+          "rank 7/9, Fitting, lifts, raw costs, local budgets and unit maps")
+
+
+def common_cycles():
+    # The common-cycle test can hide an entire long interval (Section 5).
+    c = (zero(0, 1), zero(1, 0), eye(1))
+    e = (eye(1), zero(1, 0), eye(1))
+    check(costs(c, e) == (1, 0, 0) and costs(e, c) == (0, 0, 0), "cycle cost")
+    check(image_rank(c) == 1 and image_rank(e) == 0, "long vs zero")
+    check(costs(c, (e[0], e[1], zero(1, 1))) == (1, 0, 0), "hidden defect")
+
+
+def binary_budgets():
+    # For two copies of a long interval against zero the only round trip
+    # vanishes. Enumerate all subspaces (as row/column spaces) for each test.
+    a = eye(2)
+    old = (zero(0, 2), zero(2, 0), a)
+    matrices = [rows(bits[:2], bits[2:]) for bits in product(range(2), repeat=4)]
+    options = {costs(old, (d, b, zero(2, 2))) for d, b in product(matrices, repeat=2)}
+    # Two disjoint two-vertex intervals, each repeated twice, so Delta=4.
+    pairs = {tuple(x + y for x, y in zip(i, j)) for i, j in product(options, repeat=2)}
+    for p, q in product(range(6), repeat=2):
+        best = min(a for c, a, b in pairs if c <= p and b <= q)
+        check(best == max(0, 4 - p - q), ("global budgets", p, q))
+    # Three vs two identical long summands: all maps are constant matrices.
+    cols = [mat(2, 3, lambda i, j: bits[3*i+j]) for bits in product(range(2), repeat=6)]
+    rev = [mat(3, 2, lambda i, j: t.rows[j][i]) for t in cols]
+    observed = {(rank(eye(3) - g @ f), rank(eye(2) - f @ g))
+                for f, g in product(cols, rev)}
+    check((1, 0) in observed and min(i for i, j in observed) == 1, "multiplicity")
+    print("F2: 36 global budget pairs; 4096 morphism pairs for multiplicities 3 vs 2")
+
+
+def binary_exhaustion():
+    """All F2 diagrams of dimension one at each vertex of a 3 by 2 box.
+
+    A diagram and a natural transformation are encoded by bits on edges
+    and vertices respectively. No Matrix or Fitting routine is used here.
+    """
+    edges = [(0, 1), (1, 2), (3, 4), (4, 5), (0, 3), (1, 4), (2, 5)]
+
+    def components(d):
+        # Each connected component of the nonzero edges has scalar End.
+        # Zero edges within it must also be recorded in its signature.
+        todo = set(range(6))
+        owner = {}
+        while todo:
+            part = {todo.pop()}
+            for _ in range(5):
+                for (i, j), a in zip(edges, d):
+                    if a and (i in part or j in part):
+                        part.update((i, j))
+            todo.difference_update(part)
+            key = (frozenset(part), tuple(t for t, a in enumerate(d)
+                                          if a and edges[t][0] in part))
+            for i in part:
+                owner[i] = key
+        return owner
+
+    def natural_masks(d, e):
+        return [f for f in range(64) if all(
+            (a & (f >> j)) == (b & (f >> i))
+            for (i, j), a, b in zip(edges, d, e))]
+
+    diagrams = {}
+    for d in product((0, 1), repeat=7):
+        diag = (d[0] * d[5], d[1] * d[6])
+        if diag == (d[4] * d[2], d[5] * d[3]):
+            owner = components(d)
+            long = {owner[i] for i in (0, 1) if diag[i]}
+            diagrams[d] = diag, owner, long
+
+    tested = halves = failures = 0
+    hom = {(d, e): natural_masks(d, e) for d in diagrams for e in diagrams}
+    for d, e in product(diagrams, repeat=2):
+        dx, ox, lx = diagrams[d]
+        dy, oy, ly = diagrams[e]
+        bound = tuple(dx[i] * (ox[i] not in ly) for i in (0, 1)) + tuple(
+            dy[i] * (oy[i] not in lx) for i in (0, 1))
+        observed = set()
+        for f, g in product(hom[d, e], hom[e, d]):
+            # Composition is pointwise AND; record both *directions*.
+            a, b = 1 - (f & g & 1), 1 - ((f & g) >> 1 & 1)
+            observed.add((dx[0]*a, dx[1]*b, dy[0]*a, dy[1]*b))
+            tested += 1
+        check(bound in observed and all(all(x >= y for x, y in zip(t, bound))
+                                        for t in observed), "simultaneous minimum")
+        half = (0, 0, 0, 0) in observed
+        check(half == (lx == ly), "deletion vs exhaustive search")
+        halves += half
+        failures += not half and dx == dy
+    check((len(diagrams), tested, halves, failures) == (52, 181796, 2036, 8),
+          "binary regression counts")
+    print(f"F2 3x2: {len(diagrams)} thin diagrams, {len(hom)} ordered comparisons, "
+          f"{tested} morphism pairs, {halves} half-feasible, "
+          f"{failures} equal diagonal ranks but obstructed")
+
+
+def main():
+    global BINARY
     regression_c1()
     window()
     erosion()
     floor_shifts()
     grids()
+    for binary in (False, True):
+        BINARY = binary
+        for func in (eye, zero, reduce_matrix):
+            func.cache_clear()
+        check(rank(rows([1, 1], [1, -1])) == 2 - int(binary), "characteristic")
+        common_cycles()
+        mixed()
+        if binary:
+            binary_budgets()
+            erosion()
+            binary_exhaustion()
     print("PASS")
+
+
+if __name__ == "__main__":
+    main()

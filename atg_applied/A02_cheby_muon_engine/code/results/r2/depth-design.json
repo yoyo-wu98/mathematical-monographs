@@ -1,0 +1,1 @@
+{"arms": ["AdamW", "Raw", "Soft", "BulkBoost", "Gate", "Cheby", "Cap1", "Pure", "Matched", "Lazy", "Unsplit"], "fixed": ["Cap1", "Gate", "Pure", "Matched"], "frames": [5601, 5602, 5603, 5604, 5605, 5606], "freeze": "fd3b12c3c883c5cfd9b4e1ed6e2df06e4132abaf6aee6f0d0d94c583dc7775fd"}

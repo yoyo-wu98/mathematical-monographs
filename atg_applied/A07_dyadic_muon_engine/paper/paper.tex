@@ -1,0 +1,1800 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=1.08in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,url}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\newtheorem{proposition}{Proposition}
+\newcommand{\RN}{\mathop{\mathrm{RN}}}
+\newcommand{\SR}{\mathop{\mathrm{SR}}}
+\newcommand{\Pol}{\mathop{\mathrm{Pol}}}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\dm}{\texttt{dyadic\_muon}}
+\title{\Large\bfseries What Does Wide Polar Repair Buy?\\
+A Two-Store Audit of Low-Precision Muon}
+\author{Shuang (Yoyo) Wu, Bank of China}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+A momentum store can lose a direction that a weight store would
+have absorbed anyway. We separate these failures in a CPU simulator
+and ask what two singular-value checks per matrix buy beyond a
+short polynomial schedule. In a bias-free pre-normalized Transformer,
+centering predicts a missing channel direction at the first update.
+We give a sufficient condition for reducing directional error without
+a decomposition. A Frobenius bound certifies 125 of 130 first-step
+Alice matrices; adding row and column norms post hoc certifies all 130.
+On 60 MXFP4 matrix fits, selection and escape with a cubic finish
+suffice to improve every initial loss without SVD recovery.
+We distinguish these results from held-out cross-entropy.
+At 144 steps, mean test losses (Full / no rank checks / simple three-plus-two)
+are 2.2478 / 2.2522 / 2.2612 and
+2.2467 / 2.2486 / 2.2390 nats on Alice and Austen, respectively.
+Five paired seeds per task, validation at the training horizon,
+and fixed-precision contrasts expose the costs of attributing
+a bundled gain to any one mechanism. We report failures, logical
+and decoded state, and elapsed-time budgets; these are simulated
+stores, not native low-bit kernels.
+\end{abstract}
+
+\section{A step has to survive twice}
+
+A scalar sign update is a useful diagnostic for a matrix optimizer.
+Consider two copies of the same stored number, one with an almost
+invisible gradient and one with a perfectly ordinary gradient but a
+small learning rate. The first copy may receive a zero direction.
+The second may receive a unit direction and remain exactly where it
+was. From the weight trace alone these cases are indistinguishable.
+Normalizing a gradient that has already become zero will not repair
+the first; rescaling a nonzero gradient before a scale-invariant map
+will not repair the second.
+
+A matrix introduces a third failure. A stored block may be nonzero
+and still have lost a weak singular mode. Conversely, entrywise
+rounding can raise rank. An iteration designed to amplify small
+singular values may then amplify directions produced by the
+quantizer. Even a perfectly represented unit singular value need not
+be a fixed point of a fast polynomial used in training. A single
+orthogonality statistic cannot diagnose all of these events.
+
+We ask three operational questions. First, which exact small
+trajectories survive a translation from arithmetic with specified
+rounding sites to an autograd loop? Second, how do deterministic
+feedback, stochastic rounding and an exponent-aware polar rule
+compare at a common step on controlled factorizations? Third, after
+a shared tuning protocol, does a better update survival rate predict
+a better language model? These are successively less controlled
+experiments. Evidence for one question does not settle the next.
+
+\paragraph{Contributions and scope.}
+We specify the stores down to the last subnormal and the random
+comparison, give a testable order of operations, and release a
+PyTorch optimizer with controls for the persistent registers.
+We separate the momentum sum from the choice to store an exponent.
+A paired intervention on fixed proposals tests rank repair without
+changing the gradient stream. A second, live intervention tests its
+downstream effects. Historical stress tests and a new rate search
+are reported separately. All losses and timings are released by run;
+a standard-library audit regenerates the numerical tables.
+
+\section{Position relative to prior work}
+
+Mixed-precision training already distinguishes an update accumulator
+from the weight used for differentiation, and loss scaling protects
+some gradients \cite{mixed}. Stochastic rounding reduces stagnation
+under assumptions about neighboring codes and random bits
+\cite{chm,croci}. In particular, Zamirai et al.\ compare stochastic
+rounding and compensated summation for BF16 training \cite{bf}.
+Neither mechanism by itself is a contribution here. Their role is
+to provide strong alternatives to adding an exponent and a rank
+guard. Even if two methods escape a scalar cell equally well, they
+can give very different results with noisy gradients.
+
+Muon applies a fast approximate polar operation to a momentum matrix
+\cite{muon}. Its polynomial is deliberately aggressive near zero.
+Polar Express studies optimized sequences of matrix polynomials and
+their finite-precision behavior \cite{express}. We use a fixed
+schedule and treat individual iterates as candidates. This makes the
+selection rule auditable but gives up the efficiency of pure
+matrix-multiplication implementations. Low-bit Muon is itself an
+active research area. MuonQ \cite{muonq} considers preservation
+of direction under compressed momentum and uses normalization and
+companding. A common block scale is therefore not a novelty claim.
+Here we test the interaction of momentum range with the subsequent
+\emph{weight} store, exposing both a precision cost and potential
+failure in the final store. We compare the five-stage Polar Express coefficient
+schedule under identical stores, not a complete competing training
+stack or MuonQ implementation.
+
+The motivating two-error analysis \cite{inherited} distinguishes a small real
+perturbation from a discrepancy divisible by a high power of two.
+We give the needed arithmetic statements explicitly below. The
+scalar cycle parameters are inherited witnesses, not discoveries
+from a neural training sweep. To rediscover these examples without
+the source note, enumerate $\eta=k/64$ for $1\le k\le128$ on each
+map in Section~7 from $1/4$, recording exact RN successors through
+step 40. Stop a path at the first repeated code; filter on a return
+gap of four. This is a reproduction recipe, not a claim about how
+the original examples were selected. A period-four itinerary of a tied
+factor does not imply that a Transformer parameter is in a
+period-four orbit. The hidden state includes at least the momentum
+and, for feedback, a residual.
+
+\section{Finite stores, scales and the random register}
+
+Let $p$ count trailing fraction bits and $b_{\min}$ be the least
+normal exponent. The smallest positive code has magnitude
+$\delta=2^{b_{\min}-p}$. Our input contract is a real finite
+binary64 number. We saturate to the finite hull, preserve the sign
+of a rounded zero, and reject infinities and NaNs as inputs.
+This saturating policy differs from an IEEE overflow to infinity.
+The finite code grids use gradual underflow. The FP8 and MX
+conventions follow the finite ranges in \cite{fp8,mx}; E4M3 means
+E4M3FN throughout. E2M1 alone denotes an element before applying a
+shared scale.
+
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+Store & $p$ & $b_{\min}$ & $\delta$ & finite maximum\\
+\midrule
+BF16 & 7 & $-126$ & $2^{-133}$ & $255\cdot2^{120}$\\
+binary16 & 10 & $-14$ & $2^{-24}$ & 65504\\
+E4M3 & 3 & $-6$ & $2^{-9}$ & 448\\
+E5M2 & 2 & $-14$ & $2^{-16}$ & 57344\\
+E2M1 & 1 & 0 & $2^{-1}$ & 6\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Adjacent codes without a lookup table}
+
+For a scalar of clipped magnitude $a>0$, use the spacing
+\[
+ h(a)=2^{\max(\lfloor\log_2 a\rfloor,b_{\min})-p}.
+\]
+The lower code is $lh$, $l=\lfloor a/h\rfloor$, and the next code
+is $(l+1)h$ if $a/h$ is not integral. In the normal interior this
+follows by fixing the leading bit. At the right edge of a binade
+the next code is the first code of the next binade, so the formula
+also works immediately below a power of two. In the subnormal range
+the spacing is constant. Nearest-even (RN) rounds $a/h$ to an even
+integer on a tie, and restores the sign. At an upper binade edge
+the integer $2^{p+1}$ is even, as is the stored code after
+renormalization. We obtain exponents by binary decomposition rather
+than evaluating a floating logarithm.
+
+For MXFP4 the block contains 32 consecutive elements in row-major
+order, with zeros padding the last block. Its scale is $2^s$ with
+\[
+ s=\mathrm{clip}_{[-127,127]}
+       \left(\lfloor\log_2\max_i |x_i|\rfloor-2\right).
+\]
+An all-zero block uses $s=0$. The E8M0 exponent code is $s+127$;
+255 is unused. Apply the E2M1 rule with maximum $6\cdot 2^s$
+and least normal exponent $s$. This choice can saturate a peak in
+$[7,8)$ at 6 when $s=0$. It is a declared scale policy, not a claim
+that every MX implementation selects the same scale. The matrix
+exponent introduced later is a distinct register. MXFP4 can use
+both, even when the second provides little marginal benefit.
+
+\subsection{A seeded implementation of SR}
+
+For $u=a/h$ and $\theta=u-\lfloor u\rfloor$, ideal stochastic
+rounding chooses the upper magnitude with probability $\theta$.
+Consequently its conditional expectation is the clipped input and
+its conditional variance is $h^2\theta(1-\theta)$. This statement
+concerns a given block scale and one store. It does not commute
+through a polar factorization or imply an unbiased training step.
+
+A uniform 53-bit fraction alone is insufficient to implement every
+binary64 threshold. Our fast path uses a strict comparison with this
+fraction when $2^{53}\theta$ is integral. Otherwise the ratio of the
+original binary64 magnitude to the spacing is expressed as $n/d$
+with $d$ a power of two. We draw $\log_2 d$ bits and compare the
+integer with $n\bmod d$. This path also covers a nonzero input whose
+scaled magnitude rounded to zero in binary64. A nontrivial
+underflow of this division can occur with a large shared scale;
+a nonzero subnormal result then also takes the slow path. Exact
+grid points remain unchanged. Probabilities here are exact under
+the ideal uniform-bit model, not a certification of the random
+generator. The seeded NumPy stream advances across calls and is
+included in optimizer checkpoints. A one-shot function call with
+a repeated seed deliberately repeats its draws.
+
+\section{Which obstruction does a shared exponent remove?}
+
+Write $\Pol(G)=U_rV_r^T$ for the partial polar factor formed from
+strictly positive singular values. We set $\Pol(0)=0$ and never
+require a completion on the null space. The real map satisfies
+$\Pol(cG)=\Pol(G)$ for $c>0$. A finite implementation may violate
+this identity before the first polynomial multiplication.
+
+For $G\ne0$ set $e_G=\lfloor\log_2\norm{G}_{\max}\rfloor$ and
+$A=2^{-e_G}G$. Here $\norm{G}_{\max}$ is the largest absolute entry.
+Use a binary exponent shift, including for very small subnormals.
+The store is $Q(A)$, not $2^{-e_G}Q(G)$. In the optimizer $G$ is
+the combined momentum proposal. For a raw gradient the same
+construction can be used without momentum.
+
+\begin{proposition}[Shift test and a surviving coordinate]
+Suppose two blocks differ by a positive dyadic shift $2^k$, with
+no information lost before separation or while forming $A$. Their
+normalized stores coincide under RN, or under SR with identical
+draws. For BF16, binary16, E4M3 and E5M2 the store has a nonzero
+coordinate. For these scalar formats with no clipping, the RN
+error satisfies
+\[
+ \norm{2^{e_G}Q(A)-G}_F
+ \le 2^{-p-1}\norm{G}_F+
+       \tfrac12 \sqrt{mn}\, 2^{e_G}\delta
+ \quad (G\in\mathbb R^{m\times n}).
+\]
+\end{proposition}
+\begin{proof}
+The shift adds $k$ to the exponent, leaving $A$ identical. A peak
+entry has magnitude in $[1,2)$, which cannot round to zero. A normal
+coordinate has error at most $2^{-p-1}|A_{ij}|$, and an underflowing
+coordinate has error at most $\delta/2$. Take the Frobenius norm of
+the sum of the two entrywise envelopes and rescale.
+\end{proof}
+
+The equality is pathwise for a deterministic downstream map of the
+normalized store. It need not apply to a multi-step optimizer when
+only one gradient in a momentum history is rescaled. It cannot
+restore values already missing in a low-precision backward pass.
+Shift invariance of an MX store of identical normalized arrays is
+immediate; the displayed error estimate needs a scale-dependent
+clipping term in that case.
+
+\paragraph{A rank obstruction.}
+Consider $G=\mathrm{diag}(1,2^{-14})$. The separated E4M3 store under RN is
+$\mathrm{diag}(1,0)$. The first entry succeeds, the second is
+strictly below half of the minimum tick, and the partial polar
+factors of the original and stored blocks have operator-norm
+distance one. No polynomial of the form $P(XX^T)X$ on that stored
+input can recover the second diagonal coordinate in exact
+arithmetic. Under ideal SR the small entry instead survives as
+$2^{-9}$ with probability $1/32$; the obstruction applies conditional
+on erasure. A rank guard must either read information from before
+the lossy store or accept this loss. The counterexample is also
+why a normwise bound alone cannot justify rank preservation.
+
+\paragraph{What is dyadic here?}
+On a fixed lattice of spacing $2^j$, an exactly representable
+nonzero dyadic increment $d$ must have $v_2(d)\ge j$, where
+$v_2(2^k a)=k$ for odd $a$. A shift by $2^{-e_G}$ changes this
+valuation by $-e_G$. Magnitude and divisibility answer different
+questions: $3h/4$ can move a stored weight by $h$ without being an
+integer multiple of $h$. Floating-point absorption near zero is
+a real-cell event; it does not follow from a valuation alone.
+The implementation tracks an exponent, not a separate number field
+or a modular wrap operation.
+
+\section{The final store and the price of feedback}
+
+Let $w$ be a stored scalar. In the proposed direction let $h$
+be its distance to the next finite code. A displacement of
+magnitude $d$ leaves $w$ unchanged under RN exactly when $d<h/2$
+or $d=h/2$ and $w$ owns the even endpoint. This assumes a fixed
+grid and a finite neighbor. In particular the spacing below a
+power of two can differ from the spacing above it. An SR store
+instead departs with probability $\min(1,d/h)$ for an unclipped
+proposal. Neither rule helps if a preceding store made $d=0$.
+
+For $f(w)=\lambda(w-a)^2/2$, $\lambda\ge0$, use an RN gradient and a sign
+direction. In the subnormal gradient cell the gradient is zero
+precisely for $\lambda|w-a|\le\delta_g/2$. Beyond this cell the
+direction has unit magnitude and the second comparison is against
+the learning rate. This composes two inverse images in the order in
+which information is lost. It suggests a test: hold the second
+comparison well outside the weight cell when measuring gradient
+survival.
+
+\subsection{A finite residual is not an exact master}
+
+Use the sign convention that $u_t$ is an increment, already
+including the negative learning rate. Set $r_0=0$ and, first in
+exact arithmetic between stores, form
+\begin{align}
+ c_t &= u_t+r_t,\qquad w_{t+1}=Q(w_t+c_t),\\
+ r_{t+1} &= R(c_t-(w_{t+1}-w_t)).
+\end{align}
+This is a Kahan-style error return, with the sign chosen so that
+the next update adds the residual. $R$ is a separately specified
+store. A 16-bit residual in the experiments means BF16, including
+when the visible weight is E4M3. It is a real memory cost.
+
+\begin{proposition}[Finite-window escape budget]
+Let $\epsilon_t=r_{t+1}-(u_t+r_t-(w_{t+1}-w_t))$ include all
+residual and intermediate arithmetic error. Then
+\[
+ w_T-w_0=\sum_{t<T}u_t-r_T+\sum_{t<T}\epsilon_t.
+\]
+The identity allows arbitrary stores. For escape let $Q$ be
+deterministic RN on a fixed grid with a finite upper neighbor of
+$w_0$. For a constant positive increment $u$, suppose all preceding
+visible proposals stayed at $w_0$, the spacing above it is fixed
+at $h$, $|\epsilon_t|\le b<u$, and the proposal arithmetic before
+the weight store at step $T-1$ has error at most $a$. A first
+change must occur by step $T$ if
+$Tu-(T-1)b-a>h/2$.
+\end{proposition}
+\begin{proof}
+Sum the defining equation for $\epsilon_t$ and cancel intermediate
+states. If all previous proposals stayed, the residual at $T-1$
+is at least $(T-1)(u-b)$. Adding one more increment and allowing
+the final arithmetic error puts the proposal strictly above the
+upper midpoint. This contradicts another stay.
+\end{proof}
+
+The escape implication fails for SR: take $w_0=1$ in BF16,
+$h=2^{-7}$, $u=3h/4$, $T=1$ and $a=b=0$. The proposal
+satisfies the strict test but the probability of staying is $1/4$.
+The residual on that event is exactly representable in BF16.
+The strict inequality avoids a parity convention at the boundary.
+For exact feedback and $u=h/4$ from an even endpoint, the first
+two updates stay and the third moves. If $R(u)=0$ while the weight
+also stays, the recurrence can instead remain at $(w_0,0)$ forever.
+For MXFP4 the neighbors may change because a different entry moves
+the shared scale. The identity still holds, but the constant-cell
+escape condition then need not apply. There is no general bound on
+training progress from a count of changed coordinates.
+
+\section{A guarded polar step}
+
+\subsection{Local iteration}
+
+The working block is divided by its Frobenius norm if it is
+nonzero. Transpose tall matrices so that the Gram matrix uses the
+smaller dimension. Store the normalized result as $X_0$. For
+$H=XX^T$, use the degree-five map from the Muon technical note
+\cite{muon} and a degree-three finishing map:
+\begin{align}
+ P_5(X)&=3.4445 X+(-4.775 H+2.0315 H^2)X,\\
+ P_3(X)&=1.5 X-0.5 H X.
+\end{align}
+Raw arms take five quintics. The guarded default takes three
+quintics and two cubics. In the compensated inner loop, with
+$C_0=0$, compute $Z_i=P(X_i)+C_i$, store $X_{i+1}=Q(Z_i)$ and
+return $C_{i+1}=Z_i-X_{i+1}$ to the next polynomial. This
+residual is temporary, wide and distinct from weight feedback.
+The Gram products and polynomial expressions use binary64 in the
+low-bit simulator. Only the specified matrix boundaries are
+rounded. The FP32 control uses FP32 products and polynomial,
+with a wide initial norm.
+
+The quintic sends 1 to $0.701$, so demanding pointwise convergence
+to 1 from repeated use of that polynomial would be inappropriate.
+In exact arithmetic the cubic has derivative zero at 1 and
+\[
+ 1-P_3(1+z)=\tfrac32 z^2+\tfrac12 z^3
+\]
+on a scalar. The local expansion is a reason to switch, not an
+error bound on the rounded matrix sequence.
+
+\subsection{Selection and recovery}
+
+The guard remembers the earliest candidate, including $X_0$, with
+the smallest observed $\norm{XX^T-I}_F$. It abandons an iteration
+with a nonfinite score or one exceeding $4\sqrt{\min(m,n)}$.
+Numerical rank counts singular values exceeding
+$\max(m,n)\,2^{-23}\sigma_1$, separately for the pre-store matrix
+and the chosen candidate. If the ranks differ or the escape test
+fires, the candidate is replaced with $U_r V_r^T$ from a wide
+SVD of the pre-store block after dyadic normalization. A zero block
+gives zero. The replacement reaches the update in an FP32 carrier;
+it is not first projected back into the low-bit direction grid.
+
+\begin{center}
+\begin{minipage}{.93\linewidth}
+\hrule\medskip
+\textbf{One optimizer step on a matrix.} Persistent state:
+visible $W$, momentum codes $M$ with exponent $e$, weight return
+$R$. Initialize the moment, exponent and return to zero.
+\begin{enumerate}
+\item Decode the old momentum. Form $G=\beta\,2^e M+\nabla L(W)$.
+Compute $e_G$ and $A$. Persist $M'=Q(A)$ and $e'=e_G$.
+\item Store the working copy of $A$; under SR draw independently.
+Normalize, iterate, select and check rank as above. Restore the
+original orientation and call the result $D$.
+\item Form $c=-\eta(D+\lambda W)+R$, store $W'=Q(W+c)$,
+and persist $R'=Q_{\rm BF16}(c-(W'-W))$. Count unchanged entries
+before overwriting $W$. Save the stream for continuation.
+\end{enumerate}
+\hrule
+\end{minipage}
+\end{center}
+
+For full row rank the score measures orthogonality, but for rank
+$r<m$ even a correct $m$-row partial isometry scores
+$\sqrt{m-r}$. Equal numerical ranks do not imply equal singular
+subspaces. A spurious mode may replace a true one.
+A skipped fallback is not proof that the direction is accurate.
+The default implementation pays for two singular-value computations
+on every rank-checked matrix and an additional decomposition on recovery.
+It is a reference policy, not a proposed fast kernel.
+
+\subsection{Optimizer variants and arithmetic boundaries}
+
+All experiments use dense FP32 parameters containing decoded visible
+values, with the initial weight rounded by RN before the first
+forward pass. Autograd, activations and gradient production remain
+FP32 in the training suites; the scalar diagnostics use binary64.
+The momentum proposal is computed from the old decoded
+moment and the current gradient, without a separate gradient cast.
+Thus in the absence of momentum the first low-bit store is the
+gradient store. In the original grid the separated path reconstructs the moment with a
+wide exponent shift; the unscaled path forms the sum in the FP32
+carrier. Persistent moment codes are written to FP32 tensors. The
+matrix multiplier on the update is one, with no aspect-ratio gain,
+Nesterov extrapolation, warmup or decay schedule. We set $\beta=.9$
+and weight decay $\lambda=0$.
+
+\begin{center}\small
+\begin{tabular}{lcccl}
+\toprule
+Arm & scale & weight return & rounding & polar rule\\
+\midrule
+Raw & no & none & RN & five quintics\\
+SR & no & none & SR & five quintics\\
+EF & no & BF16 & RN & five quintics\\
+Scale & yes & none & RN & five quintics\\
+Dyadic & yes & BF16 & RN & guarded with inner return\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+SR is applied at every specified low-bit store after initialization,
+including the moment, working copy, normalized iterates and weight.
+It is not a weight-only randomization. EF isolates the weight
+return. Scale changes range and sum precision together; it omits
+the weight return.
+Dyadic changes several components simultaneously. The difference
+between Scale and Dyadic is therefore not an estimate of the
+effect of the rank guard alone.
+
+The library also permits an explicit BF16, FP32 or FP64 master in
+place of weight feedback. The update is applied to the master and
+a view is emitted for the next forward pass. Gradients still depend
+on that view. Neither a high-precision master nor a residual promises
+replay of an entirely high-precision model. We compare BF16 and FP32 masters in the second language study.
+
+\section{Autograd diagnostics before training}
+
+\subsection{Permanent stalls}
+
+Use the sign update on $\lambda(x-2)^2/2$ from $x=1$. For the
+gradient diagnostic take $\lambda=\delta_g/2$ and step $1/8$;
+the negative half-tick goes to zero. For the weight diagnostic take
+$\lambda=1$ and step $2^{-9}$ in BF16 or $2^{-5}$ in E4M3.
+Both steps are one quarter of the upward spacing. Raw RN returns
+the same state after one step, so induction proves permanent
+absorption. A trace of 32 steps checks the implementation, not
+the infinite-time claim. With pre-store separation and a BF16
+return we observe the following first changes and endpoints.
+There is no momentum in these tests.
+
+\begin{center}
+\begin{tabular}{llrrr}
+\toprule
+Store & failing site & raw $x_{32}$ & first change & repaired $x_{32}$\\
+\midrule
+BF16 & gradient & 1 & 1 & 2\\
+BF16 & weight & 1 & 3 & 1.0625\\
+E4M3 & gradient & 1 & 1 & 2\\
+E4M3 & weight & 1 & 3 & 2\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Four-cycles with a single weight store}
+
+For $f(x)=(x^2-1)^2/4$, let $g=x(x^2-1)$, $D=g$ for GD and
+$D=g/(|g|+1/2)$ for P. Starting at $1/4$, apply
+$x^+=\RN(x-\eta D)$. The gradients are deliberately not cast in
+these witnesses. Each update differentiates the loss in PyTorch;
+the verifier independently evaluates each RN proposal as a rational
+number. The first occurrence of the recurrent word is indexed by
+$s$ with the initial state at index zero.
+
+\begin{center}\small
+\begin{tabular}{llrrl}
+\toprule
+Store & rule & $\eta$ & $s$ & four recurrent values in order\\
+\midrule
+BF16 & GD & $19/16$ &11& $73/64,47/64,145/128,3/4$\\
+BF16 & P & $7/8$ &3& $143/128,103/128,9/8,51/64$\\
+E4M3 & GD & $51/32$ &2& $5/4,1/8,5/16,3/4$\\
+E4M3 & P & $77/64$ &2& $9/8,11/16,5/4,9/16$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Forty updates agree in each case. Four distinct recurrent codes
+and a closing edge certify least period four for the deterministic
+map. For example, the E4M3 GD step from $5/4$ has
+$g=45/64$ and proposal $265/2048$; the successor $1/8$ is closer
+than $9/64$. Applying the same test at every edge certifies the
+word without extrapolating a floating tolerance.
+
+Changing the weight rule can disrupt a word without solving the
+optimization problem. In the stored traces, EF reaches 1 in both
+E4M3 examples by step 40, but neither BF16 EF endpoint is 1.
+The single seeded SR path for E4M3 GD ends negative, at $-5/16$.
+These are path observations, not probability estimates or proofs of
+elimination of all four-cycles. With a return register even the
+definition of a repeated state must change.
+
+\subsection{Oscillation inside the factorizer}
+
+There is another, distinct period experiment. Start at the scalar
+unit matrix and store after each raw quintic. In E4M3 the first
+four outputs are $11/16,9/8,3/4,1$. In BF16 the stored trajectory
+enters a nonconstant four-word after the first value. In contrast
+the guarded rule returns 1 for each tested budget from one through
+twelve: $X_0$ already attains zero defect, and a tie cannot replace
+it. This is selection, not convergence of the unguarded map. We do
+not infer a periodic optimizer state from a periodic inner iteration.
+
+
+\section{Paired factorization and bilinear fits}
+
+\subsection{Protocol and denominators}
+
+For each seed $201,\ldots,210$ draw two orthogonal bases by QR of
+independent standard normal $8\times 8$ matrices in PyTorch. Use the
+target $B=U\Sigma V^T$ with
+$\Sigma_{ii}=\kappa^{-(i-1)/7}$ for $1\le i\le8$ and
+$\kappa\in\{10,100,1000\}$. For the tied problem take the left
+singular vectors $Q$ of $B$ and set $A=Q\Sigma Q^T$. This avoids
+squaring the prescribed condition number. Minimize
+\[
+ L_{\rm tied}=\frac{\norm{XX^T-A}_F^2}{128},\qquad
+ L_{\rm bilinear}=\frac{\norm{XY^T-B}_F^2}{128}.
+\]
+Here $\kappa$ specifies the target spectrum, not a condition number
+of the nonconvex Hessian. The bilinear loss has a change-of-basis
+symmetry and a singular Hessian at many solutions. No held-out
+prediction interpretation is assigned to these full-target fits.
+
+Initialize factors with independent normal entries of standard
+deviation $.2$, round once in the target format and take 48 full
+gradient steps at $.004$. All four arms share initial stored factors
+for a given problem, format and seed. The fixed small step stresses
+the final store. It is not tuned to estimate the best possible
+performance of each method. There are
+$2\cdot4\cdot3\cdot10\cdot4=960$ runs. Reusing seeds across
+conditions does not give 960 independent samples.
+
+Let $N$ be the number of visible scalars. For $S$ steps we report
+\[
+ z=100\,\frac{\sum_{t=1}^S\sum_{j=1}^N
+            {\bf1}\{w_{t,j}=w_{t-1,j}\}}{SN}.
+\]
+Equality is tested on decoded values, including signed zeros as
+equal. A zero proposal, a true stationary coordinate and a rounded
+away change all count. $z$ is not a fraction of provably absorbing
+states. The denominators per run are 3072 and 6144. Fallback
+percentage divides the number of direction replacements by the
+number of matrix polar calls. Unguarded methods have no such branch.
+
+\subsection{Failure convention and completion}
+
+The first execution stopped on a nonfinite gradient in the matrix
+stage. We kept the already completed language runs and restarted
+the full matrix schedule with exception logging, unchanged
+hyperparameters, seeds and update rules. We use the restarted
+schedule once, with no replacement seeds. The table shows the
+only arms with incomplete cells. Entries for the three condition
+numbers count finite completions out of ten; the last column
+counts failures out of thirty. Every other cell completed ten.
+
+\begin{center}\small
+\begin{tabular}{lllrrrr}
+\toprule
+Problem & store & arm & 10 & 100 & 1000 & failed\\
+\midrule
+% BEGIN fails
+tied & MXFP4 & SR & 3 & 6 & 7 & 14 \\
+bilinear & MXFP4 & SR & 4 & 6 & 9 & 11 \\
+% END fails
+\bottomrule
+\end{tabular}
+\end{center}
+
+Of 960 attempts, 935 completed. All 25 failures occurred with
+MXFP4 SR. The first exceptions were 16 gradient, eight training
+loss and one endpoint labels. Update indices are zero-based (0--47);
+48 denotes the endpoint. A replay sampled loss and gradients before
+the optimizer, preserving its original exception order. All 16
+gradient exceptions already had nonfinite loss; eight more losses
+were nonfinite with finite gradients. The optimizer precedes the
+loss check. These labels do not identify disjoint causes. A failed fit has null final loss, an
+error indicator, failure index and elapsed time. We do not assign
+it a favorable loss or a zero time. Loss, unchanged fraction and
+per-step time in the next two tables condition on completion;
+for incomplete cells they are subject to survival bias.
+Notation such as 1.76e+13 indicates a decimal power of ten.
+
+\subsection{Tied results}
+
+Each loss column is the arithmetic mean over completed fits,
+multiplied by $10^3$. The last three columns pool all three
+conditions: percentage of unchanged scalar updates, mean training
+milliseconds per step and percentage of polar calls replaced by
+SVD. We retain large losses in the mean. There is no removal of
+slow runs, best-iterate selection or substitution of a shorter
+trajectory for a difficult seed.
+
+\begin{center}\small
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrrrrr}
+\toprule
+Store & arm & 10 & 100 & 1000 & $z$ & ms & SVD\\
+\midrule
+% BEGIN tied
+BF16 & Raw & 6.579 & 6.357 & 6.675 & 23.12 & 1.82 & 0.00 \\
+BF16 & SR & 6.411 & 6.151 & 6.516 & 22.33 & 2.46 & 0.00 \\
+BF16 & EF & 6.4 & 6.211 & 6.563 & 22.43 & 1.43 & 0.00 \\
+BF16 & Dyadic & 5.921 & 5.756 & 6.077 & 21.51 & 2.80 & 0.00 \\
+E4M3 & Raw & 12.66 & 13.44 & 14.36 & 96.29 & 1.27 & 0.00 \\
+E4M3 & SR & 6.478 & 6.295 & 6.648 & 84.96 & 2.17 & 0.00 \\
+E4M3 & EF & 6.572 & 6.42 & 6.768 & 85.60 & 2.50 & 0.00 \\
+E4M3 & Dyadic & 5.953 & 5.828 & 6.097 & 85.49 & 3.05 & 0.00 \\
+E5M2 & Raw & 12.87 & 13.6 & 14.37 & 98.35 & 1.24 & 0.00 \\
+E5M2 & SR & 1.76e+13 & 1.785e+13 & 8.735e+12 & 90.39 & 2.44 & 0.00 \\
+E5M2 & EF & 6.458 & 6.201 & 6.609 & 90.45 & 1.68 & 0.00 \\
+E5M2 & Dyadic & 6.144 & 5.898 & 6.231 & 90.40 & 2.53 & 0.07 \\
+MXFP4 & Raw & 9.406e+14 & 12.79 & 14.87 & 99.64 & 3.24 & 0.00 \\
+MXFP4 & SR & 3.607e+26 & 2.473e+36 & 6.189e+23 & 96.26 & 3.61 & 0.00 \\
+MXFP4 & EF & 6.835e+12 & 6.107 & 4.314e+04 & 97.35 & 3.35 & 0.00 \\
+MXFP4 & Dyadic & 6.613 & 5.998 & 6.064 & 97.75 & 3.20 & 0.14 \\
+% END tied
+\bottomrule
+\end{tabular}
+\end{center}
+
+Tied E4M3 changes from 96.29 percent unchanged under Raw
+to 85.49 percent with Dyadic. At condition 100 the corresponding
+mean losses are .01344 and .005828. But SR has a slightly
+\emph{smaller} unchanged fraction and also recovers much of the
+loss. At the other extreme, the E5M2 SR cell means are dominated
+by very large finite values. The extra exponent range does not
+make a repeated, unguarded quintic stable. Once a singular value
+leaves the useful interval, the leading degree-five term can
+magnify it rapidly. The rows alone cannot identify the first
+unstable operation in each run.
+
+\subsection{Bilinear results}
+
+The units are unchanged. Unlike the tied experiment, this one
+updates both factors, each with a separate momentum and a separate
+exponent when enabled. Holding the seed fixed also holds the target
+and the two initial draws fixed. It does not hold later gradients
+fixed, so a final loss contrast measures a trajectory effect rather
+than a single rounding error.
+
+\begin{center}\small
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrrrrr}
+\toprule
+Store & arm & 10 & 100 & 1000 & $z$ & ms & SVD\\
+\midrule
+% BEGIN bilinear
+BF16 & Raw & 12.82 & 9.122 & 8.121 & 23.05 & 3.02 & 0.00 \\
+BF16 & SR & 12.78 & 9.096 & 8.063 & 22.17 & 3.87 & 0.00 \\
+BF16 & EF & 12.76 & 9.074 & 8.058 & 22.25 & 2.96 & 0.00 \\
+BF16 & Dyadic & 12.45 & 8.723 & 7.679 & 21.34 & 4.43 & 0.10 \\
+E4M3 & Raw & 20.74 & 15.58 & 14 & 96.52 & 3.48 & 0.00 \\
+E4M3 & SR & 13.02 & 9.153 & 8.131 & 83.84 & 4.14 & 0.00 \\
+E4M3 & EF & 13.27 & 9.574 & 8.58 & 85.88 & 3.54 & 0.00 \\
+E4M3 & Dyadic & 12.6 & 8.803 & 7.811 & 84.22 & 4.71 & 0.00 \\
+E5M2 & Raw & 21.38 & 15.73 & 14.24 & 98.04 & 2.89 & 0.00 \\
+E5M2 & SR & 3.539e+06 & 7.372e+06 & 3.19e+06 & 90.72 & 4.17 & 0.00 \\
+E5M2 & EF & 13.04 & 9.243 & 8.126 & 89.45 & 3.14 & 0.00 \\
+E5M2 & Dyadic & 12.66 & 8.855 & 7.771 & 89.27 & 3.96 & 0.03 \\
+MXFP4 & Raw & 1.897e+21 & 4.026e+04 & 132.7 & 99.78 & 4.03 & 0.00 \\
+MXFP4 & SR & 3.125e+27 & 1.316e+22 & 7.949e+33 & 95.03 & 6.21 & 0.00 \\
+MXFP4 & EF & 1.205e+21 & 75.42 & 61.95 & 97.48 & 5.39 & 0.00 \\
+MXFP4 & Dyadic & 13.03 & 9.096 & 7.991 & 97.74 & 6.37 & 0.00 \\
+% END bilinear
+\bottomrule
+\end{tabular}
+\end{center}
+
+Again the largest raw zero-delta fractions occur on coarse
+grids. On MXFP4 the combined method still leaves more than 97
+percent of entries unchanged. Its lower loss on these problems
+does not imply dense update survival. In BF16 the absolute
+difference from EF is modest and comes with additional work:
+4.43 versus 2.96 ms per step for this small bilinear model.
+
+\subsection{Sensitivity to extreme endpoints}
+
+Large finite endpoints can dominate an arithmetic mean. As a
+post hoc diagnostic we pair within problem, format, condition and
+seed. Each pair of columns reports the number of strictly lower
+Dyadic losses over the number of jointly finite pairs, and the
+median of $10^3(L_{\rm Dyadic}-L_{\rm comparator})$. These are
+descriptive counts over three correlated conditions per seed,
+not independent Bernoulli trials.
+
+\begin{center}\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrrrrr}
+\toprule
+ & & \multicolumn{2}{c}{Raw} & \multicolumn{2}{c}{SR} & \multicolumn{2}{c}{EF}\\
+Problem & store & lower & median & lower & median & lower & median\\
+\midrule
+% BEGIN robust
+tied & BF16 & 26/30 & -0.511 & 26/30 & -0.313 & 26/30 & -0.379 \\
+tied & E4M3 & 30/30 & -7.44 & 19/30 & -0.327 & 30/30 & -0.576 \\
+tied & E5M2 & 30/30 & -7.37 & 25/30 & -4.15 & 23/30 & -0.208 \\
+tied & MXFP4 & 30/30 & -6.63 & 16/16 & -1.12e+17 & 19/30 & -0.136 \\
+bilinear & BF16 & 25/30 & -0.346 & 24/30 & -0.278 & 25/30 & -0.252 \\
+bilinear & E4M3 & 30/30 & -6.79 & 25/30 & -0.196 & 30/30 & -0.776 \\
+bilinear & E5M2 & 30/30 & -6.75 & 27/30 & -3.05e+06 & 27/30 & -0.26 \\
+bilinear & MXFP4 & 30/30 & -6.56 & 19/19 & -6.68e+17 & 21/30 & -0.159 \\
+% END robust
+\bottomrule
+\end{tabular}
+\end{center}
+
+For tied MXFP4, EF has an extremely large mean at condition ten,
+but across the three conditions the median paired difference is
+small. Replacement of the mean by a robust statistic materially
+changes the size of the apparent advantage. On tied E4M3, Dyadic
+beats SR on 19 of 30 pairs, not on every seed. All comparisons
+are conditional on this one fixed step size.
+
+\paragraph{Storage in these fits.}
+For unguarded Raw and SR the ideal weight-plus-moment costs, in
+bytes per scalar, are 4 for BF16, 2 for either FP8, and
+$34/32=1.0625$ for MXFP4. Every matrix has exactly two complete
+MX blocks per array. EF adds 2. Dyadic adds 2 plus $2/64$ for
+the exponent, giving $6.03125$, $4.03125$ or $3.09375$ bytes
+respectively. The decoded tensor costs are 8 for Raw and SR, 12
+for EF and Dyadic. Cost per scalar is unchanged when adding the
+second factor. Temporary matrices are not part of these counts.
+
+\subsection{Guarded SR and rate sensitivity}
+
+All 35 finite raw MXFP4 SR endpoints exceeded initialization.
+Which part of the guard bundle matters? We added two post hoc
+controls on the same 60 instances at $.004$. Keep SR, FP32 momentum
+accumulation and the initial stream seed ($50000+$ fit seed);
+omit outer separation, inner return and weight feedback throughout.
+MixOff changes only the last two quintics to cubics. MixOn adds
+earliest-best selection and escape, with rank checks and recovery
+still off. GSR adds those checks and recovery. We replayed GSR
+to count work; this adds no new independent instances.
+
+\begin{center}\footnotesize
+\begin{tabular}{lrrrrr}
+\toprule
+MXFP4 & finite & improved & max finite loss & escapes & optimizer SVDs\\
+\midrule
+% BEGIN mix
+SR & 35/60 & 0/60 & 1.48e+34 & 0 & 0 \\
+MixOff & 59/60 & 16/60 & 2.19e+35 & 0 & 0 \\
+MixOn & 60/60 & 60/60 & 0.01743549 & 253 & 0 \\
+GSR & 60/60 & 60/60 & 0.01738461 & 250 & 8890 \\
+% END mix
+\bottomrule
+\end{tabular}
+\end{center}
+Improvement means strictly below the paired initial loss, with all
+attempts in the denominator. MixOff failed once on a nonfinite gradient
+(tied, $\kappa=1000$, seed 203). The shared tied-target construction
+is excluded from optimizer work. GSR replaced 250 of 4320 directions;
+all 250 triggered escape, leaving no rank-only replacement.
+MixOn already improved 60/60 with zero optimizer SVDs. Against
+MixOn, GSR had 26 lower losses, 12 ties and 22 higher losses.
+Thus recovery was unnecessary for this endpoint criterion here.
+Selection and escape remain bundled; branch changes can shift later
+SR draws. Neither equivalence nor a general failure of SR follows.
+
+The following stress extension reuses the same instances. Each entry
+is a mean over 30 fits times 1000; the last columns count strict
+Dyadic wins against Raw, SR and EF. The 960 additional fits at
+$.016$ and $.064$ all completed. At $.064$ E4M3 improves on Raw
+in both tasks, while BF16 Dyadic trails EF and SR on mean loss.
+These are rate slices, not validation-selected winners.
+
+\begin{center}\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrrrrrrr}
+\toprule
+Task & store & LR & Raw & SR & EF & Dyadic & R & S & E\\
+\midrule
+% BEGIN stress
+tied & BF16 & .004 & 6.537 & 6.359 & 6.392 & 5.918 & 26 & 26 & 26 \\
+tied & BF16 & .016 & 0.336 & 0.333 & 0.335 & 0.292 & 20 & 18 & 21 \\
+tied & BF16 & .064 & 0.287 & 0.276 & 0.256 & 0.290 & 16 & 16 & 12 \\
+tied & E4M3 & .004 & 13.483 & 6.474 & 6.587 & 5.959 & 30 & 19 & 30 \\
+tied & E4M3 & .016 & 6.944 & 0.463 & 0.523 & 0.308 & 30 & 26 & 29 \\
+tied & E4M3 & .064 & 0.689 & 0.740 & 0.673 & 0.300 & 28 & 29 & 29 \\
+bilinear & BF16 & .004 & 10.021 & 9.979 & 9.965 & 9.618 & 25 & 24 & 25 \\
+bilinear & BF16 & .016 & 1.725 & 1.711 & 1.720 & 1.107 & 26 & 25 & 26 \\
+bilinear & BF16 & .064 & 0.350 & 0.338 & 0.348 & 0.370 & 14 & 14 & 14 \\
+bilinear & E4M3 & .004 & 16.770 & 10.102 & 10.476 & 9.739 & 30 & 25 & 30 \\
+bilinear & E4M3 & .016 & 7.937 & 2.079 & 3.090 & 1.254 & 30 & 29 & 30 \\
+bilinear & E4M3 & .064 & 1.291 & 1.202 & 1.303 & 0.421 & 30 & 30 & 30 \\
+% END stress
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{A causal residual language model: original budget}
+
+\subsection{Text, split boundaries and exposure}
+
+We use the public-domain book text of Lewis Carroll's
+\emph{Alice's Adventures in Wonderland} \cite{alice}, removing
+front and end matter. Retain the chapter headings, map curly quotes
+and the long dash to ASCII punctuation, lowercase, drop remaining
+nonprintable or non-ASCII characters except line feeds, collapse
+whitespace and terminate each split with a line feed. The alphabet
+is fixed at 128 ASCII codes. No vocabulary is fit on the test set.
+The bundle contains the actual input bytes. The split is by chapter
+before window formation, without cross-split context or overlap.
+
+\begin{center}
+\begin{tabular}{llrr}
+\toprule
+Use & chapters & bytes & scored transitions per evaluation\\
+\midrule
+Training & I--IX & 109467 & sampled\\
+Validation & X & 11298 & 11280\\
+Test & XI--XII & 21828 & 21792\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The verifier checks that no 49-byte span occurs in two splits.
+Shorter phrases, names and narrative context can recur. This is a
+within-book generalization test, not a domain transfer experiment.
+For evaluation, windows start at $0,48,96,\ldots$ and contain 49
+bytes. Each scores the last 48 bytes given the preceding context
+in that window. Adjacent windows share a boundary byte but no
+prediction target. Drop an incomplete final window. Validation
+and test CE are mean negative log probabilities in nats, not bits
+or word-level perplexity.
+
+\subsection{Network and batch stream}
+
+Six residual blocks use pre-layer normalization \cite{preln} with
+no learned affine parameters. Let $X$ contain 48 token states
+of width 16. A block maps
+\begin{align*}
+ Y&=X+\mathrm{Attn}(\mathrm{LN}(X)) W_o,\\
+ X'&=Y+\mathrm{GELU}(\mathrm{LN}(Y)W_1)W_2 .
+\end{align*}
+Attention has two heads of dimension eight, a joint query/key/value
+projection, and causal masking before softmax. Apply rotary position
+embedding \cite{rope} to query and key pairs with angle
+$t\,10000^{-2j/8}$ at position $t$ and pair $j=0,1,2,3$.
+There is a final layer normalization, separate embedding and
+readout matrices, no biases and no dropout. Embeddings start at
+normal standard deviation $.2$; other linear maps use PyTorch's
+default initialization. All 26 matrices, including the input and
+output, use the arm's optimizer. This departs from the common
+practice of using AdamW for the endpoints of a Muon network.
+There are $2(128)(16)+6(3+1+2+2)16^2=16384$ trainable scalars.
+
+Training draws eight starting offsets uniformly with replacement
+from all valid training windows per step. For seed $s$, use the
+CPU default generator seeded at $s$ for model initialization,
+a NumPy stream seeded at $10000+s$ for offsets and a separate
+optimizer stream at $50000+s$. The digest of the complete batch
+tensor is stored per run. With 144 steps the budget is 55296
+prediction targets per final model, counting repetitions. This
+short horizon and small width limit extrapolation to larger
+language models. The object of comparison is the optimizer under
+this budget, not the quality of the resulting text generator.
+
+\subsection{Controls and validation-only selection}
+
+The FP32 control keeps FP32 parameters and moment, applies the
+five-step raw polynomial and uses exactly the same minibatches.
+It is a reference, not a lower bound on test CE. BF16 AdamW
+\cite{adamw} stores the visible parameters and both moments in
+BF16 under RN. It uses $(.9,.999)$, bias correction, $10^{-8}$
+in the denominator and the same zero weight decay as the other
+arms. Its step counter is an integer outside the tensor payload.
+The five low-precision polar policies are each run in BF16 and
+E4M3. The term FP8 in this suite always denotes E4M3.
+
+Each arm receives all four rates at seeds 101 and 102 for 48
+steps. Select the lowest arithmetic mean validation CE at the
+last pilot step, breaking ties toward the smaller rate. Save all
+choices before starting the held-out runs. There are 96 pilots;
+the pilot code does not evaluate test CE. The table gives
+validation means and the choice, not test-based rankings.
+
+\begin{center}\small
+\begin{tabular}{lrrrrr}
+\toprule
+Arm & .001 & .004 & .016 & .064 & selected\\
+\midrule
+% BEGIN grid
+FP32 & 4.6574 & 4.2510 & 3.6900 & 2.8030 & 0.064 \\
+Adam & 3.8189 & 2.9802 & 2.7346 & 2.9167 & 0.016 \\
+Raw-BF16 & 4.8468 & 4.2600 & 3.6890 & 2.8014 & 0.064 \\
+SR-BF16 & 4.6553 & 4.2499 & 3.6893 & 2.8013 & 0.064 \\
+EF-BF16 & 4.6570 & 4.2507 & 3.6896 & 2.8008 & 0.064 \\
+Scale-BF16 & 4.8475 & 4.2611 & 3.6897 & 2.7998 & 0.064 \\
+Dyadic-BF16 & 4.5899 & 4.2054 & 3.5690 & 2.7299 & 0.064 \\
+Raw-E4M3 & 5.0874 & 4.8529 & 4.2150 & 3.0849 & 0.064 \\
+SR-E4M3 & 4.6601 & 4.2644 & 3.6856 & 2.8769 & 0.064 \\
+EF-E4M3 & 4.6982 & 4.2727 & 3.7138 & 2.8480 & 0.064 \\
+Scale-E4M3 & 5.0874 & 4.8567 & 4.2043 & 3.0707 & 0.064 \\
+Dyadic-E4M3 & 4.6338 & 4.2269 & 3.5880 & 2.7360 & 0.064 \\
+% END grid
+\bottomrule
+\end{tabular}
+\end{center}
+
+Every polar arm selects the upper boundary. This is a substantial
+limitation: the experiment cannot locate its optimal rate beyond
+the grid. We retain the original grid and choices here; the second study is new.
+The AdamW selection is interior. Equal grid access does not entail
+equal quality of tuning for different update units or identical
+rankings at the longer training horizon.
+
+\section{Original held-out measurements}
+
+For each frozen choice train from scratch at seeds 301--305 for
+144 steps. Evaluate validation and test at the end with no early
+stopping. No seed contributes to both choice and final evaluation.
+Each row aggregates five runs, or 11,796,480 scalar update attempts.
+SD denotes the sample standard deviation of test CE over seeds.
+The last three columns have the same units as in the factor fits.
+For AdamW there are no polar calls; its replacement column is
+displayed as zero by convention.
+
+\begin{center}\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+Arm & validation & test & SD & $z$ & ms & SVD\\
+\midrule
+% BEGIN held
+FP32 & 2.2859 & 2.2210 & 0.0147 & 8.63 & 59.14 & 0.00 \\
+Adam & 2.3976 & 2.3322 & 0.0453 & 24.64 & 42.45 & 0.00 \\
+Raw-BF16 & 2.2968 & 2.2313 & 0.0287 & 16.16 & 56.95 & 0.00 \\
+SR-BF16 & 2.2785 & 2.2193 & 0.0154 & 15.88 & 65.11 & 0.00 \\
+EF-BF16 & 2.2839 & 2.2217 & 0.0123 & 15.98 & 60.12 & 0.00 \\
+Scale-BF16 & 2.2875 & 2.2218 & 0.0126 & 16.12 & 74.30 & 0.00 \\
+Dyadic-BF16 & 2.2790 & 2.2200 & 0.0198 & 16.58 & 59.98 & 0.85 \\
+Raw-E4M3 & 2.5585 & 2.4821 & 0.0208 & 67.70 & 55.11 & 0.00 \\
+SR-E4M3 & 2.4016 & 2.3368 & 0.0173 & 58.21 & 99.06 & 0.00 \\
+EF-E4M3 & 2.3574 & 2.2878 & 0.0324 & 62.11 & 45.35 & 0.00 \\
+Scale-E4M3 & 2.5007 & 2.4215 & 0.0341 & 65.18 & 48.06 & 0.00 \\
+Dyadic-E4M3 & 2.2989 & 2.2372 & 0.0382 & 60.23 & 80.41 & 0.70 \\
+% END held
+\bottomrule
+\end{tabular}
+\end{center}
+
+The largest change relative to Raw occurs in E4M3. The mean
+test reduction is about 0.245 nat, while the fraction unchanged
+drops by about 7.47 percentage points. There is still a gap of
+0.0163 nat to FP32. Comparing only against the raw low-bit store
+would substantially overstate the incremental benefit: the
+feedback-only control already brings the E4M3 mean to 2.2878.
+
+In BF16 the interpretation changes. The combined method, SR and
+the FP32 reference fall within .002 nat of one another on the
+sample means. SR has the lowest mean of these three, and Dyadic has
+a slightly larger fraction of unchanged entries than even Raw.
+Nothing in these data establishes a BF16 advantage over SR. The
+selected AdamW control is competitive at the short pilot horizon
+but behind FP32 at the final horizon.
+
+\subsection{Seed-level checks}
+
+The columns below are individual test CE values. A column holds
+the same initialization seed and batch stream across methods,
+not necessarily identical starting weights after the initial cast.
+Differences between formats include initialization rounding.
+
+\begin{center}\small
+\begin{tabular}{lrrrrr}
+\toprule
+Arm & 301 & 302 & 303 & 304 & 305\\
+\midrule
+% BEGIN seeds
+FP32 & 2.2465 & 2.2166 & 2.2184 & 2.2139 & 2.2094 \\
+Adam & 2.3173 & 2.3547 & 2.3914 & 2.2691 & 2.3285 \\
+Raw-BF16 & 2.2747 & 2.2459 & 2.2178 & 2.2055 & 2.2127 \\
+SR-BF16 & 2.2396 & 2.2276 & 2.2196 & 2.1997 & 2.2101 \\
+EF-BF16 & 2.2314 & 2.2303 & 2.2271 & 2.2176 & 2.2019 \\
+Scale-BF16 & 2.2305 & 2.2264 & 2.2327 & 2.2016 & 2.2179 \\
+Dyadic-BF16 & 2.2411 & 2.2359 & 2.2158 & 2.1910 & 2.2160 \\
+Raw-E4M3 & 2.4848 & 2.4920 & 2.5048 & 2.4801 & 2.4488 \\
+SR-E4M3 & 2.3481 & 2.3307 & 2.3102 & 2.3545 & 2.3409 \\
+EF-E4M3 & 2.3267 & 2.2753 & 2.2999 & 2.2400 & 2.2973 \\
+Scale-E4M3 & 2.4160 & 2.4509 & 2.4617 & 2.3836 & 2.3952 \\
+Dyadic-E4M3 & 2.2997 & 2.2225 & 2.2130 & 2.2050 & 2.2460 \\
+% END seeds
+\bottomrule
+\end{tabular}
+\end{center}
+
+For each comparator $C$ let $d_s$ be Dyadic test CE in the stated
+format minus $C$ on seed $s$. The table reports $\bar d$,
+$\bar d\pm2.77645\,s_d/\sqrt{5}$ and the count of strictly
+negative differences. These are descriptive paired Student
+intervals under an independent, approximately normal seed model.
+They condition on the chosen rates and book and do not adjust for
+multiple comparisons. Even five of five differences in one
+direction give two-sided sign-test probability $2/32=.0625$
+under a symmetric continuous null. We do not read a confidence
+interval containing zero as an equivalence test.
+
+\begin{center}\small
+\begin{tabular}{llrrrr}
+\toprule
+Dyadic & comparator & mean & lower & upper & lower CE out of 5\\
+\midrule
+% BEGIN pairs
+BF16 & Raw-BF16 & -0.0113 & -0.0290 & +0.0063 & 4 \\
+BF16 & SR-BF16 & +0.0006 & -0.0080 & +0.0093 & 2 \\
+BF16 & EF-BF16 & -0.0017 & -0.0227 & +0.0193 & 2 \\
+BF16 & Scale-BF16 & -0.0019 & -0.0169 & +0.0132 & 3 \\
+BF16 & FP32 & -0.0010 & -0.0203 & +0.0183 & 3 \\
+BF16 & Adam & -0.1122 & -0.1624 & -0.0621 & 5 \\
+E4M3 & Raw-E4M3 & -0.2449 & -0.3040 & -0.1857 & 5 \\
+E4M3 & SR-E4M3 & -0.0996 & -0.1444 & -0.0548 & 5 \\
+E4M3 & EF-E4M3 & -0.0506 & -0.0792 & -0.0220 & 5 \\
+E4M3 & Scale-E4M3 & -0.1843 & -0.2523 & -0.1163 & 5 \\
+E4M3 & FP32 & +0.0163 & -0.0176 & +0.0502 & 2 \\
+E4M3 & Adam & -0.0949 & -0.1721 & -0.0178 & 5 \\
+% END pairs
+\bottomrule
+\end{tabular}
+\end{center}
+
+Dyadic E4M3 has lower test CE on all five seeds than each of
+Raw, SR and EF in that format. It does not consistently beat FP32.
+Against BF16 SR, Dyadic BF16 has lower CE on only two seeds.
+The interval for that contrast spans both signs. Sampling the same
+book five times through different initializations does not provide
+five independent texts. These comparisons support testing a range
+and feedback intervention in the E4M3 regime, not a general
+superiority claim for polar optimization.
+
+\section{Cost accounting and implementation tradeoffs}
+
+\subsection{Persistent bytes}
+
+Charge each array separately, including the visible model.
+For a format with $b$ packed bytes per scalar, a matrix with $n$
+entries costs $2bn$ bytes for a raw polar step's persistent state.
+The feedback register adds $2n$ and an exponent adds two bytes
+per momentum matrix. Hence the exponent contribution here is
+$52/16384$. The table gives the ideal encoded total in bytes,
+its ratio to parameter count, and the actual persistent tensor
+payload per scalar. The last column is obtained by enumerating
+the parameter and optimizer tensors after a step.
+
+\begin{center}\small
+\begin{tabular}{lrrr}
+\toprule
+Arm & encoded bytes & encoded B/parameter & carrier B/parameter\\
+\midrule
+% BEGIN mem
+FP32 & 131072 & 8.00000 & 8 \\
+Adam & 98304 & 6.00000 & 12 \\
+Raw-BF16 & 65536 & 4.00000 & 8 \\
+SR-BF16 & 65536 & 4.00000 & 8 \\
+EF-BF16 & 98304 & 6.00000 & 12 \\
+Scale-BF16 & 65588 & 4.00317 & 8 \\
+Dyadic-BF16 & 98356 & 6.00317 & 12 \\
+Raw-E4M3 & 32768 & 2.00000 & 8 \\
+SR-E4M3 & 32768 & 2.00000 & 8 \\
+EF-E4M3 & 65536 & 4.00000 & 12 \\
+Scale-E4M3 & 32820 & 2.00317 & 8 \\
+Dyadic-E4M3 & 65588 & 4.00317 & 12 \\
+% END mem
+\bottomrule
+\end{tabular}
+\end{center}
+
+The logical exponent is charged as a signed 16-bit field, while
+the simulator uses a Python integer. The carrier column excludes
+Python objects, counters, random-generator state, nontrainable
+network buffers, allocator slack, gradients and working arrays.
+These are exact counts under the stated boundary, not a measured
+process footprint. In particular there are no packed optimizer
+buffers in this version. An E4M3 experiment can use more actual
+persistent tensor storage than the FP32 control. A BF16 return on
+an E4M3 model costs as much as both raw arrays combined.
+
+\subsection{Wall time and scaling}
+
+The original experiment used a single CPU training process with one PyTorch intra-op
+and one inter-op thread. BLAS and OpenMP thread settings were
+one, CUDA visibility was empty, and MPS fallback was disabled.
+The recorded environment was Python 3.13.5, NumPy 2.5.5 and
+PyTorch 2.16.0 on arm64 macOS. A monotonic nanosecond clock
+covers clearing gradients, forward pass, backward pass and optimizer
+step, including quantization, random draws, equality counts and
+fallbacks. Timing excludes data construction, model setup, logging
+and validation/test inference. We include the first step; there
+is no separate warm-up. The driver shuffles runs within each stage
+with a fixed schedule seed of 8102. This does not isolate the
+host from other activity. Use these measurements as elapsed
+simulator costs rather than intrinsic algorithm constants.
+
+Against Raw, the ratio of mean step times is approximately
+1.05 in BF16 and 1.46 in E4M3. Against E4M3 EF the ratio rises
+to 1.77. The stochastic arm can also be costly: in E4M3 it
+takes about 99 ms per step compared with about 80 ms for Dyadic.
+The guarded BF16 and E4M3 models use respectively 159 and 131
+recoveries in $5\cdot144\cdot26=18720$ calls each. A low
+recovery rate saves a third decomposition; it does not remove the
+two singular-value checks.
+
+For the five E4M3 Dyadic runs, individual means ranged from
+44.08 to 184.70 ms. The median of within-run step medians was
+51.48 ms versus 42.68 for EF, a ratio of 1.21. Paired differences
+of run means (Dyadic minus EF) ranged from $-7.66$ to $147.87$
+ms (sample SD 64.28). The mean ratio above answers a different
+question. At almost equal ideal bytes, Dyadic E4M3 minus BF16
+SR was $+.01792$ nat ($[-.01823,.05407]$, two wins); the latter
+used only 131072 decoded bytes versus 196608.
+
+For a matrix with $m\le n$, a Gram matrix and a Gram-times-block
+product each cost order $m^2n$ arithmetic operations. A Gram square
+adds order $m^3$. The rank tests likewise cost order $m^2n$ and
+can have large constants. At width 16 the Python dispatches and
+copies can matter as much as these operations. Persistent bytes
+also omit at least the current wide iterate and its working
+residual. A fused implementation would have to address both the
+cost of these temporaries and access to the pre-store input for
+recovery. None of the timing ratios estimates accelerator speed.
+
+\section{Interpretation and limits}
+
+Two direct contrasts help locate the failure. In the $.001$
+pilots, Raw E4M3 leaves all $786432$ visible update attempts
+unchanged on each seed. Scale alone also changes none. Their
+validation CE remains exactly at initialization. The combined
+method changes 10345 and 10652 entries (counting repeated visits)
+on seeds 102 and 101 respectively. This is a finite training
+stall, not an infinite-time certificate: minibatches and momentum
+can still change. At the selected $.064$ rate, the baseline does
+learn, so it would be misleading to present catastrophic stalling
+as the typical result of tuned E4M3.
+
+The second contrast is at the chosen rate. E4M3 SR changes more
+entries than Dyadic yet ends with higher mean CE. A changed weight
+can be noise; a temporarily unchanged weight may have accrued a
+useful residual. These examples rule out choosing the optimizer by
+minimizing the zero-delta fraction alone. They also motivate
+keeping both the validation grid and the precision ledger alongside
+the final losses.
+
+The strongest arithmetic result is local: a shared power of two
+prevents an entire nonzero block from disappearing in the stated
+formats, provided the original block is still available. It cannot
+protect every direction. The rank comparison explicitly trades
+higher-precision computation for information that would otherwise be
+discarded. This makes a pure low-bit interpretation untenable even
+when the measured recovery rate is small. Conversely a high
+recovery rate makes that configuration partly a wide-SVD optimizer.
+Reporting the branch frequency is essential to interpreting it.
+
+\section{A structural prediction before measuring test loss}
+
+Why should the first step differ? Let $v=\mathbf{1}/\sqrt{d}$ be
+the constant channel direction at width $d$. At initialization the
+momentum proposal is the raw gradient. In exact arithmetic, every
+one of the 26 matrices has a known left or right null vector $v$.
+
+\begin{proposition}[First-step null and local repair]
+For the bias-free architecture of Section 9, assume nonaffine
+channel normalization, an untied embedding, no decay and zero
+initial moments. Orient each gradient $G$ so the channel dimension
+described below is on the right. Then $Gv=0$ in exact arithmetic.
+For any nonzero observed proposal $G$ (including one with rounding
+error), let $Q$ be its partial polar truncated at
+$\tau=\max(m,n)2^{-23}\sigma_1(G)$ and $P=I-vv^T$.
+With $k=\min(m,n)$, define
+\[
+ L=\norm{Xv}_2,\qquad
+ \eta=\frac{\sqrt{k}\norm{Gv}_2}{\max(m,n)2^{-23}\norm{G}_F}.
+\]
+For a candidate direction $X$, centering the candidate satisfies
+\[
+ \norm{X-Q}_F^2-\norm{XP-Q}_F^2
+ \ \ge\ L(L-2\eta).
+\]
+Thus $L>2\eta$ certifies a strict improvement without finding any
+singular values. For an exact null the improvement is $L^2$.
+\end{proposition}
+
+\begin{proof}
+Adding an arbitrary constant across the channels of each token
+survives the residual path as that same shift. Each pre-normalized
+branch ignores the shift, and the final normalization removes it.
+Hence the derivative with respect to the residual stream has zero
+channel sum at each token, including at the embedding output.
+Summation into embedding rows preserves zero sum. For attention
+output and feed-forward down projections the upstream derivative is
+centered, so transpose their weight gradients. For the joint QKV,
+up projection and untied head the input itself is centered: their
+weight gradients annihilate $v$ on the right. This argument is
+independent of the attention weights and the loss values.
+
+For the observed matrix, expand $Gv$ in left singular vectors.
+All retained singular values exceed $\tau$, so
+$\norm{Qv}_2\le\norm{Gv}_2/\tau\le\eta$, using
+$\sigma_1\ge\norm{G}_F/\sqrt{k}$. Orthogonally split the squared
+errors on the right by $P$ and $vv^T$. The difference is
+$L^2-2\langle Xv,Qv\rangle$. Apply Cauchy--Schwarz.
+\end{proof}
+
+\paragraph{A linear-work refinement.}
+Write $F=\norm{G}_F/\sqrt{k}$. Replace $F$ in the denominator
+of $\eta=\norm{Gv}_2/(\max(m,n)2^{-23}F)$ by
+\[
+ B=\max\{F,\ \max_i\norm{G^Te_i}_2,\ \max_j\norm{Ge_j}_2\}.
+\]
+Each coordinate vector has unit norm, so both the largest row norm
+and the largest column norm are at most $\sigma_1(G)$. Thus
+$F\le B\le\sigma_1(G)$ and the same proof gives the stronger test
+$L>2\eta F/B$. The extra norms take linear work and no SVD.
+
+This is an exact-real test evaluated here in binary64, not an
+interval certificate. It bounds a directional error, not descent.
+In particular it does not force rank exactly $d-1$. The stored
+moment need not be centered. After the first update even perfect
+arithmetic on that decoded moment need not preserve the null.
+Ordinary embedding--readout tying alone preserves this null: both
+gradient contributions annihilate the same right vector $v$, so
+their sum does too. Affine normalization or a regularizer added
+to $G$ can invalidate the argument. Decoupled decay here acts after
+the polar calculation, not on its input. Neither the test nor the
+projection requires an additional persistent array.
+
+\paragraph{A rank-blind failure.}
+In the symmetric matrix with diagonal $(1,9/8)$ and off-diagonal
+$17/16$ the determinant is $-1/256$. E4M3 ties round the two
+off-diagonals to 1; both ranks remain two but orientation reverses.
+The guarded iterate has diagonal $(1,1)$ and off-diagonal $-3/512$.
+Its Gram defect is only .0166 yet its operator error exceeds two.
+Neither rank nor orthogonality alone screens for this failure.
+
+\section{A precision-controlled second experiment}
+
+The aim is to isolate interventions at a common rate, then compare
+complete methods at equal exposure with separately selected rates.
+The original test set has been seen; new Alice seeds provide fresh
+randomness, not new text. As a second workload we train from scratch
+on Jane Austen's \emph{Pride and Prejudice} \cite{austen}, chapters
+I--XVI, XVII--XVIII and XIX--XX (145926, 36615 and 19942 normalized
+bytes). Evaluation covers 36576 and 19920 targets. Use the same
+normalization convention with ASCII folding and retain illustration
+captions. Double the width to 32 and the head dimension to 16
+(adjust the rotary denominator accordingly), keeping six blocks,
+two heads and 26 matrices: 57344 parameters. This changes both
+corpus and width, so it checks transport of the comparison, not an
+isolated scaling law. Each fit still sees 55296 target exposures.
+
+\paragraph{Design and controls.}
+The driver writes the grids, seeds, controls and source hashes
+before fitting. One CPU thread per process; the grid and fixed-step
+fits used eight workers. All polar arms use the same six rates
+$.016,.032,.064,.096,.128,.256$. Adam receives six rates in its
+own units: $.001,.004,.008,.016,.032,.064$. Extend an edge
+minimum once by halving the lower or doubling the upper endpoint;
+this is a finite budget, not a guarantee of global optimality.
+Exclude a rate if either pilot fails; retain failed rows. Use
+seeds 401--402 and 411--412 respectively. Record step 48 as a
+sensitivity check only. Minimize mean validation CE at step 144
+(ties to smaller rates), write and reopen the choices before
+testing. Confirm for 144 steps on 501--505 and 511--515, respectively.
+In parallel with these comparisons the design fixes a common
+$.064$ Alice contrast for all polar arms; shared cells are run once.
+
+Unless marked B (BF16), low-bit visibility and momentum are E4M3.
+Both denotes separation plus BF16 feedback, not BF16 visibility.
+Raw, Scale, EF and Both cross separation and feedback under five
+quintics. Momentum multiply-add is binary64 unless marked 32
+(or SR32, GSR and BSR, all FP32). FP32 and Adam retain the original
+rules. Only the sum and scale decoding change precision: with
+previous moment 1 and gradient $\mathrm{float32}(-.9)$, FP32
+cancels whereas binary64 leaves about $2.3842\,10^{-8}$. Separation
+alone cannot explain this change.
+
+Starting from Both, Cheap changes only the last two polynomials.
+Select adds earliest-best selection and escape to Cheap; Inner
+instead adds the temporary return. NoRank adds both and executes
+no rank checks. Full is the original E4M3 Dyadic. NoInner removes
+only its temporary return. First and Later enable both checks
+and any consequent repair only at step one or only thereafter.
+Wide skips iteration and uses one economy vector SVD on every
+pre-store proposal. It is a wide diagnostic. PE substitutes five
+optimized Polar Express polynomials \cite{express,peimpl} in Both,
+keeping the same stores and state. Master16 and Master32 replace
+the BF16 weight return in Both by an initially rounded BF16 or
+original FP32 master, respectively; master suffixes describe that
+register, not the sum. GSR adds the guard bundle to SR32 without
+inner return, separation or weight feedback.
+
+\subsection{Horizon and rate sensitivity}
+
+The ten rows below give mean validation CE at step 144.
+The bundle gives every arm's rate-by-seed values at both horizons.
+The next two tables give the short and long choices for every method.
+\begin{center}\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+\multicolumn{7}{c}{\textbf{Alice, selected arms} (ten of thirty)}\\
+\midrule
+Polar rates & .016 & .032 & .064 & .096 & .128 & .256\\
+Adam rates & .001 & .004 & .008 & .016 & .032 & .064\\
+\midrule
+% BEGIN rates
+Adam & 3.1141 & 2.5484 & 2.4252 & 2.4241 & 2.5161 & 2.6540 \\
+Raw & 3.9713 & 3.4040 & 2.5350 & 2.4526 & 2.4529 & 2.6013 \\
+Scale & 4.0006 & 3.4288 & 2.5211 & 2.3708 & 2.4072 & 2.5315 \\
+EF & 2.8314 & 2.4826 & 2.3682 & 2.4439 & 2.5089 & 2.7671 \\
+Both & 2.8104 & 2.4336 & 2.3340 & 2.3640 & 2.4157 & 2.5694 \\
+Cheap & 2.6847 & 2.3882 & 2.3265 & 2.3672 & 2.4373 & 2.6447 \\
+NoRank & 2.6869 & 2.3784 & 2.3172 & 2.3768 & 2.4208 & 2.6254 \\
+Full & 2.6909 & 2.3753 & 2.2975 & 2.3934 & 2.4219 & 2.6191 \\
+PE & 2.6692 & 2.3867 & 2.3363 & 205.8397 & 2.5136 & 3.1241 \\
+BSR & 2.7881 & 2.4007 & 2.3000 & 2.3256 & 2.4185 & 2.5989 \\
+% END rates
+\bottomrule
+\end{tabular}
+\end{center}
+
+All 45 long-horizon choices were interior without extension.
+Using step 48 instead would change 28/30 choices on Alice and
+9/15 on Austen. For example, Full on Alice prefers $.128$ at
+48 ($2.6546$ versus $2.7461$ at $.064$), but $.064$ at 144.
+The width of the grid matters independently of the horizon:
+Raw32 still chooses $.128$. We retain two large finite PE
+validation endpoints: 409.304 on Alice (401, $.096$; already
+843.551 at step 48) and 6.878 on Austen (412, $.256$). Neither
+is a missing run. All 540 pilots, 250 confirmation fits (225 at
+selected rates plus 25 extra common-rate cells) and five separate
+Center fits completed without a nonfinite exception.
+
+\subsection{Held-out Alice: protocol comparisons}
+
+In both books, 48 and LR denote the two validation choices;
+only LR is used to compute the remaining columns. Valid is the
+two-seed pilot mean. Test and sample SD use five new paired fits.
+Diff is Full minus the row on test, followed by the descriptive
+95\% paired $t_4$ limits and strict Full wins. Equal outcomes
+are not wins. Bytes include all persistent logical arrays and
+exponents. Decoded storage is 12 bytes per parameter with an
+auxiliary array (including Adam), 8 otherwise. The last column
+is the median of five run-level step medians in ms on a shared
+host. Use it for dispersion context only, not speed ranking.
+\begin{center}\scriptsize\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{lrrrrrrrrrrr}
+\toprule
+Arm & 48 & LR & valid & test & SD & diff & low & high & wins & bytes & ms\\
+\midrule
+% BEGIN Alice
+FP32 & .128 & .064 & 2.2968 & 2.2442 & 0.0230 & +0.0036 & -0.0291 & +0.0364 & 2 & 131072 & 111.6 \\
+Adam & .016 & .016 & 2.4241 & 2.3464 & 0.0714 & -0.0985 & -0.1685 & -0.0286 & 5 & 98304 & 89.1 \\
+Raw32 & .128 & .128 & 2.4529 & 2.3920 & 0.0212 & -0.1442 & -0.1838 & -0.1046 & 5 & 32768 & 139.1 \\
+Scale32 & .128 & .096 & 2.3828 & 2.3131 & 0.0192 & -0.0653 & -0.0932 & -0.0373 & 5 & 32820 & 342.8 \\
+Raw & .256 & .096 & 2.4526 & 2.3633 & 0.0298 & -0.1154 & -0.1524 & -0.0784 & 5 & 32768 & 127.8 \\
+Scale & .128 & .096 & 2.3708 & 2.3364 & 0.0273 & -0.0886 & -0.1050 & -0.0722 & 5 & 32820 & 172.7 \\
+EF32 & .128 & .064 & 2.3801 & 2.3082 & 0.0114 & -0.0604 & -0.0976 & -0.0231 & 5 & 65536 & 208.8 \\
+EF & .128 & .064 & 2.3682 & 2.3082 & 0.0114 & -0.0604 & -0.0976 & -0.0231 & 5 & 65536 & 182.6 \\
+Both & .128 & .064 & 2.3340 & 2.2731 & 0.0156 & -0.0252 & -0.0633 & +0.0128 & 4 & 65588 & 235.9 \\
+Cheap & .128 & .064 & 2.3265 & 2.2612 & 0.0219 & -0.0134 & -0.0681 & +0.0413 & 3 & 65588 & 190.0 \\
+Select & .128 & .064 & 2.3265 & 2.2612 & 0.0219 & -0.0134 & -0.0681 & +0.0413 & 3 & 65588 & 213.3 \\
+Inner & .096 & .064 & 2.3172 & 2.2522 & 0.0232 & -0.0043 & -0.0406 & +0.0319 & 3 & 65588 & 162.2 \\
+NoRank & .096 & .064 & 2.3172 & 2.2522 & 0.0232 & -0.0043 & -0.0406 & +0.0319 & 3 & 65588 & 182.3 \\
+NoInner & .128 & .064 & 2.3054 & 2.2360 & 0.0077 & +0.0118 & -0.0174 & +0.0411 & 2 & 65588 & 198.5 \\
+First & .128 & .064 & 2.3094 & 2.2394 & 0.0177 & +0.0085 & -0.0064 & +0.0234 & 1 & 65588 & 203.1 \\
+Later & .128 & .064 & 2.3263 & 2.2535 & 0.0225 & -0.0057 & -0.0391 & +0.0277 & 3 & 65588 & 191.8 \\
+Full & .128 & .064 & 2.2975 & 2.2478 & 0.0279 & +0.0000 & +0.0000 & +0.0000 & 0 & 65588 & 235.5 \\
+Wide & .128 & .064 & 2.3328 & 2.2560 & 0.0311 & -0.0081 & -0.0329 & +0.0167 & 3 & 65588 & 139.2 \\
+PE & .256 & .064 & 2.3363 & 2.2480 & 0.0156 & -0.0001 & -0.0357 & +0.0354 & 2 & 65588 & 135.9 \\
+Master16 & .256 & .064 & 2.3301 & 2.2595 & 0.0151 & -0.0116 & -0.0323 & +0.0091 & 3 & 65588 & 181.8 \\
+Master32 & .256 & .064 & 2.3307 & 2.2545 & 0.0148 & -0.0067 & -0.0394 & +0.0260 & 2 & 98356 & 223.7 \\
+SR32 & .128 & .064 & 2.4088 & 2.3252 & 0.0224 & -0.0773 & -0.1094 & -0.0453 & 5 & 32768 & 351.8 \\
+GSR & .128 & .064 & 2.3813 & 2.3247 & 0.0231 & -0.0769 & -0.0862 & -0.0675 & 5 & 32768 & 292.1 \\
+BRaw32 & .128 & .064 & 2.2917 & 2.2492 & 0.0188 & -0.0014 & -0.0390 & +0.0362 & 2 & 65536 & 169.3 \\
+BScale32 & .128 & .064 & 2.2917 & 2.2492 & 0.0188 & -0.0014 & -0.0390 & +0.0362 & 2 & 65588 & 153.9 \\
+BRaw & .128 & .064 & 2.3077 & 2.2365 & 0.0144 & +0.0113 & -0.0253 & +0.0478 & 1 & 65536 & 152.1 \\
+BScale & .128 & .064 & 2.3077 & 2.2365 & 0.0144 & +0.0113 & -0.0253 & +0.0478 & 1 & 65588 & 200.5 \\
+BEF & .256 & .096 & 2.2868 & 2.2394 & 0.0223 & +0.0084 & -0.0369 & +0.0537 & 2 & 98304 & 211.6 \\
+BSR & .128 & .064 & 2.3000 & 2.2448 & 0.0143 & +0.0030 & -0.0308 & +0.0369 & 2 & 65536 & 230.8 \\
+BFull & .128 & .064 & 2.3074 & 2.2439 & 0.0212 & +0.0040 & -0.0129 & +0.0209 & 1 & 98356 & 250.9 \\
+% END Alice
+\midrule
+\multicolumn{12}{l}{Master16/32: Both's five quintics; master replaces feedback.}\\
+\multicolumn{12}{l}{At .064, Select ties Cheap and NoRank ties Inner on each paired test CE.}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Full improves on Raw, Scale, EF, SR32 and Adam on every pair.
+But compared with Both the mean gain shrinks to .0252, with the
+interval crossing zero. Full wins only twice against PE and once
+against First. NoInner has the lowest observed mean; it was not
+selected as a new primary arm. There is no demonstrated advantage
+over BSR at nearly equal logical bytes.
+
+\subsection{Held-out Austen: second text and larger model}
+\begin{center}\scriptsize\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{lrrrrrrrrrrr}
+\toprule
+Arm & 48 & LR & valid & test & SD & diff & low & high & wins & bytes & ms\\
+\midrule
+% BEGIN Austen
+Adam & .008 & .008 & 2.2926 & 2.3242 & 0.0185 & -0.0775 & -0.1070 & -0.0481 & 5 & 344064 & 117.0 \\
+FP32 & .096 & .064 & 2.1857 & 2.2176 & 0.0209 & +0.0291 & +0.0123 & +0.0458 & 0 & 458752 & 127.5 \\
+Raw & .096 & .064 & 2.3616 & 2.3629 & 0.0250 & -0.1162 & -0.1567 & -0.0758 & 5 & 114688 & 147.9 \\
+Scale & .096 & .096 & 2.2305 & 2.3187 & 0.0291 & -0.0720 & -0.1202 & -0.0238 & 5 & 114740 & 263.0 \\
+EF & .096 & .032 & 2.3086 & 2.3384 & 0.0108 & -0.0918 & -0.1156 & -0.0680 & 5 & 229376 & 249.8 \\
+Both & .096 & .064 & 2.2169 & 2.2374 & 0.0224 & +0.0092 & -0.0186 & +0.0371 & 3 & 229428 & 228.7 \\
+Cheap & .096 & .064 & 2.2120 & 2.2390 & 0.0248 & +0.0076 & -0.0236 & +0.0388 & 2 & 229428 & 266.2 \\
+NoRank & .064 & .064 & 2.2230 & 2.2486 & 0.0214 & -0.0019 & -0.0418 & +0.0380 & 2 & 229428 & 287.4 \\
+First & .064 & .064 & 2.2014 & 2.2480 & 0.0313 & -0.0014 & -0.0363 & +0.0336 & 3 & 229428 & 275.4 \\
+Full & .064 & .064 & 2.1965 & 2.2467 & 0.0143 & +0.0000 & +0.0000 & +0.0000 & 0 & 229428 & 357.6 \\
+Wide & .064 & .064 & 2.2042 & 2.2408 & 0.0311 & +0.0059 & -0.0230 & +0.0347 & 2 & 229428 & 220.3 \\
+PE & .096 & .064 & 2.2111 & 2.2519 & 0.0287 & -0.0053 & -0.0247 & +0.0141 & 3 & 229428 & 259.1 \\
+Master16 & .128 & .064 & 2.2094 & 2.2379 & 0.0240 & +0.0087 & -0.0288 & +0.0463 & 2 & 229428 & 249.3 \\
+Master32 & .096 & .064 & 2.2197 & 2.2345 & 0.0154 & +0.0121 & -0.0167 & +0.0410 & 2 & 344116 & 261.6 \\
+BSR & .096 & .064 & 2.1993 & 2.2085 & 0.0178 & +0.0382 & +0.0207 & +0.0556 & 0 & 229376 & 401.5 \\
+% END Austen
+\midrule
+\multicolumn{12}{l}{Master16/32: Both's five quintics; master replaces feedback.}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The five wins against each of Raw, Scale, EF and Adam persist.
+The Cheap contrast changes sign. Both, Cheap, Wide and both
+master controls now have lower sample means than Full, with
+intervals spanning zero. BSR and FP32 beat Full on all five
+seeds. Against BSR the Full excess is .0382 nat, despite higher
+decoded storage. A requirement for E4M3 visibility therefore
+changes the relevant competitor set. Even then no consistent
+premium for checking every matrix is apparent.
+
+\subsection{Common-rate effects on Alice}
+
+Here each difference is left minus right at $.064$ for the same
+five seeds. A negative sign favors the intervention on the left.
+Wins count strict left improvements. These paired interventions
+include subsequent changes in gradients and momentum. They do not
+identify the effect of an isolated direction on a frozen trajectory.
+\begin{center}\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrrrrr}
+\toprule
+Left & right & left CE & right CE & diff & low & high & wins\\
+\midrule
+% BEGIN edges
+Raw & Raw32 & 2.4863 & 2.4863 & +0.0000 & +0.0000 & +0.0000 & 0 \\
+Scale & Scale32 & 2.4544 & 2.4518 & +0.0026 & -0.0122 & +0.0174 & 2 \\
+Scale32 & Raw32 & 2.4518 & 2.4863 & -0.0345 & -0.0673 & -0.0016 & 5 \\
+Scale & Raw & 2.4544 & 2.4863 & -0.0318 & -0.0594 & -0.0043 & 5 \\
+BRaw & BRaw32 & 2.2365 & 2.2492 & -0.0127 & -0.0240 & -0.0014 & 4 \\
+BScale & BScale32 & 2.2365 & 2.2492 & -0.0127 & -0.0240 & -0.0014 & 4 \\
+BScale32 & BRaw32 & 2.2492 & 2.2492 & +0.0000 & +0.0000 & +0.0000 & 0 \\
+BScale & BRaw & 2.2365 & 2.2365 & +0.0000 & +0.0000 & +0.0000 & 0 \\
+EF & Raw & 2.3082 & 2.4863 & -0.1781 & -0.1978 & -0.1583 & 5 \\
+Both & Scale & 2.2731 & 2.4544 & -0.1813 & -0.1967 & -0.1660 & 5 \\
+Both & EF & 2.2731 & 2.3082 & -0.0351 & -0.0532 & -0.0170 & 5 \\
+Cheap & Both & 2.2612 & 2.2731 & -0.0119 & -0.0349 & +0.0112 & 3 \\
+Select & Cheap & 2.2612 & 2.2612 & +0.0000 & +0.0000 & +0.0000 & 0 \\
+Inner & Cheap & 2.2522 & 2.2612 & -0.0091 & -0.0364 & +0.0183 & 3 \\
+NoRank & Select & 2.2522 & 2.2612 & -0.0091 & -0.0364 & +0.0183 & 3 \\
+NoRank & Inner & 2.2522 & 2.2522 & +0.0000 & +0.0000 & +0.0000 & 0 \\
+Full & NoInner & 2.2478 & 2.2360 & +0.0118 & -0.0174 & +0.0411 & 2 \\
+Full & NoRank & 2.2478 & 2.2522 & -0.0043 & -0.0406 & +0.0319 & 3 \\
+First & NoRank & 2.2394 & 2.2522 & -0.0128 & -0.0411 & +0.0155 & 3 \\
+Later & NoRank & 2.2535 & 2.2522 & +0.0014 & -0.0331 & +0.0358 & 1 \\
+Full & First & 2.2478 & 2.2394 & +0.0085 & -0.0064 & +0.0234 & 1 \\
+Full & Later & 2.2478 & 2.2535 & -0.0057 & -0.0391 & +0.0277 & 3 \\
+Center & NoRank & 2.2604 & 2.2522 & +0.0082 & -0.0164 & +0.0328 & 2 \\
+Full & Center & 2.2478 & 2.2604 & -0.0125 & -0.0439 & +0.0189 & 4 \\
+Full & Cheap & 2.2478 & 2.2612 & -0.0134 & -0.0681 & +0.0413 & 3 \\
+Full & PE & 2.2478 & 2.2480 & -0.0001 & -0.0357 & +0.0354 & 2 \\
+Full & Wide & 2.2478 & 2.2560 & -0.0081 & -0.0329 & +0.0167 & 3 \\
+GSR & SR32 & 2.3247 & 2.3252 & -0.0005 & -0.0300 & +0.0291 & 3 \\
+% END edges
+\midrule
+\multicolumn{8}{l}{Center: untuned .064, first step only, after the FP32 cast.}\\
+\multicolumn{8}{l}{Select/Cheap and NoRank/Inner: five exact CE ties per pair.}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+At fixed precision, separation does not change a single paired
+BF16 endpoint; changing the accumulator alone reproduces the
+entire BF16 contrast. For E4M3, separation helps on all five
+pairs at each precision. Adding feedback to Scale saves .1813
+nat, far more than the .0043 mean reduction from NoRank to Full.
+Selection alone leaves the paired endpoints unchanged with or
+without inner compensation in the unchecked polynomial.
+The sign of the inner-return contrast changes with repair enabled.
+First alone uses far fewer decompositions and has lower mean CE
+than Full. None of these small differences establishes equivalence.
+GSR's matrix rescue does not translate to a clear language gain.
+
+\subsection{When does a wide update enter the trajectory?}
+
+Rows pool five confirmation fits at the selected rate. Checked
+counts matrices, each costing two value-only SVDs. The transition
+column counts first-step inflations by one to full numerical rank.
+First, second and rest are replacements on steps 1, 2 and 3--144;
+each costs an additional vector SVD. Escape counts are separate
+and can overlap replacements. The bundle records every step.
+\begin{center}\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrrrrr}
+\toprule
+Book & rule & checked & $d-1\to d$ & first & second & rest & escapes\\
+\midrule
+% BEGIN ranktime
+Alice & NoInner & 18720 & 130 & 130 & 0 & 5 & 0 \\
+Alice & First & 130 & 130 & 130 & 0 & 0 & 0 \\
+Alice & Later & 18590 & 0 & 0 & 0 & 3 & 0 \\
+Alice & Full & 18720 & 130 & 130 & 0 & 4 & 0 \\
+Alice & GSR & 18720 & 130 & 130 & 0 & 4 & 0 \\
+Alice & BFull & 18720 & 130 & 130 & 0 & 29 & 0 \\
+Austen & First & 130 & 121 & 125 & 0 & 0 & 0 \\
+Austen & Full & 18720 & 121 & 125 & 0 & 22 & 0 \\
+% END ranktime
+\bottomrule
+\end{tabular}
+\end{center}
+
+On Alice, 130 of Full's 134 repairs occur in one update. Its
+37574 decompositions compare with 390 for First and zero for
+NoRank. On Austen, 125 of 147 occur at initialization, all
+inflations but only 121 from $d-1$ to $d$. The first 384 input
+tokens contain 29, 31, 27, 29 and 30 distinct IDs on seeds
+511--515. With $s$ IDs, only $s$ embedding rows receive input
+gradients and the first QKV sees at most $s$ distinct normalized
+inputs. Both gradients have measured rank $s$ here. The embedding
+stays at $s$; the first QKV inflates to 32 (e.g., 29 to 32 on
+seed 511). This accounts for the four larger jumps and five
+non-replacements. The null alone does not determine rank. Later trajectories
+differ between policies; their repair counts need not add.
+
+\subsection{Direction error on identical inputs}
+
+Replay NoRank at $.064$ on Alice seeds 501--505, saving the
+pre-store proposals at 1, 2, 24, 72 and 144. For each of 650
+matrices evaluate every direction on the same input; under SR
+use a common probe seed by matrix, not the live training stream.
+No probe changes the trajectory. Compare the binary64 output
+before its FP32 update cast with the wide truncated target.
+First and later are median relative Frobenius errors over 130
+and 520 matrices, respectively. Leak is median first-step $L$.
+The 95th percentile (nearest rank) and Frobenius cosine (median)
+are for later steps. The last columns count replacements. Neither
+the matrices nor the steps are independent replicates.
+\begin{center}\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Rule & first & leak & later & p95 & cosine & first R & later R\\
+\midrule
+% BEGIN geometry
+Raw & 0.6332 & 0.8298 & 0.6514 & 0.9471 & 0.7719 & 0 & 0 \\
+Both & 0.5193 & 1.0037 & 0.3068 & 0.6294 & 0.9534 & 0 & 0 \\
+Cheap & 0.4297 & 0.5117 & 0.2608 & 0.5627 & 0.9657 & 0 & 0 \\
+Select & 0.4297 & 0.5117 & 0.2608 & 0.5627 & 0.9657 & 0 & 0 \\
+Inner & 0.4203 & 0.5049 & 0.2494 & 0.5599 & 0.9685 & 0 & 0 \\
+NoRank & 0.4203 & 0.5049 & 0.2494 & 0.5599 & 0.9685 & 0 & 0 \\
+Center & 0.3961 & 0.0000 & 0.2494 & 0.5599 & 0.9685 & 0 & 0 \\
+NoInner & 0.0000 & 0.0000 & 0.2608 & 0.5627 & 0.9657 & 130 & 0 \\
+First & 0.0000 & 0.0000 & 0.2494 & 0.5599 & 0.9685 & 130 & 0 \\
+Later & 0.4203 & 0.5049 & 0.2494 & 0.5599 & 0.9685 & 0 & 0 \\
+Full & 0.0000 & 0.0000 & 0.2494 & 0.5599 & 0.9685 & 130 & 0 \\
+Wide & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 1.0000 & 0 & 0 \\
+PE & 0.4923 & 0.9687 & 0.2669 & 0.6263 & 0.9648 & 0 & 0 \\
+SR32 & 0.7302 & 0.8705 & 0.7482 & 1.0118 & 0.6934 & 0 & 0 \\
+GSR & 0.0000 & 0.0000 & 0.7462 & 1.0299 & 0.7174 & 130 & 1 \\
+BSR & 0.2158 & 0.2463 & 0.1991 & 0.3004 & 0.9835 & 0 & 0 \\
+BFull & 0.0000 & 0.0000 & 0.1359 & 0.4243 & 0.9914 & 130 & 0 \\
+% END geometry
+\bottomrule
+\end{tabular}
+\end{center}
+
+All 130 first proposals have numerical rank 15; all 520 later
+proposals have rank 16 on this stream. Center projects NoRank
+on the predicted side at step one only. The Frobenius test certifies
+125/130 decreases. The post hoc row/column refinement certifies 130/130
+on the same inputs; direct comparison also finds 130/130. Neither
+test gated the live Center intervention. The null correction lowers
+the first-step median error from .4203 to .3961. It does not
+reproduce the complete wide direction. The live Center row above
+uses the same operation after the direction cast, without a new
+rate search. Its loss is a separate endpoint.
+
+On all 650 inputs Cheap/Select and Inner/NoRank each have identical
+four-field scores (error, cosine, leakage, replacement). Equal scores
+alone do not prove equal arrays. Replaying selection shows why the
+scores tie: for both Select and NoRank the earliest minimum Gram
+defect occurs at $k=5$, the last iterate, with no escapes. Thus the
+unchecked first-step median change $.4297$ to $.4203$ comes from
+inner compensation, not selection. Zero error on a replaced direction
+follows from the definition of the target.
+
+\subsection{Matched state and elapsed training time}
+
+The primary budget fixes the 26 updates per step and target
+exposures. At the stricter E4M3 visibility budget, Full, Both,
+Cheap, NoRank, PE, First, Wide and Master16 match exactly in
+logical and decoded bytes. EF omits 52 logical bytes. Relaxing
+visibility admits BSR within those same 52 bytes and with one
+fewer decoded array. Master32 spends two more logical bytes per
+parameter than Master16; Adam and FP32 are wider controls.
+State size alone cannot equalize arithmetic.
+
+For a separate throughput-sensitive comparison on an Apple M4 Pro,
+warm each policy for five discarded steps, reinitialize, then
+shuffle and interleave one training step per active arm in a
+single process. At the frozen Alice rates, seeds 601--603 stop
+at the first completed step reaching two cumulative wall seconds
+per arm. Record the full last step. Test scoring, setup and other
+arms' turns are outside the timer. This changes the number of
+examples; rates are not retuned to that shorter budget.
+
+\begin{center}\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrrrrrrrr}
+\toprule
+Arm & steps & test & wall & CPU & state & rank & fix & direct & min & max\\
+\midrule
+% BEGIN wall
+Full & 17/16/12 & 3.5338 & 143.42 & 38.84 & 35.80 & 18.54 & 2.10 & 0.00 & +0.0 & +0.0 \\
+NoRank & 16/20/14 & 3.4470 & 125.33 & 33.28 & 29.33 & 0.00 & 0.00 & 0.00 & -6.9 & +34.1 \\
+First & 15/17/15 & 3.5057 & 129.40 & 34.74 & 30.00 & 2.60 & 0.42 & 0.00 & -13.9 & +38.2 \\
+Wide & 22/25/24 & 3.1496 & 87.69 & 26.69 & 25.67 & 0.00 & 0.00 & 12.22 & +27.1 & +85.8 \\
+Cheap & 17/16/18 & 3.4319 & 123.18 & 32.11 & 31.92 & 0.00 & 0.00 & 0.00 & +1.6 & +53.5 \\
+EF & 20/18/16 & 3.5506 & 114.80 & 30.93 & 33.15 & 0.00 & 0.00 & 0.00 & +19.7 & +40.7 \\
+PE & 20/18/15 & 3.4055 & 117.56 & 32.89 & 31.24 & 0.00 & 0.00 & 0.00 & +18.0 & +37.1 \\
+Master16 & 19/15/17 & 3.5832 & 122.33 & 32.73 & 28.59 & 0.00 & 0.00 & 0.00 & -2.6 & +54.4 \\
+Master32 & 20/18/17 & 3.5334 & 112.21 & 31.84 & 28.84 & 0.00 & 0.00 & 0.00 & +18.2 & +53.6 \\
+BSR & 15/17/16 & 3.6273 & 128.82 & 36.68 & 29.62 & 0.00 & 0.00 & 0.00 & -14.5 & +42.3 \\
+Adam & 29/24/28 & 2.7925 & 76.13 & 21.23 & 24.87 & 0.00 & 0.00 & 0.00 & +49.1 & +101.8 \\
+% END wall
+\bottomrule
+\end{tabular}
+\end{center}
+
+Steps are shown by seed; test is their mean CE. Wall and CPU are
+means of run means in ms per step (elapsed and thread CPU).
+State times the momentum and weight paths including quantization,
+copies and comparisons, not a hardware bandwidth counter. Rank
+times normalization for the checks and both spectra; fix times
+the additional decomposition and reconstruction; direct times
+the Wide path. These are elapsed subregions, not additive to CPU.
+Min and max are paired Full-minus-row differences in wall ms per
+step. Instrumentation is on for all arms.
+Actual budgets span 2.000--2.192 seconds (rounded). The Full
+check path alone takes 18.54 ms per step here versus 2.10 for
+actual replacement. At equal state Wide is both faster and lower
+in mean short-budget loss; Adam, with more logical state, has
+the lowest short-budget mean despite trailing Full at 144 steps.
+Cheap, NoRank and PE also score lower at the elapsed stop.
+These 12--29 step outcomes are sensitive to scheduling, warm-up
+and exposure. They should not be read as matched-horizon results.
+
+\paragraph{Decision boundary.}
+The fixed-input comparison answers when the full correction is
+useful for a specified geometric target. A change in direction
+error alone is insufficient to justify spending that work for
+language modeling. The timing host was shared; interleaving
+does not ensure quiescence. Neither these times nor the ideal
+payload measure peak memory or a native training kernel. Five
+seeds, dependent contrasts, unadjusted intervals and two novels
+do not support equivalence, production-scale extrapolation or a
+universal ranking. No E5M2 or MXFP4 language experiment is implied.
+
+\section{Reproduction and audit boundary}
+
+The archive includes the source package, wheel, tests, normalized
+text, individual measurements, and the manuscript. In a structured
+tree with Python, NumPy and PyTorch available, use:
+\begin{verbatim}
+python -m pytest -q -p no:cacheprovider
+python code/witness.py fresh-witness.json
+python code/benchmark.py fresh-runs
+python code/study.py fresh-study --workers 1
+python code/probes.py fresh-study offsets project bank stress timed
+python code/null_probe.py fresh-study
+python code/controls.py fresh-controls
+\end{verbatim}
+The training drivers require fresh directories. The last command
+replays the distributed inputs and writes post hoc controls to a new
+directory. For isolated source tests from
+the code directory give pytest the target \texttt{../tests}.
+The basename-flat tests import the supplied wheel. Different library versions, reduction
+orders and singular-vector choices may change trajectories. Wall
+times are never expected to match bit for bit.
+
+For an offline consistency audit, enter the verifier's directory in
+either a structured or a basename-flat extraction and run:
+\begin{verbatim}
+python -I -S verify_a07.py --check
+python -I -S verify_a07.py --check-numeric
+\end{verbatim}
+The first mode checks a byte manifest, the anonymous byline and
+the wheel's packaged Python modules against the source. The second
+also rebuilds batch digests from training bytes and recorded
+offsets, checks design cells, denominators, traces, split spans,
+selection, state accounting, rational itineraries and numeric
+tables in the manuscript. Scalar probes interpret selected abstract
+syntax tree expressions with standard library arithmetic. They
+exercise fields, spacing, ties, scaling, a polynomial and the return
+sign against altered expressions without relying on line offsets.
+Live tests independently regenerate offsets, spy on split access,
+force an exact rare-draw tie and count SVD calls. Static branch
+checks are narrower than execution. A
+digest mismatch and a numerically killed mutation are distinct
+events.
+
+The verifier needs neither a network nor training dependencies.
+It does not retrain a network, infer timing provenance, prove
+anonymity against stylometry or authenticate a maliciously replaced
+bundle. The manifest binds the included bytes relative to a
+received certificate. Independent reruns remain the way to
+challenge the empirical results.
+
+\begin{thebibliography}{99}\raggedright\small\setlength{\itemsep}{2pt}
+\bibitem{inherited} Author withheld.
+Two-error arithmetic dynamics. Companion working note, sections on
+the real and dyadic errors and scalar quartic maps. Unpublished;
+identifying details withheld. The tables here give the inputs in full.
+\bibitem{austen} J. Austen. Pride and Prejudice, 1813.
+Project Gutenberg eBook 1342. \url{https://www.gutenberg.org/ebooks/1342}.
+\bibitem{peimpl} A. Karpathy and contributors.
+Nanochat, \texttt{polar\_express\_coeffs}.
+\url{https://github.com/karpathy/nanochat/blob/master/nanochat/optim.py}.
+\bibitem{mixed} P. Micikevicius et al.
+Mixed precision training. ICLR, 2018. arXiv:1710.03740.
+\bibitem{chm} M. P. Connolly, N. J. Higham and T. Mary.
+Stochastic rounding and its probabilistic backward error analysis.
+SIAM Journal on Scientific Computing, 43, 2021.
+\bibitem{croci} M. Croci et al.
+Stochastic rounding: implementation, error analysis and applications.
+Royal Society Open Science, 9, 2022.
+\bibitem{bf} P. Zamirai, J. Zhang, C. R. Aberger and C. De Sa.
+Revisiting BFloat16 training. arXiv:2010.06192, 2021.
+\bibitem{muon} K. Jordan et al.
+Muon: An optimizer for hidden layers in neural networks.
+Technical note, 2024. \url{https://kellerjordan.github.io/posts/muon/}.
+\bibitem{express} N. Amsel, D. Persson, C. Musco and R. M. Gower.
+The Polar Express: Optimal matrix sign methods and their application
+to the Muon algorithm. arXiv:2505.16932, 2025.
+\bibitem{muonq} Y. Su et al.
+MuonQ: Enhancing low-bit Muon quantization via directional fidelity
+optimization. arXiv:2605.11396.
+\bibitem{fp8} P. Micikevicius et al.
+FP8 formats for deep learning. arXiv:2209.05433, 2022.
+\bibitem{mx} Open Compute Project.
+Microscaling Formats (MX) Specification, version 1.0, 2023.
+\bibitem{alice} L. Carroll.
+Alice's Adventures in Wonderland, 1865. Project Gutenberg eBook 11,
+plain text, June 2025 revision. \url{https://www.gutenberg.org/ebooks/11}.
+\bibitem{preln} R. Xiong et al.
+On layer normalization in the Transformer architecture.
+ICML, 2020. arXiv:2002.04745.
+\bibitem{rope} J. Su et al.
+RoFormer: Enhanced Transformer with rotary position embedding.
+arXiv:2104.09864, 2021.
+\bibitem{adamw} I. Loshchilov and F. Hutter.
+Decoupled weight decay regularization. ICLR, 2019.
+\end{thebibliography}
+\end{document}
+

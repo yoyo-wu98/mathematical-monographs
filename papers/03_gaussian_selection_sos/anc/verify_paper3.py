@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Paper III: Gaussian selection, spherical certificates and full-slot prices."""
+import argparse
 import sys
 
 sys.dont_write_bytecode = True
@@ -19,25 +20,16 @@ try:
 except ModuleNotFoundError as exc:
     if exc.name != "mpmath":
         raise
-    raise SystemExit("Install mpmath in the interpreter used to run this script.")
+    # Optional pure-Python fallback for the bundled macOS Anaconda installation.
+    sys.path.append("/opt/anaconda3/lib/python3.13/site-packages")
+    import mpmath as mp
 
-# Public arXiv layout: reconstruct the PDF and log away from the source.
-import tempfile
-STEM = "gaussian_selection_sos"
-_release = Path(__file__).resolve().parent
-if _release.name == "anc":
-    _release = _release.parent
-_source = _release / (STEM + ".tex")
-if not _source.is_file() or _source.is_symlink():
-    raise FileNotFoundError(_source)
-_build = tempfile.TemporaryDirectory(prefix="verify-")
-base = Path(_build.name)
-(base / _source.name).write_bytes(_source.read_bytes())
-subprocess.run(["tectonic", "--keep-logs", _source.name], cwd=base, check=True)
-P = base / STEM
+base = Path(__file__).resolve().parent
+P = base / "paper3_markov_causal_thermo"
 SOURCE = P.with_suffix(".tex")
+mainpdf = None  # loaded only by publication()
 
-PINS = {SOURCE: "029271a96fb708f05c014f7a0d9a872993b6d5e9b0af58aa95320ff7c7b0274f"}
+PINS = {SOURCE: "ade3f325b70530c6605fec8fc3ee34b4645ceb96e2f01b2887777041e32a8e1e"}
 
 
 def pinned(path):
@@ -48,14 +40,11 @@ def pinned(path):
 
 
 mp.mp.dps = 160
-report = base / "verify_paper3.txt"
-log = []
 
 
 def note(*args):
     line = " ".join(map(str, args))
     print(line, flush=True)
-    log.append(line)
 
 
 def check(b, msg):
@@ -85,12 +74,75 @@ DIAGNOSTICS = re.compile(
     r"(?im)^.*(?:\bwarning(?:\s*:|\s+)|\berror:|^!|(?:LaTeX|Package \S+|Class \S+) Error"
     r"|(?:over|under)full \\[hv]box|missing character:|undefined references|multiply defined).*$"
 )
-RESULTS = "tilt hull robust round joint sosc realize lift mot inc service price".split()
+RESULTS = "tilt hull robust round joint frontier sosc realize lift mot phase complete inc service price".split()
+
+
+# SHA-256 manifest of the reviewed Poppler -raw statement spans and
+# both entire extractions. Never regenerated during a verification.
+SIGNED = {
+    "tilt": "66becb86975a2ef503570edc571771c6b16fc4a3dd2e48d8c07f24956c2fbb50",
+    "hull": "54ec5a029892e719e760b6a2e8924cf020a1f68ad525e6ca6d446dbd06621c99",
+    "robust": "cd07c04f889dcea5ee98d0dae8cd2d8be1254f2bcc30cac16c00c0b0b6b8f34b",
+    "round": "d08e59c030346a0aa0863c710c8f7e67a607818b0ef7be83cfa4b66dd31d9641",
+    "joint": "664a01c573c10bd92b8d9652e7d699c94e843889519966199f3a9843dab268f9",
+    "frontier": "3fb101fd040b356a51ceeda46c21a67ccffc22503d0f63b4b06007d95c29f609",
+    "sosc": "b14f01a0bbd0c5d49c03c19fa5c379c1d8005c9447933d89d8609fa3d677df3e",
+    "realize": "2cb0d5d6d4950e26a7f314b1f5c3ae41b53326cd6d8ea780ae750b10d91e1197",
+    "lift": "50dacc7462043b1febdf0080257284e9fa8db6762084874025e76db7a68d94c9",
+    "mot": "9772b18c90b4767a93bed8d9c113a00485b174976a96ea3f4ac54dcaded7dc52",
+    "phase": "ea15e6a4be92b9c4dd0ade65a6313f9c6141b15457dce566575a31dfe168f7ab",
+    "complete": "968d125b31a444e88728f0c0172cfb2f7d26ec923b4ed77cd6017ed548930e9d",
+    "inc": "669c5f237dc340217c70e3ef844ab4b9711cf22f25a9d614d778be19de18c98a",
+    "service": "a17788f893654b1ad2f87c6f5dd6a8d699599064f20a71748575c7388a0756a4",
+    "price": "535a5ecf5feea734474f4166fdf181c23a4a6555211ce7cc4c9fb9f3bea32d74",
+    "raw": "6c6f7dd2f9cc722c792887d764a6fbac3938e3d49b90c262ef276954b282fd1d",
+    "layout": "1455221a1d67120dbffb9c2f8b0909173008c6095a3cb0681c0094f676343edd"
+}
+
+
+def digest(s):
+    return hashlib.sha256(flat(s).encode("utf-8")).hexdigest()
+
+
+def statements(raw):
+    # Signed, unabridged spans: heading, every inline and displayed formula,
+    # intervening prose and punctuation up to (but not including) Proof.
+    blocks = re.findall(r"(?ms)^(?:Theorem|Lemma|Proposition) \d\.\d+ \(.*?(?=^Proof\.)", raw)
+    check(len(blocks) == len(RESULTS), "statement boundaries")
+    return dict(zip(RESULTS, blocks))
+
+
+def signed_render(raw, layout):
+    for name, span in statements(raw).items():
+        check(digest(span) == SIGNED[name], "signed statement mismatch: " + name)
+    check(digest(raw) == SIGNED["raw"], "whole raw extraction mismatch")
+    check(digest(layout) == SIGNED["layout"], "whole layout extraction mismatch")
+
+
+def sign_controls(raw, layout):
+    blocks = statements(raw)
+    # The original false pass changed only the raw text after U(z)-m^2.
+    for tag, token, reverse in (("sosc", "≥", "≤"), ("phase", "≤", "≥"),
+                                ("robust", "<", ">"), ("tilt", ">", "<")):
+        block = blocks[tag]
+        if tag == "sosc":
+            check(re.search(r"U\(z\)\s*−\s*m2\s*≥\s*2m", block), "control anchor")
+            pos = block.index(token, block.index("U(z)"))
+        else:
+            pos = block.index(token)
+        pos += raw.index(block)
+        mutant = raw[:pos] + reverse + raw[pos+1:]
+        try:
+            signed_render(mutant, layout)
+        except ValueError as err:
+            check(str(err) == "signed statement mismatch: " + tag, "wrong rejection")
+        else:
+            raise ValueError("reversed inequality accepted: " + tag)
+    note("PASS NEGATIVE CONTROL: extracted ≥/≤/</> reversals rejected; includes U(z)-m^2")
 
 
 def publication():
-    global tex, body, mainpdf
-    tex = pinned(SOURCE)
+    global mainpdf
     pdf = P.with_suffix(".pdf")
     engine = P.with_suffix(".log").read_text()
     info = extract("pdfinfo", str(pdf))
@@ -100,6 +152,10 @@ def publication():
     check(urls and all(url.startswith("https://") for url in urls), "non-HTTPS annotations")
     raw = extract("pdftotext", "-raw", str(pdf), "-")
     layout = extract("pdftotext", "-layout", str(pdf), "-")
+    signed_render(raw, layout)
+    sign_controls(raw, layout)
+    note("PASS RENDER: SHA-256 of", len(RESULTS), "complete signed statements + full raw/layout")
+    check("SHUANG (YOYO) WU" in raw and "Bank of China" in raw, "rendered author/affiliation")
     pages = int(re.search(r"(?m)^Pages:\s+(\d+)", info)[1])
     check(pages > 0 and raw.count("\f") == layout.count("\f") == pages, "page count")
     check(
@@ -131,6 +187,15 @@ def publication():
     )
     note("TeX SHA256", sha(P.with_suffix(".tex")))
     note("PDF SHA256", sha(pdf))
+    mainpdf = flat(raw).split("References")[0]
+    check("??" not in raw and "References" in raw and "Appendix" not in raw, "PDF references")
+
+
+def source_checks():
+    global tex, body
+    tex = pinned(SOURCE)
+    check(not re.search(r"(?i)(?:/users/|file:/{1,3}|/(?:private/)?tmp/|/home/|~/|[A-Z]:\\users\\)",
+                        flat(tex)), "local path in TeX")
     markers = [
         "BEGIN_CUSTOM_MACROS",
         "END_CUSTOM_MACROS",
@@ -163,11 +228,11 @@ def publication():
         not re.search(r"\b(?:Program [A-Z]+|Wave[- ]\d+|Round \d+|Codex|Volume [IV]+)\b", body),
         "internal terminology",
     )
-    mainpdf = flat(raw).split("References")[0]
-    check("??" not in raw and "References" in raw and "Appendix" not in raw, "PDF references")
     audit_references(tex, body)
+    body = re.sub(r"(?m)(?<!\\)%.*", "", body)
     abstract = tex.split(r"\begin{abstract}")[1].split(r"\end{abstract}")[0]
-    for block in (abstract, body.split(r"\label{p3:realize}")[1].split(r"\end{theorem}")[0]):
+    check("optimistic policy" in abstract, "policy not named")
+    for block in (body.split(r"\label{p3:realize}")[1].split(r"\end{theorem}")[0],):
         for term in ("homogeneous cubic forms", r"j\ge3"):
             check(flat(term) in flat(block), "scope " + term)
     for term in (
@@ -188,7 +253,7 @@ def publication():
         r"c=24\sqrt{2}/r_3",
     ):
         check(flat(term) in flat(body), "scope " + term)
-    note("PASS 5 sections; 6 omnibus markers in order; custom macros:", ", ".join(defs))
+    note("PASS SYNTAX 5 sections; 6 omnibus markers in order; custom macros:", ", ".join(defs))
     note(
         "PASS homogeneous cubic forms, j>=3, coefficient vs Q vs shifted F; positive m and delta for strict separation"
     )
@@ -219,7 +284,10 @@ def audit_references(tex, body):
     }
     check(set(keys["cite"]) == set(keys["bibitem"]) == citations, "uncited or missing bibitem")
     check(set(keys["label"]) == set(keys["ref"] + keys["eqref"]), "unused labels")
-    check(tex.startswith(r"\ifx\XeTeXversion\undefined\pdfoutput=1\fi" + "\n" + r"\documentclass[11pt,reqno]{amsart}"), "document class")
+    check(tex.isascii() and tex.splitlines()[:2] == [
+        r"\ifx\XeTeXversion\undefined\pdfoutput=1\fi", r"\documentclass[11pt,reqno]{amsart}"
+    ], "7-bit TeX, first-line guard and class")
+    check(r"\author{Shuang (Yoyo) Wu}" in tex and r"\address{Bank of China}" in tex, "credit")
     for env in ("theorem", "proposition", "lemma", "corollary", "definition"):
         statements = re.findall(r"\\begin\{" + env + r"\}([^\n]*)", tex)
         check(all(r"\label{p3:" in head for head in statements), "unlabeled " + env)
@@ -247,7 +315,8 @@ def audit_references(tex, body):
 
 def both(a, b=None):
     check(flat(a) in flat(body), "missing formula in body: " + a)
-    check(flat(b if b else a) in mainpdf, "missing formula in rendered body: " + (b if b else a))
+    if mainpdf is not None:
+        check(flat(b or a) in mainpdf, "missing formula in rendered body: " + (b or a))
 
 
 def decimal(x, d, nearest=False):
@@ -283,8 +352,9 @@ def tilt_and_idling():
 
         return integrate_pair(lambda x: pair(x, 1)) / integrate_pair(lambda x: pair(x, 0))
 
-    check(tilt(1) == 0 < tilt(2) < r < tilt(4), "neighbors of r3")
-    note("PASS independent tilt quadrature: r1=0 < r2 < r3 < r4")
+    close(tilt(2), mp.sqrt(3)/(2*mp.sqrt(mp.pi)))
+    check(tilt(1) == 0 < tilt(2) < 4*r/5 < r < tilt(4), "neighbors of r3")
+    note("PASS NUMERICAL independent tilt quadrature: r1=0 < r2 < r3 < r4")
     both(decimal(r, 7, True))
     note("PASS p3:hull sqrt(2)/2 < r3 =", mp.nstr(r, 25), "< sqrt(6); different first optima")
     # The unconstrained duration 1 is feasible for every positive count.
@@ -330,7 +400,7 @@ def selection():
     both(r"\Theta(\rho^{-4})", "Θ(ρ-4)")
     both(r"\frac{a^4}{8c^2b^4}\,m^{-4}", "a48c2b4m-4")
     both(r"m=\rho+(1-\rho)/K", "m=ρ+(1-ρ)/K")
-    note("PASS p3:tilt integrals, hull projection, equicorrelation and log ceiling")
+    note("PASS NUMERICAL p3:tilt integrals, hull projection, equicorrelation and log ceiling")
 
 
 def supporting_plane():
@@ -386,7 +456,7 @@ def supporting_plane():
             == sum(t * (x - m) ** 2 for t, x in zip(w, proj)) + 3 * m * m * (r - 1),
             "quantitative slack",
         )
-    both(r"U(z)-m^2", "U(z)-m2")
+    both(r"U(z)-m^2\ge 2m\,U(\norm{v-v_*}^2)", "U(z)-m2≥2mU(∥v-v∗∥2)")
     note(
         "PASS p3:sosc exact quartic and degree-six square identities modulo R-1; 343 interpolation nodes"
     )
@@ -593,6 +663,20 @@ def incidence():
     shift = F(1, 16 * n * n)
     check(lower == F(1, 204800) and lower - shift == shift > 0, "true vs shifted bound")
     check(6 * 13**2 == 1014 <= 32**2 and 4 * 7 == 28, "cut at 28")
+    def D(k, s):
+        if not k:
+            return 0 if not s else 10**6
+        a, b = divmod(s, k)
+        return k*a*a+(2*a+1)*b
+
+    def ok(i,j,e):
+        return 4*(D(i,e)+D(40-i,4*j-e)) <= 24*j+j*j
+
+    best = max(i+j for i in range(41) for j in range(41-i)
+               for e in range(4*min(i,j)+1)
+               if 4*(i+j)-2*e <= 30 and ok(i,j,e) and ok(j,i,e))
+    check(best == 24 and 80-2*best > best, "cut-composition bound")
+    note("PASS incidence refined integer cut test: 30 ->", best, "; degree 14 not sharp")
     both("40 projective points")
     both("40 totally isotropic lines")
     both("80 sign constraints")
@@ -710,6 +794,10 @@ def service(K):
         "budgets incl. zero, overhead and non-unit scale",
     )
     both("J(8)=4")
+    both(r"c=30\sqrt{2}/r_3", "c=30√2/r3")
+    check(F(48,60)==F(4,5) and F(1,2)<F(4,5)**2 and 1-F(60,48)==F(-1,4)
+          and K>60, "strict count and fourth increment")
+    note("PASS strict c=30 sqrt(2)/r3: Robinson T/r3=4/5, fourth gain=-d3/(4 sqrt(2)); 6 vs 8")
     both("48C=r_3", "48C=r3")
     check(
         min((m + F(3**2, m), m) for m in range(1, 9)) == (6, 3)
@@ -746,7 +834,7 @@ def joint_design():
     schedules = 0
     for M in range(2, 8):
         cd = 1 - F(1, M)
-        bound = (1 + 1 / eta) * (16 + (M - 2) * (1 - m)) / M**2
+        bound = (1 + 1 / eta) * (4 + M - 2) * (1 - m) / M**2
         sums = [F(0)] * 4
         exists = False
         exact = False
@@ -762,7 +850,7 @@ def joint_design():
             proj = [dot(v, x) for x in panel]
             z = dot(w, [x * x for x in proj])
             check(z - h * h == dot(w, [(x - h) ** 2 for x in proj]) >= 0, "degree six")
-            check(0 <= R and z <= m * m + (2 * m + 1) * R, "support bound")
+            check(0 <= R and z <= m * m + (1 + m) * R, "support bound")
             q = tuple(dot([x * y for x, y in zip(w, proj)], k) for k in zip(*panel))
             check(dot(q, v) == z and dot(q, q) * h >= z * z, "adverse bias")
             sums = [a + mass * b for a, b in zip(sums, (U, V, W, U * R))]
@@ -773,13 +861,13 @@ def joint_design():
                 exists |= (
                     ratio6 * (1 + eta) ** 5 >= 1
                     and R <= bound
-                    and (1 + h) * m**4 * (1 + (2 * m + 1) * bound / m**2) ** 2 >= (1 + m) * z * z
+                    and (1 + h) * m**4 * (1 + (1 + m) * bound / m**2) ** 2 >= (1 + m) * z * z
                 )
         check(
             sums[:3] == [1, 1, 1] and sums[3] <= bound / (1 + 1 / eta) and exact and exists,
             "joint schedule",
         )
-    both(r"4d^2+(M-d)(1-m)", "4d2+(M-d)(1-m)")
+    both(r"d^2(1-m)+(M-d)(1-m)", "d2(1-m)+(M-d)(1-m)")
     both(r"1-(d-1)/M")
     both(r"\ell a\sigma^2-2cbD m^{3/2}", "laσ2-2cbDm3/2")
     check(schedules == sum(3**i for i in range(2, 8)), "schedule inventory")
@@ -790,32 +878,487 @@ def joint_design():
     )
 
 
-def main():
-    note(
-        "Paper III | publication and mathematical checks | mpmath",
-        mp.__version__,
-        "dps =",
-        mp.mp.dps,
-    )
-    for path, digest in PINS.items():
-        pinned(path)
-        note("PIN", path.name, digest)
-    outputs = {p: sha(p) for p in (P.with_suffix(".pdf"), P.with_suffix(".log"))}
-    publication()
+def exact_dual():
+    # Reduce rational functions in the isolated real root modulo its cubic;
+    # sign by rational interval Horner evaluation, never by an eigen-tolerance.
+    import sympy as sp
+    a = sp.Symbol("a")
+    p = sp.Poly(27*a**3-161*a**2-2575*a-5483, a, domain=sp.QQ)
+    lo, hi = sp.Rational(13), sp.Rational(14)
+    for _ in range(96):
+        m = (lo+hi)/2
+        if p.eval(m) > 0:
+            hi = m
+        else:
+            lo = m
+    check(p.eval(lo) < 0 < p.eval(hi), "isolating interval")
+
+    def red(x):
+        n,d = sp.cancel(x).as_numer_denom()
+        P = lambda f: sp.Poly(f,a,domain=sp.QQ)
+        return (P(n)*P(d).invert(p)).rem(p).as_expr()
+
+    def sign(x):
+        x = red(x)
+        if not x:
+            return 0
+        b = c = 0
+        for z in sp.Poly(x,a).all_coeffs():
+            terms = [r*s+z for r in (b,c) for s in (lo,hi)]
+            b,c = min(terms),max(terms)
+        check(b>0 or c<0, "undecided algebraic sign")
+        return 1 if b>0 else -1
+
+    K,B = (a-1)*(a+3), -3*(a+3)/4
+    c = red((3-B**2)/(2*(K+1)))
+    C = red(-1/(2*c))
+    h = red(C*(-B-2*C)/(a-1))
+    D,l = red(2*C*C-h),red(-B*h/(a+1))
+    L = red(-B*D-a*l)
+    # Assemble all entries by adding exponent triples, including cross-blocks.
+    mono = [(i,j,3-i-j) for i in range(4) for j in range(4-i)]
+    for name in ("Motzkin","Robinson"):
+        def entry(e):
+            if any(i%2 for i in e):
+                return 0
+            i,j,k = sorted(e[:2],reverse=True)+[e[2]]
+            if name == "Robinson":
+                return {6:sp.Rational(10,7),4:1,2:sp.Rational(2,5)}[max(e)]
+            return {(0,0):1,(2,0):C,(4,0):D,(2,2):h,(6,0):L,(4,2):l}[i,j]
+
+        mat = sp.Matrix(10,10,lambda i,j: entry(tuple(x+y for x,y in zip(mono[i],mono[j]))))
+        ranks = []
+        minors = 0
+        parity = [tuple(x%2 for x in e) for e in mono]
+        check(all(mat[i,j]==0 for i,j in product(range(10), repeat=2)
+                  if parity[i]!=parity[j]), "cross parity")
+        for pat in sorted(set(parity)):
+            ids = [i for i,b in enumerate(parity) if b==pat]
+            rank = 0
+            for k in range(1,len(ids)+1):
+                for sub in combinations(ids,k):
+                    minors += 1
+                    z = sign(mat.extract(sub,sub).det())
+                    check(z>=0, "negative principal minor")
+                    if z:
+                        rank = k
+            ranks.append(rank)
+        check(ranks == [2,2,2,1] and minors==22, "dual ranks")
+        X,Y,Z = sp.symbols("X Y Z")
+        def functional(poly):
+            return sum(v*entry(tuple(2*i for i in e))
+                       for e,v in sp.Poly(poly,X,Y,Z).terms())
+        normal = functional((X+Y+Z)**3)
+        H = X*Y*(X+Y)+Z**3-3*X*Y*Z
+        P = sum(x*(x-y)*(x-z) for x,y,z in ((X,Y,Z),(Y,Z,X),(Z,X,Y)))
+        obj = K*functional(H) if name=="Motzkin" else 48*functional(P)
+        check(sign(normal)==1 and red(obj+normal)==0, "exact complementarity")
+        note("PASS EXACT",name,"10x10 cubic block; 22 principal minors, ranks",ranks,
+             "positive normalizer, exact shifted value 0")
+
+
+def phase():
+    both(r"\alpha+[\lambda(f\lambda+\alpha)+2\gamma]u+3\lambda\gamma u^2=0",
+         "α+[λ(fλ+α)+2γ]u+3λγu2=0")
+    both(r"{f\sqrt{1+2\lambda u}}", "f√1+2λu")
+    both(r"\operatorname{conv}\{(s,s^2):s\in[1/3,1/2]\cup\{1\}\}",
+         "conv{(s,s2):s∈[1/3,1/2]∪{1}}")
+    both(r"H+1/K=(H+R^3/K)+(1-R)(1+R+R^2)/K", "H+1/K=(H+R3/K)+(1-R)(1+R+R2)/K")
+    import sympy as sp
+    x,y,u,m,t,lam,theta,k = sp.symbols("x y u m t lam theta k")
+    z = 1-x-y
+    w = (x,y,z)
+    D = sum((v-sp.Rational(1,3))**2 for v in w)
+    E = sum(v*(v-sp.Rational(1,3))**2 for v in w)
+    cyc = ((x,y,z),(y,z,x),(z,x,y))
+    P = sum(a*(a-b)*(a-c) for a,b,c in cyc)
+    check(sp.expand(P-3*E+D/2)==0 and
+          sp.expand(sum(a*(b-c)**2 for a,b,c in cyc)-2*D+3*E)==0, "group identities")
+    check(sp.expand(sum(a*(7*a-5*b-5*c)**2 for a,b,c in cyc)-1-48*P)==0,
+          "shifted contrast")
+    R = sp.Symbol("R")
+    check(sp.expand(R**3+(1-R)*(1+R+R**2))==1, "ball multiplier")
+    f = (1-theta)*m**2+theta*k
+    l = 2*m*t-m**2*lam
+    alpha,gamma = (1-theta)*l-24*theta*k,(1-theta)*t*t+144*theta*k
+    q = (1-theta)*sum(v*(m+t*(v-sp.Rational(1,3)))**2 for v in w)+theta*k*(1+lam*D+48*P)
+    check(sp.expand(q-f*(1+lam*D)-alpha*D-gamma*E)==0, "continuum denominator")
+    a = f*(1+lam*u)+alpha*u+gamma*u*u
+    check(sp.expand((1+2*lam*u)*sp.diff(a,u)-lam*a-alpha
+                    -(lam*(f*lam+alpha)+2*gamma)*u-3*lam*gamma*u*u)==0, "phase derivative")
+    check(sp.cancel(alpha.subs(theta,l/(l+24*k)))==0, "phase crossing")
+    s = u+sp.Rational(1,3)
+    A,B,C = s*s/3,(s-s*s)/6,(1-s)*(1-2*s)/6
+    mat = sp.Matrix([[A,B,B],[B,B,C],[B,C,B]])
+    change = sp.Matrix([[1,1,1],[1,0,0],[0,1,-1]])
+    target = sp.Matrix([[1,s,0],[s,s*s,0],[0,0,(1-s)*(3*s-1)]])/3
+    check((change*mat*change.T-target).applyfunc(sp.expand)==sp.zeros(3), "attaining blocks")
+    check(sp.expand(3*A+18*B+6*C-1)==0 and sp.expand(3*A+6*B-s)==0, "radius")
+    check(sp.expand(3*A-2*s/3+sp.Rational(1,9)-u**2)==0, "boundary e=u^2")
+    check(sp.expand(3*s**2-5*s/2+sp.Rational(1,2)-3*(s-sp.Rational(5,12))**2
+                    +sp.Rational(1,48))==0, "Robinson support")
+    check([v.subs(u,sp.Rational(1,12)) for v in (A,B,C)] ==
+          [sp.Rational(25,432),sp.Rational(35,864),sp.Rational(7,432)], "Robinson orbits")
+    m0,th = F(99,100),F(999,1000)
+    t0 = 3*(1-m0)/2
+    f0 = (1-th)*m0**2+th/48
+    b0 = (1-th)*(m0+t0/12)**2+th*t0/(2*(1+m0)*48*12)
+    check(F(3,4)**2 < (1+m0)/2/(60*f0)**2 < F(4,5)**2 and
+          b0 < F(1,500) and (60*b0)**2 < (1+m0)/2, "strict interior purchase")
+    for M in range(1,61):
+        val = min(sum((3*v-M)**2 for v in (i,j,M-i-j))
+                  for i in range(M+1) for j in range(M-i+1))
+        check(val==(6 if M%3 else 0), "balanced counts")
+    both(r"\theta_*=\frac{l}{l+24\kappa}", "θ∗=ll+24κ")
+    both(r"M\ge192d", "M≥192d")
+    note("PASS EXACT A: shifted contrast, derivative, attaining moments, strict interior;",
+         "Robinson support and orbits; ball multiplier identity")
+    note("PASS EXACT lattice minima for M=1..60; multiples of three separated")
+
+
+def score_clock():
+    # Reference: form G w directly, then compute T^2 from A and B of Lemma 2.1.
+    # Units r2: give (c*r2)^2, so even the calibration price stays rational.
+    gram = ((1, 0), (0, 1))
+    p = (F(1, 2),)*2
+
+    def reference(w, a, b, price2):
+        gw = [sum(v*t for v,t in zip(row,w)) for row in gram]
+        h = sum(v*t for v,t in zip(gw,w))
+        z = sum(v*v*t for v,t in zip(gw,w))
+        variance = a*a+b*b*h
+        A2, B2 = a*a/variance, price2*(b*b*z/variance)**2
+        return h, z, A2/(4*B2)
+
+    def reduced(m, a, b, x, D):
+        chi = b*b*m/(a*a+b*b*m)
+        return (1+D)**2/(1+chi*x)
+
+    def recovered(n, ratio2, margin2=None):
+        # margin2=(1+delta)^2, never formed at r1=0.
+        return n == 2 or ratio2 < margin2
+
+    # From r2/r3 < 1/sqrt(2), all these positive squared clocks are below r3^2.
+    def first(t2):
+        check(0 < t2 < 2, "clock bracket")
+        return 2 if t2 <= 1 else 3
+
+    price2 = F(25,16)**2 * F(3,2)
+    w = (F(2,3), F(1,3))
+    m, zp, star = reference(p,1,1,price2)
+    h, z, actual = reference(w,1,1,price2)
+    x, D = (w[0]-w[1])**2, 3*(w[0]-w[1])**2
+    true, old = reduced(m,1,1,x,D), (1+D)**2/(1+x)
+    check((m,zp,h,z,x,D)==(F(1,2),F(1,4),F(5,9),F(1,3),F(1,9),F(1,3)),
+          "score Gram fixture")
+    check(min(v/t for v,t in zip(w,p))==F(2,3)>F(1,2), "coordinate price")
+    check(old==F(8,5)<star==(1+F(7,25))**2<true==star/actual==F(12,7),
+          "score variance reversal")
+    check((first(star),first(star/old),first(actual))==(3,3,2)
+          and not recovered(3,true,star), "three versus two")
+    # Move the price just across the left tie and hit the right tie at T*=r2.
+    tiny = F(1,10**30)
+    for target, keep in ((true-tiny,False),(true,False),(true+tiny,True),
+                         (1-tiny,True),(F(1),True),(1+tiny,False)):
+        _,_,tw = reference(w,1,1,price2*star/target)
+        n = first(target)
+        check((first(tw)==n)==keep and recovered(n,true,target if n>2 else None)==keep,
+              "strict left margin / n=2")
+    # Algebraic cross-check with free m, x, D and signal/noise coefficients.
+    import sympy as sp
+    ma,xa,da,a,b,c = sp.symbols("m x D a b c", positive=True)
+    def T2(h,z):
+        return a**2*(a**2+b**2*h)/(2*c*b**2*z)**2
+    raw = T2(ma,ma**2)/T2(ma*(1+xa),ma**2*(1+da))
+    check(sp.cancel(raw-reduced(ma,a,b,xa,da))==0, "symbolic clock normalization")
+    count = different = 0
+    for a,b,M in product((1,2,7),(1,2,7),range(2,21)):
+        # Calibrate T_* / r2 = 32/25 independently at each signal scale.
+        cost = reference(p,a,b,F(1))[2]/star
+        for i in range(1,M):
+            w = (F(i,M),F(M-i,M))
+            h,z,tw = reference(w,a,b,cost)
+            # Centered directions are +1 and -1, so W=y^2 and rho=1.
+            x = (w[0]-w[1])**2
+            D = 2*x+x
+            ratio2 = reduced(m,a,b,x,D)
+            lower = (1+D)**2/(1+x)
+            check(h==m*(1+x) and z==m*m*(1+D) and ratio2==star/tw,
+                  "clock vs Gram")
+            check((lower<ratio2<(1+D)**2 if x else lower==ratio2==1)
+                  and (1+x)**3<=ratio2, "clock sandwich")
+            check(recovered(3,ratio2,star)==(first(tw)==3), "left clock decision")
+            different += lower != star/tw
+            count += 1
+    check((count,different)==(1710,1620), "clock grid coverage")
+    note("PASS EXACT B clock: 8/5 < 1024/625 < 12/7; old 3, actual 2; price >=2/3;",
+         "left tie loses, right tie retained, n=2; Gram mismatches 0/1710 (noise-only 1620)")
+
+
+def budget_edges(d,rho,delta):
+    # Independent oracle: each entry is (power, term**power).
+    q = (rho+rho*rho)/delta
+    H = ((1,F(d)), (1,rho/delta), (2,d*d*rho/delta), (3,d**3*rho**2/delta))
+    H0 = ((1,F(d)), (1,q), (2,d*d*q))
+
+    def ceiling(power, value, scale):
+        target = value*scale**power
+        lo,hi = 0,1
+        while hi**power < target:
+            hi *= 2
+        while hi-lo>1:
+            mid = (lo+hi)//2
+            if mid**power < target:
+                lo = mid
+            else:
+                hi = mid
+        check(lo**power < target <= hi**power, "integer ceiling")
+        return hi
+
+    return tuple(tuple(ceiling(k,v,s) for k,v in terms)
+                 for terms,s in ((H,F(32)),(H0,F(32)),(H,F(1,4))))
+
+
+def frontier():
+    both(r"M\ge H/4","M≥H/4")
+    both(r"M\ge32H_0","M≥32H0")
+    both(r"4M<d","4M<d")
+    both(r"x=\rho\norm y^2","x=ρ∥y∥2")
+    both(r"Only for $n\ge3$ define the relative left margin", "Onlyforn≥3definetherelativeleftmargin")
+    both(r"T=\frac{as}{2cb^2z}", "T=as2cb2z")
+    both(r"T(w)=a\sqrt{a^2+b^2h}/(2cb^2z)", "T(w)=a√a2+b2h/(2cb2z)")
+    both(r"\chi=b^2m/(a^2+b^2m)", "χ=b2m/(a2+b2m)")
+    both(r"h=m(1+x),\qquad D:=\frac{z}{m^2}-1=2x+\rho^2 W",
+         "h=m(1+x),D:=zm2-1=2x+ρ2W")
+    both(r"\frac{T_*}{T(w)}&=\frac{z}{m^2}\sqrt{\frac{a^2+b^2m}{a^2+b^2h}}"
+         r"=\frac{1+D}{\sqrt{1+\chi x}}", "T∗T(w)=zm2ra2+b2ma2+b2h=1+D√1+χx")
+    both(r"\frac{1+D}{\sqrt{1+x}}&\le\frac{T_*}{T(w)}\le1+D",
+         "1+D√1+x≤T∗T(w)≤1+D")
+    both(r"\delta=\frac{\Delta_T}{r_{n-1}},\qquad"
+         r"L(T(w))=n\ \Longleftrightarrow\ \frac{T_*}{T(w)}<1+\delta",
+         "δ=∆Trn-1,L(T(w))=n⇐⇒T∗T(w)<1+δ")
+    both(r"\delta>\frac{1+2x+\rho^2 f^3/4}{\sqrt{1+x}}-1\ge \rho^2 f^3/8",
+         "δ>1+2x+ρ2f3/4√1+x-1≥ρ2f3/8")
+    score_clock()
+    upper = 4*(F(1,32)+F(1,32**2))+F(1,32**2)+F(1,32**3)
+    crude = 2*(F(1,32)+F(1,32**2))
+    check(upper==F(4257,32768)<F(1,4) and crude==F(33,512)<F(1,4)
+          and F(2,3)+upper<1 and F(31,32)*F(2,3)>F(1,2), "Markov slack")
+    cases = positive = generic = below = named_hits = 0
+    isolated = [0]*4
+    active = [set(),set()]
+    params = list(product((2,5,11), (F(1,4),F(1),F(7),F(81)),
+                          (F(1),F(1,8),F(1,100))))
+    params += [(1024,F(2**18),F(2,5))]
+    for d,rho,delta in params:
+        H,H0,floor = budget_edges(d,rho,delta)
+        budgets = {1,d-1,d,12,32,128,4096,1000000}
+        if d==1024:
+            budgets.add(2**20)
+        for j,edges in enumerate((H,H0,floor)):
+            if j<2 and edges.count(max(edges))==1:
+                active[j].add(edges.index(max(edges)))
+            for edge in edges:
+                budgets.update((edge-1,edge,edge+1))
+        for M in sorted(budgets-{0}):
+            cases += 1
+            cov = (M>=32*d, M*delta>=32*rho, M*M*delta>=32**2*d*d*rho,
+                   M**3*delta>=32**3*d**3*rho**2)
+            general = (M>=32*d, M*delta>=32*(rho+rho**2),
+                       M*M*delta>=32**2*d*d*(rho+rho**2))
+            low = (4*M<d, 4*M*delta<rho, (4*M)**2*delta<d*d*rho,
+                   (4*M)**3*delta<d**3*rho**2)
+            check(cov==tuple(M>=e for e in H) and general==tuple(M>=e for e in H0),
+                  "sufficient ceiling flags")
+            check(low==tuple(M<e for e in floor), "necessary ceiling flags")
+            if sum(low)==1:
+                isolated[low.index(True)] += 1
+            below += any(low)
+            if M<d:
+                check(not (all(cov) or all(general)), "rank below d")
+                continue  # no full-rank schedule; do not form a frequency > 1
+            S = F(d*d+M,M*M)
+            refined = 4*rho*S+rho**2*(F(1,M*M)+F(d**3,M**3))
+            unrestricted = (2*rho+rho**2)*S
+            # Substitute omega=1/rho into the W bound, separately from the code above.
+            check(refined==2*rho*S+rho**2*(2*S/rho+F(M+d**3,M**3)),
+                  "refined mean identity")
+            check(unrestricted==rho*(2+rho)*(F(1,M)+F(d,M)**2), "general mean identity")
+            if all(cov):
+                positive += 1
+                check(refined<=upper*delta, "covariance sufficient budget")
+            if all(general):
+                generic += 1
+                check(unrestricted<=crude*delta, "unrestricted sufficient budget")
+            k = d-1
+            N = max(2*M,math.ceil(1+rho))
+            limit = min(F(1,4*N),1/(2*k*(1+rho)))
+            named = d==1024 and M==2**20
+            eps = F(1,10**10) if named else limit/10**8
+            for mass in (limit,eps):
+                r = k*mass
+                bulk = (1-r)/N
+                check(0<mass<=limit and mass<bulk<F(1,M) and r<=F(k,8*M),
+                      "Hamilton drops rare rows")
+                check(max(r/(1-r),F(1,N-1))*rho<=1, "covariance")
+                f = F(k,M)
+                y = (f-r)/(1-r)
+                check(y>=f/2 and f*y*y>=f**3/4, "rare cubic obstruction")
+                simplex = F(N-M,M*(N-1))
+                check(simplex==(F(N,M)-1)/(N-1)>=F(1,2*M), "simplex obstruction")
+                terms = (3*rho/(4*M),3*rho*y*y/2,rho**2*f**3/8)
+                check(terms==(3*rho*F(1,2*M)/2,3*rho*(f-r)**2/(2*(1-r)**2),
+                              (rho*f)**2*f/8), "independent witness terms")
+                if any(low):
+                    check(max(terms)>=delta, "necessary budget")
+                if named:
+                    named_hits += 1
+                    check(low==(False,False,False,True) and terms[0]==F(3,16)
+                          and terms[1]<=3*rho*f*f/2==F(3139587,8388608)<delta
+                          and terms[2]==F(1070599167,134217728)>delta, "cubic alone")
+    check(active==[set(range(4)),set(range(3))] and all(isolated)
+          and positive and generic and below and named_hits==2, "independent budget coverage")
+    note("PASS EXACT B finite budgets:",cases,"32H/32H0 passes",positive,generic,
+         "below H/4",below,"isolated rank/simplex/quadratic/cubic",isolated)
+    note("PASS EXACT B cubic alone: d=1024 M=2^20 rho=2^18 delta=2/5 eps=1e-10;",
+         "3/16 and 3139587/8388608 < 2/5 < 1070599167/134217728")
+
+
+def filter_histograms():
+    # For d=3 the last slot type alone measures coordinate 3. Both losses
+    # are supported in the first two coordinates: e1 and (1,1,0).
+    def compositions(M,n):
+        if n==1:
+            yield (M,)
+        else:
+            for i in range(M+1):
+                for rest in compositions(M-i,n-1):
+                    yield (i,)+rest
+
+    for d,M in ((2,40),(3,5),(3,24)):
+        rare = F(1,10**6)
+        p = (F(1,3),F(1,2),F(1,6)) if d==2 else (F(1,3),F(1,2),F(1,6)-rare,rare)
+        eta = {40:F(3,4),24:F(9,10),5:F(2)}[M]
+        m = F(9,25)
+        cd = math.prod(1-F(i,M) for i in range(d))
+        cm = cd/(1-F(d-1,M))
+        bound = (1+1/eta)*(d*d+M-d)*(1-m)/M**2
+        prices = [(1,0,0),(0,1,0),(0,0,1),(0,1,2),(3,2,1)]
+        def minors(w):
+            a,b,c = w[:3]
+            extra = w[3] if d==3 else F(1)
+            return ((a*b+a*c+b*c)*extra,(b+c)*extra,(a+b)*extra)
+
+        ref = minors(p)
+        data = []
+        for n in compositions(M,len(p)):
+            w = tuple(F(i,M) for i in n)
+            det,v,w2 = minors(w)
+            U,V,W = det/(cd*ref[0]),v/(cm*ref[1]),w2/(cm*ref[2])
+            # Independent evaluation of h,z from the two group projections.
+            y = 1-2*w[1]
+            h = m+(1-m)*y*y
+            z = sum(mass*(m+sgn*(1-m)*y)**2 for mass,sgn in ((1-w[1],1),(w[1],-1)))
+            R = h-m
+            check(z==m*m+(1+m)*R, "collinear support identity")
+            dist = R<=bound
+            tilt = (1+h)*(m*m+(1+m)*bound)**2 >= (1+m)*z*z
+            check(not dist or tilt, "distance implies tilt test")
+            if d==3:
+                check(not U or n[3]>0, "rank without rare row")
+            data.append((n,U,V,W,R,dist,tilt))
+        check(len(data)==math.comb(M+len(p)-1,len(p)-1), "complete histograms")
+        if d==3:
+            flo = [int(M*x) for x in p]
+            for i in sorted(range(4),key=lambda i: flo[i]-M*p[i])[:M-sum(flo)]:
+                flo[i] += 1
+            check(not flo[-1] and not minors(flo)[0], "ordinary rounding rare loss")
+            note("RARE p_min=1e-6 M=",M,"largest remainder",tuple(flo),"rank deficient")
+        for powers in prices:
+            a,b,c = powers
+            exponent = a+d*(b+c)
+            passed = Counter()
+            first = {}
+            rank_fail = {}
+            for n,U,V,W,R,dist,tilt in data:
+                full = U>0
+                price = relaxed = combined = False
+                if full:
+                    # Raise F(J)/(K F(I)) to d*sum(powers); no roots/tolerances.
+                    ratio = U**exponent/(V**(d*b)*W**(d*c))
+                    price = ratio>=1
+                    relaxed = ratio*(1+eta)**exponent>=1
+                    z0 = (a+d*(b*V+c*W))/(exponent*U)
+                    combined = z0+(1+eta)*R/bound<=1+eta
+                joint = relaxed and dist and tilt
+                check(not combined or joint, "combined implies joint")
+                for label,ok in (("rank",full),("price",price),("relaxed",relaxed),
+                                 ("R",dist),("T",tilt),("combined",combined),("joint",joint)):
+                    passed[label] += int(ok)
+                    first.setdefault((label,ok),n)
+                    if full and not ok:
+                        rank_fail.setdefault(label,n)
+            check(passed["price"] and passed["combined"] and passed["joint"], "missing witness")
+            check(all(0<count<len(data) for count in passed.values()), "vacuous filter")
+            check({"R","T","combined","joint"} <= rank_fail.keys(),"no full-rank selection failure")
+            if d==2:
+                check({"price","relaxed"}<=rank_fail.keys(), "price tests vacuous on full rank")
+            if M>=24:
+                check(passed["T"]>passed["R"], "T vs R filter not distinguished")
+            note("HIST", "d="+str(d),"M="+str(M),"powers="+str(powers),
+                 "eta="+str(eta),"total="+str(len(data)),"R_M="+str(bound),
+                 " ".join(f"{key}={val}/{len(data)-val}" for key,val in passed.items()))
+            note("  witnesses pass/fail",
+                 " ".join(f"{key}:{first.get((key,True))}/{rank_fail.get(key,first.get((key,False)))}" for key in passed))
+    note("PASS EXACT non-vacuity enforced at M=40, 5 and 24; full-rank failures shown when possible")
+
+
+def main(argv=None):
+    global mainpdf
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--source-only", action="store_true", help="check source and math only")
+    mode.add_argument("--full-release", action="store_true", help="require PDF and log too")
+    args = parser.parse_args(argv)
+    files = (P.with_suffix(".pdf"), P.with_suffix(".log"))
+    present = [p.exists() or p.is_symlink() for p in files]
+    full = args.full_release or (not args.source_only and any(present))
+    mainpdf = None
+    note("Paper III |", "publication and mathematical checks" if full else "SOURCE ONLY",
+         "| mpmath", mp.__version__, "dps =", mp.mp.dps)
+    source_checks()
+    note("PIN", SOURCE.name, PINS[SOURCE])
+    if full:
+        check(all(p.is_file() and not p.is_symlink() for p in files),
+              "full release requires regular PDF and log")
+        outputs = {p: sha(p) for p in files}
+        publication()
+    else:
+        note("SKIP publication: PDF, log, metadata and Poppler NOT checked")
     tilt_and_idling()
     selection()
     supporting_plane()
     joint_design()
+    filter_histograms()
+    phase()
+    frontier()
+    exact_dual()
     realization()
     K = algebra()
     incidence()
     service(K)
     for path in PINS:
         pinned(path)
-    for path, digest in outputs.items():
-        check(sha(path) == digest, "output changed: " + path.name)
-    note("Log SHA256", outputs[P.with_suffix(".log")])
-    note("PASS exact inputs rechecked; PDF and log stable during verification")
+    if full:
+        for path, digest in outputs.items():
+            check(sha(path) == digest, "output changed: " + path.name)
+        note("Log SHA256", outputs[files[1]])
+        note("PASS exact inputs rechecked; PDF and log stable during verification")
+    else:
+        check(args.source_only or not any(p.exists() or p.is_symlink() for p in files),
+              "publication inputs appeared during verification")
+        note("PASS source pin rechecked; SOURCE ONLY, no publication attestation")
+    note("Finite and symbolic checks are not a proof of all theorems or a review score.")
     note("PASS")
 
 
@@ -825,7 +1368,3 @@ if __name__ == "__main__":
     except Exception as exc:
         note("FAIL", exc)
         raise
-    finally:
-        report.write_text("\n".join(log) + "\n", encoding="utf8")
-        b = report.read_bytes()
-        check(b.decode("utf8").splitlines() == log, "report read-back mismatch")

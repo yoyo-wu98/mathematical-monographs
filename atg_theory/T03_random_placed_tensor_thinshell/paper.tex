@@ -1,0 +1,1423 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1.12in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\setlength{\emergencystretch}{2em}
+\setlength{\parindent}{1.25em}
+\setlength{\parskip}{2pt}
+\raggedbottom
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{proposition}[lemma]{Proposition}
+\newtheorem{corollary}[lemma]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[lemma]{Remark}
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\Cr}{\operatorname{Cr}}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\e}{\mathrm e}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\sh}{\mathsf S}
+\newcommand{\m}{\mathsf M}
+\newcommand{\EE}{\mathrm{EPR}}
+\title{\Large\bfseries Mean Width of Random Placed Tensors:\\[3pt]
+A Thin-Shell Transition and a Geometric--Spectral Bridge}
+\author{Shuang (Yoyo) Wu\\[2pt]\small Bank of China}
+\date{}
+\makeatletter
+\renewcommand{\maketitle}{%
+  \begin{center}
+    {\@title\par}\vspace{12pt}
+    \vbox to 34pt{\centering\large
+      \begin{tabular}[t]{c}\@author\end{tabular}\par\vfil}%
+  \end{center}}
+\makeatother
+\begin{document}
+\maketitle
+\begin{abstract}
+How much does the sampling law matter for the price of one shared
+label? For a fixed number $k$ of i.i.d.\ isotropic log-concave sites,
+only the diagonal of the random Gram matrix carries law dependence
+into the quadratic correction. Its coefficient is negative through
+$k=6$ and positive from $k=7$. For triples, writing
+$s=\Var(\norm{Y_1}^2)/d$, the price variance is
+$3(s+1)/8+O(d^{-1/2})$. For pairs and triples, the ball uniquely
+maximizes the mean price among uniform laws on isotropic convex
+bodies. The simplex exceeds the Gaussian at $d=3$ but falls below
+it at $d=4$. For a symmetric sum of three wires of fixed dimension
+$D$, the expected log loss $\log G_*-\E\log G_D$ of our spectral
+witness is, to first order, $4(\log D)^2/9$ times the Steiner
+sharing deficit. This follows from triangle shape without
+optimizing off the line.
+On the line we compute the preflat supremum and attain the sharp
+loss under the sum law for bounded cut ranks and equal gaps.
+\end{abstract}
+
+\section{Three prices and two normalizations}
+
+Let $y=(y_1,\ldots,y_k)$ be points of $\R^d$, $k,d\ge2$, and let
+$g$ be standard Gaussian. All logarithms are natural. Write
+\begin{align}
+ W_d(y)&=\frac{\E_g[\max_i\ip{g}{y_i}-\min_i\ip{g}{y_i}]}{2\sqrt d},
+ & w(y)&=\sqrt{2\pi d}\,W_d(y). \label{eq:scale}
+\end{align}
+The geometric cost $C_{\rm MW}$ per unit of log alphabet is $w$.
+Equivalently $w=\sqrt{2\pi}\E_g\max_i\ip{g}{y_i}$.
+It is the first intrinsic volume of the convex hull, in the convention
+that a segment has its own length. In the plane it is half the perimeter,
+by Cauchy's projection formula: projected variation around a convex
+polygon is twice its range. A segment is traversed twice. For three
+points in any dimension one can instead use
+$2(\max x_i-\min x_i)=\sum_{i<j}|x_i-x_j|$ and
+$\E|g_1|=\sqrt{2/\pi}$. In particular
+\begin{equation}\label{eq:price}
+ w(y_1,y_2,y_3)=(L_{12}+L_{23}+L_{31})/2,\qquad
+ L_{ij}=\norm{y_i-y_j}_2.
+\end{equation}
+On the unit equilateral triangle, width, Steiner length and minimum
+spanning length are $3/2$, $\sqrt3$ and $2$, respectively.
+
+For i.i.d.\ $Y_i$ of law $\mu$, assume whenever taking tree ratios that
+$0<D_{\rm pair}:=\E L_{12}<\infty$. Write $\m$ for minimum spanning length and $\sh$ for Steiner length. We study ratios of expectations
+\[
+ \rho_k=\E\m/\E w,\qquad \eta_k=\E\sh/\E w.
+\]
+Indeed $L_{12}\le w\le\m\le\sum_{i=2}^k L_{1i}$; a point mass is
+excluded, and no pointwise ratio is needed at a collapsed sample.
+A joint diagonal label of size $q$ costs $w\log q$; sending independent
+$q$-ary wires over a tree costs its length times $\log q$. These are
+distinct tensors. A geometric comparison of their prices does not
+assert a reversible tensor conversion. For any tree connecting the
+sites, its projected edge intervals cover the projected range. Integrate
+to obtain $w\le\sh\le\m$, even with auxiliary vertices.
+
+\subsection{One label, then three competing labels}
+
+For an isotropic body $K$ let $\sigma_K^2=\Var(\norm{Y_1}^2)/d$
+under uniform sampling. Two distinct questions have the same starting
+point. First, how do the radial fluctuations of the sites change the
+width of their convex hull? At fixed $k$, the angular Gram noise has
+a law-independent covariance. Only the variance of the diagonal
+changes. The resulting slope in the mean changes sign between six
+and seven sites (Theorems~\ref{t:law} and~\ref{t:extreme}); the slope
+in the variance stays positive. In particular
+\[
+ \Var(C_{\rm MW})=\tfrac38(\sigma_K^2+1)+O(d^{-1/2})\qquad(k=3).
+\]
+For pairs and triples the finite-dimensional comparisons go further:
+a conditional radial argument singles out the ball, and a sector
+calculation certifies the simplex--Gaussian switch
+(Proposition~\ref{p:switch}).
+
+Second, what changes when we ask the price to respect direct sums?
+Consider one $D$-dimensional wire on each edge of a triangle, in
+three disjoint blocks, for a fixed integer $D\ge2$. The ratio
+$G_D=(2D+1)/(\sum_i D^{L_i/w})$ compares an integrated cut price
+with the value forced by the sum law, both on the normalized
+multiplicative scale. Write $G_*=(2D+1)/(3D^{2/3})$ for its
+equilateral value. Corollary~\ref{c:random} gives
+\begin{equation}\label{eq:introbridge}
+ \log G_*-\E\log G_D
+ =\frac49(\log D)^2\left(1-\frac{\sqrt3}{2}\eta_3\right)
+     +O_D(d^{-3/2}).
+\end{equation}
+The two losses measure the same quadratic deviation from equal edge
+shares. A cubic term distinguishes them on individual triangles.
+Here $\eta_3$ is a ratio of means, and the witness need not optimize
+over preflats. Theorem~\ref{t:gap} gives an exact optimization for
+collinear placements instead. Appendices~\ref{sec:curves}--\ref{sec:stability}
+collect model curves, interval data and perturbation budgets.
+
+\subsection{Proposition-level prior-art delta}
+
+The comparison below separates the input or special case from the
+statement proved with it. In particular the geometric price convention
+is fixed throughout; no new spectral structure is constructed.
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}p{.215\linewidth}p{.327\linewidth}p{.406\linewidth}@{}}
+\toprule
+Source & Known input or comparison & Result here and its boundary\\
+\midrule
+\raggedright Sudakov \cite{Sud,KLZ}; Gaussian and beta polytopes \cite{KZ,KTT}
+& \raggedright $V_1$ via Gaussian suprema; exact expected intrinsic volumes for
+specific laws \cite[Prop.~2.3]{KTT}.
+& \raggedright Theorem~\ref{t:law}: uniform fixed-$k$ correction and variance
+across laws. Ball and spherical means are specializations, not
+priority claims.
+\tabularnewline[4pt]
+\raggedright Shell bounds \cite{KL,CK}
+& \raggedright Control of squared-radius variance; two sharp upper bounds
+\cite[Thm.~1.1, Cor.~1.3]{CK}.
+& \raggedright Theorem~\ref{t:extreme}: an order-statistic coefficient, its
+certified sign threshold and the resulting reversal of endpoints.
+\tabularnewline[4pt]
+\raggedright BGTZ \cite[Thm.~1]{BGTZ}; energy distance \cite{Energy}
+& \raggedright Parent-body bounds for $D_{\rm pair}/V_1(K)$; negative type;
+sphere equilibrium for $d\ge3$ \cite[Thm.~1.2]{Riesz}.
+& \raggedright At fixed second moment, condition on the radial fraction to
+maximize pair distance over uniform stars. The isotropic denominator
+is $\sqrt{2d}$, not $V_1(K)$.
+\tabularnewline[4pt]
+\raggedright Random triangles \cite{ES}; polyhedron means \cite{Beck}
+& \raggedright Triangle shape coordinates and particular distance integrals.
+& \raggedright Proposition~\ref{p:switch}: rational sector comparison;
+Propositions~\ref{p:g}--\ref{p:s}: longest-edge sharing curves
+rather than only a pair mean.
+\tabularnewline[4pt]
+\raggedright Strassen and Wigderson--\allowbreak Zuiddam \cite{Str,WZ}
+& \raggedright Restriction spectrum, product and direct sum.
+& \raggedright Theorem~\ref{t:gap} compares the preflat and flat caps
+compatible with the same wire prices, not unrestricted spectral points.
+\tabularnewline[4pt]
+\raggedright Alp\"oge et al.\ \cite{Alp}, OpenAI \cite{EUC,ATG}, Eto \cite{Eto}
+& \raggedright Placed laws, existence, Crofton ranks and the sum criterion.
+The two-wire example in \cite[Sec.~B.3]{Eto} already shows nonadditivity.
+& \raggedright Corollary~\ref{c:random}: the expected log loss of a random
+three-block witness compared with the Steiner sharing deficit.
+\tabularnewline[4pt]
+\raggedright Line and square \cite{Line,Square}; reverse AM--GM \cite{Specht}
+& \raggedright The cut sum already gives minimum wire cost on a line
+\cite[Prop.~1]{Line}; square cut defects; continuous scalar bound.
+& \raggedright Theorem~\ref{t:gap}: exact cap ratio on graph sums;
+cyclic shifts of a path simultaneously attain the finite-grid
+optimum in each column and equalize the row sums.\tabularnewline
+\bottomrule
+\end{tabular}
+\end{center}
+
+For background on width and isoperimetry see \cite{AGM,Ver}.
+Urysohn's inequality compares volume at fixed width, not a fixed
+sample at fixed second moment. For spectral diversities see \cite{BT}.
+We use the geometric formulation of \cite[Sec.~3]{Eto}; no arithmetic
+comparison theorem enters the random placement argument.
+
+\section{The fixed-site expansion}
+
+Here and below isotropic means centered with covariance $I_d$, not
+volume one. Let $Z_i$ be independent standard real Gaussians,
+$M_k=\max_{i\le k}Z_i$, and put
+\[
+ a_k=\E M_k,\quad b_k=\tfrac18\E(M_k^3-3M_k),\quad
+ h_k=b_k/a_k,\qquad s=\frac{\Var(\norm{Y_1}^2)}d .
+\]
+Quantities $s$ and $\mu$ may depend on $d$. Error constants with
+subscript $k$ do not depend on $\mu$ or $d$.
+
+\begin{theorem}[Price, fluctuations and sharing]\label{t:law}
+Fix $k\ge2$. Let $Y_1,\ldots,Y_k$ be i.i.d.\ with a common isotropic
+log-concave law on $\R^d$, or i.i.d.\ uniform on the sphere of radius
+$\sqrt d$ (then $s=0$). As $d\to\infty$, uniformly in this class,
+\begin{align}
+ \E W_d &= a_k+\frac{b_k(s-2)-a_k/4}{d}
+                  +O_k(d^{-3/2}), \label{eq:mean}\\
+ \Var(w)&=\frac{\pi a_k^2}{2k}
+       \left(s+\frac{2}{k-1}\right)+O_k(d^{-1/2}).\label{eq:var}
+\end{align}
+The limiting tree ratios are
+\begin{equation}\label{eq:trees}
+ \rho_k=\frac{k-1}{\sqrt\pi a_k}+O_k(d^{-1/2}),\qquad
+ \eta_k=\frac{S_k}{\sqrt{2\pi}a_k}+O_k(d^{-1/2}),
+\end{equation}
+where $S_k$ is the Steiner length of the coordinate vectors in $\R^k$.
+For $k=3$,
+\begin{align}
+ \frac{\E w}{(3/2)\sqrt{2d}}&=1-\frac{s+2}{16d}+O(d^{-3/2}),
+ &\Var(w)&=\tfrac38(s+1)+O(d^{-1/2}),\label{eq:three}\\
+ \eta_3&=\frac2{\sqrt3}\left(1-\frac{s+4}{48d}
+                         +O(d^{-3/2})\right).\label{eq:ste}
+\end{align}
+In particular the additive angular variance cannot be dropped.
+\end{theorem}
+
+\subsection{Why only the diagonal changes}
+
+Set $G=(\ip{Y_i}{Y_j}/d)_{ij}$ and $H=G-I_k$. The distinct upper
+triangular entries are centered and pairwise uncorrelated, with
+variances $s/d$ on the diagonal and $1/d$ elsewhere. For example,
+two different inner products sharing one index have zero conditional
+product mean given that site. The same conditioning separates radii
+from inner products. No unconditional symmetry is required.
+
+We use the sharp thin-shell theorem of Chen and Klartag
+\cite[Thm.~1.1, v1]{CK}: for $\E X=0$, $\Cov X=I_d$ and a
+log-concave law, $\E(\norm X^2-d)^2\le8d$, i.e.\ $s\le8$.
+For the expansion only $s=O(1)$ is needed. Use the classical
+polynomial reverse H\"older
+inequality for log-concave measures \cite{CW,NSV}: for fixed $p\ge2$
+the $L^p$ norm of a degree-two polynomial is at most $C_p$ times its
+$L^2$ norm. Apply this to the joint product measure. Thus
+\begin{equation}\label{eq:mom}
+ \big\|\norm{H}_{\rm F}\big\|_{L^p}\le C_{k,p}d^{-1/2}.
+\end{equation}
+On the sphere, diagonal deviations vanish and the off-diagonal moments
+follow from $\E U_1^{2j}=(1/2)_j/(d/2)_j$ for a uniform unit vector
+$U$ (rising factorials). Paouris's large-deviation theorem \cite{Pa} addresses the farther
+tail at multiples of $\sqrt d$; it is not a substitute for the
+centered estimate used here. The constant-order thin-shell estimate of
+Klartag and Lehec \cite{KL} would suffice for the expansions, but not
+for the extremal endpoints used below.
+
+Define $f(A)=\E\max_i X_i$ for $X\sim N(0,A)$. Then $W_d=f(G)$.
+In an operator-norm ball of radius $1/2$ about $I$, the density and
+its first three covariance derivatives are bounded by a fixed
+polynomial times $C_k\exp(-\norm{x}^2/3)$. Hence $f$ is three times
+continuously differentiable there with bounded derivatives. Globally
+$|f(G)|\le\sqrt{\tr G}$. Taylor expansion through degree two therefore
+has $L^1$ error $O_k(d^{-3/2})$, and through degree one has $L^2$
+error $O_k(d^{-1})$: on the exceptional event $\norm H_{\rm F}>1/2$
+the respective remainders are bounded by $C_k\norm H_{\rm F}^3$
+and $C_k\norm H_{\rm F}^2$. This avoids differentiating a singular
+Gaussian density.
+
+Permutation symmetry, $f(cI)=\sqrt c\,a_k$, and invariance under
+addition of a common independent normal give
+\begin{equation}\label{eq:linear}
+ Df_I[H]=\frac{a_k}{2k}\left(\sum_i H_{ii}-
+                       \frac2{k-1}\sum_{i<j}H_{ij}\right).
+\end{equation}
+Indeed the derivative vanishes on $\one\one^t$ and is $a_k/2$ on $I$.
+The variance of this linear term is
+$a_k^2(s+2/(k-1))/(4kd)$. Cauchy--Schwarz for its covariance with
+the remainder proves \eqref{eq:var}. In particular, for fixed $k$
+the asymptotic ratio to the displayed main term tends to one uniformly.
+
+For the mean, compare with independent standard Gaussian sites.
+The only difference in the quadratic expectation is
+$(s-2)k\,\partial_{11}^2 f(I)/(2d)$, where the derivative varies
+the first variance. With $\phi,\Phi$ the standard normal density and
+cdf, the maximum has cdf $\Phi(x/\sqrt v)\Phi(x)^{k-1}$ when that
+variance is $v$. Differentiating the positive and negative tail integrals,
+\[
+ \left.\frac{\dd^2}{\dd v^2}\Phi(x/\sqrt v)\right|_{v=1}
+ =-\tfrac14(x^3-3x)\phi(x),\qquad
+ \frac k2\partial_{11}^2 f(I)=b_k.
+\]
+These derivatives are integrable by Gaussian domination. For Gaussian
+sites, conditioning instead on $g$ gives the exact identity
+\begin{equation}\label{eq:chi}
+ \E W_d=a_k c_d/\sqrt d,\qquad
+ c_d=\sqrt2\,\Gamma((d+1)/2)/\Gamma(d/2)=\E\norm g .
+\end{equation}
+The gamma ratio is $\sqrt d(1-1/(4d)+O(d^{-2}))$, proving
+\eqref{eq:mean}. For $k=2,3$, integration by parts and reflection
+give $a_k=k/(2\sqrt\pi)$ and $h_k=-1/16$, as also follows below.
+
+\subsection{Concentration and detection of a shell}
+
+A direct bound uses only the observable $s$. Put
+$Z_{ij}=L_{ij}^2/(2d)-1$. Then
+\begin{equation}\label{eq:edge}
+ d\,\Var Z_{12}=(s+2)/2=:v,\qquad d\,\Cov(Z_{12},Z_{13})=s/4=:c.
+\end{equation}
+The identity $\sqrt{1+z}-1=z/(1+\sqrt{1+z})$ gives
+$\Var(w)\le9(s+2)/4$ for triples by comparison with
+$(3/2)\sqrt{2d}$ and Cauchy--Schwarz. Exactly, writing
+$m(x)=\E\norm{x-Y_2}$, one has
+\[
+ \Var(w)=\tfrac34\Var(L_{12})+\tfrac32\Var(m(Y_1)).
+\]
+This follows by expanding the three pair covariances. It does not
+identify finite-dimensional variance from $s$ alone. For instance,
+the isotropic uniform law on $\{\pm\sqrt2 e_i:i=1,2\}$ and the
+uniform circle both have $s=0$ and constant $m$, but mean distances
+$1+\sqrt2/2$ and $4\sqrt2/\pi$ respectively. Neither sphere sampling
+nor the discrete example is invoked as a log-concave law. More
+generally the uniform law on $\{\pm\sqrt d\,e_i:1\le i\le d\}$
+has $s=0$, yet conditioning on agreement of coordinate axes gives
+$D_{\rm pair}/\sqrt{2d}=1-(1-1/\sqrt2)/d$. Uniformity on the
+whole sphere in Theorem~\ref{t:law} matters.
+
+For a tail bound, put $L=\sqrt{2\pi}$, or $L=3/2$ for triples.
+The map $w$ is $L$-Lipschitz for Euclidean product distance:
+subadditivity gives $|w(y)-w(z)|\le w(y-z)$, and Cauchy--Schwarz bounds this by
+$\sqrt{2\pi}(\sum_i\norm{y_i-z_i}^2)^{1/2}$ for all $k$. The sharper triple value follows in
+Section~\ref{sec:stability}. If $C_P$ is a Poincar\'e bound for the
+one-site law, tensorization gives
+\begin{equation}\label{eq:tail}
+ \PP(|w-\E w|\ge t)\le 2\exp(2/3-t/(L\sqrt{C_P})).
+\end{equation}
+Indeed for the centered variable $X$, applying Poincar\'e to
+$\exp(\lambda X/2)$ bounds the moment generating
+function $\E\e^{\lambda X}$ by
+$(\E\e^{\lambda X/2})^2/(1-C_PL^2\lambda^2/4)$.
+Iterate at $\lambda=1/(L\sqrt{C_P})$ and use
+$-\log(1-x)\le4x/3$ for $0\le x\le1/4$. Truncate $w$ first and pass
+by Fatou; repeat for $-X$. Optionally one may insert
+$C_P\le25$ from \cite[Thm.~1.1, v3]{BK} for isotropic log-concave
+laws, in the convention $\Var f\le C_P\E\norm{\nabla f}^2$.
+None of the expansions or extrema uses that numerical claim. Gaussian concentration gives instead
+$2\exp(-t^2/(2L^2))$ for Gaussian sites. The sharp assertion here
+is the leading variance, not an optimal exponential tail constant.
+
+\subsection{Tree functionals and the nondifferentiable comparison}
+
+Up to isometry, the normalized sites $Y_i/\sqrt d$ are the columns
+of $G^{1/2}$, including if they are affinely dependent. Orthogonal
+projection onto their affine span never increases tree length.
+The sum of distances to $e_i$ in this realization is at most
+$\sqrt k\norm{G^{1/2}-I}_{\rm F}\le\sqrt k\norm H_{\rm F}$.
+A Steiner tree can be extended by these segments, in either direction.
+For a spanning tree the same argument on edge lengths costs at most
+$k-1$ times this sum. This proves \eqref{eq:trees} by \eqref{eq:mom}.
+We leave $S_k$ geometric; see \cite{Steiner} for the regular simplex
+problem. In particular $S_3=\sqrt6$.
+
+For a triple with repeated terminals, $\sh=\m=w$ is the remaining
+distance, zero at total collapse. For distinct collinear sites all
+three costs equal the span. For any triple, index the edges by
+$i=1,2,3$, abbreviate $Z_i=Z_{ab}$ and write $z=\sum Z_i/3$,
+$V=\sum(Z_i-z)^2/3$, also in degenerate cases.
+A shortest tree for a
+triangle has length $\min_x\sum_i\norm{x-y_i}$: split any tree at
+the median of its three terminal paths and straighten. Convex
+optimality puts this point at a vertex with angle at least $120$
+degrees, if present; otherwise the three outgoing unit vectors sum to
+zero. In the latter case the cosine rule and summation of the three
+areas give
+\[
+ \sh^2=\tfrac12\left(\sum_i L_i^2+4\sqrt3\,A\right),\qquad
+ 16A^2=2\sum_{i<j}L_i^2 L_j^2-\sum_i L_i^4 ,
+\]
+where $A$ is area. In the former case $\sh=\m=\sum_i L_i-\max_i L_i$.
+The interior formula applies near $G=I$ and yields
+\[
+ \frac{\sh}{\sqrt{6d}}
+ =\sqrt{\frac{1+z+\sqrt{(1+z)^2-2V}}2}
+ =1+z/2-z^2/8-V/4+O(\norm H_{\rm F}^3).
+\]
+For $w/((3/2)\sqrt{2d})$ the expansion replaces $V/4$ by $V/8$.
+Both errors obey the same global cubic bound by growth, even when the
+interior formula does not apply. As $d\E z^2=(v+2c)/3$ and
+$d\E V=2(v-c)/3=(s+4)/6$, division proves \eqref{eq:ste}.
+
+For the MST the maximum contributes at first order:
+\begin{equation}\label{eq:mstfirst}
+ \rho_3=\tfrac43-\tfrac13\E\max_i Z_i+O(d^{-1}).
+\end{equation}
+Indeed $\sqrt{1+x}=1+x/2+O(x^2)$ for $x\ge-1$. In particular, for
+isotropic product laws with a fixed one-dimensional factor of finite
+fourth moment, the multivariate central limit theorem and uniform
+integrability give
+\[
+ \rho_3=\tfrac43-\frac{a_3\sqrt{s+4}}{6\sqrt d}+o(d^{-1/2}).
+\]
+The limiting covariance in \eqref{eq:edge} decomposes as $c$ times
+the all-ones matrix plus $(v-c)I$. Here \eqref{eq:mstfirst} uses
+only second moments of $Z$, so this last inference needs no
+log-concavity. It holds for sphere sites with $s=0$ by normalizing
+independent Gaussian vectors and applying Slutsky's lemma to their
+pairwise inner products. No universal central limit assumption on
+general convex bodies has been made.
+
+\section{Extremality and the transition at seven sites}
+
+\begin{theorem}[Two kinds of extremality]\label{t:extreme}
+Among uniform isotropic convex bodies, the ball uniquely maximizes
+$\E w$ for three sites in every dimension $d\ge2$.
+The exact maximum also holds for pairs.
+For every fixed $k\ge2$, $h_k<0$ through $k=6$, and $h_k>0$ for
+$k\ge7$. Over uniform isotropic convex bodies the extremal values
+of $\E W_d$ through order $1/d$ are \eqref{eq:mean} evaluated
+at the ball and regular simplex, in that order for maximum and
+minimum through six, and in reverse order thereafter. Both endpoints
+have error $O_k(d^{-3/2})$. The variance endpoints in
+\eqref{eq:var} always increase from ball to simplex, to the stated
+precision.
+\end{theorem}
+
+\subsection{An exact ball maximum}
+
+The ball comparison extends to uniform laws on bounded star bodies
+about zero with $\E\norm X^2=d$. Without the uniform-star constraint,
+the sphere is optimal for $d\ge3$ (Remark~\ref{r:sphere}).
+For two laws
+$P,Q$ with finite first moments write $D(P,Q)=\E\norm{X-Y}$ for
+independent draws and $D(P)=D(P,P)$. The negative-type inequality
+\begin{equation}\label{eq:energy}
+ D(P)\le2D(P,Q)-D(Q)
+\end{equation}
+is strict unless $P=Q$. Indeed for real draws the difference of the
+right and left sides is twice the integrated square of the difference
+of cdfs, by the threshold formula for absolute distance. Average over
+Gaussian projections and rescale. Equality implies equality of
+projected laws in almost all directions, hence everywhere by
+continuity of characteristic functions. This is the classical energy
+distance argument \cite{Energy}.
+
+Take $Q$ uniform in the centered ball of radius $\sqrt{d+2}$.
+The function $F(t)=\E_{Y\sim Q}\norm{\sqrt t\, e_1-Y}$ is concave
+for $t\ge0$. To see this, project onto a random line. The one-dimensional
+marginal density $p$ of $Q$ is even and decreasing on the positive
+axis. For $A(x)=\int|x-y|p(y)\,\dd y$,
+\[
+ \frac{\dd}{\dd t} A(\sqrt t)
+   =\frac1{\sqrt t}\int_0^{\sqrt t}p(y)\,\dd y
+\]
+is nonincreasing. A positive average of $A(t^{1/2}|U_1|)$ for
+uniform unit $U$ gives $F(t)$ up to a constant.
+
+For $P$ uniform in the star body, write $\norm X=B R$ with $R$
+the radial boundary in a direction sampled proportionally to the
+$d$th power of that boundary, and $B$ independent with density
+$d b^{d-1}$ on $[0,1]$. Then $\E R^2=d+2$.
+Conditioning on $B$ and applying Jensen gives
+\[
+ D(P,Q)=\E F(B^2R^2)\le \E F(B^2(d+2))=D(Q).
+\]
+Equation \eqref{eq:energy} completes the proof including uniqueness.
+Every centered full-dimensional convex body contains zero in its
+interior. Since $\E w=D(P)$ for pairs and $\E w=3D(P)/2$ for triples,
+this gives both statements. Equality identifies the law, hence
+the set up to null sets and the actual body for compact convex
+bodies with interior. This argument does not assert an exact simplex
+minimum.
+
+\begin{remark}[Changing the admissible class]\label{r:sphere}
+For $d\ge3$, take $Q$ uniform on the sphere of radius $\sqrt d$.
+Its one-dimensional density is proportional on its support to
+$(1-x^2/d)^{(d-3)/2}$, still nonincreasing for $x>0$. The same
+concavity gives $\E F(\norm X^2)\le F(d)=D(Q)$ directly for
+\emph{any} law with second moment $d$. Thus this sphere uniquely
+maximizes mean distance in the larger class, strictly beating the
+ball. This is consistent with the Riesz equilibrium formulation
+\cite[Thm.~1.2]{Riesz} (kernel parameter $-1$, quadratic field);
+the extra step for uniform stars is conditioning on $B$.
+\end{remark}
+
+\subsection{The sign and a rational certificate}
+
+Integration by parts with $( (x^2-1)\phi(x))'=-(x^3-3x)\phi(x)$
+gives, for $r=k-2$,
+\begin{equation}\label{eq:sign}
+ 8h_k=\frac{\int_0^\infty(x^2-1)\e^{-x^2}Q_r(x)\,\dd x}
+                 {\int_0^\infty\e^{-x^2}Q_r(x)\,\dd x},
+ \qquad Q_r=\Phi^r+(1-\Phi)^r .
+\end{equation}
+For $r=0,1$ the ratio is $-1/2$. For $r\ge1$ write $p=\Phi(x)$,
+$q=1-p$. Then $Q_{r+1}/Q_r=1/2+(p-1/2)
+(p^r-q^r)/(p^r+q^r)$ increases strictly in $x>0$. The covariance
+of two strictly increasing functions under a positive density is
+positive (subtract independent copies). Thus $h_k$ increases strictly
+from $k=3$ onward.
+
+For clarity, here are reproducible bounds for the two decisive
+numerators. On $[0,4]$ put
+\[
+ A(z)=\sum_{i=0}^{120}\frac{(-z)^i}{i!},\qquad
+ B(z)=\sum_{i=0}^{120}\frac{(-z)^i}{2^ii!(2i+1)}.
+\]
+Use $A(x^2)$ for $\e^{-x^2}$ and
+$1/2+xB(x^2)/\sqrt{2\pi}$ for $\Phi(x)$. The exponential error is
+at most $16^{121}/121!<10^{-50}$, and integrating the half-exponent
+series gives cdf error below $4\cdot10^{-50}$. Even the crude
+bound $|p|,|1-p|\le2$ in the polynomial step keeps integrated error
+below $10^{-44}$. The tail is bounded by
+$\int_4^\infty x^2\e^{-x^2}\dd x\le(2+1/16)\e^{-16}<10^{-6}$
+for $r=4,5$. The combined error is below $10^{-6}$.
+With $I_j=\int_0^4(x^2-1)A(x^2)x^{2j}B(x^2)^{2j}\dd x$,
+the truncated numerator is
+$\sum_{j=0}^2 2\binom r{2j}I_j/(2^{r-2j}(2\pi)^j)$.
+Exact polynomial integration gives $I_1,I_2>0$. Substitution of
+$333/106<\pi<355/113$ and outward rounding including the error gives
+\[
+ -0.021<N_4<-0.019,\qquad 0.013<N_5<0.015 .
+\]
+Here $N_r$ is the numerator in \eqref{eq:sign}. These rational
+checks, not decimal quadrature of Gaussian maxima, certify the reversal.
+
+Finally the radial representation above gives $s\ge4/(d+4)$
+by $\E B^4=d/(d+4)$ and $\E R^4\ge(\E R^2)^2$. The opposite
+endpoint needs a separate input. For $X$ uniform on a convex body
+with $\E X=0$ and $\Cov X=I_d$, Chen--Klartag
+\cite[Cor.~1.3, v1]{CK} give
+\[
+ \frac{\Var(\norm X^2)}d\le
+ s_\Delta=\frac{4(d+1)^2}{(d+3)(d+4)}
+\]
+with equality for the regular simplex. This bound is exact; even
+$s\le s_\Delta+O(d^{-1/2})$ would suffice here, whereas $s\le8$
+alone would not. Thus the uniform errors in
+Theorem~\ref{t:law} prove the remaining assertions of
+Theorem~\ref{t:extreme}. For general isotropic log-concave laws one
+can use endpoints $0,8$ at this precision, witnessed asymptotically by
+the ball and a product of centered rate-one exponentials respectively.
+
+\subsection{Which comparisons reverse?}
+
+Let $R_d=D_{\rm pair}/\sqrt{2d}=\E w/((3/2)\sqrt{2d})$ for triples. The
+following shell parameters are in covariance-one position:
+\begin{equation}\label{eq:shell}
+\begin{array}{c|ccccc}
+ & B_2^d&B_\infty^d&B_1^d&N(0,I_d)&\Delta_d\\ \hline
+ s&4/(d+4)&4/5&(d^2+5d+10)/((d+3)(d+4))&2&
+ 4(d+1)^2/((d+3)(d+4)).
+\end{array}
+\end{equation}
+The ball follows by radial integration, the cube by independence
+on $[-\sqrt3,\sqrt3]$. For the cross-polytope the absolute
+coordinates before rescaling are the first $d$ coordinates of a
+uniform simplex point with $d+1$ entries, with independent random
+signs. For $\Delta_d$ use $n=d+1$ and
+$\sqrt{n(n+1)}(U-\one/n)$ in $\one^\perp$, where $U$ is uniform on
+$\{u\ge0:\sum u_i=1\}$. In both cases the needed identity is
+\[
+ \E\prod U_i^{\ell_i}=\frac{(n-1)!\prod\ell_i!}{(n-1+\sum\ell_i)!}.
+\]
+It gives $\E U_i^2=2/(n(n+1))$ and
+$\E(\sum_{i\le j}U_i^2)^2=(24j+4j(j-1))/(n)_4$.
+For the cross-polytope multiply the coordinates by $\sqrt{n(n+1)/2}$;
+for the simplex subtract the squared centroid $1/n$ before multiplying
+squared lengths by $n(n+1)$. These computations give \eqref{eq:shell}.
+
+For uniform $B_p^d$, $1\le p<\infty$, the standard Dirichlet
+description \cite{Barthe} follows by changing variables to $|x_i|^p$
+and appending the slack coordinate, with parameters
+$(1/p,\ldots,1/p,1)$. Put
+\[
+ A_p=\frac{\Gamma(5/p)\Gamma(1/p)}{\Gamma(3/p)^2},\quad
+ z=1+d/p,\quad T_p=\frac{\Gamma(z+2/p)^2}{\Gamma(z)\Gamma(z+4/p)} .
+\]
+The diagonal fourth moment after isotropic scaling is $A_p T_p$
+and the mixed moment is $T_p$. Thus
+\begin{equation}\label{eq:lp}
+ s=(A_p+d-1)T_p-d=A_p-1-4/p+O_p(d^{-1}).
+\end{equation}
+Indeed the second difference of $\log\Gamma$ gives
+$\log T_p=-4/(pd)+O_p(d^{-2})$, uniformly for $p$ in compact
+subintervals of $[1,\infty)$. In particular the shrinking powers
+$p_d=2-d^{-12}$ have $s=o(1)$. For each fixed $2\le k\le6$ the
+following order of expected prices holds for all sufficiently large $d$:
+\[
+ \Delta_d < N(0,I_d) < B_1^d < B_\infty^d < B_{p_d}^d .
+\]
+For $k\ge7$ fixed every comparison reverses. The ball can replace
+$B_{p_d}^d$ in these comparisons. Between the two nearly round bodies
+the first-order test is silent, but the exact maximum settles the
+triple case. In particular there is no claim of a simultaneous threshold
+in $d$ uniform in $k$.
+
+\subsection{A finite crossover without asymptotic error terms}
+
+\begin{proposition}[Simplex versus Gaussian]\label{p:switch}
+For the regular isotropic simplex and the standard Gaussian law
+$\gamma_d$,
+\[
+ R_3(\Delta_3)>R_3(\gamma_3),\qquad
+ R_4(\Delta_4)<R_4(\gamma_4).
+\]
+Thus the mean price of one three-site label switches order between
+dimensions three and four. No uniqueness of the switch is asserted.
+\end{proposition}
+\begin{proof}
+For the simplex there is a convenient rapidly convergent series in
+fixed dimension. In the coordinates of $U$ above the difference
+$U-U'$ has density proportional to $(1-t)^d$ on the zero-sum
+hyperplane, $t=\sum_i (U_i-U'_i)_+\le1$. The overlap defining that
+density is a translate of the simplex scaled by $1-t$. In a sector
+with $r$ positive coordinates and $l=n-r$ negative ones, the positive
+and negated negative parts are $tV_r,tV_l$, with independent uniform
+simplex vectors of the indicated sizes. To see the weights, eliminate
+the last negative coordinate; the ambient surface factor is $\sqrt n$.
+Using the positive sum as one variable, the two free simplex
+Jacobians contribute $t^{r-1}t^{l-1}$. Their coordinate volumes are
+$1/(r-1)!$ and $1/(l-1)!$. Thus $t$ is independently beta$(d,d+1)$
+and the sector-size probabilities are
+\[
+ p_r=\binom nr\binom{n-2}{r-1}\bigg/\binom{2d}{d}.
+\]
+Set $X_j=\norm{V_j}^2$, using independent copies even for equal
+indices. With $U_r^*=1-(X_r+X_l)/2$,
+\begin{align}
+ R_d(\Delta_d)
+ &=\sqrt{\frac{n(n+1)}{d}}\frac{d}{2d+1}
+   \sum_{r=1}^{n-1}p_r\,\E\sqrt{1-U_r^*},\label{eq:sector}\\
+ \E X_j^i
+ &=\frac{(j-1)!\,i!}{(j+2i-1)!}
+ [z^i]\left(\sum_{a=0}^i\frac{(2a)!}{a!}z^a\right)^j .\nonumber
+\end{align}
+The moment formula follows by multinomial expansion. Truncate
+$1-\sum_{i\ge1}\binom{2i}{i}u^i/((2i-1)4^i)$ after $N$ terms.
+This is an upper bound for $\sqrt{1-u}$ on $[0,1]$ and subtracting
+$u^N$ gives a lower bound since all omitted coefficients in absolute
+value sum to at most one. Also $U_r^*\le1-2/n$, giving geometric
+convergence for fixed $n$. Squaring both positive endpoints removes
+the sole radical in this test.
+
+Here is the entire sign comparison in rational form. Let $l_d,h_d$
+denote the squared lower and upper bounds at $N=48$ (local notation).
+Expanding $\E(U_r^*)^i$ by the binomial theorem twice in
+\eqref{eq:sector} gives positive unsquared bounds and
+\[
+ l_3>\frac8{3(333/106)}>\frac8{3\pi}=R_3(\gamma_3)^2,\qquad
+ h_4<\frac{9(333/106)}{32}<\frac{9\pi}{32}=R_4(\gamma_4)^2.
+\]
+The outer rational tests are reproduced in the verifier by summing
+the sectors before squaring. The Gaussian equalities follow from
+\eqref{eq:chi}. Thus no rounding of a gamma function enters the sign.
+\end{proof}
+
+\section{What the sum law costs}\label{sec:sum}
+
+We now compare tensor prices at a fixed placement. A tensor over $\Q$
+has one finite-dimensional factor per leg; restrictions are products
+of linear maps on the legs. Products group corresponding factors.
+The direct sum uses disjoint blocks at \emph{every} leg. A placement
+may repeat a site; regrouping there makes all its factors one local
+space. A preflat $F$ is a log price on nonzero placed tensors:
+it is monotone under restriction, additive under products, unchanged
+by regrouping along a map of legs with pulled-back positions, and
+prices a wire $\EE_q(i,j)=\sum_{a=1}^q e_a\otimes e_a$ at
+$L_{ij}\log q$. Unmentioned legs are trivial. We take the mean-width
+law on shared diagonals as given:
+\[
+ F(\langle q\rangle_I;y)=w(y_I)\log q,\qquad
+ \langle q\rangle_I=\sum_{a=1}^q\bigotimes_{i\in I}e_a .
+\]
+For nonempty support $I$, this law is automatic in the plane by
+\cite[Def.~3.2 and Thm.~3.4]{Eto}; in larger spaces we include it
+in the class definition. The zero tensor can be assigned log price zero
+separately as there; its multiplicative value below is zero.
+For $w=w(y)>0$ put $R_F=\exp(F/w)$ on nonzero tensors.
+A flat also has $R_F(T\oplus U)=R_F(T)+R_F(U)$. This is the
+normalized spectral formulation of the sum law, equivalent under the
+other axioms to $F(T+U)\le\max(F(T),F(U))+w\log 2$ for nonzero
+inputs and output \cite[Thm.~3.5]{Eto}. We use Strassen's
+restriction spectrum \cite{Str,WZ}; only points compatible with
+the given Euclidean prices are compared. The unrestricted maximum
+over all abstract spectral points is a different problem.
+
+Write $P(T)=\sup_F R_F(T)$ over preflats and $A(T)$ for the same
+supremum over flats. This orientation asks for the smallest universal
+\emph{upper} cap on price forced by each set of axioms. The opposite
+optimization cannot be silently interchanged with this one.
+\paragraph{Why the flat class is nonempty.}
+We invoke \cite[Thm.~1.1(1)--(2), Sec.~2.2]{EUC}, November 24
+edition, specialized from any field and real Hilbert space to
+$\Q$ and $\R^2$ (or $\R^d$). It provides compatible prices for all
+finite placements. On a finite set $S$ of positive diameter,
+group coincident legs and pad unused sites by unit factors. The
+base-two price is $H=w(S)\log_2 F_S(T)$ for a spectral point $F_S$;
+enlargement of $S$ leaves $H$ unchanged. Hence $(\log 2)H$ on
+nonzero tensors has our natural-log normalization and wire values,
+and $R_F=F_S$ when $S$ is the full placement. Grouping a legwise
+direct sum adds unused mixed blocks, removable by restriction in
+both directions. For the planar identification see
+\cite[Prop.~3.10(b), Prop.~3.12(c), p.~18]{Eto}; set the zero price
+separately. Every line or triangle admits a planar realization.
+This is an existence input, not an inference from the axioms alone.
+
+\subsection{A sharp envelope on a path}
+
+Let $m+1$ ordered distinct collinear sites have normalized consecutive
+gaps $\lambda_i>0$, $\sum_i\lambda_i=1$, and let $r_i(T)$ be
+the matrix rank across the cut after site $i$. Denote by $G_j$
+a tensor product of wires (a graph tensor), with positive cut ranks
+$r_{ij}=r_i(G_j)$. Parallel edges are allowed.
+
+\begin{theorem}[Sharp loss and thresholds]\label{t:gap}
+On the line, for every nonzero tensor and every nonempty finite list of graph
+tensors,
+\begin{align}
+ P(T)&=\prod_{i=1}^m r_i(T)^{\lambda_i},\label{eq:path}\\
+ \frac{P(\bigoplus_j G_j)}{A(\bigoplus_j G_j)}
+ &=\frac{\prod_i(\sum_j r_{ij})^{\lambda_i}}
+         {\sum_j\prod_i r_{ij}^{\lambda_i}}\ge1.\label{eq:loss}
+\end{align}
+Equality in the latter holds precisely for proportional columns.
+For $m$ equal gaps, $m\ge2$, among arbitrary finite lists with
+$1\le r_{ij}\le D$ for integer $D\ge2$, the maximum ratio is
+\begin{equation}\label{eq:max}
+ \max_{0\le h\le m,\ h\ {\rm integer}}
+ B_h,\qquad B_h=\frac{m+h(D-1)}{mD^{h/m}} .
+\end{equation}
+It is attained by $m$ cyclic shifts of a path with $h$ wires of
+dimension $D$ and remaining dimensions one. For $0\le h<m$,
+$B_{h+1}>B_h$ exactly when $h<(D^{1/m}-1)^{-1}-m/(D-1)$,
+and no integer tie occurs between consecutive terms.
+\end{theorem}
+\begin{proof}
+Recall the integrated log-rank preflat \cite[Sec.~2]{ATG}
+\[
+ \Cr(T;y)=\frac{\sqrt{2\pi}}{2}\E_g\int_{\R}
+ \log\rank_{\{i:\ip{g}{y_i}<t\}}T\,\dd t .
+\]
+Trivial cuts have rank one. Each matrix rank is multiplicative and
+restriction monotone; coincident factors stay together. The thresholds
+cutting a shared label have length equal to its projected range,
+so all required normalizations hold. On a line $\Cr/w$ is
+$\sum_i\lambda_i\log r_i$.
+
+For the converse, let $U_i$ be the span of partial contractions
+of $T$ on its last $m+1-i$ factors. Then $\dim U_i=r_i$ and
+$U_i\subset U_{i-1}\otimes V_i$ for the local space $V_i$,
+with $U_0=\Q$, $U_{m+1}=\Q T$. The coefficient arrays of these
+inclusions in chosen bases express $T$ by contracting consecutive
+indices of dimensions $r_i$. Equivalently $T$ is a restriction of
+the path product of those wires: each local map applies its inclusion
+array to the two incident indices. The wire law proves the reverse
+bound. This is the usual tensor-train decomposition \cite{TT}
+applied as a price bound. The same cut sum is the minimum wire
+cost in \cite[Prop.~1]{Line}. Its use here is to match a preflat
+to an upper bound and then compare two classes on direct sums.
+For a different direct-sum problem with square geometry and local
+dimension constraints see \cite{Square}.
+
+On a graph tensor each crossing wire contributes its dimension to
+the cut rank, multiplicatively. Hence for every preflat its value
+is already fixed by the wire law and agrees with the path formula.
+Cut ranks add under direct sum, whereas flats add the normalized
+values. This proves \eqref{eq:loss}; weighted H\"older gives the
+inequality and its equality condition, also obtained by normalizing
+each row to sum one and using weighted AM--GM column by column.
+
+For equal gaps bound the numerator by the arithmetic mean of its row
+sums. The result divided by the denominator is a weighted average
+of the column arithmetic-to-geometric mean ratios. For a column
+$x$ the logarithm of this ratio, as a function of $z_i=\log x_i$,
+is $\log(\sum_i\e^{z_i}/m)-\sum_i z_i/m$, convex by the variance
+formula for its second directional derivative. On a box its maximum
+is attained at a vertex by successive interpolation. The vertex
+values are $\log B_h$. Cyclic shifts equalize the row sums and
+preserve the column ratio; a path realizes each prescribed column.
+For $q=m+h(D-1)$ the exact increase test is
+$(q+D-1)^m>Dq^m$, which gives the stated threshold.
+Equality would force $D^{1/m}$ rational, hence an integer $a\ge2$.
+But $0<1/(a-1)-m/(a^m-1)<1$ for $m\ge2$, so an integer tie
+cannot occur. Relaxing $h/m$ to $z\in[0,1]$ gives the usual
+reverse AM--GM envelope \cite{Specht}: the maximum of
+$(1+(D-1)z)D^{-z}$ occurs at $1/\log D-1/(D-1)$. The discrete
+constraint and simultaneous realization of the columns matter here.
+\end{proof}
+
+For two equal gaps and crossed columns $(D,1),(1,D)$ the ratio
+is $(D+1)/(2\sqrt D)$, unbounded although the number of sites is
+fixed. This underlying example is already in \cite[Sec.~2]{ATG}.
+The optimization in \eqref{eq:max} allows any number of summands.
+For a prescribed unequal pair of gaps $(t,1-t)$ the same two columns
+give $(D+1)/(D^t+D^{1-t})$, strictly above one exactly for $0<t<1$
+when $D>1$. The path formula also gives an equality criterion for
+arbitrary lists of tensors if each summand has its path value under
+every flat; this hypothesis is essential to the argument.
+
+\subsection{Full and partial labels; examples on the line}
+
+On a full diagonal with $w(y)>0$ both caps are $q$. On a subset
+$I$ they are $q^{w(y_I)/w(y)}$: for example at $0,1,2$ a size-four
+label on the first two sites has log price $\log4$ and both caps
+equal two. A triangle of independent
+wires of dimensions $a,b,c$ is the matrix multiplication tensor
+$\sum_{i,j,l} e_{ij}\otimes e_{jl}\otimes e_{li}$ with edge
+dimensions assigned to the repeated indices. Every preflat gives
+the sum of edge lengths times their log dimensions. The same holds
+on any cycle. Thus no separation can be claimed on any such single
+product. On a path, tensoring all direct summands by a fixed cycle
+or matrix multiplication tensor leaves the ratio unchanged by
+multiplicativity and distributivity.
+
+For $W=e_{100}+e_{010}+e_{001}$ on three ordered collinear sites,
+$P(W)=2$ since both cuts have rank two. Projecting the middle factor
+onto its zero coordinate gives an endpoint wire of dimension two;
+hence $A(W)=2$ as well. In fact the product of $W$ with the crossed
+sum has exactly the crossed ratio. More generally this holds for
+$W^{\otimes n}$ for every $n$. No claim on the uniqueness of
+noncollinear $W$ prices is needed. See \cite{Zhou,ALP,CVZ} for the
+boundary spectrum and its relation to support and quantum functionals.
+
+\subsection{A symmetric witness on triangles}
+
+Fix an integer $D\ge2$. On three arbitrary distinct sites write $x_i=L_i/w$ for the three
+edge fractions. Thus $\sum x_i=2$, $0<x_i\le1$. Put
+$T_D=\bigoplus_{i=1}^3\EE_D(i)$, one wire on each edge. All
+singleton cuts have rank $2D+1$; their threshold weights sum to $w$.
+Every flat is fixed on each summand. Consequently
+\begin{equation}\label{eq:random}
+ \frac{P(T_D)}{A(T_D)}\ \ge\
+ G_D(y):=\frac{\exp(\Cr(T_D;y)/w)}{A(T_D)}
+ =\frac{2D+1}{\sum_iD^{x_i}},\qquad
+ 1<G_D(y)\le G_*.
+\end{equation}
+Here $G_*=(2D+1)/(3D^{2/3})$. At $D=1$ the three cut ranks
+would be three but $G_1=1$. Only the scalar formula, not the
+wire construction, continues to real $D>1$.
+Indeed the maximum of the denominator on the closed slice is at a
+permutation of $(0,1,1)$, and strict convexity excludes equality
+for distinct sites. Jensen gives the sharp upper endpoint at an
+equilateral triangle. The lower endpoint is a limit as two sites
+coalesce. The upper endpoint bounds the witness, not the unknown
+supremum on a noncollinear triangle. For distinct collinear
+sites the witness equals the actual ratio by \eqref{eq:path}. Eto \cite[Sec.~B.3]{Eto}
+already gives a two-wire counterexample to additivity.
+
+\begin{proposition}[A shape identity through cubic order]\label{p:shape}
+Let $\delta_i=x_i-2/3$, $Q=\sum_i\delta_i^2$, $P_3=\prod_i\delta_i$,
+and $t=\log D$. Write $U=1-\sqrt3\,\sh/(2w)$ for the pointwise
+Steiner deficit. For every noncollapsed triangle, $U\ge0$ and
+\begin{equation}\label{eq:shape}
+ \log(G_*/G_D)=\tfrac49 t^2 U
+               +\tfrac16 t^2(t-9)P_3+O_D(Q^2).
+\end{equation}
+Here the ratios are evaluated by continuity at a repeated terminal.
+\end{proposition}
+\begin{proof}
+Two arms of lengths $p,q$ meeting at an angle of at least $120$
+degrees span a distance $L$ with
+$4L^2\ge4(p^2+pq+q^2)=3(p+q)^2+(p-q)^2$.
+At an interior junction, summing $L\ge\sqrt3(p+q)/2$ over all
+three pairs gives $2w\ge\sqrt3\,\sh$. In the vertex case the
+longest side is at least $\sqrt3\,\sh/2$ and the other two sum to
+$\sh$, giving the same bound. Continuity covers degenerate triples.
+
+Since $\sum_i\delta_i=0$, Heron's product gives
+$A^2/w^4=\prod_i(1-x_i)=1/27-Q/6-P_3$. Near equal shares the
+interior Steiner formula is valid. Therefore
+\[
+ (1-U)^2=\tfrac38\left(\tfrac43+Q+
+           \tfrac43\sqrt{1-9Q/2-27P_3}\right),\qquad
+ U=\tfrac38 Q+\tfrac{27}8 P_3+O(Q^2).
+\]
+On the other hand $\sum_i\delta_i^3=3P_3$, so
+\[
+ \log(G_*/G_D)=\log\left(\tfrac13\sum_i\e^{t\delta_i}\right)
+ =t^2 Q/6+t^3P_3/6+O_D(Q^2).
+\]
+Subtracting proves the coefficient. Away from this neighborhood
+$Q$ is bounded below and the two ratios are continuous and bounded
+on the closed share slice, including the change of Steiner branch.
+\end{proof}
+
+\begin{corollary}[Geometric--Spectral Bridge]\label{c:random}
+For three i.i.d.\ sites as in Theorem~\ref{t:law} and fixed integer
+$D\ge2$, uniformly over the indicated laws,
+\begin{align}
+ \log G_*-\E\log G_D
+ &=\frac{(\log D)^2(s+4)}{108d}+O_D(d^{-3/2})\label{eq:wloss}\\
+ &=\frac49(\log D)^2\left(1-\frac{\sqrt3}{2}\eta_3\right)
+      +O_D(d^{-3/2}).\label{eq:bridge}
+\end{align}
+This compares the symmetric random witness with a ratio of mean
+lengths. It gives no upper bound for the optimal noncollinear cap.
+\end{corollary}
+\begin{proof}
+Collapse has probability zero. Near $G=I$,
+$\delta_i=(Z_i-z)/3+O(\norm H_{\rm F}^2)$, hence
+$Q=V/3+O(\norm H_{\rm F}^3)$. The share slice is bounded, so these
+error bounds extend globally as in the proof of \eqref{eq:ste}.
+Thus $\E Q=(s+4)/(18d)+O(d^{-3/2})$,
+$\E|P_3|=O(d^{-3/2})$ and $\E Q^2=O(d^{-2})$ by \eqref{eq:mom}.
+The log expansion proves \eqref{eq:wloss}; eliminating $s+4$ using
+\eqref{eq:ste} proves \eqref{eq:bridge}.
+
+One can also see why the weighting does not change the coefficient.
+Since $U=O(Q)$, $\|U\|_2=O(d^{-1})$. Consequently
+\[
+ 1-\tfrac{\sqrt3}{2}\eta_3
+ =\frac{\E(Uw)}{\E w}
+ =\E U+\frac{\Cov(w,U)}{\E w}=\E U+O(d^{-3/2})
+\]
+by \eqref{eq:three}. The covariance term would have been lost
+by identifying the two notions of averaging exactly.
+\end{proof}
+
+\paragraph{Scope.}
+The expansion fixes $k$; growing samples would require control of
+Gaussian derivatives in increasing dimension. The sharp shell input
+does not prove an exact simplex minimum. The Steiner constant $S_k$
+remains geometric, and the path proof relies on nested cuts absent
+on a general triangle. The following appendices are not additional
+assumptions on the spectral witness.
+
+\appendix
+\section{Exact three-site curves}\label{sec:curves}
+
+For i.i.d.\ sites with $0<D_{\rm pair}=\E L_{12}<\infty$,
+the pair mean determines $\E w=3D_{\rm pair}/2$ but in
+general not $\E\m$. The exact distributional formula is
+\begin{equation}\label{eq:universal}
+ \rho_3=2-\frac{2}{3D_{\rm pair}}\int_0^\infty
+ [1-\PP(L_{12}\le t,L_{23}\le t,L_{31}\le t)]\,\dd t .
+\end{equation}
+Here $1\le\rho_3\le4/3$; equality at the upper end requires all
+three sides equal almost surely. We now eliminate the joint tail for
+two basic models. These expressions distinguish a ratio of means from
+a mean of pointwise ratios. For context on shape and Gaussian
+triangles see \cite{ES}. Here the scale factor is needed before
+forming the ratio, since width is homogeneous of degree one.
+
+\begin{proposition}[Gaussian curve]\label{p:g}
+Put $\alpha=(d-1)/2$, $J_n=\int_0^{\pi/3}\cos^n t\,\dd t$,
+$u_d=c_d\Gamma(d)/\Gamma(d+1/2)$. For Gaussian sites
+\begin{align}
+ D_{\rm pair}&=\sqrt2 c_d,\nonumber\\
+ \rho_3&=2-\frac{2}{3u_d}
+ \sum_{n\ge0}\binom{1/2}{n}\alpha B(1+n/2,\alpha)\frac{3J_n}{\pi},
+ \label{eq:gcurve}\\
+ \Var(w)&=\tfrac32(d-c_d^2)+3c_d^2
+ \left[{}_2F_1(-1/2,-1/2;d/2;1/4)-1\right].\label{eq:gvar}
+\end{align}
+Successive partial sums from degree one bracket the series.
+\end{proposition}
+\begin{proof}
+Remove the centroid using an orthonormal basis of $\one^\perp$ in
+the three-dimensional index space. The two remaining Gaussian columns
+have a $2$ by $2$ Wishart Gram matrix $B_0$. Its density is
+proportional to $\exp(-\tr B_0/2)(\det B_0)^{(d-3)/2}$ on positive
+matrices (also obtained by resolving the second column along the first).
+Write
+\[
+ B_0=\frac T2\begin{pmatrix}1+r\cos\theta&r\sin\theta\\
+ r\sin\theta&1-r\cos\theta\end{pmatrix}.
+\]
+In coordinates $(B_{11},B_{22},B_{12})$ the absolute Jacobian
+is $T^2r/4$ and the determinant of $B_0$ is $T^2(1-r^2)/4$; hence $T\sim\chi^2_{2d}$,
+$r^2\sim{\rm Beta}(1,\alpha)$ and $\theta$ uniform modulo $2\pi$
+are independent. The three contrast vectors have length $\sqrt2$
+and equally spaced doubled angles. Thus
+$L_i^2=T(1+r\cos(\theta+2\pi i/3))$. The maximizing angular
+distance is uniform on $[0,\pi/3]$. Expand its square root;
+absolute summability of the binomial coefficients justifies averaging.
+Since $D_{\rm pair}/\E\sqrt T=u_d$, \eqref{eq:universal} gives \eqref{eq:gcurve}.
+The recursion $nJ_n=\sqrt3/2^n+(n-1)J_{n-2}$ starts at $\pi/3,\sqrt3/2$.
+
+For \eqref{eq:gvar}, two standardized differences sharing a site
+are standard Gaussian vectors with coordinate correlation $r_0=1/2$
+up to signs. Put $h=d/2$ and $t=r_0^2$. Relative to independent
+normals with variance $1-t$ the density ratio is
+$(1-t)^h\exp(r_0\ip{x}{y}/(1-t))$. Average over directions using
+the sphere moments in Section~2; odd terms vanish by reflection.
+The radial moments $\E\norm g^{2j+1}=c_d2^j(h+1/2)_j$ give the
+expected norm product
+\[
+ c_d^2(1-t)^{h+1}
+ {}_2F_1(h+1/2,h+1/2;h;t)
+ =c_d^2\,{}_2F_1(-1/2,-1/2;h;t)
+\]
+by Euler transformation. Multiply by two for the actual lengths and
+expand the half-perimeter variance.
+\end{proof}
+
+\begin{proposition}[Spherical curve]\label{p:s}
+For uniform sampling on the sphere of radius $\sqrt d$,
+\[
+ \frac{D_{\rm pair}}{\sqrt{2d}}=\sqrt2\,\frac{B(d/2,(d-1)/2)}{B((d-1)/2,(d-1)/2)}.
+\]
+On $\mathcal A=\{a,b>0:a+b<\pi\}$ define
+$H_d(a,b)=\sin^{d-1}a\,\sin^{d-2}b\,\sin^{d-2}(a+b)$ and
+$\mathcal B=\mathcal A\cap\{a\ge b,\ 2a+b\ge\pi\}$. Then
+\begin{equation}\label{eq:scurve}
+ \rho_3=2-2\,\frac{\int_{\mathcal B}H_d}{\int_{\mathcal A}H_d}.
+\end{equation}
+This is a finite elementary expression: expand each $\sin^j x$ into
+$\sum_{\ell=0}^j(-1)^\ell\binom j\ell\e^{i(j-2\ell)x}/(2i)^j$.
+For $d=2,3$ respectively it gives
+$2-(8-3\sqrt3)/\pi$ and $371/320$.
+\end{proposition}
+\begin{proof}
+The squared chord divided by $4d$ is beta with both parameters
+$(d-1)/2$. To identify triangle shape, rescale to unit radius. For
+$d\ge3$ the three off-diagonal Gram entries have density proportional
+to $(\det G)^{(d-4)/2}$ on positive correlation matrices. Indeed,
+condition on the first two vectors: the first correlation $x$ has
+density proportional to $(1-x^2)^{(d-3)/2}$; the next two
+orthonormal coordinates $u,v$ have density proportional to
+$(1-u^2-v^2)^{(d-4)/2}$. Changing to correlations contributes
+$(1-x^2)^{-1/2}$ and $\det G=(1-x^2)(1-u^2-v^2)$.
+
+Let $a,b,c=\pi-a-b$ denote the triangle angles and $R$ its circumradius.
+The correlations are $1-2R^2\sin^2 a$ and its cyclic variants. This
+parametrization is one-to-one on the interior by the cosine rule;
+every shape and $0<R<1$ occurs. The determinant is
+$16R^4(1-R^2)(\sin a\sin b\sin c)^2$ by base area and height.
+Differentiation gives absolute Jacobian
+$64R^5(\sin a\sin b\sin c)^2$. Hence shape is independent of $R$
+with density proportional to $(\sin a\sin b\sin c)^{d-2}$. For $d=2$
+the three circular spacings starting at one sampled point are uniform
+on their simplex, and the angles are half those spacings up to
+permutation. The longest side is opposite the largest angle; symmetry
+and cancellation of the common radius prove the formula. For its
+finite evaluation the $b$ limits over $\mathcal B$ are
+$(\pi-2a,a)$ on $[\pi/3,\pi/2]$ and $(0,\pi-a)$ thereafter.
+Only integrals of exponentials and of $a$ times exponentials remain.
+\end{proof}
+
+For both models the same shape laws give exact Steiner curves without
+a new density. In the Gaussian formula take side vector
+$\ell_i=\sqrt{1+r\cos(\theta+2\pi i/3)}$ under the independent beta
+and uniform laws above, and in the spherical formula take
+$\ell=(\sin a,\sin b,\sin c)$ under the stated angle law. Then
+$\eta_3=2\E\sh(\ell)/\E\sum_i\ell_i$ with the two explicit branches
+in Section~2. This is a quadrature, not a closed elementary evaluation.
+
+\section{Companion distance intervals}\label{sec:intervals}
+
+For the ball a lens computation gives
+\begin{equation}\label{eq:ball}
+ R_d(B_2^d)=\sqrt{\frac{d+2}{2d}}\,
+ \frac{2^{d+1}d\,\Gamma(1+d/2)^2}
+ {\sqrt\pi(d+1)\Gamma(d+3/2)} .
+\end{equation}
+Indeed, writing $\kappa_j$ for unit ball volume, the overlap of two
+unit balls separated by $t$ is
+$2\kappa_{d-1}\int_{t/2}^1(1-x^2)^{(d-1)/2}\dd x$ for $0\le t\le2$.
+Multiply by $d\,t^d/\kappa_d$, integrate in
+$t$ and interchange to get \eqref{eq:ball} after scaling.
+
+For completeness there is an arbitrary-accuracy interval procedure for
+the cube and cross-polytope in every dimension, without special
+polyhedron formulas. In unscaled coordinates let
+$M(\beta)=\E\prod X_i^{2\beta_i}$; for the cube this is
+$\prod(2\beta_i+1)^{-1}$ and for the cross-polytope it is
+$d!\prod(2\beta_i)!/(d+2|\beta|)!$, where $|\beta|=\sum\beta_i$.
+For two independent unscaled points let $T=\norm{X-X'}^2/L^2$
+with $L^2=4d,4$, respectively. Sign symmetry gives
+\[
+ \E T^j=\frac{j!}{L^{2j}}
+ \sum_{|\alpha|=j}\frac{1}{\prod\alpha_i!}
+ \sum_{\beta\le\alpha} M(\beta)M(\alpha-\beta)
+                  \prod_i\binom{2\alpha_i}{2\beta_i}.
+\]
+All multi-indices are nonnegative. The square-root series used in Proposition~\ref{p:switch}
+at $u=1-T$ yields intervals for $\E\sqrt T$ with width at most
+$\binom{2N}{N}/4^N$ after $N$ terms (telescope the coefficients).
+Multiply by $L/\sqrt{2d}$ and the isotropic scale
+$\sqrt3$ or $\sqrt{(d+1)(d+2)/2}$ to obtain $R_d$.
+This is an enclosure algorithm, with no efficiency claim in growing
+dimension.
+
+For powers $1\le p<2$ put $R=d^{1/p-1/2}$.
+With the isotropic ball as inner body, a dilation of $B_p^d$ lies
+between this ball and its $R$-fold dilation by norm comparison.
+For that intermediate body, the unnormalized double distance integral
+is at least that of the ball and its volume at most $R^d$ times as
+large. Its mean squared radius is at most $R^2d$ by radial mixing.
+Rescaling to covariance one consequently gives the rigorous enclosure
+\begin{equation}\label{eq:power}
+ R^{-2d-1}R_d(B_2^d)\le R_d(B_p^d)<R_d(B_2^d).
+\end{equation}
+
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+Law & $d=2$ & $d=3$ & $d=4$ & $d=8$\\
+\midrule
+Gaussian &886226&921317&939985&969310\\
+Regular simplex &893553&923425&939428&965674\\
+Sphere &900316&942809&960337&982403\\
+Cross-polytope &903100&935721& --- & --- \\
+Cube &903100&935795& --- & --- \\
+Ball &905414&938952&955870&980148\\
+Power lower bound &905223&938949&955869&980148\\
+\bottomrule
+\end{tabular}
+
+\small Each entry $j$ encloses $10^6 R_d$ in $[j,j+1]$, except
+the last row which encloses the lower bound in \eqref{eq:power}
+for $p_d$. Dashes are unevaluated. The planar square and diamond
+are congruent.
+\end{center}
+
+For reproducibility the planar square entry is
+$\sqrt3(2+\sqrt2+5\log(1+\sqrt2))/15$. For a unit square integrate
+$4(1-x)(1-y)\sqrt{x^2+y^2}$ over $[0,1]^2$, splitting at $x=y$
+and substituting $y=tx$ on one half. The triangle entry also equals
+$\sqrt6(4+3\log 3)/20$ by \eqref{eq:sector}: the one-dimensional
+average reduces to $\int_0^1\sqrt{1-t+t^2}\,\dd t$.
+For $d=3$ we use the classical cube distance and Beck's octahedron
+formula \cite[Eqs.~(62),(81)]{Beck}. With $c_j=\operatorname{arccoth}
+\sqrt j$, the entries before multiplication by $10^6$ are
+\begin{align*}
+ R_3(B_\infty^3)&=\sqrt2\left(\tfrac4{105}+\tfrac{17\sqrt2}{105}
+ -\tfrac{2\sqrt3}{35}-\tfrac\pi{15}+\tfrac{c_2+4c_3}{5}\right),\\
+ R_3(B_1^3)&=\sqrt{5/3}\left(\tfrac4{105}+\tfrac{13\sqrt2}{105}
+ -\tfrac{4\pi}{45}+\tfrac{109\log3}{630\sqrt2}
+ +\tfrac{16\arctan(1/\sqrt2)+158\sqrt2 c_2}{315}\right).
+\end{align*}
+The table uses $N=48$ in \eqref{eq:sector}, exact rational moments
+and interval arithmetic for radicals and transcendental functions,
+including interval log and exp in the power bound. At $d=8$ the
+lower bound and the ball occupy the same bin; this does not imply
+equality. The sphere lies below the ball at $d=2$ and strictly
+above it for all $d\ge3$ by the preceding concavity argument.
+
+\section{Sharp perturbation budgets and an arithmetic product}
+\label{sec:stability}
+
+These deterministic estimates concern errors in $w$ itself and
+a specified finite-prime scalar function of $w$. They do not
+assert stability of the optimal cap or introduce an arithmetic
+assumption into Corollary~\ref{c:random}.
+
+Let $Q_b$ round each coordinate to the nearest point of $b\mathbb Z$,
+$b=2^{-q}$ for an integer $q\ge0$, with any fixed tie rule. The
+points, not tensor coefficients, are rounded. For $d\ge2$, write $d=3l+r$, $0\le r<3$, and set
+\[
+ B_d=\tfrac12\big((3-r)\sqrt{d-l}+r\sqrt{d-l-1}\big)
+ \quad(d\ge2).
+\]
+
+
+\begin{theorem}[Movement, cells and product stability]\label{t:snap}
+For three sites, any changes $e_i\in\R^d$ and
+$y'=Q_b(y+e)$ satisfy
+\begin{align}
+ |w(y')-w(y)|&\le w(e)+b B_d,\label{eq:snap}\\
+ w(e)&\le \tfrac32\big(\sum_i\norm{e_i-\bar e}^2\big)^{1/2},
+ \qquad \bar e=\tfrac13\sum_i e_i .\label{eq:lips}
+\end{align}
+Both coefficients are sharp separately, including the snapping
+supremum for every $d$. Each product cell for $k$ sites has volume
+$b^{kd}$ up to its null boundary; under independent uniform cell
+errors $\delta_i$, $\E w(\delta)^2\le3db^2/8$ for triples.
+
+For a nonzero weighted diagonal on these sites, with nonzero integer
+weights $a_1,\ldots,a_m$, put $n_{pj}=\operatorname{ord}_p(a_j)$,
+$\lambda>0$ and
+\begin{equation}\label{eq:local}
+ D_p(u)=u\log m-u\log\sum_j p^{-\lambda n_{pj}/u},\qquad
+ \mathcal D(u)=\sum_p D_p(u),\quad u=w(y)>0.
+\end{equation}
+Allow $u=0$ by continuity. Let $J$ consist of primes with nonconstant
+valuation row, $m_p$ the multiplicity of its minimum, and
+$K=\sum_{p\in J}\log(m/m_p)$. Then
+\begin{align}
+ \exp(\mathcal D(u))&\le\left(\prod_j|a_j|\right)^{\lambda/m},
+ \label{eq:prod}\\
+ |\mathcal D(w(y'))-\mathcal D(w(y))|
+ &\le K\,(w(e)+bB_d).\label{eq:prodmove}
+\end{align}
+The coefficient $K$ is the exact Lipschitz constant as a function
+of $u\ge0$. For independent random perturbations with finite second
+moments, or indeed dependent ones, the same right side in expectation
+can use $\tfrac32(\E\sum_i\norm{e_i-\bar e}^2)^{1/2}$ in place of $w(e)$.
+\end{theorem}
+
+\begin{proof}
+For all $k$ the support function inequality yields
+$|w(y)-w(z)|\le w(y-z)$. It is sharp in each displacement direction
+by starting at zero. For triples use \eqref{eq:price} and
+$\sum_{i<j}\norm{e_i-e_j}^2=3\sum_i\norm{e_i-\bar e}^2$.
+Cauchy--Schwarz proves \eqref{eq:lips} with equality for an
+equilateral displacement triangle. In particular displacements of
+norm at most $\eps$ give the sharp bound $3\sqrt3\,\eps/2$ by a
+centered equilateral example.
+
+For the rounding part maximize $w$ on the error cube
+$[-b/2,b/2]^{3d}$. Convexity gives a vertex maximizer. Each
+nonconstant coordinate separates a singleton from the other two.
+If the singleton counts are $n_i$ and their sum is $N$, the three
+distances are $b\sqrt{N-n_i}$. A constant coordinate can be made
+nonconstant without decreasing any edge, so take $N=d$.
+Transferring one count from a larger to a smaller count when they
+differ by two or more increases the square-root sum. The balanced
+counts give exactly $b B_d$. Approach the selected vertices from
+inside the zero cell to attain the supremum of the actual loss.
+Cell volume follows by multiplication; in a uniform cell each
+coordinate variance is $b^2/12$, so $\E\sum_i\norm{\delta_i-\bar
+\delta}^2=2db^2/12$ and \eqref{eq:lips} applies. Deterministic
+rounding of a sampled body need not give uniform independent errors.
+For arbitrary $k$ the exact rounding constant has the finite form
+$\max_{v_i\in\{0,1\}^d}w(v)$ by the same argument; it is at most
+$d$ since the width of the entire unit cube equals $d$.
+
+For the product statement, the geometric log price is $u\log m$:
+over $\Q$ invertible diagonal scaling removes the weights. We define
+the subtracted term in \eqref{eq:local} by the soft direct sum of
+scalar values $-\lambda n_{pj}\log p$ at scale $u$. The local
+formulations in \cite{ADL,Eto} motivate this definition; no existence
+or comparison theorem at a finite place is invoked.
+The value at zero is $D_p(0)=\lambda\min_j n_{pj}\log p$.
+All but finitely many terms vanish. AM--GM applied to the local sum
+gives $D_p(u)\le\lambda\log p\,\sum_j n_{pj}/m$. Summing proves
+\eqref{eq:prod}, with equality for $u>0$ exactly when the absolute
+weights are identical.
+
+For $u>0$ let $\pi_{pj}$ be the probabilities proportional to
+$p^{-\lambda n_{pj}/u}$. Differentiation gives
+\[
+ D'_p(u)=\log m-H(\pi_p),\qquad H(\pi)=-\sum_j\pi_j\log\pi_j .
+\]
+Each maximum probability occurs at least $m_p$ times, hence
+$H(\pi_p)\ge\log m_p$. As $u\downarrow0$ the law converges to
+uniform on those minimizers. Thus $0\le\mathcal D'\le K$, with
+limit $K$ at zero. This proves sharpness and \eqref{eq:prodmove}.
+Jensen gives the last assertion.
+\end{proof}
+
+\paragraph{Products of weighted diagonals.}
+On a common support, at the same $u>0$ and $\lambda$, the product
+has weights $a_i b_j$. Since valuations add,
+\[
+ \sum_{i,j}p^{-\lambda\operatorname{ord}_p(a_i b_j)/u}
+ =\left(\sum_i p^{-\lambda\operatorname{ord}_p(a_i)/u}\right)
+  \left(\sum_j p^{-\lambda\operatorname{ord}_p(b_j)/u}\right).
+\]
+The numbers of weights also multiply, so \eqref{eq:local} gives
+additivity, including at $u=0$ by continuity.
+
+For different supports we \emph{define} the defect of a specified
+factorization into independent labels to be
+$\sum_r\mathcal D_r(u_r)$, with $u_r=w(y_{I_r})$ for support $I_r$.
+The change is at most $\sum_r K_r|u'_r-u_r|$ by the triangle
+inequality. This convention assigns no factorization-independent
+defect to general tensors.
+
+For example, weights $(1,p,p)$ have
+$K=\log3$ and defect $u\log(3/(1+2p^{-\lambda/u}))$.
+If all weights are one the defect is identically zero, even though
+the geometric price moves. For general tensors a separate useful
+bound is the usual leg movement inequality
+$\sum_i\norm{y_i-y_i'}\log\dim V_i$: add a wire of dimension
+$\dim V_i$ from old to new, contract against the old leg, and then
+reverse the construction. This argument is classical in the placed
+setting \cite{Zhou,Eto}. It cannot justify summing a positive error
+over infinitely many primes. The finite support and entropy
+calculation above are why \eqref{eq:prodmove} is stated for weighted
+diagonals, not arbitrary adelic comparisons.
+
+\clearpage
+\section{Reproducibility and levels of evidence}
+
+\paragraph{Replay.}
+The reference run uses CPython 3.13.5, SymPy 1.14.0 and mpmath 1.3.0,
+on one CPU thread. In the extracted directory run
+\begin{verbatim}
+python -B verify_t03.py --check
+python -B verify_t03.py --check-numeric
+python -B verify_t03.py --write
+\end{verbatim}
+The first requires \texttt{paper.tex} (anonymous), the verifier and
+\texttt{t03\_certificate.json}. It checks their bindings,
+recomputes the result fingerprint and compares canonical bytes.
+The second recomputes only, without writing or authenticating
+\emph{any} files. It works without a certificate. The third requires
+the same source digest and numerical replay; it creates or rewrites a
+matching certificate and refuses to overwrite conflicting bytes.
+
+An adjacent pair works even in a directory called \texttt{code}.
+In the structured layout the script is in \texttt{code/}, the
+anonymous source in sibling \texttt{blind/} and the certificate in
+sibling \texttt{evidence/}. Missing sources and conflicting layouts
+fail. To select a pair explicitly use \texttt{--tex PATH --cert PATH}
+with check or write; relative arguments use the working directory.
+The paths are reported. Neither the PDF nor external theorems are
+authenticated by this program.
+
+\paragraph{What is exact.}
+Symbolic checks include the Wishart determinant and Jacobian and
+the cubic shape comparison. Rationals suffice for the sign test,
+simplex squared bounds and rank-ratio powers; the threshold test
+uses integers. The companion distance table also uses mpmath
+intervals (60 decimal places), including log and exp for the power
+bound. These evaluations are distinct from decimal regressions.
+The Gaussian MST boxes are numerical evaluations of the analytical
+alternating brackets, not directed-rounding certificates. The
+fingerprint includes 52-significant-digit strings from numerical
+evaluation (80 decimal working places, 64 for the order-statistic
+integrals). A last-digit change can fail replay without refuting
+an inequality. Seeded samples are consistency tests only.
+
+\begin{thebibliography}{99}
+\small
+\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+\bibitem{Line} F. Alderliefste, Layered weighted automata attain the
+minimum wire cost in arithmetic tensor geometry on a line,
+Hexagon 2612.04945v1, 2026.
+\bibitem{ALP} J. Alman, B. Li and K. Pratt, The edge of the asymptotic
+spectrum of tensors, arXiv:2604.01386, 2026.
+\bibitem{Alp} L. Alp\"oge, Anonymous and Claude, \emph{project-zeros},
+Lean source archive, December 2026, distributed by A. V. Sutherland,
+MIT. Geometric definitions as transcribed in \cite{Eto}.
+\bibitem{AGM} S. Artstein-Avidan, A. Giannopoulos and V. D. Milman,
+\emph{Asymptotic Geometric Analysis, Part I}, AMS, 2015.
+\bibitem{BK} K. Balasubramanian and S. Kasiviswanathan,
+A dimension-free bound on the Poincar\'e constant of isotropic
+log-concave measures, arXiv:2610.07728v3, 2026.
+\bibitem{Barthe} F. Barthe, O. Gu\'edon, S. Mendelson and A. Naor,
+A probabilistic approach to the geometry of the $\ell_p^n$-ball,
+\emph{Ann. Probab.} 33 (2005), 480--513.
+\bibitem{Beck} D. Beck, Mean distance in polyhedra,
+arXiv:2309.13177.
+\bibitem{BGTZ} G. Bonnet, A. Gusakova, C. Th\"ale and D. Zaporozhets,
+Sharp inequalities for the mean distance of random points in convex
+bodies, arXiv:2010.03351.
+\bibitem{BT} D. Bryant and P. Tupper, Euclidean tensor geometry and
+diversity theory, arXiv:2612.34058, 2026.
+\bibitem{CW} A. Carbery and J. Wright, Distributional and
+$L^q$ norm inequalities for polynomials over convex bodies in
+$\mathbb R^n$, \emph{Math. Res. Lett.} 8 (2001), 233--248.
+\bibitem{Riesz} D. Chafa\"i, R. W. Matzke, E. B. Saff, M. Q. H. Vu
+and R. S. Womersley, Riesz energy with a radial external field:
+when is the equilibrium support a sphere?, arXiv:2405.00120.
+\bibitem{CK} Y. Chen and B. Klartag, Digesting the proof of the
+sharp thin-shell inequality, arXiv:2607.23307v1, 2026.
+\bibitem{CVZ} M. Christandl, P. Vrana and J. Zuiddam,
+Universal points in the asymptotic spectrum of tensors,
+\emph{J. Amer. Math. Soc.} 36 (2023), 31--79.
+\bibitem{ES} A. Edelman and G. Strang, Random triangle theory with
+geometry and applications, \emph{Found. Comput. Math.} 15 (2015),
+681--713.
+\bibitem{Eto} T. Eto, The integers we thought we knew: arithmetic
+tensor geometry through the proofs of Alp\"oge and OpenAI,
+Hexagon 2612.04265v4, December 2026; see also arXiv:2612.39031.
+Numbering here refers to the Hexagon version.
+\bibitem{Steiner} H. Fleischmann, G. A. Gamboa Q., Karthik C. S.,
+J. Mat\v ejka and J. Petr, On Steiner trees of the regular simplex,
+arXiv:2312.01252.
+\bibitem{NSV} M. Fradelizi, Concentration inequalities for
+$s$-concave measures of dilations of Borel sets and applications,
+arXiv:0807.0080.
+\bibitem{Square} C. Heddon, Exact direct-sum defects of the planar
+cut-rank integral on the unit square, Hexagon 2612.02431v1, 2026.
+\bibitem{KLZ} Z. Kabluchko, A. E. Litvak and D. Zaporozhets,
+Mean width of regular polytopes and expected maxima of correlated
+Gaussian variables, arXiv:1511.08479.
+\bibitem{KTT} Z. Kabluchko, D. Temesvari and C. Th\"ale,
+Expected intrinsic volumes and facet numbers of random beta-polytopes,
+arXiv:1707.02253v2.
+\bibitem{KZ} Z. Kabluchko and D. Zaporozhets,
+Expected volumes of Gaussian polytopes, external angles, and multiple
+order statistics, arXiv:1706.08092.
+\bibitem{KL} B. Klartag and J. Lehec, Thin-shell bounds via
+parallel coupling, arXiv:2507.15495.
+\bibitem{ADL} OpenAI, Adelic comparison for tensors and Hodge
+filtrations, OpenAI Math, December 11, 2026 edition.
+\bibitem{ATG} OpenAI, Arithmetic tensor geometry, OpenAI Math,
+December 11, 2026 edition.
+\bibitem{EUC} OpenAI, Euclidean geometry in the asymptotic spectrum
+of tensors, OpenAI Math, November 24, 2026 edition,
+repository revision \texttt{0a7d702}.
+\bibitem{TT} I. V. Oseledets, Tensor-train decomposition,
+\emph{SIAM J. Sci. Comput.} 33 (2011), 2295--2317.
+\bibitem{Pa} G. Paouris, Concentration of mass on convex bodies,
+\emph{Geom. Funct. Anal.} 16 (2006), 1021--1049.
+\bibitem{Specht} W. Specht, Zur Theorie der elementaren Mittel,
+\emph{Math. Z.} 74 (1960), 91--98.
+\bibitem{Str} V. Strassen, The asymptotic spectrum of tensors,
+\emph{J. Reine Angew. Math.} 375/376 (1987), 406--443.
+\bibitem{Sud} V. N. Sudakov, Geometric problems in the theory of
+infinite-dimensional probability distributions, \emph{Proc. Steklov
+Inst. Math.} 141 (1979).
+\bibitem{Energy} G. J. Sz\'ekely and M. L. Rizzo, Energy statistics:
+a class of statistics based on distances, \emph{J. Statist. Plann.
+Inference} 143 (2013), 1249--1272.
+\bibitem{Ver} R. Vershynin, \emph{High-Dimensional Probability},
+Cambridge University Press, 2018.
+\bibitem{WZ} A. Wigderson and J. Zuiddam, \emph{Asymptotic Spectra:
+Theory, Applications and Extensions}, survey, 2025.
+\bibitem{Zhou} H. Zhou, Asymptotic spectral geometry and the
+complexity of tensors, arXiv:2611.38525v3, 2026.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,1203 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+\documentclass[11pt]{article}
+\usepackage[letterpaper,textwidth=6.05in,textheight=8.75in,centering]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{array,booktabs,url}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newtheorem{theorem}{Theorem}
+\newtheorem*{claim}{Claim}
+\newcommand{\R}{\mathbb R}
+\newcommand{\D}{\mathcal D}
+\newcommand{\K}{\mathcal K}
+\newcommand{\F}{\mathrm F}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\rank}{rank}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\bigt}{\mathbin{\boxtimes}}
+\newcommand{\half}{\tfrac12}
+\newcommand{\calR}{\mathcal R}
+\setlength{\emergencystretch}{1.5em}
+\title{\Large\bfseries Kronecker and Tensor-Train Preconditioning Obstructions:\\[4pt]
+\large Bond-2 Transitions, Marginal-Power Envelopes,\\
+and Rank--Bit Frontiers}
+\author{Shuang (Yoyo) Wu\\Bank of China}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+How much conditioning can a product metric buy, even with exact population
+moments? We certify optimality by equality of the one-site marginals of
+two extreme eigenspace states. The best condition number multiplies under
+sitewise tensor products, even when each local factor can couple all copies.
+Neither the operator Schmidt spectrum nor its augmentation by the full
+one-site marginals determines the answer. A real skew-factor example
+defeats every locally rotated diagonal, while a two-channel inverse is exact.
+We turn a relative spectral guarantee into simultaneous cut-capacity
+requirements, including an entropy rate for repeated blocks. For $k$ modes,
+raw condition $T$, best product condition $D$, and marginal exponent
+$\alpha$, the sharp dimension-free supremum is
+$T^{1-\alpha}D^{(k+1)\alpha}$. A commuting family approaches it.
+Finally, for a sign-indexed curvature class we compute the exact joint
+minimax cost of rank and finite code length, allowing arbitrary positive
+definite decoders subject to the cut cap. A separate fixed-point calculation
+prices a shared exponent. These are statements about frozen operators;
+the comparison with polar updates is a directional one.
+\end{abstract}
+
+\section{What a product metric can see}
+
+Take a matrix parameter and a population of scores $G$. Write
+$H=\mathbb E[gg^T]$ with $g$ the row-major vector of $G$. Fitting the
+entries of $H$, building a step from $\mathbb E[GG^T]$ and
+$\mathbb E[G^TG]$, and minimizing worst residual stretch are three
+different objectives. Even in four dimensions they can have different
+solutions. We study the last objective, then measure the cost of
+implementing or approximating the minimizer.
+
+Let $V=\bigotimes_{j=1}^k\R^{d_j}$, $k\ge2$, $N=\prod_jd_j$.
+All matrices and basis changes are real. The metric $P\succ0$ gives
+the step $-P^{-1}g$. With $\K=\{\bigotimes_j P_j:P_j\succ0\}$ set
+\begin{equation}
+ M_P=P^{-1/2}HP^{-1/2},\quad
+ K(H,P)=\frac{\lambda_{\max}(M_P)}{\lambda_{\min}(M_P)},\quad
+ D(H)=\inf_{P\in\K}K(H,P).
+ \label{eq:def}
+\end{equation}
+Write $T=\kappa(H)$ and usually $D=D(H)$. Both arguments of $K$ can
+be independently rescaled. One has $K(H,P)=K(P,H)=K(H^{-1},P^{-1})$.
+A cap on the network for the step and a cap on the network for the
+metric are different constraints. We give constructions satisfying
+both when asserted. Throughout, $H\succ0$ unless specified. For singular
+$H$ we assign infinite condition, including at zero; congruence cannot
+recover a missing direction. One can instead analyze $H+\lambda I$ at
+each fixed $\lambda>0$.
+
+For a quadratic with Hessian $H$, the best fixed scalar relaxation
+contracts worst-case error in metric norm by $(K-1)/(K+1)$: in
+whitened coordinates balance the two endpoint values of $|1-\eta\lambda|$.
+This interpretation requires curvature, not just a gradient second moment.
+All positive matrices here can be realized as Fisher matrices at zero of
+a finite exponential family: use a symmetric finite score law with that
+covariance as base measure, tilt by $\exp(\ip{w}{g})$, and differentiate
+its log normalizer twice. They are also Gauss--Newton matrices by taking
+a linear map with Gram $H$. These realizations make no empirical assertion
+about trained networks.
+
+\paragraph{One sandwich, four questions.}
+A target $K(H,P)\le K_0$ asks for a metric that, after rescaling,
+satisfies $H\preceq P\preceq K_0H$. What changes across the four
+results is the restriction on $P$. Here SPD means symmetric positive
+definite; the first three bounds allow noncommutation.
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular}{@{}lL{.20\linewidth}L{.24\linewidth}L{.41\linewidth}@{}}
+\toprule
+Thm. & Target & Restriction & Conclusion\\
+\midrule
+\ref{th:one} & SPD blocks & Best product &
+$D$ multiplies even with coupled copies at each site.\\
+\ref{th:two} & SPD blocks & Cuts of metric or step &
+Mass and trace force capacity; two channels suffice for the skew pair.\\
+\ref{th:three} & SPD, fixed $T,D$ & Marginal powers &
+Sharp supremum $T^{1-\alpha}D^{(k+1)\alpha}$, approached on diagonals.\\
+\ref{th:four} & Diagonal sign family & Cut rank $r$, $B$ bits &
+Packing and active signs give the exact radius for metric and inverse.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Theorem~\ref{th:one} supplies the benchmark for
+Theorem~\ref{th:three} and the rank-one endpoint of the bond jump
+in Section~\ref{sec:two}. For diagonal targets the same sandwich
+reduces to entrywise inequalities. Section~\ref{sec:four} uses that
+reduction to count channels for one input and codewords for a family.
+The rate in Theorem~\ref{th:two} instead counts growth of cut rank
+across copies of one block. Neither rate measures training time.
+
+\subsection{Prior work and the comparison being made}
+
+Martens and Grosse~\cite{kfac} introduced K-FAC. For a rank-one
+score $b a^T$, its undamped layer block uses
+$\mathbb E[bb^T]\otimes\mathbb E[aa^T]$; the exact Fisher block
+averages the products. The partial traces of $H$ generally weight
+one factor by the other's squared norm. They need not be the K-FAC
+factors. Gupta, Koren and Singer~\cite{shampoo} use contractions along
+each tensor mode in Shampoo; Anil et al.~\cite{anil} develop a scalable
+distributed implementation with practical modifications. Our model
+freezes the moments, omits damping and blocking, and measures the
+conditioning of the resulting linear step, not online regret.
+
+George et al.~\cite{ekfac} correct eigenvalues in a Kronecker basis.
+Vyas et al.~\cite{soap} use Adam in a moving Shampoo eigenbasis.
+An arbitrary positive diagonal in a fixed product basis need not factor.
+We distinguish an inverse-diagonal oracle from an inverse-square-root
+diagonal step. Momentum, basis refresh and histories are outside the
+oracle model. Jordan's Muon~\cite{muon} and tensor orthonormalization
+work such as TEON~\cite{teon} motivate the polar test below. No theorem
+identifies an adaptive trajectory with a fixed linear iteration.
+
+Van Loan and Pitsianis~\cite{vlp} turn nearest Frobenius Kronecker
+approximation into matrix approximation. Koroko et al.~\cite{koroko}
+apply Kronecker SVD to Fisher matrices, including sums of products.
+Morwani et al.~\cite{morwani} relate the squared Shampoo approximation
+to a power iteration for the Frobenius objective. Our bound fixes two
+condition numbers and optimizes over all dimensions, with a matching
+sequence. Small relative Frobenius error may leave a small eigenvalue
+essentially uncontrolled.
+
+We use the geometry of positive matrices~\cite{bhatia,bw}.
+Geodesic approaches to structured conditioning~\cite{dogan} and
+tensor normal likelihood~\cite{franks} are directly relevant.
+Lin et al.~\cite{lin} explicitly study KL fitting for Shampoo and SOAP.
+Li~\cite[Theorems 3.6 and 5.10]{li} gives a general normal-space
+optimality test and the matching-marginal criterion at the
+affine-invariant projection, and discusses multiple factors.
+The product tangent space gives the criterion at a proposed metric
+as well. Our contribution here is the log-order lower bound for
+arbitrary matched states and its use in the grouped-copy identity.
+The diagonal two-by-two parity table also appears in the checkerboard
+example of the online note~\cite{checker}; our use of it is as a
+control for the real skew pair and for comparison of two power rates.
+The skew state and its invisibility to real product tests come from
+the two-rebit example of Caves, Fuchs and Rungta~\cite{rebits}.
+We derive the sharp conditioning and distance consequences below.
+
+Strassen's spectrum~\cite{strassen} provides the restriction-monotone
+viewpoint. The placed-wire formulation in OpenAI's \emph{Arithmetic
+tensor geometry}~\cite{atg} assigns a cost to sharing an index among
+locations and treats simultaneous Euclidean and arithmetic errors.
+The release history~\cite{history} credits Levent Alp\"oge and a
+colleague with an independent announcement on related number-theory
+problems. We use elementary cut spectral points and local maps, not
+the adelic theorem or a divisibility constraint.
+
+Two rank questions arise. Section~\ref{sec:two} asks for entrywise
+\emph{multiplicative} approximate rank on a diagonal target. A fixed
+additive tolerance could erase small entries that control conditioning.
+Section~\ref{sec:four} combines a sign-rank argument for one input
+with box covering for a family. We count codewords available to an
+arbitrary decoder, not parameters in a TT representation.
+
+\section{Extreme marginals and three different floors}\label{sec:one}
+
+Write $X_j=\tr_{-j}X$ for the one-site reduction:
+$\tr(X_j A)=\tr(X A^{[j]})$, where the superscript inserts $A$ at
+site $j$ and identities elsewhere. A state is a positive semidefinite
+matrix of trace one. Let $\D_+(M)$ and $\D_-(M)$ consist of states
+supported on the largest and smallest eigenspaces of $M$. Write
+$H\bigt G$ for the tensor product regrouped so each site contains
+both of its old factors. Realignment $\calR$ for two sites puts
+$(i,i')$ on rows and $(j,j')$ on columns of $H_{ij,i'j'}$.
+
+The optimality criterion follows from Li~\cite{li}, Theorems 3.6
+and 5.10. We give a direct proof to exhibit the witnesses needed
+for \eqref{eq:dual} and \eqref{eq:multi}.
+
+\begin{theorem}[Product certificate and tensorization]\label{th:one}
+The infimum in \eqref{eq:def} is attained. A proposed $P\in\K$ is
+optimal if and only if there are $U\in\D_+(M_P)$ and
+$V_0\in\D_-(M_P)$ such that $U_j=(V_0)_j$ for every $j$.
+Equivalently, an exact lower-bound formula is
+\begin{equation}
+ \log D(H)=\max_{\substack{P\in\K,\ U,V_0\ {\rm states}\\
+                             U_j=(V_0)_j\ \forall j}}
+           \tr((U-V_0)\log M_P).
+ \label{eq:dual}
+\end{equation}
+For positive definite inputs with the same number of sites,
+\begin{equation}
+ D(H\bigt G)=D(H)D(G).
+ \label{eq:multi}
+\end{equation}
+Thus joint processing of replicas within a site cannot improve the
+per-copy optimum.
+\end{theorem}
+
+\begin{proof}
+If $aP\preceq H\preceq bP$ with $b/a\le C$, then
+$\kappa(P)\le C\kappa(H)$. The condition of each factor is bounded
+by that of $P$. Normalize each factor to have minimum eigenvalue one;
+a minimizing sequence has a convergent subsequence in this compact
+set. The objective is continuous there.
+
+Fix a trial $P$ and any competitor $Q\in\K$. Write
+$S=P^{-1/2}QP^{-1/2}$. The sharp constants $l,u$ in
+$lS\preceq M_P\preceq uS$ have $u/l=K(H,Q)$. Operator monotonicity
+of the logarithm gives
+\[
+ (\log l)I+\log S\preceq\log M_P\preceq(\log u)I+\log S .
+\]
+The logarithm of a product metric is a sum of one-site insertions.
+Pair the upper bound with $U$, the lower with $V_0$, and subtract:
+the $\log S$ terms cancel. This proves the lower bound in
+\eqref{eq:dual} without assuming commutation. Extreme states attaining
+it at the trial point certify optimality.
+
+For necessity, whiten at a minimizer and abbreviate $M=M_P$.
+Consider the two compact convex sets of tuples of reductions of the
+extreme states. If disjoint they are strictly separated by symmetric
+$A_j$. With $A=\sum_j A_j^{[j]}$ and a choice of sign this gives
+\[
+ \min_{U\in\D_+(M)}\tr(UA)>
+ \max_{V_0\in\D_-(M)}\tr(V_0 A).
+\]
+The curve $P^{1/2}\exp(tA)P^{1/2}$ consists of product metrics.
+Its generalized eigenvalues are those of
+$M(t)=\exp(-tA/2)M\exp(-tA/2)$.
+The right derivative at zero of $\log\lambda_{\max}(M(t))$ is
+the negative of the left minimum above. Indeed on the old top
+eigenspace the derivative of the Rayleigh quotient is
+$-\lambda_{\max}(M)x^TAx$ for a unit vector $x$. Testing each old maximizer gives the lower bound on the
+right derivative of the top eigenvalue. For the reverse bound take
+unit maximizers $x(t)$ for $M(t)$. Since
+$x(t)^TMx(t)\le\lambda_{\max}(M)$, for $t>0$ we have
+\[
+ \frac{\lambda_{\max}(M(t))-\lambda_{\max}(M)}{t}
+ \le x(t)^T\frac{M(t)-M}{t}x(t).
+\]
+Along a sequence realizing the limsup, pass to a subsequence with
+$x(t)\to x_*$. Continuity puts $x_*$ in the old top eigenspace.
+The right side tends to $x_*^TM'(0)x_*$, at most the largest
+old-space derivative. Divide by $\lambda_{\max}(M)$ for the log;
+optimizing a linear functional over supported states gives the
+same extrema as over unit vectors.
+The bottom log derivative is the negative
+of the right maximum by the same argument with minima. This would
+strictly decrease log condition, a contradiction. Intersection gives
+the desired states, and hence equality in \eqref{eq:dual}.
+
+Finally take optimal metrics and extreme states separately for $H$
+and $G$. Their regrouped metric whitens the product to the regrouped
+product of whitened matrices. Products of the two top states and of
+the two bottom states are extreme states of the appropriate signs.
+Their local reductions are products of matching reductions. This is
+a certificate against \emph{all} metrics on the enlarged sites.
+\end{proof}
+
+\paragraph{A noncommuting certificate.}
+Let $G=\diag(4,2,2,1)+e_1e_4^T+e_4e_1^T$ and
+$P=\diag(2,1,1,1/2)$. These matrices do not commute. After whitening,
+the corner block has diagonal $2$ and off-diagonal $1$, with the
+other two eigenvalues both $2$. The extreme vectors
+$(e_1\pm e_4)/\sqrt2$ have identical one-site reductions $I/2$.
+Thus $D(G)=3$ and $D(G^{\boxtimes n})=3^n$. A search over only
+copywise metrics could have provided the upper bound but not the
+lower one.
+
+\subsection{BW and likelihood: exact alternatives to a spectral guess}
+
+Use squared BW and the directed divergence from $H$ to $P$:
+\begin{align*}
+ B(H,P)&=\tr H+\tr P-2\tr(H^{1/2}PH^{1/2})^{1/2},\\
+ L(H,P)&=\half\{\tr(P^{-1}H)-N-\log\det(P^{-1}H)\}.
+\end{align*}
+Let $B_*,L_*$ denote infima over $\K$. For two sites,
+\begin{equation}
+ B_*(H)=\tr H-\max_{O\in{\rm O}(N)}
+             \sigma_1(\calR(H^{1/2}O))^2 .
+\end{equation}
+This includes singular $H$. To see the formula, write $P=XX^T$
+with $X$ a product of arbitrary square factors. Minimizing
+$\|H^{1/2}O-X\|_{\F}^2$ over $O$ gives $B(H,P)$: the maximum
+cross trace is the sum of the singular values of $X^TH^{1/2}$
+by SVD. Interchange the two infima, use density of invertible
+factors, and apply rank-one approximation after realignment.
+This argument optimizes a square-root representative, not $H$ itself.
+
+For general $k$ the likelihood answer is
+\begin{equation}
+ L_*=\half\log(\det P_*/\det H),\qquad
+ (M_{P_*})_j=(N/d_j) I_{d_j}\quad\text{for every }j .
+ \label{eq:like}
+\end{equation}
+In fact the objective is a sum of $(x-1-\log x)/2$ over eigenvalues
+of $M_P$. Its sublevels bound $P$ above and away from zero.
+The product class is closed there by the factor normalization used
+earlier, retaining a bounded overall scale. Along the preceding
+curve through $P$, twice the change in likelihood is
+\[
+ \tr\big(M_P(e^{-tA}-I)\big)+t\tr A.
+\]
+Stationarity gives the equations above. The second
+derivative is $\tr(M_P A^2 e^{-tA})>0$ for nonzero $A$.
+Every product competitor lies on such a curve, so this characterizes
+the unique metric. Its whitened trace is $N$. For singular $H$ the
+Gaussian divergence to every nonsingular $P$ is infinite.
+
+\subsection{Rational twins with identical Schmidt data}
+
+For diagonal $H=\diag(\operatorname{vec} X)$, $X>0$ entrywise,
+pinching onto the coordinate diagonal preserves product structure
+and every Loewner sandwich with $H$. Hence a diagonal conditioning
+minimizer exists. For two columns put $r_i=X_{i1}/X_{i2}$. Then
+\begin{equation}
+ D^2=\frac{\max_i r_i}{\min_i r_i},\qquad
+ B_*=\|{\sqrt[\circ]{X}}\|_{\F}^2-\sigma_1(\sqrt[\circ]{X})^2 ,
+ \label{eq:diag}
+\end{equation}
+where the root is entrywise. Indeed the ratio of column ratios in
+two rows is unchanged by product scaling and bounded by the squared
+condition. Choose column factors $(c,1/c)$ with
+$c^4=(\max r_i)(\min r_i)$ and row factors $\sqrt{X_{i1}X_{i2}}$;
+all residuals are in $[D^{-1/2},D^{1/2}]$. For BW, the diagonal
+entries of a positive square root are at most the square roots of
+the original diagonal entries by Cauchy--Schwarz. Thus pinching
+$P$ cannot increase $B$. Apply ordinary rank-one approximation to
+the entrywise root, choosing nonnegative factors by taking absolute
+values. The BW argument works for any table size.
+
+Now take the two $3$-by-$2$ tables $X(u)_{i,\pm}=1\pm(4/5)u_i$ with
+\[
+ u=(-1,0,1)\qquad\text{or}\qquad u=(3,-8,5)/7 .
+\]
+Both have row sums $2$, column sums $3$ and Gram matrix
+$\left(\begin{smallmatrix}107&43\\43&107\end{smallmatrix}\right)/25$.
+Realignment just pads $X$ with zero rows and columns. Hence all
+operator Schmidt values and both full partial traces coincide. Yet
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+Table & $D^2$ & $\det H$ & $B_*$\\
+\midrule
+First & $81$ & $81/625$ & $4/5$\\
+Second & $737/9$ & $7170273/73530625$ &
+$3-(\sqrt{1081}+\sqrt{201}+5\sqrt{33})/35$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Here $B_*$ is three minus the dot product of the root columns.
+The second value exceeds $0.83$ (bound each radical above by rounding
+up to the next hundredth). In both cases $P_*=I$ in
+\eqref{eq:like}, so $L_*=-\half\log\det H$ also differs.
+Replacing $4/5$ simultaneously by $c\uparrow7/8$ preserves the data
+match at each $c$, but the second condition diverges while the first
+stays bounded. No finite uniform multiplicative estimate of $D$
+from just these data can hold even in this fixed dimension.
+
+\section{From relative conditioning to a wire budget}\label{sec:two}
+
+At site $j$ pair output and input into the space
+$\R^{d_j\times d_j}$ with its Frobenius inner product. For nonempty
+proper $S$ put the paired indices in $S$ on rows of $F_S(X)$.
+The rank $r_S(X)$ of this matrix is a cut spectral point: matrix
+rank adds on direct sums, multiplies under grouped products, equals
+one on a nonzero simple tensor and cannot increase under separate
+linear maps at the sites. Indeed such maps act on the flattening by
+left and right multiplication. Singular values need not be monotone.
+
+In a network with internal indices of sizes $b_e$, split the vertices
+into two sides extending the given split of physical sites. Expanding
+each crossing index as a sum gives
+\begin{equation}
+ r_S(P)\le\prod_{e\in\partial S} b_e .
+\end{equation}
+Here $\partial S$ refers to the chosen extension. For a tensor train
+(TT) the prefix cuts test a single bond. Other cuts test a product
+of bonds. CP length $r$ gives cut rank at most $r$; Tucker mode sizes
+$t_j$ give at most $\min(\prod_{j\in S}t_j,\prod_{j\notin S}t_j)$.
+For exact TT representation the prefix ranks suffice by successive
+matrix factorizations~\cite{tt}. None of these rank identities by itself
+controls the quality of an approximate inverse.
+
+\begin{theorem}[Placed-cut tests]\label{th:two}
+For a nonsingular product filter $C=\bigotimes_j C_j$ let
+$X=CHC^T$ and let $p_i$ be the decreasing squared singular values
+of $F_S(X)$ divided by $\|X\|_{\F}^2$. If $K(H,P)\le K_0$, then
+simultaneously for every cut and filter,
+\begin{equation}
+ \sum_{i\le r_S(P)}p_i\ \ge\ c(K_0),\qquad
+ c(u)=\frac{4u}{(1+u)^2}.
+ \label{eq:mass}
+\end{equation}
+For a step network use $H^{-1},P^{-1}$.
+For orthonormal lists $(a_i)$ and $(b_j)$ of equal positive length
+on the two sides form the square positive-entry table
+$W_{ij}=(a_i\otimes b_j)^T X(a_i\otimes b_j)$. Then
+\begin{equation}
+ r_S(P)\ \ge\ \frac{(\tr W)^2}{K_0^2\|W\|_{\F}^2}.
+ \label{eq:trace}
+\end{equation}
+If $P_n$ preconditions $H^{\boxtimes n}$ with
+$K_n=K(H^{\boxtimes n},P_n)$ and $\log K_n=o(n)$, then for each fixed filter and
+table, in bits,
+\begin{equation}
+ \liminf_n n^{-1}\log_2 r_S(P_n)\ \ge\
+ \max\left\{-\sum_{i:p_i>0}p_i\log_2 p_i,\
+         \log_2\frac{(\tr W)^2}{\|W\|_{\F}^2}\right\}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Put $Y=CPC^T$ and take $0<a\le b$ with
+$aX\preceq Y\preceq bX$ and $b/a\le K_0$. The trace of the product
+of the two positive slacks is nonnegative, so
+\[
+ (a+b)\tr(XY)\ge \|Y\|_{\F}^2+ab\|X\|_{\F}^2
+                 \ge 2\sqrt{ab}\|X\|_{\F}\|Y\|_{\F}.
+\]
+Flattening preserves inner products. The squared cosine with a
+rank-$r$ matrix is at most the mass of the leading $r$ squared
+singular values, by projection onto its column space
+and the variational principle. Local congruence preserves cut rank
+by invertibility, proving \eqref{eq:mass}. The angle constant cannot
+be improved for the sandwich step: take $X=\diag(\sqrt b,\sqrt a)$
+and $Y=\diag(a\sqrt b,b\sqrt a)$. This does not imply equality
+after imposing a rank constraint.
+
+Form $Z$ from $Y$ as $W$ was formed from $X$. Contraction against
+the two lists of rank-one projectors gives
+$\rank Z\le r_S(Y)$. Entrywise $aW\le Z\le bW$. Thus
+\[
+ a\tr W\le\tr Z\le\|Z\|_*\le\sqrt{\rank Z}\|Z\|_{\F}
+              \le b\sqrt{r_S(P)}\|W\|_{\F},
+\]
+where the star is the nuclear norm. This works for nonsymmetric
+tables. Tensor powers of the same lists raise the trace quotient
+to the $n$th power; the rate penalty $2\log_2 K_n/n$ vanishes.
+
+For the first rate the normalized spectrum after the replicated
+filter is $p^{\otimes n}$. Denote its one-copy entropy by $h$.
+For any $\epsilon>0$ the mass on strings of probability greater
+than $2^{-n(h-\epsilon)}$ is exponentially small: the moment of
+$2^{t(h-\epsilon+\log_2 p_i)}$ under $p$ on its support is one
+at zero with negative derivative, hence less than one for some
+$t>0$. Apply Markov's inequality to the product. The remaining
+mass on any $2^{n(h-2\epsilon)}$ strings is at most $2^{-n\epsilon}$.
+This contradicts \eqref{eq:mass}, since on these copies
+$c(K_n)\ge 1/K_n=2^{-o(n)}$, along any subsequence of ranks that small.
+Let $\epsilon$ decrease to zero.
+\end{proof}
+
+\paragraph{Exact reduction on a diagonal target.}
+There is a complementary test that retains the singular vectors.
+Suppose $H$ is diagonal, $H=\diag(\operatorname{vec}W)$ in the
+chosen cut order, with $W>0$ entrywise, and fix $K_0\ge1$.
+Then the least possible cut rank to reach $K_0$ equals
+\[
+ \min\{\rank Z: W_{ij}\le Z_{ij}\le K_0 W_{ij}\ \text{for all }i,j\}.
+\]
+A single rescaling of the metric to $H\preceq P\preceq K_0H$
+gives this one-sided positive box: extracting the diagonal yields
+a feasible $Z$ of no larger cut rank.
+Conversely putting $Z$ on the diagonal gives the required sandwich,
+and its flattening only pads $Z$ by zero rows and columns. For several
+TT caps one must use the \emph{same} entrywise approximation on all
+cuts: necessity follows by extraction and sufficiency by the exact
+TT construction. This equivalence is not an efficient algorithm for
+minimizing rank in a box. For nondiagonal $H$ only extraction
+remains necessary: the skew example below has constant diagonal
+but needs two channels for $K_0=1$.
+
+For instance, take $W$ of order $n$, with diagonal $t$ and other
+entries one. If $t>(n-1)K_0$, every feasible $Z$ is invertible:
+in a hypothetical null vector use a largest absolute coordinate and
+compare the diagonal contribution to the other $n-1$ contributions.
+The full rank $n$ is therefore necessary and sufficient. This example
+tests a different regime from the two-channel jump below; at
+$n=5,t=13,K_0=2$ the trace bound alone only forces rank at least two.
+
+\paragraph{Wire length and contraction.}
+Let $m_S$ be the least rank passing \eqref{eq:mass} and
+\eqref{eq:trace} for the chosen tests, rounding upward.
+For nonnegative cut weights $w_S$ with
+$\sum_{S:e\in\partial S}w_S\le\ell_e$,
+\[
+ \sum_e\ell_e\log_2 b_e\ \ge\ \sum_S w_S\log_2 m_S .
+\]
+Multiply logarithmic capacities by weights and sum.
+For points on a line take each consecutive gap as the weight on its
+prefix cut and use Euclidean wire length. This bounds placed
+communication capacity. For a dense TT times a rank-one input,
+forming all local contracted cores by direct summation costs
+$\sum_j d_j^2 b_{j-1}b_j$ scalar multiplications ($b_0=b_k=1$).
+The prefix bounds constrain this particular contraction schedule.
+They do not lower-bound all circuits or sparse kernels.
+
+\paragraph{A stronger power obstruction from positive entries.}
+Let $H$ be diagonal with two-by-two table $W_{ij}=1+\rho ij$,
+$i,j\in\{-1,1\}$, $0<\rho<1$. The identity filter gives
+$p=(1,\rho^2)/(1+\rho^2)$, while the trace term is
+$\log_2((1+\rho)^2/(1+\rho^2))=2\log_2\sum_i\sqrt{p_i}$.
+Strict concavity of $\log$ applied to $p_i^{-1/2}$ under $p$
+shows that this exceeds the entropy for every $0<\rho<1$.
+For small $\rho$ the trace rate
+is linear to first order; the entropy is
+$O(\rho^2\log(1/\rho))$. Thus even a commuting example can require
+exponentially more rank than suggested by retaining a typical set
+of singular components. Relative control protects small entries.
+
+\subsection{An exact jump and a real entanglement obstruction}
+
+Let $Z=\diag(1,-1)$, $J=\left(\begin{smallmatrix}0&-1\\1&0\end{smallmatrix}\right)$,
+and choose $C=Z^{\otimes k}$ for $k\ge2$ or $C=J\otimes J$ for $k=2$.
+For $0<\rho<1$ consider
+\begin{equation}
+ H_\rho=I+\rho C,\qquad
+ H_\rho^{-1}=\frac{I-\rho C}{1-\rho^2},\qquad
+ d=\frac{1+\rho}{1-\rho}.
+ \label{eq:twist}
+\end{equation}
+Both choices of $C$ are symmetric involutions with equal dimensions
+of the two eigenspaces. Rank two here means operator Schmidt
+rank, never ordinary rank. On every nontrivial cut the two tensor
+terms are orthogonal on both sides. Their Schmidt values for $H_\rho$
+are $\sqrt N$ and $\rho\sqrt N$.
+
+The normalized skew input $H_\rho/4$ is exactly the two-rebit family
+of Caves, Fuchs and Rungta~\cite[Eqs.~(1.6)--(1.10), (3.2), (3.6)]{rebits}
+up to a local real reflection. Indeed, with the Pauli matrix
+$Y=\mathrm{i}J$, one has $J\otimes J=-Y\otimes Y$ and $ZJZ=-J$.
+The state, its trace witness and the real versus complex distinction
+are theirs. We use the witness to price a rotated diagonal, the two
+distance objectives and the extra inverse channel.
+
+\begin{claim}
+With a rank-one cap even on a single cut, the optimal condition is
+$d$. With CP length two, TT bonds two, or Tucker ranks two it is one,
+for either the metric or its inverse. In the real skew case even an
+arbitrary positive diagonal in any orthogonal product basis has
+optimal condition $d$. In both cases
+\[
+ B_*=\frac N2(1-\sqrt{1-\rho^2}),\qquad
+ L_*=-\frac N4\log(1-\rho^2).
+\]
+\end{claim}
+
+\begin{proof}
+For the two grouped sites of any cut, $(I\pm C)/N$ are extreme
+states with the same reductions because both sides' nonidentity
+factors are traceless. A positive definite cut-rank-one matrix is
+a positive product: its partial traces give the two factors up to
+normalization by the trace. Theorem~\ref{th:one} applies,
+and \eqref{eq:twist} supplies both two-channel constructions.
+
+For the skew case every real product vector $x\otimes y$ has zero
+quadratic form against $C$ since $x^TJx=0$. Hence every rotated
+diagonal $P$ satisfies $\tr(CP)=0$. The averages of its quadratic
+form on the two eigenspaces coincide. Testing a sandwich
+$lP\preceq H_\rho\preceq uP$ on the two extreme states gives
+$u/l\ge d$. This works even for sums of locally symmetric
+products. The skew example cannot itself be the Fisher of a single
+untied layer with rank-one scores: all such covariances are
+orthogonal to $C$. General matrix scores, including sums of rank-one
+terms, have no such constraint.
+
+The likelihood follows from \eqref{eq:like} with $P_*=I$.
+For parity, pinch onto the diagonal. The entrywise root across
+any cut has two orthogonal terms with coefficients
+$\gamma_\pm=(\sqrt{1+\rho}\pm\sqrt{1-\rho})/2$.
+Its best rank-one fit is the constant $\gamma_+$, attainable on
+all sites at once. For the skew case pinch in an eigenbasis of
+$C$ and write $z=\tr P/N$. The mean diagonal entry within either
+eigenspace equals $z$. By concavity of the scalar square root,
+$\tr(H_\rho^{1/2}PH_\rho^{1/2})^{1/2}\le N\gamma_+\sqrt z$.
+Minimizing over $z$ gives $P=\gamma_+^2 I$ in both cases, and the
+displayed floor.
+\end{proof}
+
+\paragraph{Population benchmarks.}
+For parity take a coordinate tuple $x\in\{-1,1\}^k$ with probability
+$(1+\rho\prod_jx_j)/N$, and an independent random sign multiplying
+the coordinate score. Its second moment is $H_\rho/N$ and all
+local index laws are uniform. Thus for two sites exact unit-factor
+K-FAC is scalar, as are the Shampoo moments for every $k$.
+At $\rho=4/5$ the high and low cells have odds $9:1$.
+The skew example also has a rational score realization at this value:
+for each paired coordinate $(i,j)$ of the signed permutation $C$,
+take independent random signs $u,v$ and set the two scores to
+$u,C_{ij}(4/5)u+(3/5)v$, independently between pairs.
+This yields $H_\rho$ exactly.
+
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+Population, $\rho=4/5$ & $T$ & product & rotated oracle & TT-2 inverse\\
+\midrule
+Coordinate parity &9&9&1&1\\
+Real skew pair &9&9&9&1\\
+\bottomrule
+\end{tabular}
+\end{center}
+The rotated oracle can select any real product basis and invert its
+diagonal. A frozen Adam step in the parity coordinate basis instead
+has condition $3$; in the skew example every such basis gives $9$.
+At two sites the two operators $H_\rho$ in \eqref{eq:twist} have
+identical spectra, Schmidt values and one-site reductions. Both have
+trace $N=4$: at this scale we multiply the parity second moment by
+$N$ and leave the skew second moment unchanged. The conditions in
+the table are scale invariant.
+Complex local bases would invalidate the skew argument.
+
+For even head, channel and input sizes one may replace $Z$ by
+balanced diagonal sign matrices at the three sites. The same proof
+works, and setting $\rho=(d-1)/(d+1)$ at width $d$ gives condition
+exactly $d$ versus one. This is an identity residual plus a joint
+head--channel--input modulation. It is a constructed attention block,
+not a claim about its prevalence. Rank-one TT-SVD keeps the identity
+term; two channels recover the whole operator. With the identity
+filter the mass test alone gives only $K_0\ge(\sqrt{1+\rho^2}+\rho)^2$ at rank one
+here, illustrating why the extremal certificate is needed.
+
+\section{Sharp distortion of marginal powers}
+
+Put $Q=\bigotimes_j H_j$ and $P_\alpha=Q^\alpha$ for $0\le\alpha\le1$.
+For a matrix score and $\alpha=1/4$ this gives the undamped update
+$-L^{-1/4}G R^{-1/4}$ with $L,R$ the two marginal moments. A common
+normalization of each moment is immaterial. These are exact population
+statistics; sampling error cannot explain the following phenomenon.
+
+\begin{theorem}[Two-parameter marginal envelope]\label{th:three}
+For prescribed $1\le D\le T<\infty$ the supremum over all finite
+dimensions and positive definite $H$ with $\kappa(H)=T$ and $D(H)=D$
+satisfies
+\begin{equation}
+ \sup K(H,P_\alpha)=T^{1-\alpha}D^{(k+1)\alpha}.
+ \label{eq:env}
+\end{equation}
+The supremum is unchanged if restricted to diagonal $H$.
+Consequently the sharp worst inflation over the best product, for
+fixed $T$ but free $D$, is
+\begin{equation}
+ \sup_{H:\kappa(H)=T}\frac{K(H,P_\alpha)}{D(H)}
+     = T^{\max\{1-\alpha,k\alpha\}} .
+\end{equation}
+For $T>1$ the unique minimax exponent in this family is $1/(k+1)$.
+\end{theorem}
+
+\begin{proof}
+Scale an optimal product $P$ so $P\preceq H\preceq DP$.
+Partial trace preserves order. The product of the partial traces of
+$P$ is a scalar multiple $cP$ of $P$. Tensoring the inequalities
+therefore gives $cP\preceq Q\preceq cD^kP$. Comparison with $H$
+gives $K(H,Q)\le D^{k+1}$.
+
+For any $Q\succ0$ let $mI\preceq H\preceq MI$ and
+$lQ\preceq H\preceq uQ$ with the sharp endpoints.
+By operator monotonicity of fractional powers~\cite{bhatia},
+\[
+ m^{1-\alpha}l^\alpha Q^\alpha
+ \preceq m^{1-\alpha} H^\alpha\preceq H\preceq
+ M^{1-\alpha} H^\alpha\preceq M^{1-\alpha}u^\alpha Q^\alpha .
+\]
+Consequently $K(H,Q^\alpha)\le T^{1-\alpha}K(H,Q)^\alpha$,
+including when $H,Q$ fail to commute.
+
+For sharpness take $n\ge4$ labels at each site, numbered $1$ to $n$,
+and put $s=(T/D)^{1/k}$. Give label 1 weight $s$ and every other
+label weight one. Let $H$ be diagonal with entries
+\[
+ h(x)=\left(\prod_j w(x_j)\right) f(x),\qquad
+ f(x)=\begin{cases}
+ D &x=1^k\text{ or }x=3^k,\\
+ D &\text{exactly one label is 2 and all others exceed 3},\\
+ 1 &\text{otherwise}.
+ \end{cases}
+\]
+The maximum $T$ occurs at $1^k$ and the minimum one at $2^k$.
+Removing the product of weights leaves condition $D$. To certify
+optimality when $D>1$, give half mass to each of $1^k,3^k$ in
+the top eigenspace, and half to each of two complementary mixed
+strings in $\{1,3\}^k$ on the bottom. The reductions agree.
+When $D=1$ the product is already exact.
+
+At each site the first two entries of the marginal are
+\begin{align*}
+ L_1&=s(s+n-1)^{k-1}+(D-1)s^k,\\
+ L_2&=(s+n-1)^{k-1}+(D-1)(n-3)^{k-1}.
+\end{align*}
+Thus $L_2/L_1\to D/s$. The residual ratio at $1^k$ versus $2^k$
+is $T(L_2/L_1)^{k\alpha}$, tending to the upper bound. Finally
+divide by $D$ and maximize the resulting power of $D$ at an endpoint
+of $[1,T]$. The two exponents cross at the stated minimizer.
+\end{proof}
+
+\paragraph{What a correlation parameter can and cannot do.}
+In the sense of a projective distance to products, set
+$\rho_*=(D-1)/(D+1)$; this equals $\rho$ for \eqref{eq:twist}.
+For $\alpha=1/p$ the exact worst inflation at fixed $T,\rho_*$ is
+\[
+ T^{1-1/p}\left(\frac{1+\rho_*}{1-\rho_*}\right)^{(k+1)/p-1}.
+\]
+This parameter measures nonseparability, not Pearson correlation.
+Even with $\rho_*=0$, any product $H$ gives condition $T^{1-1/p}$
+because $Q$ is proportional to $H$. Thus correlation alone misses
+a scale imbalance. Conversely with $D=T$ the worst ratio to the
+identity step is $T^{k/p}$. For the conventional $p=2k$ this is
+$\sqrt T$, unbounded. The balanced parity example at these same
+$T,D$ has ratio one. A worst-case envelope is not an instance formula.
+
+\paragraph{Noncommutation check.}
+For $G$ from Section~\ref{sec:one}, both moments are $\diag(6,3)$.
+Set $q=2^\alpha$. Up to scale, the two middle residual eigenvalues
+are $2/q$ and the outer pair are
+\[
+ \lambda_\pm=\half\left(1+4/q^2\ \pm\
+        \sqrt{(1+4/q^2)^2-12/q^2}\right).
+\]
+Indeed the corner block has entries $4/q^2,1/q,1/q,1$; its
+diagonals bracket $2/q$ for $1\le q\le2$. At $q=2$ the optimum
+is attained. At $q=2^{1/4}$ the ratio $\lambda_+/\lambda_-$
+exceeds three, since trace divided by square root of determinant
+is $(q+4/q)/\sqrt3$, strictly minimized at two in this interval.
+There is no compulsory positive commutator correction to the sharp
+worst-case law: commuting inputs already approach the envelope.
+
+\subsection{A finite loss to both geometric fits and a polar step}
+
+To compare genuinely different projections, define the affine-invariant
+geodesic fit to minimize $\|\log M_P\|_{\F}$ over products.
+This is a projection in the geometry used for Karcher means, not
+a BW barycenter. For diagonal $H$ it is least squares fitting
+$\log h(x)$ by a sum of one-site functions. Here is a direct check.
+The metric speed of a positive path $X$ is
+$\|X^{-1/2}X'X^{-1/2}\|_{\F}$, invariant under congruence by cyclicity
+of trace. Its log speed is no larger: in an eigenbasis the derivative
+of $\log$ multiplies entries by the divided difference
+$(\log a-\log b)/(a-b)$, bounded by $1/\sqrt{ab}$ since
+$2\sinh(t/2)\ge t$ for $t=\log(a/b)\ge0$. This derivative follows
+by differentiating the resolvent integral for $\log$, giving the
+integral of $1/((a+s)(b+s))$ over $s>0$. Integrate along
+$P^{1/2}M_P^t P^{1/2}$, $0\le t\le1$, to get
+$\|\log H-\log P\|_{\F}\le\|\log M_P\|_{\F}$. Deleting off-diagonal
+entries in the additive $\log P$ only improves the left side and
+achieves equality after exponentiation.
+
+Let $R$ be a ten-by-ten table in two groups of five. The off-block
+entries are all one. The two diagonal blocks are circulants with
+first rows
+\[
+ (9,1,1,6,6),\qquad(1,9,2,2,9)
+\]
+and successive right shifts. Set $X_{ij}=R_{ij}^2$ and let $H$ be
+diagonal with table $X$. Every row and column of $R$ sums to $28$
+and has product $324$. Its top singular value is $28$, by the
+constant vectors and the bound by the geometric mean of maximum
+row and column sums. Thus the BW fit is scalar by \eqref{eq:diag}.
+The geodesic fit is scalar as well, since the centered log table
+has zero row and column sums. Both give condition $81$.
+This is optimal: use a $9$ from each block and the cross entries
+$1$ to get the two-row ratio bound $D\ge81$.
+
+But the row and column sums of $X$ are $160$ in the first group
+and $176$ in the second. The largest cell occurs with the smallest
+denominator, and the smallest with the largest. Hence
+\begin{equation}
+ K(H,P_\alpha)=81(11/10)^{2\alpha},\qquad
+ K(H,P_{1/4})/D=\sqrt{11/10}>1.
+\end{equation}
+An inverse-diagonal oracle in the coordinate basis gives one,
+and the frozen square-root rule gives nine. The moments have tied
+eigenvalues within each group; we specify the coordinate basis
+rather than presuming a particular tie-breaking rule.
+
+Consider now a quadratic with this Hessian at a point where the
+gradient matrix has just two unit entries, at $(1,1)$ and $(6,6)$.
+Its partial polar factor (zero on null singular spaces) equals itself.
+This is the exact zero-momentum polar idealization of Muon.
+An update along the negative of a direction with entries $(t,1)$
+on those cells gives optimal line-search decrease
+\[
+ \Delta(t)=\frac{(t+1)^2}{2(81t^2+1)} .
+\]
+The identity and polar steps give $t=1$. Shampoo gives
+$t=\sqrt{11/10}$, strictly worse since $\Delta$ decreases for
+$t>1/81$. The decreases are $1/41$ and approximately $0.0232942$,
+respectively. This gradient occurs at displacement $H^{-1}g$;
+the frozen moments come from $H$, not the single sample $gg^T$.
+This is a directional comparison at equal line-search privilege,
+not a spectral condition for Muon.
+
+For higher order, embed the same example by multiplying the Hessian
+by identity factors on additional binary sites. The two gradient
+entries use disjoint labels also at each new site. Every nontrivial
+matricization then has two orthogonal unit rows on its support and
+two unit singular values. Any sequence of exact unfold--partial-polar--fold
+operations fixes this gradient. The new marginal factors are scalar
+and the first two change by common normalization, so
+$t=(11/10)^{2\alpha}>1$ for any positive marginal exponent.
+This argument covers the specified operations, not every tensor
+optimizer or finite polynomial polar approximation.
+
+\section{A memory frontier with unrestricted decoding}\label{sec:four}
+
+For a diagonal target, the extraction argument in
+Section~\ref{sec:two} lets us test even a dense decoder by inspecting
+its diagonal. We now require one finite list of metrics to cover
+an entire family. A TT gauge can change the magnitudes being rounded,
+so a count of entries alone does not specify a rate.
+We first charge all bits in a finite index, allowing an arbitrary
+decoder; we then analyze actual rounded coefficients under a fixed
+layout. The public dimensions, parameter ranges, architecture and
+decoding algorithm are fixed before the input is seen. Work space
+and arithmetic precision during decoding are not charged.
+
+Take $m\ge1$ binary sites with labels $x_j\in\{-1,+1\}$.
+Index the rows by $x\in\{-1,+1\}^m$ and the last site by $(i,\sigma)$
+with $1\le i\le m$, $\sigma=\pm1$. Across the cut separating that
+site, consider the diagonal curvatures
+\begin{equation}
+ H(t)_{x,i,\sigma}=\exp(\sigma x_i t_i),\qquad
+ |t_i|\le a_i,\qquad a_1\ge\cdots\ge a_m>0 .
+ \label{eq:box}
+\end{equation}
+We write only the diagonal. For $m=1$ this is the parity table
+up to scale and a possible sign flip.
+
+\paragraph{Same product performance, different wire costs.}
+Put $b=\|t\|_\infty$. At an index with $|t_i|=b$, the two signs
+and two rows differing in $x_i$ give cross-ratio $e^{4b}$.
+By diagonal extraction and the ratio argument of Section~\ref{sec:one},
+$D=T=e^{2b}$. Each binary marginal is scalar, and the last marginal
+is proportional to $\cosh t_i$ at either sign. Up to a common shift,
+the residual log endpoints at index $i$ are
+$\pm u-\alpha\log\cosh u$, $u=|t_i|$. For $0\le\alpha\le1$ the
+upper endpoint increases and the lower decreases with $u$.
+Thus every marginal power also gives $K=T$.
+
+Yet at tolerance $e^{2\delta}$ the least last-cut rank for this
+single input is $1+\#\{i:|t_i|>\delta\}$. Indeed the sign argument
+below applies after flipping negative coordinates, and deleting
+the other interactions attains the bound by the same product
+expansion. For $0<\delta<b$, one active coordinate costs two
+channels and $m$ equally large ones cost $m+1$, with identical
+$T,D$ and marginal-power performance.
+
+\begin{theorem}[Exact distortion--rank--bits region]\label{th:four}
+Fix an integer cap $r\ge1$, bit budget $B\ge0$ integral and
+$\delta>0$. There exists a code of at most $2^B$ positive definite
+metrics, each of last-cut rank at most $r$, such that every input in
+\eqref{eq:box} has a codeword with $K(H(t),P)\le e^{2\delta}$,
+if and only if
+\begin{equation}
+ \#\{i:a_i>\delta\}\le r-1,\qquad
+ \prod_{i=1}^m\left\lceil a_i/\delta\right\rceil\le 2^B .
+\end{equation}
+The same characterization holds if every TT bond is capped by $r$
+in the stated order, if CP length is capped by $r$, or if the
+network cap is instead imposed on the step matrix. In fact the
+construction attains all these requirements simultaneously.
+\end{theorem}
+
+\begin{proof}
+First, for any two parameters,
+\[
+ \log K(H(t),H(u))=2\|t-u\|_\infty .
+\]
+Also $\log K$ satisfies the triangle inequality: concatenate the
+two Loewner sandwiches and multiply their endpoint ratios.
+Hence two parameters at sup distance strictly larger than
+$2\delta$ cannot use the same codeword, even a nondiagonal one.
+On $[-a_i,a_i]$ place $\lceil a_i/\delta\rceil$ equally spaced
+points including both endpoints if there are at least two; otherwise
+use zero. Adjacent points have separation strictly larger than
+$2\delta$, including at integer ratios because there is one fewer
+gap than point. The Cartesian product proves the bit lower bound.
+
+For the rank bound take the single corner $t_i=a_i$ for all $i$.
+Let $Y$ be the table of the diagonal entries of an admissible
+metric. It is positive entrywise and has rank at most $r$, since
+taking diagonals is a local linear map. For $a_i>\delta$, a sandwich
+of ratio at most $e^{2\delta}$ forces
+\[
+ \operatorname{sign}(Y_{x,i,+}-Y_{x,i,-})=x_i
+ \quad\text{for every }x.
+\]
+Indeed the larger curvature entry exceeds the smaller by a factor
+$e^{2a_i}$. Matching the signs alone would allow one column
+$(x_i)_x$ per active index. Positivity of $Y$ forces an extra
+dimension: normalize each row to sum to one. These normalized
+rows lie in a common affine space of dimension at most $r-1$, since
+their linear span has dimension at most $r$ and the sum functional
+is nonzero there. Map a row to the list of its active differences.
+If there are $s$ active indices, the image meets all $2^s$ open
+orthants of $\R^s$. A proper affine subspace is contained in some
+hyperplane $v^Tz=c$, $v\ne0$. The orthant whose nonzero-coefficient
+signs make the inner product strictly opposite to $c$ (strictly
+positive if $c=0$) is missed. Thus $s\le r-1$.
+
+For achievability partition each interval into
+$n_i=\lceil a_i/\delta\rceil$ equal subintervals. Encode the
+midpoint choices $u_i$ as a mixed-radix index. Then
+$\|t-u\|_\infty\le\delta$ and all inactive midpoints vanish.
+Use the metric $H(u)$ with table
+\[
+ \cosh u_i+\sum_{j:n_j>1} x_j\,{\bf1}_{i=j}\,\sigma\sinh u_j .
+\]
+This is a sum of at most $1+s$ products over all sites, including
+the constant-in-$x$ term. Turning the terms into separate TT channels
+gives all bonds at most $1+s$. The midpoint grid is symmetric, so
+$H(u)^{-1}=H(-u)$ belongs to the same code. This inverse-closed
+box cover thus meets the rank and bit bounds simultaneously.
+If only the step has a rank cap, apply the same necessity argument
+to $H(t)^{-1}=H(-t)$ and the inverse metric. This proves all cases.
+\end{proof}
+
+\paragraph{Reading the frontier.}
+With $a_i=0$ by convention for $i>m$, the optimal log radius is
+\[
+ \delta_*=\max\left\{a_r,\
+ \min\left\{z>0:\prod_i\lceil a_i/z\rceil\le 2^B\right\}\right\}.
+\]
+The inner minimum occurs among $a_i/j$ for $1\le j\le 2^B$;
+the product changes just below such breakpoints. The first error
+comes from omitting interactions, the second from resolving them.
+The maximum is exact, not a perturbation bound obtained by adding
+independent worst cases.
+
+For $a=(16,7,3,1)/16$ the following table gives radii; the actual
+condition is the exponential of twice the radius. The final column is one
+optimal grid for unrestricted rank.
+\begin{center}
+\begin{tabular}{rcccl}
+\toprule
+$B$ & $r=2$ & $r=3$ & $r=4$ & interval counts\\
+\midrule
+2 & $7/16$ & $7/16$ & $7/16$ & $(3,1,1,1)$\\
+4 & $7/16$ & $1/5$ & $1/5$ & $(5,3,1,1)$\\
+6 & $7/16$ & $3/16$ & $1/8$ & $(8,4,2,1)$\\
+8 & $7/16$ & $3/16$ & $7/96$ & $(14,6,3,1)$\\
+10 & $7/16$ & $3/16$ & $1/16$ & $(16,7,3,1)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+At six bits, the three active factors use three, two and one bits
+respectively. Even an arbitrary dense decoder with fewer than
+$64$ codewords cannot reach radius $1/8$. Even unlimited bits
+at rank three cannot cross $3/16$. A joint code can improve on
+equal precision without changing the inverse application formula.
+
+\subsection{Uniform mantissas and a shared block exponent}
+
+For a second, linear storage model take $m\ge1$,
+$x\in\{-1,+1\}^m$, $1\le i\le m$, $\sigma=\pm1$, and the diagonal table
+\[
+ H(\theta)_{x,i,\sigma}=1+\sigma x_i\theta_i,\qquad
+ 0\le\theta_i\le h_i,\quad 0<h_i<1 .
+\]
+Store the first $s$ coefficients of the last-site factor in
+$P=H(q)$, with omitted coefficients zero. All other entries are
+fixed signs, copies or constants. The metric uses at most $s+1$
+product terms; the inverse also does, since
+$(1+\sigma x_i q_i)^{-1}=(1-\sigma x_i q_i)/(1-q_i^2)$.
+Each stored magnitude has $b\ge1$ bits and the block uses one
+exponent bit $e\in\{-1,0\}$. The grid is
+$j2^{e-b}$ for $0\le j<2^b$. Round to nearest with saturation,
+breaking exact midpoint ties downward.
+The format $(s,b,e)$ is chosen before seeing $\theta$, charging
+the exponent even when fixed. This is an unsigned factor layout;
+the signs are generated. It does not pay for dense arrays of
+repeated entries. Allow the identity at zero cost.
+
+For each coordinate and each nonempty quantization cell intersected
+with $[0,h_i]$, take its two limiting endpoints $z$ with decoded
+value $q$. Include one cell $[0,h_i]$ with $q=0$ when omitted.
+Let $E_i$ list the resulting pairs
+\[
+ v=\left((1+z)/(1+q),(1-z)/(1-q)\right).
+\]
+Use $v^+$ and $v^-$ for the larger and smaller component. For
+positive $h_i$ only cells of positive length are needed. A zero
+range, if allowed, contributes the singleton $(1,1)$.
+The exact supremum for this format is
+\begin{equation}
+ W(s,b,e)=\max\left\{
+  \max_{i,v\in E_i}\frac{v^+}{v^-},\
+  \max_{i\ne j}\frac{\max_{v\in E_i}v^+}{\min_{w\in E_j}w^-}
+ \right\},
+ \label{eq:raw}
+\end{equation}
+with an empty second maximum ignored. Indeed the spectral condition
+is the largest ordered ratio of residual entries. Within a cell a
+same-coordinate ratio is linear fractional with positive denominator,
+hence monotone or constant. Across coordinates the numerator and
+denominator can be optimized independently. Endpoint limits give
+the supremum even when rounding is discontinuous. At a terminal
+midpoint the downward tie rule selects the cell to its left.
+For $h=(3/8,1/16)$ and $(s,b,e)=(1,2,0)$ this gives $33/25$;
+including the isolated upward choice would give $15/11$.
+
+The optimal condition in this format family is the minimum of
+\eqref{eq:raw} over $s\le m$, $1+sb\le B$, $s\ge1$, both exponents,
+and the identity alternative $(1+\max h_i)/(1-\max h_i)$.
+For $h=(12,6,3,1)/16$ exact enumeration gives:
+\begin{center}
+\begin{tabular}{rrrrrc}
+\toprule
+Budget & $s$ & $b$ & $e$ & bond cap & worst condition\\
+\midrule
+3 &1&2&0&2&$12/5$\\
+5 &2&2&0&3&$24/13$\\
+7 &2&3&0&3&$20/13$\\
+9 &2&4&0&3&$19/13$\\
+11&3&3&0&4&$15/11$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The change from nine to eleven bits reduces precision to buy a third
+interaction. All five optima here use $e=0$. The bit can switch:
+at $h=(5,3,2,1)/16$ and $B=5$, $(s,b,e)=(2,2,-1)$ gives $9/7$,
+strictly below the best $4/3$ with $e=0$. Both comparisons charge
+the exponent bit. The two tables concern different input classes and
+coding rules; their entries do not compare competing codecs.
+
+\section{Reproducibility and open questions}
+
+Unpack the four files in one directory. Keep the manuscript source
+and PDF beside the checker and its certificate. From that directory run
+\begin{verbatim}
+python verify_t09.py --check
+python verify_t09.py --check-numeric
+\end{verbatim}
+In a structured layout, put the checker in \texttt{code/}, the file
+\texttt{t09\_certificate.json} in \texttt{evidence/} and the manuscript
+in \texttt{blind/}.
+The checker uses Python 3.10 or newer, NumPy, SymPy and mpmath.
+It requests one CPU thread and does not use accelerator libraries.
+The first pass recomputes the canonical certificate, including
+hashes of the checker and PDF. It does not hash the source TeX.
+The second adds spectral, TT-SVD and directional tests. Distinct
+matrix entries test the paired digit $2i_j+i'_j$ and every cut
+address at orders two through five. Rank-two TT-SVD must recover
+the skew pair and an asymmetric three-site target, and both inverses,
+entry by entry. For the skew pair at $\rho=4/5$ the squared leading
+realignment singular value of the gauged root is $16/5$ at identity
+and $9/5$ at the site swap. We also test sign-corrected Gaussian
+QR gauges. A rare-label test at $(k,n,T,D)=(3,20,40,5)$
+gives $(L_1,L_2)=(914,1597)$: replacing $D^{k+1}$ by $D^k$
+in the powered bound fails since $(40/125)(1597/914)^3>1$.
+The checker also tests noncommuting perturbations and both
+line-search decreases. Twenty in-memory faults must each fail at
+the expected assertion independently of source hashes. Regenerate
+only on a trusted copy with \texttt{--write}; this is not authentication.
+The small rational tests and 60-decimal-digit calculations are
+regressions, not machine-checked proofs. Float64 tests use relative
+tolerance $2\cdot10^{-9}$ and absolute tolerance $2\cdot10^{-10}$
+for comparisons with expected values.
+
+Three distinctions are worth retaining in applications. First,
+association of a mode with a physical location gives a capacity
+bound, not a runtime lower bound. Second, the worst sequence in
+Theorem~\ref{th:three} uses increasingly rare labels. Fixed dimensions
+or restrictions on leverage may admit smaller distortion. Third,
+Theorem~\ref{th:four} prices description length with shared structure,
+not the work of estimating factors or writing out the dense inverse.
+A remaining question is whether the best filtered entropy and
+positive-entry lower bounds can be matched in exponential rate on
+nontrivial repeated blocks. Another is to obtain a sharp finite
+dimension analogue of \eqref{eq:env} with sampling and damping.
+
+\begin{thebibliography}{99}
+\bibitem{anil}
+R. Anil, V. Gupta, T. Koren, K. Regan and Y. Singer.
+Scalable second order optimization for deep learning.
+arXiv:2002.09018, 2020.
+
+\bibitem{bhatia}
+R. Bhatia. \emph{Positive Definite Matrices}.
+Princeton University Press, 2007.
+
+\bibitem{bw}
+R. Bhatia, T. Jain and Y. Lim.
+On the Bures--Wasserstein distance between positive definite matrices.
+\emph{Expositiones Mathematicae} 37, 165--191, 2019.
+
+\bibitem{rebits}
+C. M. Caves, C. A. Fuchs and P. Rungta.
+Entanglement of formation of an arbitrary state of two rebits.
+arXiv:quant-ph/0009063, 2000.
+
+\bibitem{dogan}
+M. L. Do\u{g}an, A. Erg\"ur and E. Tsigaridas.
+Optimal preconditioning is a geodesically convex optimization problem.
+arXiv:2512.06618, 2025.
+
+\bibitem{franks}
+C. Franks, R. Oliveira, A. Ramachandran and M. Walter.
+Near optimal sample complexity for matrix and tensor normal models
+via geodesic convexity. arXiv:2110.07583, 2021.
+
+\bibitem{ekfac}
+T. George, C. Laurent, X. Bouthillier, N. Ballas and P. Vincent.
+Fast approximate natural gradient descent in a Kronecker-factored
+eigenbasis. \emph{NeurIPS}, 2018.
+
+\bibitem{shampoo}
+V. Gupta, T. Koren and Y. Singer.
+Shampoo: Preconditioned stochastic tensor optimization.
+\emph{ICML}, PMLR 80, 1842--1850, 2018.
+
+\bibitem{muon}
+K. Jordan. Muon: An optimizer for hidden layers in neural networks.
+Technical note, 2024. \url{https://kellerjordan.github.io/posts/muon/}.
+
+\bibitem{koroko}
+A. Koroko, A. Anciaux-Sedrakian, I. Ben Gharbia, V. Gar\`es,
+M. Haddou and Q. H. Tran.
+Efficient approximations of the Fisher matrix in neural networks
+using Kronecker product singular value decomposition. arXiv:2201.10285, 2022.
+
+\bibitem{kfac}
+J. Martens and R. Grosse. Optimizing neural networks with
+Kronecker-factored approximate curvature.
+\emph{ICML}, PMLR 37, 2408--2417, 2015.
+
+\bibitem{li}
+Z. Li. Structured preconditioning in affine-invariant geometry:
+projection, certificates, and Kronecker separation.
+arXiv:2607.12286, 2026.
+
+\bibitem{lin}
+W. Lin, S. C. Lowe, F. Dangel, R. Eschenhagen, Z. Xu and R. Grosse.
+Understanding and improving Shampoo and SOAP via Kullback-Leibler
+minimization. \emph{ICLR}, 2026.
+
+\bibitem{morwani}
+D. Morwani, I. Shapira, N. Vyas, E. Malach, S. Kakade and L. Janson.
+A new perspective on Shampoo's preconditioner.
+arXiv:2406.17748, 2024; \emph{ICLR}, 2025.
+
+\bibitem{atg}
+OpenAI. Arithmetic tensor geometry. December 2026, especially
+Sections 1--3 and 10. OpenAI Math Release, preprint
+\texttt{Arithmetic-tensor-geometry-December-11-2026} in
+\url{https://github.com/openai/math}.
+
+\bibitem{history}
+OpenAI. Math release history, December 2026 announcements.
+\url{https://github.com/openai/math/blob/main/history.md}.
+
+\bibitem{tt}
+I. V. Oseledets. Tensor-train decomposition.
+\emph{SIAM Journal on Scientific Computing} 33, 2295--2317, 2011.
+
+\bibitem{strassen}
+V. Strassen. The asymptotic spectrum of tensors.
+\emph{Journal f\"ur die reine und angewandte Mathematik}
+384, 102--152, 1988.
+
+\bibitem{vlp}
+C. Van Loan and N. Pitsianis. Approximation with Kronecker products.
+In \emph{Linear Algebra for Large Scale and Real-Time Applications},
+293--314, 1993.
+
+\bibitem{soap}
+N. Vyas, D. Morwani, R. Zhao, M. Kwun, I. Shapira, D. Brandfonbrener,
+L. Janson and S. Kakade.
+SOAP: Improving and stabilizing Shampoo using Adam.
+arXiv:2409.11321, 2024.
+
+\bibitem{checker}
+What Kronecker preconditioners cannot see. Online note, no named
+byline on the cited page. ICLR Blogposts, collection labeled 2027.
+{\raggedright\url{https://iclr-blogposts.github.io/2027/blog/what-kronecker-preconditioners-cannot-see/}.\par}
+
+\bibitem{teon}
+R. Zhang, Y. Zhao, Z. Liu, Z. Wang, D. Li, Y. Su, S. Liu and Z. Zhang.
+TEON: Tensorized orthonormalization beyond layer-wise Muon for
+large language model pre-training. arXiv:2601.23261, 2026.
+\end{thebibliography}
+\end{document}

@@ -5,6 +5,7 @@ from fractions import Fraction as F
 from hashlib import sha256
 from math import comb, factorial
 from pathlib import Path
+import json
 import os
 import re
 import subprocess
@@ -15,20 +16,14 @@ import unicodedata
 try:
     import mpmath as mp
 except ModuleNotFoundError:
-    raise SystemExit("Install mpmath in the interpreter used to run this script.")
+    # The default system Python on some Macs has no scientific packages.
+    alt = Path("/opt/anaconda3/bin/python3")
+    if not alt.exists() or alt.resolve() == Path(sys.executable).resolve():
+        raise SystemExit("Install mpmath in the interpreter used to run this script.")
+    os.execv(str(alt), [str(alt), "-B", __file__, *sys.argv[1:]])
 
-# Public arXiv layout: reconstruct the PDF and log away from the source.
-STEM = "gaussian_logistic_deferral"
-_release = Path(__file__).resolve().parent
-if _release.name == "anc":
-    _release = _release.parent
-_source = _release / (STEM + ".tex")
-if not _source.is_file() or _source.is_symlink():
-    raise FileNotFoundError(_source)
-_build = tempfile.TemporaryDirectory(prefix="verify-")
-HERE = Path(_build.name)
-(HERE / _source.name).write_bytes(_source.read_bytes())
-subprocess.run(["tectonic", "--keep-logs", _source.name], cwd=HERE, check=True)
+HERE = Path(__file__).resolve().parent
+STEM = "paper4_frontier_ai_principles"
 TITLE = "Gaussian Characterization by One-Step Logistic Deferral"
 CHEN_PARIS = "https://doi.org/10.7153/mia-2017-20-64"
 NAMES = "cutoff budget tanh rigidity jet bimodal finite orientation student".split()
@@ -73,9 +68,30 @@ def in_print(name, s):
             need(not bad, f"{name}: local path or series leak: {bad}")
 
 
+RELEASE = [STEM + ext for ext in (".tex", ".pdf", ".log")] + ["verify_paper4.py"]
+
+
+def release(d):
+    """Check the supplied release, never write or refresh its trust reference."""
+    def unique(items):
+        need(len(dict(items)) == len(items), "duplicate manifest key")
+        return dict(items)
+    path = d / "certificate_manifest.json"
+    manifest = json.loads(path.read_text("ascii"), object_pairs_hook=unique)
+    need(set(manifest) == {"schema", "files"} and manifest["schema"] == "paper4-sha256-v1",
+         "unexpected manifest schema")
+    files = manifest["files"]
+    need(set(files) == set(RELEASE), "wrong release inventory")
+    for name in RELEASE:
+        data = (d / name).read_bytes()
+        need(files[name] == {"bytes": len(data), "sha256": sha256(data).hexdigest()},
+             "release SHA-256/size mismatch: " + name)
+    return sha256(path.read_bytes()).hexdigest()
+
+
 def builds(d):
     src, pdf, log = [d / (STEM + ext) for ext in (".tex", ".pdf", ".log")]
-    tex, transcript = src.read_text(encoding="utf8"), log.read_text(encoding="utf8")
+    tex, transcript = src.read_text(encoding="ascii"), log.read_text(encoding="utf8")
     info = run("pdfinfo", pdf)
     meta = run("pdfinfo", "-meta", pdf)
     links = run("pdfinfo", "-url", pdf)
@@ -87,8 +103,9 @@ def builds(d):
          and compact(layout).upper().startswith(compact(TITLE).upper()), "title mismatch")
     need("Output written on " + STEM + ".xdv (" + str(pages) + " pages," in transcript,
          "incomplete build")
-    need(min(pdf.stat().st_mtime_ns, log.stat().st_mtime_ns) >= src.stat().st_mtime_ns,
-         "stale build; recompile")
+    need(re.search(r"(?m)^Author:\s+Shuang \(Yoyo\) Wu\s*$", info)
+         and "SHUANG(YOYO)WU" in compact(layout.split("\f")[0]).upper()
+         and "BankofChina" in compact(layout), "author or affiliation")
     # infwarerr describes itself as providing 'info/warning/error messages'.
     messages = transcript.replace("Providing info/warning/error messages", "")
     pattern = (r"(?im)\bwarning(?:s)?\b|^!|(?:LaTeX|Package \S+|Class \S+) Error:|^error:"
@@ -106,7 +123,12 @@ def builds(d):
     for eq in ("4.33.E3", "4.36.E2"):
         need("https://dlmf.nist.gov/" + eq in links, "missing NIST hyperlink")
     need(CHEN_PARIS in links, "missing Chen–Paris DOI hyperlink")
-    for term in ("ImportedTheorem(ChenandParis", "Theorem2,Eqs.(12)–(14)", "1003–1016",
+    for url in ("arxiv.org/abs/1111.7265", "arxiv.org/abs/0704.2452", "arxiv.org/abs/0912.0902",
+                "doi.org/10.1112/blms.12598", "arxiv.org/abs/1705.08500",
+                "proceedings.mlr.press/v119/mozannar20b.html"):
+        need("https://" + url in links, "missing comparison link: " + url)
+    for term in ("Table1.", "Theorem3.2", "Theorem4.2", "CertifiedStudentexamples",
+                 "onsomesequenceofnegativeshiftstendingtozero", "ImportedTheorem(ChenandParis", "Theorem2,Eqs.(12)–(14)", "1003–1016",
                  "Coefficienttranslation", "distinctabsoluteshifts", "halftheresponseresidual",
                  "DLMF4.36.2", "DLMF4.33.3", "0.44<b(U)<0.47",
                  "0.48", "Localorientation", "Approachtolossofintegrability"):
@@ -118,7 +140,140 @@ def builds(d):
     return tex, layout
 
 
+def tokens(source):
+    # Ignore formatting whitespace, not TeX command boundaries (\E X differs from \EX).
+    return re.findall(r"\\(?:[A-Za-z]+|.)|\S", source)
+
+
+def selected_anchors(body):
+    """Deliberately narrow regression checks, independent of the release digest."""
+    def between(start, end, text=body):
+        need(text.count(start) == 1, "ambiguous or missing start: " + start)
+        span, sep, _ = text.split(start, 1)[1].partition(end)
+        need(sep, "missing end: " + end)
+        return span
+
+    def exact(actual, expected, name):
+        need(tokens(actual) == tokens(expected), "selected anchor: " + name)
+
+    setup = between(r"\subsection{The one-step comparison}", r"\begin{pIVlem}")
+    exact(setup, r"""
+The agent knows the law of the payoff $U$ but only the observer
+sees its realization before acting. Both value execution at $U$
+and refusal at zero.
+\pIVimport{One-step incentive, Hadfield-Menell et al.~\cite[Eq.~1]{p4:off}}{For
+acceptance probability $\pi(U)$ the gain from deferral over the
+better outside action is $\E[U\pi(U)]-\max(\E U,0)$.}
+Take $\pi(u)=(1+e^{-\beta u})^{-1}$, $\beta\ge0$.
+Our $\beta$ is inverse temperature, reciprocal to the
+temperature convention in \cite[Eq.~5]{p4:off}; zero means random
+choice. We assume $\E|U|<\infty$ and write $\mu=\E U$. Put
+\[
+ D(t,U)=\E[U\tanh(tU/2)],\qquad
+ \Delta(\beta,U)=\tfrac12\{D(\beta,U)-|\mu|\}.
+\]
+This is exactly the imported incentive. The absolute value comes
+from the option to stop. Reflection of the entire payoff leaves
+$\Delta$ unchanged. We call the unique finite zero of
+$\Delta(\,\cdot\,,U)$ the \emph{cutoff} or \emph{price} $b(U)$
+when it exists.""", "one-step definitions")
+
+    section = between(r"\subsection{Accumulation from two sides}",
+                      r"\subsection{What precision buys at a finite order}")
+    statement = between(r"\begin{pIVthm}", r"\end{pIVthm}", section)
+    exact(statement, r"""
+[Gaussian characterization by one-step logistic deferral]\label{p4:rigidity}
+Let $X$ be centered and integrable, and fix $v>0$.
+The following are equivalent:
+\begin{enumerate}
+\item $X$ has law $N(0,v)$.
+\item For every real $\mu$ there is a finite unique cutoff and
+\begin{equation}\label{p4:gaussthreshold}
+ b(X+\mu)=\frac{2|\mu|}{v}.
+\end{equation}
+\item Equation \eqref{p4:gaussthreshold} holds with finite unique
+cutoffs on some sequence of positive shifts tending to zero and
+on some sequence of negative shifts tending to zero.
+\end{enumerate}
+If $X$ is symmetric, just the positive sequence suffices.
+In particular no variance assumption is needed in the converse.""", "Theorem 3.2")
+    proof = between(r"\begin{proof}", r"\end{proof}", section)
+    exact(between("Use the sign-normalized residual", "By oddness", proof), r"""
+\[
+ B_n(t,y)=\frac{(-1)^n y(q(ty)-P_n(ty))}{t^{2n+1}},\qquad t>0 .
+\]""", "normalized residual")
+    exact(between(r"\begin{equation}\label{p4:odd}", r"\end{equation}", proof), r"""
+ \E B_n(t,Y)=\E B_n(t,Y_G)+\frac{2n c_n\epsilon v\,\delta}{t}.
+""", "odd identity")
+
+    forward = between(r"\subsection{The known forward problem}", r"\begin{table}")
+    exact(between("Set $V", "Indeed,", forward), r"""=U$ if $\E U\ge0$ and $V=-U$ otherwise.
+For $s\ge0$ put
+\[
+ L(s)=\E\log(1+e^{-sV}),\qquad L'(s)=-\E\frac{V}{1+e^{sV}}=\Delta(s,U).
+\]""", "forward scale")
+    finite = between(r"\label{p4:finite}", r"\end{pIVthm}")
+    exact(finite, r"""
+Fix $v>0$, an integer $m\ge2$, a finite set $A\subset(0,\infty)$,
+and a nonempty finite set $B\subset(0,\infty)$ disjoint from $A$.
+For each $u\in B$ prescribe independently a strict sign. There is
+a symmetric, everywhere positive $C^\infty$ density $f$ with
+$(\log f)''\le-1/(2v)$ such that:
+\begin{enumerate}
+\item its moments through $2m$ equal those of $G_v$;
+\item $b(X+a)=2a/v$ for every $a\in A$ when $X$ has density $f$;
+\item at every $u\in B$, $\Delta(2u/v,X+u)$ has the prescribed sign.
+\end{enumerate}
+For every $0 < \epsilon < 1$ the density can be chosen at total
+variation distance less than $\epsilon$ from the Gaussian and equal
+to it outside any prescribed symmetric pair of open intervals away
+from zero.""", "Theorem 4.2")
+    student = between(r"\label{p4:student}", r"\end{pIVthm}")
+    exact(student, r"""
+Let $T_\nu$ have the standard Student law and $a\ne0$ be fixed.
+For $1<\nu<2$ set
+\[
+ C_\nu=\frac{\Gamma((\nu+1)/2)\nu^{\nu/2}}{\sqrt\pi\,\Gamma(\nu/2)},\qquad
+ I_\nu=\int_0^\infty y^{-\nu}\tanh(y/2)\,dy .
+\]
+Then as $\nu\downarrow1$,
+\[
+ b(a+T_\nu)\sim\left(\frac{|a|}{2C_\nu I_\nu}\right)^{1/(\nu-1)} .
+\]""", "Theorem 5.2")
+    examples = between(r"\paragraph{Certified Student examples.}", r"\subsection{Two questions")
+    exact(between("Clearing denominators", "Hence", examples), r"""gives
+\[
+ 29(1+\eta)U_n<\frac{\eta}{n(1+\eta)}
+ \quad\text{for } (n,\eta)=(10,10^{-5}),(20,10^{-14}),(40,10^{-24}).
+\]""", "Student endpoint tests")
+
+
+def negative_controls(tex):
+    # Bypass release() deliberately: the statement checker itself must reject each edit.
+    cases = [
+        ("negative to positive sequence", "sequence of negative shifts",
+         "sequence of positive shifts", "Theorem 3.2"),
+        ("tanh denominator 2 to 3", r"\tanh(tU/2)", r"\tanh(tU/3)", "one-step definitions"),
+        ("reversed 1/t sign", r"+\frac{2n c_n\epsilon v\,\delta}{t}",
+         r"-\frac{2n c_n\epsilon v\,\delta}{t}", "odd identity"),
+    ]
+    for name, old, new, reason in cases:
+        need(tex.count(old) == 1, "mutation target not unique: " + name)
+        try:
+            structure(tex.replace(old, new))
+        except ValueError as exc:
+            need(str(exc) == "selected anchor: " + reason, f"unexpected rejection: {exc}")
+            print(f"Negative control: {name} REJECTED ({reason})")
+        else:
+            raise ValueError("accepted negative control: " + name)
+    print("In-memory negative controls: 3/3 rejected PASS")
+
+
 def structure(tex):
+    need(tex.isascii() and tex.partition("\n")[0] == r"\ifx\XeTeXversion\undefined\pdfoutput=1\fi",
+         "7-bit ASCII / pdfoutput guard")
+    need(r"\author{Shuang (Yoyo) Wu}" in tex and r"\address{Bank of China}" in tex,
+         "source attribution")
     tags = [s + "_" + k for k in ("CUSTOM_MACROS", "BODY", "BIB") for s in ("BEGIN", "END")]
     need(re.findall(r"(?m)^% === (\w+) ===$", tex) == tags and tex.count("% === ") == 6,
          "six ordered markers required")
@@ -138,6 +293,7 @@ def structure(tex):
                        r"binary tree|mixture.of.experts|\\label\{p4:(?:audit|policy)\}", tex),
          "out-of-scope material")
     clean = re.sub(r"(?m)(?<!\\)%.*$", "", tex)
+    selected_anchors(re.sub(r"(?m)(?<!\\)%.*$", "", body))
     cmd = r"\\(label|ref|eqref|bibitem|cite)\b"
     uses = re.findall(cmd + r"(?:\[[^\]]*\])?\s*\{([^}]+)\}", clean)
     need(len(uses) == len(re.findall(cmd, clean)), "unparsed key")
@@ -170,9 +326,11 @@ def structure(tex):
     print("p4:tanh imported: Chen–Paris, Theorem 2, (12)–(14); coefficient translation only PASS")
     print(f"labels={len(ids['label'])} bibitems={len(ids['bibitem'])}; "
           "unused labels=0 unused bibitems=0 duplicate or undefined keys=0")
-    # Bind the computations to the statements and the signed identity being typeset.
+    # Additional spot checks; the full selected statements are compared above.
     flat = compact(clean)
     for token in [
+        r"|D(t,1+T_\nu)-2C_\nuI_\nut^\delta|\le29t", r"U_n=[(11/7)/(n-3/4)]^n",
+        r"\operatorname*{arg\,min}_{r\in\R}\ES(r,U)=\operatorname{sgn}(\EU)b(U)",
         r"0<\epsilon<1", r"fix$v>0$", "initiallyassumingonlyafinitefirstmoment",
         "furtherdistinctabsoluteshifts$u>0$", r"Theresponseresidual$D(2u/v,X+u)-u$iszero",
         r"on$A$and$\pm\tau$on$B$", "halftheresponseresidual",
@@ -180,22 +338,18 @@ def structure(tex):
         r"\bibitem{p4:chenparis}C.-P.ChenandR.B.Paris,\emph{Seriesrepresentationsofthe"
         r"remaindersintheexpansionsforcertaintrigonometricfunctionsandsomerelatedinequalities,I},"
         r"Math.Inequal.Appl.\textbf{20}(2017),no.~4,1003--1016.",
-        r"\tfrac12\{D(\beta,U)-|\mu|\}", r"z_0\tanhz_0=1", r"C_0=(1+z_0)/2",
+        r"z_0\tanhz_0=1", r"C_0=(1+z_0)/2",
         r"\leC_0\,\E|U-V|", r"P_n(x)=\sum_{j=1}^n(-1)^{j-1}c_jx^{2j-1},\qquadP_0=0",
         r"a_j=4/[\pi^2(2j-1)^2]",
         r"0<(-1)^n(\tanhx-P_n(x))=2x^{2n+1}\sum_{j\ge1}\frac{a_j^{n+1}}{1+a_jx^2}<c_{n+1}x^{2n+1}",
         r"$x=0$bycontinuity", r"dominatedconvergence(majorant$2a_j^{n+1}$)",
         r"2\sum_{j\ge1}a_j^{n+1}=c_{n+1}", r"0\leB_n(t,y)\lec_{n+1}|y|^{2n+2}",
-        r"b(X+\mu)=\frac{2|\mu|}{v}", r"+\frac{2nc_n\epsilonv\,\delta}{t}",
         r"b(X+a)-2a/v=o(a^{2m-1})", r"\frac{2(-1)^mc_m}{v^{2m}}",
         r"0.44<b(U)<0.47", r"\frac{2}{4+d^2/6}", r"(\logf)''\le-1/(2v)",
         r"b_+-b_-=\frac{16M_3}{3v^4}a^4+o(a^4)", r"-4M_3a^4/(3v^3)",
-        r"\frac{\Gamma((\nu+1)/2)\nu^{\nu/2}}{\sqrt\pi\,\Gamma(\nu/2)}",
-        r"I_\nu=\int_0^\inftyy^{-\nu}\tanh(y/2)\,dy",
-        r"b(a+T_\nu)\sim\left(\frac{|a|}{2C_\nuI_\nu}\right)^{1/(\nu-1)}",
     ]:
         need(token in flat, "missing mathematical anchor: " + token)
-    print("Printed formulas and hypothesis anchors PASS")
+    print("TeX: selected anchors PASS (not a proof or a full semantic check)")
 
 
 def tanh_check():
@@ -378,51 +532,106 @@ def finite_test():
     print("p4:finite sampled moment / price constraints, two sign patterns, residual = 2 x advantage and tail coefficient PASS")
 
 
-def student_check():
-    # The prediction uses the tail integral. Independently bracket the true price
-    # by integrating the *full shifted density*, with no power-law replacement.
-    nodes, weights = mp.gauss_quadrature(48, "legendre")
-    unit = [((x+1)/2, w/2) for x, w in zip(nodes, weights)]
-    for decimal, tol in [("1.10", "1e-5"), ("1.05", "1e-14")]:
-        nu, a = M(decimal), M(1)
-        delta = nu-1
-        C = mp.gamma((nu+1)/2)*nu**(nu/2)/(mp.sqrt(mp.pi)*mp.gamma(nu/2))
-        I = 1/delta + mp.quad(lambda u: 4*u**(3-4*nu)*mp.tanh(u**4/2), [0, 1])
-        I -= mp.quad(lambda y: 2*y**(-nu)/(1+mp.exp(y)), [1, 5, 30, mp.inf])
-        prediction = (a/(2*C*I))**(1/delta)
-        need(0 < prediction < delta**2, "Student scale")
+STUDENT_CASES = ((10, 5), (20, 14), (40, 24))  # delta=1/n, eta=10^(-digits), a=1
 
-        norm = 1/(mp.sqrt(nu)*mp.beta(M(".5"), nu/2))
-        def f(u):
-            return norm*(1+u*u/nu)**(-(nu+1)/2)
-        def measure():
-            # x in (0,1); then log(x) in (0,80); finally
-            # r=exp[-delta*(log(x)-80)] in (0,1). No tail truncation.
-            yield from unit
-            for j in range(0, 80, 2):
-                for t, w in unit:
-                    x = mp.exp(j+2*t)
-                    yield x, 2*w*x
-            for r, w in unit:
-                x = mp.exp(80)*r**(-1/delta)
-                yield x, w*x/(delta*r)
-        grid = [(x, w*(f(x-a)+f(x+a))) for x, w in measure()]
-        close(mp.fsum(w for x, w in grid), 1, "Student quadrature mass", "1e-28")
-        def gap(ratio):
-            return mp.fsum(w*x*mp.tanh(prediction*ratio*x/2) for x, w in grid)-a
-        eps = M(tol)
-        below, above = gap(1-eps), gap(1+eps)
-        need(below < 0 < above, f"Student ratio {nu}: {below}, {above}")
-        print(f"p4:student nu={decimal} prediction={show(prediction)} "
-              f"|price/prediction-1| < {tol} (quadrature) "
-              f"endpoint gaps=({mp.nstr(below, 7)}, {mp.nstr(above, 7)}) PASS")
+
+def student_certificate(n, eta):
+    """Pure rational endpoint comparison; see Certified Student examples after Thm 5.2."""
+    need(isinstance(n, int) and n >= 10 and isinstance(eta, F) and 0 < eta < 1,
+         "Student certificate domain")
+    # p<=1.05, (h')^2<=8.4h, h''<=4.2, h>=9/16, p+1<=3.
+    p = F(21, 20)
+    curvature = p*((p+1)*F(42, 5)+F(21, 5))*F(16, 9)**3
+    need(curvature < 130, "Student curvature bound")
+    need(16 + 8/F(9, 10) + F(130, 4) < 58, "Student weighted error")
+    # C>=1/pi, pi<22/7 and I>=n-2/e>n-3/4, so P<=upper.
+    upper = (F(11, 7)/(n-F(3, 4)))**n
+    signal = eta/(n*(1+eta))
+    error = 29*(1+eta)*upper
+    need(error < signal, f"unresolved rational Student bracket n={n}")
+    return error, signal
+
+
+def student_gaps(n, prediction, eps, rule):
+    """Full shifted density at both endpoints. No power-law tail substitution."""
+    delta = M(1)/n
+    nu = 1+delta
+    norm = 1/(mp.sqrt(nu)*mp.beta(M(".5"), nu/2))
+    def f(u):
+        return norm*(1+u*u/nu)**(-(nu+1)/2)
+
+    # x in (0,1), then log x on panels of width <=1 with a break exactly
+    # at -log P. Only after saturation compress the entire remaining tail.
+    transition = -mp.log(prediction)
+    end = transition+6
+    def measure():
+        yield from rule
+        for start, stop in ((M(0), transition), (transition, end)):
+            count = int(mp.ceil(stop-start))
+            width = (stop-start)/count
+            for j in range(count):
+                for u, w in rule:
+                    x = mp.exp(start+width*(j+u))
+                    yield x, w*width*x
+        scale = mp.exp(end)
+        for r, w in rule:  # r=exp(-delta*(log x-end))
+            x = scale*r**(-n)
+            yield x, w*x/(delta*r)
+
+    grid = [(x, w*(f(x-1)+f(x+1))) for x, w in measure()]
+    close(mp.fsum(w for _, w in grid), 1, "Student quadrature mass", "1e-28")
+    def gap(ratio):
+        return mp.fsum(w*x*mp.tanh(prediction*ratio*x/2) for x, w in grid)-1
+    return gap(1-eps), gap(1+eps)
+
+
+def resolved_gaps(coarse, fine, eps, n, error, signal):
+    # Agreement is a diagnostic, not a rigorous quadrature error bound.
+    tol = number(signal)*M("1e-6")
+    need(len(coarse) == len(fine) == 2, "missing Student gap")
+    for sign, low, high in zip((-1, 1), coarse, fine):
+        leading = mp.expm1(mp.log1p(sign*eps)/n)
+        need(mp.isfinite(low) and mp.isfinite(high)
+             and sign*low > tol and sign*high > tol and abs(high-low) < tol
+             and abs(high-leading) < number(error)+tol,
+             f"unresolved Student endpoints n={n}, sign={sign}: {low}, {high}")
+    return max(abs(x-y) for x, y in zip(coarse, fine))
+
+
+def student_check():
+    certified = []
+    for n, digits in STUDENT_CASES:
+        eta = F(1, 10**digits)
+        error, signal = student_certificate(n, eta)
+        certified.append((n, eta, error, signal))
+        print(f"p4:student n={n} exact rational signs (-,+) |b/P-1| < 1e-{digits} "
+              f"error <= {error} < {signal} <= signal PASS")
+
+    def rule(order):
+        nodes, weights = mp.gauss_quadrature(order, "legendre")
+        return [((x+1)/2, w/2) for x, w in zip(nodes, weights)]
+    rules = [rule(order) for order in (32, 64)]
+    for n, eta, error, signal in certified:
+        delta, eps = M(1)/n, number(eta)
+        nu = 1+delta
+        C = mp.gamma((nu+1)/2)*nu**(nu/2)/(mp.sqrt(mp.pi)*mp.gamma(nu/2))
+        I = n + mp.quad(lambda u: 4*u**(3-4*nu)*mp.tanh(u**4/2), [0, 1])
+        I -= mp.quad(lambda y: 2*y**(-nu)/(1+mp.exp(y)), [1, 5, 30, mp.inf])
+        prediction = (1/(2*C*I))**n
+        need(0 < prediction < delta**2, "Student scale")
+        coarse, fine = [student_gaps(n, prediction, eps, grid) for grid in rules]
+        drift = resolved_gaps(coarse, fine, eps, n, error, signal)
+        print(f"p4:student nu={mp.nstr(nu, 3 if n == 10 else 4, strip_zeros=False)} a=1 P={show(prediction)} "
+              f"break={mp.nstr(-mp.log(prediction), 9)} diagnostic orders=32/64 "
+              f"max change={mp.nstr(drift, 5)} D-1=({mp.nstr(fine[0], 9)}, "
+              f"{mp.nstr(fine[1], 9)}) PASS")
 
 
 def rebuild(tex, layout):
-    with tempfile.TemporaryDirectory(dir=HERE, prefix=".build-") as folder:
+    with tempfile.TemporaryDirectory(prefix="p04-build-") as folder:
         dest = Path(folder)
         (dest / (STEM+".tex")).write_bytes((HERE / (STEM+".tex")).read_bytes())
-        cmd = ["tectonic", "-X", "compile", "--keep-logs", STEM+".tex"]
+        cmd = ["tectonic", "-X", "compile", "--only-cached", "--keep-logs", STEM+".tex"]
         job = subprocess.run(cmd, cwd=dest, capture_output=True, text=True)
         print(" ".join(cmd), "exit", job.returncode, "stdout", repr(job.stdout),
               "stderr", repr(job.stderr))
@@ -436,8 +645,11 @@ def main():
     if sys.argv[1:] not in ([], ["--rebuild"]):
         raise SystemExit("usage: verify_paper4.py [--rebuild]")
     print("Logistic deferral | standalone verification", flush=True)
+    manifest = release(HERE)
+    print("certificate_manifest.json", manifest, "SHA-256: TeX/PDF/log/verifier PASS")
     tex, layout = builds(HERE)
     structure(tex)
+    negative_controls(tex)
     print(f"Arithmetic: exact fractions and mpmath {mp.__version__}, {mp.mp.dps} decimal working digits")
     c = tanh_check()
     stability()
@@ -448,7 +660,8 @@ def main():
     student_check()
     if sys.argv[1:]:
         rebuild(tex, layout)
-    print("Numerical checks are diagnostics; they do not prove limit statements.")
+    need(release(HERE) == manifest, "release changed during verification")
+    print("Quadrature is diagnostic; rational brackets certify signs, not decimals or limits.")
     print("PASS")
 
 

@@ -1,0 +1,1725 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1.04in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,url}
+\setlength{\emergencystretch}{1.7em}
+\raggedbottom
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{proposition}[lemma]{Proposition}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\E}{\mathbb E}
+\newcommand{\RN}{\mathop{\rm RN}\nolimits}
+\newcommand{\SR}{\mathop{\rm SR}\nolimits}
+\newcommand{\sgn}{\mathop{\rm sgn}\nolimits}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\floor}[1]{\left\lfloor#1\right\rfloor}
+\newcommand{\ceil}[1]{\left\lceil#1\right\rceil}
+\newtheorem*{splitlaw}{Split Horizon Theorem}
+\newtheorem*{doubling}{Theorem 2B}
+\newtheorem*{twostore}{Theorem 2C}
+\newtheorem*{polarcase}{Matrix Polar Theorem}
+\title{\Large\bfseries Two-Error Arithmetic Dynamics:\\
+Rounding-Induced Cycles, Polar Steps and\\
+the Precision of Exact Replay}
+\author{Shuang (Yoyo) Wu, Bank of China}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+At step $39/32$ the real gradient map of $(x^2-1)^2/4$ has no
+point of least period four. One binary16 store per step creates an
+attracting four-cycle inside the basin of a real two-cycle.
+We give a sharp phase-dependent return test, construct a single
+quartic with doubling at infinitely many binary precisions, and
+separate this effect from a second store breaking period two even
+on a coupled, strictly convex quadratic. For dyadic affine transport
+we compute when a bounded real residual can no longer be distinguished
+from a change of register lift. This gives a rank and sign diagram
+for a non-diagonal polar step and a design criterion in terms of
+the minimum width for exact replay. The cyclic polynomial of the
+increments determines the slope and implies an eventual periodic
+correction to that width. We bound its onset and period effectively;
+even the least period depends on physical coordinates. On an invariant
+one-parameter family of positive definite matrices, polar Newton--Schulz
+contracts but exact replay costs exponentially many bits.
+\end{abstract}
+
+\section{Three specifications for a store}
+In binary16, start at $1/2$ and round only the output of
+$F(x)=x-(39/32)x(x^2-1)$. After 22 steps the orbit repeats
+\[
+ 1171/1024,\qquad 183/256,\qquad 73/64,\qquad 1479/2048.
+\]
+The unrounded orbit from the same point converges to a two-cycle
+with multiplier $-433/512$. Rounding does not merely move the
+two-cycle. It changes the period before the real doubling threshold.
+Theorem 2B identifies the role of the \emph{first} rounding in the
+second return. Theorem 2C shows why even a quadratic control must
+specify whether the gradient was stored.
+
+A cell test asks whether a proposed change survives. A return test
+asks whether a word of cells closes. A replay test asks whether the
+chosen lattice can represent the path at all. These questions have
+different answers even without overflow. Section~\ref{sec:model}
+separates real residuals from changes of lift. We use that distinction
+for a polar gradient in Section~\ref{sec:stall}, use its zero-wrap
+specialization for the ordinary returns in Section~\ref{sec:period},
+and contrast them with intentional wrap. Section~\ref{sec:depth}
+allocates lattice precision over products. Section~\ref{sec:master}
+computes it over time and feeds the price back into the lift test.
+An ordinary store has no hidden modular error.
+
+\paragraph{What is being compared.}
+Floating spacings and half-ulp tests are standard \cite{higham,ieee}.
+The training models motivating this analysis include master weights
+\cite{mixed}, FP8 and FP4 passes \cite{fish,chmiel} and polar
+directions \cite{muon}. We predict neither their training accuracy nor
+the dynamics of momentum. The local multiplier edge below should
+not be confused with progressive sharpening or a training trajectory
+at the edge of stability \cite{cohen,ma,song}. Here is the comparison
+at the level of individual results.
+
+\begin{center}\small
+\begin{tabular}{@{}p{.414\linewidth}p{.545\linewidth}@{}}
+\toprule
+Baseline & What is retained or added here\\
+\midrule
+Gupta et al., Croci et al., Connolly et al.\ and Xia et al.\
+\cite{gupta,croci,chm,xia,xiafixed}: SR, bias, stagnation and GD
+& Theorem~\ref{th:stall}: compose two different tie owners; a directly
+rounded exit probability has its own inclusive zero cell. No general
+stochastic convergence extension.\\[3pt]
+Goles--Olivos, Goles--Martinez, Goles and Fogelman et al.\
+\cite{goles,gm,g82,g85,fgw}: threshold dynamics, energy and transients
+& Theorem~\ref{th:period}(1) reduces to binary thresholds. The separation
+is Theorem 2C: an extra store defeats that reduction with strict
+spectral and cell margins.\\[3pt]
+Knuth \cite[Sec.~3.2.1]{knuth}; Vivaldi--Vladimirov and Lowenstein
+et al.\ \cite{vv,lkv}: congruential maps and planar roundoff
+& Theorem~\ref{th:period}(2) uses the standard geometric sum after
+a real cell selects the affine register. The broken loss realizes a
+one-dimensional rotation with a parity-dependent stride.\\[3pt]
+Blank and Diamond et al.\ \cite{blank,diamond}: discretization
+pathologies and collapse
+& We do not claim period multiplication itself. Theorem 2B resolves
+the unequal ulps, phase, and curvature of a specified real return
+and gives a fixed quartic at recurring binary phases.\\[3pt]
+Matrix functions \cite{matrix}: polar and singular-value theory
+& A sharp entrywise rank bound and a separate exact centered-register
+phase diagram; later an exact price for unrounded Newton--Schulz.\\[3pt]
+Difference constraints \cite{clrs}
+& Theorem~\ref{th:depth}: eliminate the shared-scale store requirements
+before optimizing; no claim for arbitrary mixing.\\[3pt]
+HALP, SWALP and BF16 compensation \cite{halp,swalp,zamirai}:
+centering, averaging, Kahan summation and SR
+& Theorem~\ref{th:master} prices deterministic exact prefixes,
+not statistical accuracy. A rounded feedback view changes the map.\\[3pt]
+Everest et al.\ \cite{everest}, Skolem--Mahler--Lech and local heights
+\cite{silverman}
+& The slope is Newton-polygon data. A vector lower bound on
+non-cancellation gives a computable correction to a running maximum,
+not a description of scalar zeros.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+We borrow the discrepancy split from arithmetic tensor geometry
+\cite{atg}. That comparison concerns asymptotic simulations of
+tensor powers subject to resource bounds. Here the objects are
+finite vectors, the maps are specified, and the quantifier is over
+allowed errors through a given time. The identity comparison below
+is symmetric; no tensor simulation or spectral theorem is invoked.
+
+\section{States, lifts and stores}\label{sec:model}
+For $z\in\Q^\times$ let $\nu(z)=v_2(z)$, with $\nu(0)=+\infty$.
+For vectors and matrices use the minimum entry valuation. The dyadics are
+$\Z[1/2]$. For a dyadic vector, $\nu(z)\ge e$ is equivalent to
+$z\in 2^e\Z^n$. The qualification matters: $1/3$ has valuation zero
+but is not an integer. We impose no valuation on arbitrary real
+singular vectors or irrational inputs.
+
+\subsection{A finite two-error comparison}
+In units of one tick, for $q\in\Z$ and $\epsilon\ge0$, write
+\begin{equation}\label{eq:split}
+ y-F(x)=r+2^q k,\qquad \norm{r}_\infty\le\epsilon,\quad k\in\Z^n .
+\end{equation}
+Ordinary stores have $k=0$; a cyclic register of size $2^q$ ($q\ge1$) allows a
+change of lift. When the error is exactly half a tick in one coordinate,
+nearest-even requires an even output index there. A fixed
+$\epsilon>0$ need not give a transitive relation. On families one
+can compare $X_j$ to $Y_j$ by requiring \eqref{eq:split} for the
+identity, with $\epsilon_j\to0$ and $q_j\to\infty$. This is a preorder:
+add errors and take the smaller of two divisibility exponents. It is
+symmetric in this simple form. What makes the finite comparison useful
+is transport along a map.
+
+\begin{lemma}[Transport and unique lifting]\label{lem:lift}
+Let $q,s,\ell\in\Z$, $K,\epsilon,\delta\ge0$ and suppose
+$G$ is defined at $y,F(x),F(x)+r$. Suppose $G$ is $K$-Lipschitz in the max norm and takes differences
+in $2^q\Z^n$ to differences in $2^{q-s}\Z^m$ on the lifts used.
+If $y$ satisfies \eqref{eq:split} and $z-G(y)$ has budgets $(\delta,\ell)$,
+then $z-G(F(x))$ has budgets
+$(K\epsilon+\delta,\min(q-s,\ell))$. A decomposition at a fixed exponent
+$q$ is unique if $2\epsilon<2^q$.
+\end{lemma}
+\begin{proof}
+Insert $G(F(x)+r)$ between $G(y)$ and $G(F(x))$. The first
+difference is divisible and the second has norm at most $K\epsilon$.
+Add the last error. Two lifts would differ by a lattice vector of norm
+at most $2\epsilon$, strictly less than one nonzero lattice step.
+\end{proof}
+
+For $G(u)=Au+c$ with nonzero dyadic $A$, one may take
+$s=\max(0,-\min_{ij}\nu(A_{ij}))$. The real constant is
+the induced max norm $\norm{A}_\infty=\max_i\sum_j|A_{ij}|$. These are independent costs: $A=2^{-s}I$ improves
+the real bound by exactly the factor by which it enlarges the dyadic
+denominator. Rounding is discontinuous; the lemma must be used on the
+unrounded map, followed by a cell test. In Section~\ref{sec:period}
+the high error is a literal change of lift, while in
+Section~\ref{sec:master} the lattice constraint is instead an exact
+membership test. Conflating these would allow a real training step to
+jump by a whole register.
+
+
+\subsection{A sharp horizon with independent errors}
+Let $x_{t+1}=A_tx_t+b_t$ with dyadic matrices. At time $i$,
+including $i=0$, allow a local discrepancy in
+$B_i+\Lambda_i$, with $B_i=[-\epsilon_i,\epsilon_i]^n$ and
+$\epsilon_i\ge0$, $q_i\in\Z$ and $\Lambda_i=2^{q_i}\Z^n$ or $\{0\}$. All choices are independent
+in the set-valued sense: the adversary may use any combination.
+Write $\Phi_{ti}=A_{t-1}\cdots A_i$, $\Phi_{tt}=I$. We ask for
+uniqueness of the \emph{total} split, not its history.
+
+\begin{splitlaw}[Two-error transport]
+At time $t$ the possible discrepancies are exactly $Z_t+L_t$, where
+\[
+ Z_t=\sum_{i=0}^t\Phi_{ti}B_i,\qquad
+ L_t=\sum_{i=0}^t\Phi_{ti}\Lambda_i .
+\]
+The first possible ambiguous time is the least $t$ for which
+$2Z_t\cap(L_t\setminus\{0\})$ is nonempty, with empty minimum
+infinite. In the smallest enclosing max-norm box and finest common
+power-of-two divisibility description the corresponding test is
+\begin{equation}\label{eq:horizon}
+ 2E_t\ge 2^{Q_t},\quad
+ E_t=\max_j\sum_i\epsilon_i\sum_k|(\Phi_{ti})_{jk}|,\qquad
+ Q_t=\min_{i:\Lambda_i\ne0}\{q_i+\nu(\Phi_{ti})\}.
+\end{equation}
+An absent high error gives $Q_t=\infty$. The box test is exact
+for this description, potentially conservative for the actual sets.
+\end{splitlaw}
+\begin{proof}
+Apply Lemma~\ref{lem:lift} stepwise, retaining the images of both
+summands instead of bounding their sizes. Linearity and independence
+give both inclusions. Since $Z_t$ is centrally symmetric and convex,
+$Z_t-Z_t=2Z_t$; subtract two representations, or reverse this
+subtraction. The intersection is decidable for rational radii:
+clear dyadic denominators, enumerate the bounded integer box, test
+lattice membership by integer elimination and box-image membership
+by linear inequalities. Maximizing one row by sign choices gives
+$E_t$. A single generator attaining the least entry valuation proves
+optimality of $Q_t$. For the enlarged sets opposite residuals of
+half a lattice step witness the first ambiguity, including equality.
+\end{proof}
+
+For $A_i=1/2$, $\Lambda_0=8\Z$, $\epsilon_0=0$, and only real
+errors of radius $1/4$ thereafter, $E_t=(1-2^{-t})/2$ and
+$L_t=2^{3-t}\Z$. Time three is safe; time four is ambiguous despite
+real contraction. This is exact even before enclosure. Deterministic
+rounding errors may be correlated; for them one must still ask
+which cells are attained.
+
+\paragraph{Orbit-specific register design.}
+For constant $A$ replace the initial lattice by the rank-one lattice
+$2^q u_0\Z$ with $u_0$ dyadic, $\nu(u_0)=0$, and allow no later high errors.
+The generator argument of \eqref{eq:horizon} now uses the single column
+$A^tu_0$, so $Q_t=q+\nu(A^tu_0)$. For the reference orbit with
+$e=0$, $x_0=0$ and increments $A^tu_0$, the largest common exponent
+is $\min_{0\le t<T}Q_t=q-P_T$ by \eqref{eq:price}, since $t=0$
+contributes valuation zero. Once all real errors fit a common box of
+radius $E>0$, unique decoding with this single modulus holds iff
+\begin{equation}\label{eq:design}
+ q\ge P_T+1+\floor{\log_2(2E)}.
+\end{equation}
+Here $T\ge1$ and $q$ is integral. This deliberately forgets the
+direction and odd part of a high error. Keeping them can improve
+the decision; merely counting entry denominators can worsen it.
+
+\subsection{Formats and operation order}
+A fixed block with exponent $e$ and $p$ fraction bits has tick
+$h=2^{e-p}$. We require adequate range separately. In a binary
+floating format let $p$ count the \emph{trailing} fraction bits.
+The spacing in $[2^\ell,2^{\ell+1})$ is $2^{\ell-p}$. Thus $2^{-p}$ is the
+spacing at one and the usual round-to-nearest unit roundoff is
+$2^{-p-1}$ when the implicit leading bit is counted. The least normal
+exponent $e_{\min}$ gives the positive subnormal tick
+$\delta=2^{e_{\min}-p}$. Calling $2^{e_{\min}}$ the smallest positive
+number would change the threshold by a factor $2^p$.
+
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+Format & $p$ & $e_{\min}$ & $\delta$ & maximum finite magnitude\\
+\midrule
+binary16 &10&$-14$&$2^{-24}$&65504\\
+BF16 &7&$-126$&$2^{-133}$&$(2-2^{-7})2^{127}$\\
+E4M3FN &3&$-6$&$2^{-9}$&448\\
+E2M1 &1&0&$2^{-1}$&6\\
+\bottomrule
+\end{tabular}
+\end{center}
+We use the finite E4M3 and E2M1 encodings of the MX specification
+\cite{mx}. We identify the two signed zeros as real states, allow
+gradual underflow, exclude nonfinite inputs and reject results outside
+the finite hull, unless a different convention is explicitly named.
+This rejection rule is partial: there is no next state after rejection.
+By contrast, clamped projection minimizes distance over all finite
+codes, including for an exterior input. In particular, no assertion about saturation,
+flush-to-zero or exception flags is implicit. Binary16 is the IEEE
+interchange format here; FP4 and FP8 are not treated as IEEE binary16.
+
+Let $Q_h$ be nearest-even on $h\Z$, and let $\RN$ also denote the
+nonuniform analogue. For adjacent $a<b$, ideal $\SR(y)$ chooses $b$
+with probability $(y-a)/(b-a)$, otherwise $a$; exact points are
+unchanged. Distinct draws use fresh randomness. If an update direction
+$D$ is specified, the basic model is
+\begin{equation}\label{eq:update}
+     g=\nabla f(x),\qquad \widehat g=Q_g(g),\qquad
+     x^+=Q_w(x-\eta D(\widehat g)),\qquad \eta>0 .
+\end{equation}
+An omitted store is the identity. The lattice $h\Z$ has zero even. Expressions between stores are exact;
+in particular an exact rational step need not be representable in the
+weight format. We use $D(g)=g$, coordinatewise $\sgn(g)$, or
+\[
+  D_\tau(G)=U\,\mathrm{diag}\left(\frac{\sigma_i}{\sigma_i+\tau}\right)V^T,
+  \qquad G=U\,\mathrm{diag}(\sigma_i)V^T,\quad \tau\ge0 ,
+\]
+with zero output at a zero singular value, including when $\tau=0$.
+On a scalar this is $g/(|g|+\tau)$ with the same zero convention.
+These choices fix the treatment of rank deficiency. Orthogonal
+completion on the null space would give another algorithm.
+For a product loss $\ell(W_L\cdots W_1)$ the unrounded derivative
+at layer $i$ is
+\[
+ (W_L\cdots W_{i+1})^T\,\nabla\ell\, (W_{i-1}\cdots W_1)^T.
+\]
+Empty products are identities. This expression specifies exactly which
+channels the later depth calculation protects.
+
+\section{Two stores and the absorbing set}\label{sec:stall}
+Let $f(x)=\lambda(x-a)^2/2$, $\lambda>0$, $x\ne a$. Let $h$ denote
+the distance from the stored $x$ to the next weight in the direction
+of $a$. Write $E(x)=1$ for an even last bit and $0$ otherwise. Define
+\[
+ z\preceq_x c\quad\Longleftrightarrow\quad
+ z<c\ \text{or}\ (z=c\ \text{and}\ E(x)=1).
+\]
+This symbol concerns just one boundary. In particular, the weight's
+last bit need not be the last bit of the distance to the minimizer.
+
+\begin{theorem}[Inverse cells and escape]\label{th:stall}
+In \eqref{eq:update} assume an alternating-parity weight grid,
+an existing neighbor in the indicated direction and in-hull proposals
+at every finite store, including SR. Suppose the gradient store is exact or nearest-even on $q\Z$, $q>0$.
+Write $r=|x-a|$, $u=|\widehat g|$, $\Delta =\eta |D(u)|$.
+With a nearest-even weight store, $x$ is fixed exactly when
+$\Delta \preceq_x h/2$. For an exact gradient the nonnegative allowed
+magnitudes $\lambda r$ are as follows:
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Direction & allowed magnitude $u$\\
+\midrule
+GD & $u\preceq_x h/(2\eta)$\\
+sign & all if $\eta\preceq_x h/2$, otherwise only zero\\
+$D_\tau$, $\tau>0$, $2\eta\le h$ & all\\
+$D_\tau$, $\tau>0$, $2\eta>h$ & $u\preceq_x h\tau/(2\eta-h)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For the rounded gradient replace the table test by the following
+radius. If all magnitudes are allowed the radius is infinite. Otherwise
+let $M$ be the largest nonnegative integer whose multiple $Mq$ is
+allowed. Then the exact test is
+\begin{equation}\label{eq:radius}
+ r<R_x,\quad\text{or}\quad r=R_x\ \text{and}\ M\equiv0\pmod2,
+ \qquad R_x=\frac{(M+1/2)q}{\lambda}.
+\end{equation}
+For an ideal SR weight store the fixed states are exactly those with
+$\Delta =0$. With a fixed nonzero proposal the probability of leaving on
+each visit is $\min(1,\Delta /h)$.
+\end{theorem}
+\begin{proof}
+The new proposal is $\Delta$ from $x$ on the ray toward $a$. Its first
+Voronoi boundary is $h/2$ away. At equality precisely the even endpoint
+owns the boundary. For $\tau>0$ the comparison is between
+$(2\eta-h)u$ and $h\tau$; the other two rows follow directly.
+For a finite positive bound $C$ take $M=\floor{C/q}$ and subtract
+one if $C/q$ is integral and $x$ is odd. The zero-only row gives
+$M=0$. The allowed codes form an initial segment. Its last cell ends
+at $(M+1/2)q$, owned by $M$ exactly when $M$ is even. This proves
+\eqref{eq:radius}. Under SR the next weight is the inward neighbor
+with probability $\Delta /h$ for $0<\Delta <h$; at or beyond the neighbor
+neither bracketing choice can stay at $x$.
+\end{proof}
+
+The radius is indexed by a weight cell. It can change on passing a
+power of two, or even between two adjacent stored states of opposite
+parity. A normal floating gradient store also admits the same
+inversion: take the largest allowed code and the midpoint to its
+successor, using code parity. If the maximum finite code passes,
+stop at the closed hull endpoint: all admitted magnitudes pass and
+there is no successor. In the zero-only case this is exactly
+$\delta_g/(2\lambda)$, inclusive, where $\delta_g$ is the gradient
+tick at zero. The sign of a nonzero exact gradient can be used before
+it underflows; normalization after this store cannot recover the sign.
+
+\subsection{Convergence, conditioning and the limits of a radius}
+For unrounded gradients, $a$ representable, and $0<\Delta \le r$ off $a$,
+every sample path lies between its previous state and $a$. On a finite
+grid interval nearest rounding must end at a fixed point. It reaches
+$a$ from every starting point in that interval if and only if the
+only fixed point is $a$. For ideal SR the holding time at each
+nonterminal state is geometric with mean $\max(1,h/\Delta)$; at most
+the number of states minus one strict moves are possible. This proves
+almost sure absorption at $a$ and finite expected time. The same
+proof works with deterministic gradient storage if the nonovershoot
+condition holds, with the terminal set enlarged to all $\Delta =0$ states.
+For a random gradient store replace the exit probability by the
+conditional mean of $\min(1,\Delta /h)$, assuming independent repeated
+proposals from the same state-dependent law, the same direction
+and $\Delta \le r$ almost surely. Zero mean exit probability defines the
+terminal set. A single self-loop is not absorption.
+
+For exact-gradient GD on $h\Z$ with $a=0$ and $s=\eta\lambda\in(0,1]$,
+put $B=1/(2s)$. The positive fixed indices are $1,\ldots,K$ where
+\begin{equation}\label{eq:K}
+ K=\floor B-{\bf1}_{\{B\ \mathrm{is\ an\ odd\ integer}\}} .
+\end{equation}
+From a positive start $n$ the terminal index is exactly $\min(n,K)$:
+the map $n\mapsto\RN((1-s)n)$ is nondecreasing and cannot cross a
+fixed point. In particular the first tick escapes even at $s=1/2$,
+because the tie belongs to zero. The threshold for all-start convergence
+in this model is $s\ge1/2$. A shift by one tick changes tie ownership.
+With SignGD and $\eta=2h$ the first tick alternates with its negative;
+absence of a fixed point away from zero would not prove convergence.
+
+For an eigen-coordinate aligned with a stored axis let
+$\eta=c/\lambda_{\max}$ and $\lambda=\lambda_{\min}$, so that
+$\kappa=\lambda_{\max}/\lambda_{\min}$. Inside a normal binade the GD
+radius with exact gradients is
+\[
+ \frac{2^{\ell-p}\kappa}{2c}.
+\]
+At an exact power $2^\ell$ above the least normal, the spacing toward zero
+is half this binade's spacing. At the subnormal floor use $\delta_w$
+in place of $2^{\ell-p}$. On a shared block use $2^{e-p}$. These are
+absolute radii; normalizing by $2^\ell$ yields the familiar condition
+number scale. There is no rotation invariance: the rounding cells are
+axis aligned. On a general quadratic the vector is fixed precisely
+when every coordinate passes its own cell test with the actual
+gradient component. A fixed coordinate alone may move on a later step
+when the other components change.
+
+\paragraph{Loss of rank.}
+For a diagonal matrix rounded entrywise on $q\Z$ the rank after the
+gradient store and after $D_\tau$ is exactly
+$\#\{i:|g_i|>q/2\}$. For a positive dyadic $g_i=2^v m$, $m$ odd,
+and $q=2^\ell$, survival is $2^{v-\ell}m>1/2$. Equality has $m=1$ and
+$v=\ell-1$. The odd part matters: $q/2$ and $3q/2$ have the same valuation.
+For dense matrices even entrywise survival is insufficient:
+\[
+ \begin{pmatrix}1&1\\1&5/4\end{pmatrix}
+ \ \xrightarrow{Q_1}\ 
+ \begin{pmatrix}1&1\\1&1\end{pmatrix}.
+\]
+The determinant falls from $1/4$ to zero. This rules out a general
+rank transition based on an entry valuation alone.
+
+\paragraph{Finite probability precision.}
+If the exit probability $\Delta /h\in(0,1)$ is, for an integer $b_{\rm sr}\ge0$, itself rounded nearest-even
+to a multiple of $2^{-b_{\rm sr}}$, the step is permanently lost exactly when
+$\Delta /h\le2^{-b_{\rm sr}-1}$. This is a specified coin implementation, not a
+property of ideal SR. With an ideal coin the conditional variance of
+the displacement is $\Delta (h-\Delta)$ in this cell; a deterministic zero
+gradient remains zero under either implementation.
+
+\subsection{A matrix polar step: when a weak mode changes sign}
+For square $G$ let $\sigma_{\min}$ denote its smallest singular value.
+If $G$ is symmetric, $D_\tau(G)$ acts on an eigenvalue $z$ by
+$z/(|z|+\tau)$ with the zero convention. Thus the signs below
+refer to eigenvalues, never to negative singular values.
+
+\begin{polarcase}
+Suppose a decoded $n$-by-$n$ gradient has the split
+$\widehat G=G+R+2^Q K$, $Q\in\Z$, $K$ integral, $|R_{ij}|\le E$.
+For $B=G+2^QK$, every singular value of $\widehat G$ is within
+$nE$ of its counterpart for $B$. If $\sigma_{\min}(B)>nE$ the
+polar direction has full rank, and for symmetric $B,R$ inertia
+is unchanged from $B$. The constant cannot be reduced even for
+two-by-two nearest-even stores.
+
+For an exact classification take a tick $h=2^a$, $a\in\Z$, and
+\[
+ G=h\begin{pmatrix}2+v&2-v\\2-v&2+v\end{pmatrix},\quad v>0.
+\]
+Round in ticks, then take the centered residue in $[-4,4)$
+entrywise. Put $j=\RN(v)$, $z=[2+j]_8$, $w=[2-j]_8$ with centered
+brackets. The two stored eigenvalues in common and contrast order
+are $h(z+w),h(z-w)$. Rank drops exactly when $\nu(j)\ge2$.
+For $0<v<2$ the exact gradient is positive definite, but the
+stored signs are respectively $(+,0),(+,+),(-,-)$ on
+$(0,1/2],(1/2,3/2),[3/2,2)$.
+\end{polarcase}
+\begin{proof}
+The Split Horizon Theorem applied to vectorized entries specifies
+the admissible high parts and radius before the spectral test.
+For instance, at one centered store $Q=a+3$, $E=h/2$;
+$2E<2^Q$ separates the residual from the wrap, not from $G$ itself.
+Weyl's bound follows by applying the min--max characterization to
+$\|Bx\|$ on unit vectors and using $\|R\|_2\le\|R\|_F\le nE$.
+The symmetric eigenvalue bound follows by the same argument with
+Rayleigh quotients. At $v=1/2$ all four ties go to $2h$;
+$\sigma_{\min}(G)=h=2E$ is lost without wrap.
+
+Translation by two ticks preserves ties, so the two entries are
+exactly $hz,hw$. Their sum in ticks is $4\bmod8$, hence nonzero;
+equality $z=w$ is equivalent to $8\mid2j$. Diagonalization in
+$(1,1),(1,-1)$ gives the stated signs. At $v=3/2$ both diagonal
+entries round up to four and wrap to $-4$; with no reduction the
+result would be $4hI$. The off-diagonal entries round to zero.
+Thus the orientation of the step $-\eta D_\tau$ reverses on
+\emph{both} modes for any finite $\tau\ge0$. Neither a Weyl test
+about the original lift nor divisibility without cell ownership
+would give this transition.
+\end{proof}
+
+\section{Periods with and without a change of lift}\label{sec:period}
+The next result separates two mechanisms. In ordinary GD symmetry
+limits the period even when the continuous map is unstable. With a
+modular register a real rounding cell selects an integer map, and
+the return time is then an arithmetic invariant of that map. Neither
+model is a surrogate for the other.
+
+\begin{theorem}[Flip locking and modular windows]\label{th:period}
+\leavevmode
+\begin{enumerate}
+\item On a finite Cartesian grid with an alternating even/odd code
+on each ordered axis, nearest-even iteration of $x\mapsto Ax+b$ with
+real $A=A^T$ and fixed $b$ has eventual period one or two under
+total clamped projection. Under rejection every trajectory either
+terminates or has that conclusion; in particular it holds on any
+forward-invariant domain of stored states. This covers a single
+final store of GD on a symmetric quadratic, even an indefinite one.
+On zero-even $h\Z$, $h>0$, or its symmetric finite truncation under
+rejection with both proposals admitted, the pair $\{nh,-nh\}$, $n\in\Z_{>0}$, for
+$f(x)=\lambda x^2/2$ is exchanged exactly when
+\begin{equation}\label{eq:flip}
+ n|2-\eta\lambda|<1/2
+ \quad\text{or}\quad n|2-\eta\lambda|=1/2\ \text{and }n\text{ is even}.
+\end{equation}
+\item Set $N=2^q$, $q\in\Z$, $q\ge1$, and let a real proposal on indices
+$n\in\{0,\ldots,N-1\}$ be $F(n)=\alpha n+\beta$. For integers $a,b$, suppose
+\begin{equation}\label{eq:window}
+ |(\alpha-a)n+\beta-b|\le1/2
+\end{equation}
+at each index, with equality permitted only for even $an+b$.
+Then $\RN(F(n))\bmod N$ equals $an+b\bmod N$. For a start $n$ put
+$D=(a-1)n+b$. If $\nu(D)\ge q$ it is fixed. Otherwise:
+\begin{itemize}
+\item For even $a$ the orbit enters the unique fixed point after
+$\ceil{(q-\nu(D))/\nu(a)}$ steps, interpreted as one for $a=0$.
+\item For odd $a$ every state is recurrent and the least period is
+\begin{equation}\label{eq:period}
+ 2^{\max\{1,\ q-\nu(D)-\nu(a+1)+1\}},
+\end{equation}
+with period two for $a=-1$ in this nonfixed case.
+\end{itemize}
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For successive states consider the symmetric function
+\[
+ H(x,y)=\tfrac12(\norm{x}^2+\norm{y}^2)-x^TAy-b^T(x+y).
+\]
+Holding $y$ fixed, its grid minimizers in $x$ are precisely the
+nearest points to $Ay+b$. Thus $H(x_t,x_{t+1})$ cannot increase.
+At equal energy $x_{t-1}$ was also a minimizer at $x_t$. Any changed
+component from $x_{t-1}$ to $x_{t+1}$ must have changed from odd
+to even. Consequently the sum of the odd-code counts in the pair
+strictly decreases at equal energy unless $x_{t+1}=x_{t-1}$. This
+lexicographic descent on a finite set proves the first assertion.
+The difference of the real proposal at $nh$ from $-nh$ is
+$(2-\eta\lambda)nh$. Apply the target cell test and odd symmetry.
+
+For the second part \eqref{eq:window} gives exact rounding to $an+b$.
+Reduction by $N$ is the divisible error in \eqref{eq:split}. Write
+$T(n)=an+b$ modulo $N$. Then
+\[
+ T^{j+1}(n)-T^j(n)\equiv a^jD,\qquad
+ T^k(n)-n\equiv D(1+a+\cdots+a^{k-1})\pmod N.
+\]
+For even $a$, $1-a$ is a unit modulo $N$; use the first identity.
+For odd $a$ the map is bijective. The sum in the second identity is
+odd for odd $k$. Write $k=2^s u$, $u$ odd, $s\ge1$. The sum factors
+into an odd sum in $a^{2^s}$ and
+$\prod_{i=0}^{s-1}(1+a^{2^i})$. Except for $i=0$ each factor is
+$2\bmod 8$. This gives valuation $\nu(a+1)+s-1$, including the
+zero factor by convention. The smallest admissible $k$ is
+\eqref{eq:period}.
+\end{proof}
+
+\paragraph{Reduction and boundary cases.}
+For comparison with \cite{goles,gm}, encode $x=a+Cs$ using one
+binary threshold per successive gap from the vector of minima $a$.
+Each column of $C$ is a gap times its coordinate vector; valid codes
+are prefixes on each axis. Comparing a proposal with the midpoint
+of that gap and multiplying by the gap gives symmetric binary weights
+$C^TAC$. Each equality preference is a fixed bias perturbation smaller
+than all nonzero margins on this finite domain. Prefixes are preserved.
+Thus the period bound itself also follows from threshold theory.
+
+In a clamped symmetric truncation $[-Mh,Mh]$, $M\ge1$ integral,
+\eqref{eq:flip} holds for $n<M$. For $n=M$ use the signed miss
+$w=n(2-\eta\lambda)$ from $-nh$ in ticks. Its cell extends to
+$-\infty$, so the exact test is $w<1/2$ or $w=1/2$ with $n$ even;
+reflection handles the other edge. Under rejection the extreme
+also requires $w\ge0$. Thus at $M=1$ both $\eta\lambda=3$ and
+$9/4$ flip when clamped, both reject, and only the latter flips on
+the unbounded lattice. The same rules apply to the signed damped
+miss below.
+
+\paragraph{Basins and scale.}
+In the ordinary scalar flip case, for $1<\eta\lambda<2$ the
+magnitudes follow the nondecreasing map
+$n\mapsto\RN((\eta\lambda-1)n)$. Formula~\eqref{eq:K} with
+$s=2-\eta\lambda$ gives the entire basin partition, with all indices
+above $K$ going to the outermost locked pair if $K>0$. At equality
+in \eqref{eq:flip} the necessary valuation is
+$\nu(n)+\nu(2-\eta\lambda)=-1$ for rational detuning; it does not by
+itself force equality of real magnitudes. At the exact edge every
+nonzero symmetric pair is exchanged. For scalar damped polar the
+same proof on the unbounded zero-even grid gives the pair test
+\[
+ \abs{2n-\frac{\eta\lambda n}{\tau+\lambda nh}}\preceq_{nh}1/2
+ \qquad(n>0).
+\]
+For example $\lambda=h=\tau=1$, $\eta=4$ sends $1$ to $-1$
+and back. The state $2$ maps to $-1$ after rounding, so the pair
+has an incoming state. This calculation does not require a modular
+register.
+
+In the modular case the window can be checked at the two endpoints
+for strict inequalities, by convexity; a constant tie needs a parity
+test at every affected index. For a nonconstant residual, any
+endpoint equality also needs the parity test at that endpoint. In tick units GD has
+$\alpha=1-\eta\lambda$. When $\alpha=a$, the term
+$D=b-\eta\lambda n$ shows where the valuation of the step-curvature
+product enters, together with cancellation against the offset. With
+$a=-3$, $b=1$, $q=2$, the orbit is $0,1,2,3,0$; with $q=3$ it has
+length eight. In contrast $a=-1$ gives at most two. A modular
+register is an explicit algorithmic choice: the product-grid energy
+argument does not apply to it. The valuation calculation is the
+elementary power-of-two lifting calculation familiar from affine
+congruential generators \cite{knuth}.
+
+\subsection{Irrational drift without hardware wrap}
+The rotation part also has an ordinary optimization realization.
+Round on $\Z$ after the indicated branch. Take $N\ge2$ an even integer and choose $0<A<N$. On the interval
+$[-1/2,N-1/2)$, use a broken linear loss with kink at
+$c=N-1/2-A$. Choose the left and right slopes so the exact update is
+\[
+ x\longmapsto
+ \begin{cases}x+A,&x<c,\\x+A-N,&x\ge c.\end{cases}
+\]
+For GD the slopes are $-A/\eta,(N-A)/\eta$. For $D_\tau$, $\tau>0$,
+use $-\tau A/(\eta-A)$ and $\tau(N-A)/(\eta-N+A)$ with
+$\eta>\max(A,N-A)$. Direct substitution gives the stated moves.
+Use the right slope at the kink. This is a nonsmooth scalar example;
+a smooth interpolation between the two slopes in a gap containing
+no stored state preserves the discrete map, not necessarily the
+continuous rotation.
+
+Before rounding, equality of two iterates would force an integer
+multiple of $A/N$ to be integral. For irrational $A/N$ there is no
+return. On the integer grid, if $A$ is not a half-integer, the update
+is translation by $\omega=\RN(A)$ modulo $N$, with least period
+$N/\gcd(N,\omega)$. Indeed subtracting even $N$ commutes with nearest-even,
+and the sole included boundary $-1/2$ rounds to zero. For
+$A=k+1/2$, the first image is even. All even states thereafter translate
+by $k+(k\bmod 2)$, so the same gcd formula with this new stride gives
+the period; each odd start has preperiod one. This describes all
+basins, including a zero stride. For $N=8$, $A=\sqrt{2}$, the strict
+bounds $1<\sqrt{2}<3/2$ certify period eight. This is locking of an
+irrational real drift, not an assignment of a 2-adic valuation to it.
+Evenness is essential: $N=3,A=1/2$ sends $0,1,2$ to $0,2,0$;
+the even state 2 is not fixed despite the predicted zero stride.
+
+\subsection{Four-cycles on an unwrapped non-convex loss}
+For $m>0$ let $f_m(x)=(x^2-m)^2/4$. This is the tied scalar factorization loss,
+or its restriction to a diagonal channel with the other channels at
+stationarity. The derivative is $g_m=x(x^2-m)$. At $\sqrt m$ the GD
+multiplier is $1-2m\eta$ and the damped multiplier is $1-2m\eta/\tau$
+for $\tau>0$. If the rounded map preserves a set of stored states and the
+proposal is nonincreasing there, the rounded square is nondecreasing
+and has no nontrivial cycle. Invariance under the real map alone
+does not ensure this: on $[0,8/5]$ use $31/20-3x/4$ and set
+$F(2)=2$. On integers the rounded square sends $0,1$ to $2,1$. Thus a four-cycle cannot be inferred from a
+local flip. The witnesses below go beyond such a neighborhood.
+
+\begin{proposition}[Itinerary windows]\label{prop:word}
+For fixed code values $x_0,\ldots,x_{s+k-1}$, with
+$x_{s+k}=x_s$, let $I(y)$ be the real nearest-even cell of $y$,
+intersected with the finite hull. The exact set of positive steps
+realizing this word is
+\begin{equation}\label{eq:word}
+ (0,\infty)\ \cap\ \bigcap_{j=0}^{s+k-1}
+ \{\eta:x_j-\eta D(g_m(x_j))\in I(x_{j+1})\}.
+\end{equation}
+For each row of Table~\ref{tab:cycles} this interval has nonempty
+interior, the given start has preperiod $s$, and the least period is
+four.
+\end{proposition}
+\begin{proof}
+The preimage of each cell under the affine function of $\eta$ is an
+interval, possibly empty, with endpoints owned according to the target
+code at a midpoint and always included at a finite hull endpoint
+itself. A zero direction requires a self-edge. Induction proves both directions of \eqref{eq:word}.
+For the polar E2M1 example the five pairs $(x,D)$ in order are
+\[
+ (3,21/23),\quad (1/2,-7/23),\quad (3/2,3/19),\quad
+ (1,-1/3),\quad (2,2/3).
+\]
+The first two targets have odd codes; in particular the second
+transition requires $1/2+7\eta/23>5/4$. The last requires
+$2-2\eta/3>1/4$. The other inequalities are satisfied throughout the
+resulting open interval. For the GD E2M1 row the intersection is
+$(1/4,6/23]$. For reproducibility the following finite enumeration
+specifies the remaining rational calculations, including the check
+that none of the endpoints collapse:
+\begin{quote}\small
+Start with an empty ordered list and the given $x_0$.
+While $x$ is new, append it, form $y=x-\eta D(g_m(x))$ as a fraction,
+and locate the two adjacent finite codes bracketing $y$ (one if exact).
+Set $x$ to the closer, breaking ties by even code. Stop at the first
+repeat. Its zero-based index and the last four distinct values are
+listed below. For each consecutive pair, including the closing edge,
+intersect the two linear inequalities from the neighbor midpoints of
+the target, using the hull endpoint when a neighbor is missing. The
+certificate records each lower and upper endpoint and both inclusion
+bits. Strictly ordered endpoints and four distinct final codes certify
+the claims.
+\end{quote}
+\end{proof}
+\begin{table}[ht]
+\centering\small
+\caption{Single-store witnesses. P denotes $D_\tau$; a dash denotes GD.
+The last column starts at the first repeated state.}\label{tab:cycles}
+\begin{tabular}{lrrrrrl}
+\toprule
+Format & $m$ & $\tau$ & $\eta$ & $x_0$ & $s$ & recurrent values in order\\
+\midrule
+E2M1 &6&--&49/192&3/2&1&3, 1/2, 1, 2\\
+E4M3FN &1&--&51/32&1/4&2&5/4, 1/8, 5/16, 3/4\\
+BF16 &1&--&19/16&1/4&11&73/64, 47/64, 145/128, 3/4\\
+binary16 &1&--&39/32&1/2&22&1171/1024, 183/256, 73/64, 1479/2048\\
+\midrule
+E2M1 &2&2&79/32&3&1&1/2, 3/2, 1, 2\\
+E4M3FN &1&1/2&77/64&1/4&2&9/8, 11/16, 5/4, 9/16\\
+BF16 &1&1/2&7/8&1/4&3&143/128, 103/128, 9/8, 51/64\\
+binary16 &1&1/2&13/16&1/4&5&567/512, 107/128, 1135/1024, 855/1024\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The same four formats also admit explicit two-cycles close to the
+linear flip. Let $h_-$ be the spacing immediately below one.
+For GD with $\lambda=1$ and $\eta=2-h_-/4$, the proposal from
+one is $-1+h_-/4$, strictly in the cell of $-1$. For the damped
+rule with $\lambda=\tau=1$, choose $z=2^{-p}$ and
+$\eta=2(1+z)$. The exact proposal from $z$ is $-z$.
+Odd symmetry completes both pairs. The latter steps approach the
+continuous flip as $p$ increases, provided $z$ remains in range.
+
+To compute a finite-format basin, start at the cycle $C$ and repeatedly
+adjoin all codes whose proposals lie in cells of the current set.
+By induction, after $j$ passes this gives exactly the states reaching
+$C$ in at most $j$ admitted steps. A positive preperiod proves attraction
+from outside $C$ for the stored map alone.
+
+\subsection{Which four-cycles are created by the store?}
+Use the return to the higher branch. Write $T=\RN\circ F$;
+the real map $F$ has $F(u)=v,F(v)=u$, $u>v$. Take disjoint closed
+intervals $I,J$ about $u,v$ mapped into each other, with $F$ continuously
+differentiable, decreasing on $I$ and increasing on $J$. Assume
+$F'(u)<0<F'(v)$ and $\sup_I |(F^2)'|<1$, so
+$\mu=F'(v)F'(u)\in(-1,0)$.
+Use regular interior cells of widths $h$ on the high branch and
+$k$ on the low branch. No assertion crosses a change of spacing.
+
+\begin{doubling}[Rounding-induced period doubling]
+For two stored points $x_\pm=c\pm D/2\in I$, $D>0$, suppose
+$y_\pm=T(x_\pm)\in J$ with all proposals admissible. Define
+\[
+ e_\pm=y_\pm-F(x_\pm),\quad
+ r_\pm=F(F(x_\pm)+e_\pm)-u-\mu(x_\pm-u),\quad
+ \bar r=(r_++r_-)/2.
+\]
+These high points form the alternating return of a least-four
+orbit if and only if
+\begin{equation}\label{eq:phase}
+ |(\mu-1)(c-u)+\bar r|+
+ \tfrac12|(1+\mu)D+r_+-r_-|\ \le\ h/2 ,
+\end{equation}
+where each signed miss of magnitude $h/2$ must target an even code.
+The real orbit there has no such return. With strict cell inequalities
+at both stores the four-cycle attracts an open set of real inputs
+under the stored map. If $L=\sup_J|F'|$, $\beta=\sup_I|(F^2)'|$,
+every pair passing \eqref{eq:phase} and its tie rule satisfies
+\[
+ (1-\beta)\max_\pm|x_\pm-u|\le(h+Lk)/2 .
+\]
+For fixed $F,I,J$ and bounded $k/h$, only a bounded number of high
+ticks remain. This holds uniformly for families with $Lk/h$ bounded
+and $1-\beta$ bounded away from zero.
+\end{doubling}
+\begin{proof}
+Transport the first residual through $F$ as in Lemma~\ref{lem:lift}
+with zero high part. Its contribution is
+$e_\pm\int_0^1 F'(F(x_\pm)+s e_\pm)\,ds$; the rest of $r_\pm$
+is the first-order remainder of $F^2$. The two signed misses
+$F(y_\pm)-x_\mp$ equal the first expression inside absolute values
+in \eqref{eq:phase} plus or minus half the second. Use
+$\max(|a+b|,|a-b|)=|a|+|b|$ and the two target cells.
+An exchange forces distinct low points, hence period four by disjointness.
+Conversely, an alternating four-cycle exchanges its high points.
+Strict misses persist locally by continuity.
+The real return contracts to $u$. For an exchange, insert $F(y_\pm)$
+and $F^2(x_\pm)$ to get $|x_\mp-u|\le h/2+Lk/2+\beta|x_\pm-u|$
+by convexity of $J$. Take the maximum.
+\end{proof}
+
+The phase terms cannot be dropped. In two distant neighborhoods
+let $F(u+t)=v-t/2$, $F(v+t)=u+t/2$, on a common uniform grid.
+If both centers are even grid points, every noncentral tick moves
+strictly closer in distance on passage to the other center
+(including a one-tick tie). If both are half-ticks, the offsets
+$\pm h/2$ go to offsets $\mp h/2$ and then stay at that sign on
+return, producing four. The branches can be smoothly joined away
+from the neighborhoods. The same $\mu=-1/4$ and $h$ admit opposite
+outcomes. A multiplier-only critical precision would be false.
+
+\paragraph{A test before evaluating a fine grid.}
+For fixed $k/h$, use coordinates $X=(x-u)/h$ and $Y=(y-v)/k$.
+The candidate offsets are integers shifted by the negative phases
+of the corresponding centers. Set $\alpha=-F'(u)h/k>0$,
+$\theta=F'(v)k/h>0$, so $\alpha\theta=-\mu$. For a proposed
+word $(X_-,Y_-,X_+,Y_+)$ with distinct points on each branch, test
+\[
+ \max_{\pm}\big\{|Y_\pm+\alpha X_\pm|,
+                    |X_\mp-\theta Y_\pm|\big\}<1/2 .
+\]
+If the maximum stays below $1/2$ by a fixed margin the word holds
+at sufficiently small spacings; above by a fixed margin it fails.
+Indeed on bounded offsets the two normalized Taylor remainders
+are uniformly $o(1)$, or $O(h)$ for bounded second derivatives.
+Theorem 2B bounds the relevant high offsets and the first store
+then bounds the low ones. At a boundary use the exact test instead.
+For a smooth step family with bounded step derivative on the two
+branches, a strict uniform margin gives a step interval of radius
+at least $c_0h$ for some $c_0>0$: at the same four grid points the
+changes in proposals are bounded by the step derivative times
+$c_0h$. This is a phase criterion, not a real bifurcation condition.
+
+\paragraph{A fixed loss at arbitrarily high precision.}
+For GD choose $u>v>0$, $m=u^2-uv+v^2$, $\eta=1/(uv)$.
+Then $F(u)=v$, $F(v)=u$ by substitution. At $u=8/7,v=5/7$
+the slopes are $-103/40,7/20$, with product in $(-1,0)$.
+Here $h=2^{-p}$ and $k=h/2$. If the centers are at cell midpoints,
+the high offsets $\pm h/2$ arrive on the low branch at offsets
+$\mp(103/40)k+O(h^2)$, rounding to $\mp5k/2$.
+Those low points return before rounding to offsets
+$\mp(7/16)h+O(h^2)$, hence to $\mp h/2$.
+A low offset $3k/2$ feeds the positive high point.
+All these comparisons are strict in scaled units. They persist
+for nearby centers and nearby midpoint phases, uniformly for small
+$h$ by Taylor's theorem and continuity. A small fixed pair of
+trapping intervals exists since the absolute derivative product
+is below one (choose the ratio of radii between $|F'(u)|$ and
+$1/|F'(v)|$ for low over high).
+
+Choose nearby rationals of odd denominator
+whose phases $\{2^{p_0}u\}$ and $\{2^{p_0+1}v\}$ are close enough to
+$1/2$: first take $p_0$ large, then approximate the two midpoints.
+Powers of two modulo their common denominator repeat, so these
+phases recur on an infinite progression. The resulting \emph{fixed}
+quartic and step exhibit the word for all sufficiently large $p$
+on that progression. At each such precision strictness gives an
+open step window; the hyperbolic real two-cycle persists by the
+implicit function theorem. This does not predict doubling at every
+precision. The verifier also checks four explicit precisions for
+one rational choice, $(u,v)=(1198591,748799)/1048575$,
+at $p=10,30,50,70$.
+
+\paragraph{Same-start real controls for Table~\ref{tab:cycles}.}
+Number the rows from zero. The following rational certificate uses
+endpoints in units of $10^{-4}$, multiplier bounds in units of
+$10^{-3}$, and $D/h$ for the high separation. The column $n$
+is a certified real entry time in $I$, not the stored transient.
+\begin{center}\small
+\begin{tabular}{crrcrr}
+\toprule
+Row & $10^4 I$ & $10^4 J$ & $n$ & $10^3\mu$ & $D/h$\\
+\midrule
+2 & $[11320,11430]$ & $[7270,7537]$ &11&$(-571,-570)$&1\\
+3 & $[11400,11440]$ & $[7135,7238]$ &20&$(-846,-845)$&3\\
+6 & $[11160,11270]$ & $[7958,8063]$ &3&$(-328,-327)$&1\\
+7 & $[11070,11090]$ & $[8346,8365]$ &5&$(-199,-198)$&1\\
+\bottomrule
+\end{tabular}
+\end{center}
+Here are details for reproducing and bounding these checks.
+With $g=x(x^2-m)$ use $F'=1-\eta(3x^2-m)C$,
+$C=1$ for GD and $C=\tau/(\tau+|g|)^2$ otherwise.
+Bound the two factors independently by their endpoint extrema
+on each displayed branch. The resulting high slopes are negative,
+low slopes positive; the products of the absolute bounds are
+below $0.76,0.93,0.40,0.21$, respectively. Substitution of the
+two endpoints gives strict cross-inclusion. For the entry test
+iterate intervals from the singleton start: enclose $x(x^2-m)$
+by interval multiplication, apply the monotone scalar direction
+to the two bounds, subtract the scaled interval and round outward
+to multiples of $10^{-40}$. At $n$ both endpoints are inside $I$.
+Bisect $F^2(x)-x$ on $I$ 48 times and use the same derivative
+bounds on this bracket and its image for the multiplier column.
+For the stored points the two intermediate misses are strictly
+below $k/2$ in magnitude; substitution into \eqref{eq:phase}
+gives strict inequality in every row. The low separations in
+ticks are $4,15,2,2$. Proposition~\ref{prop:word} also gives an
+incoming stored state in every case.
+
+For GD with $m=1$, adding and subtracting the exchange equations
+gives $uv=1/\eta$ and $u^2+v^2=(1+\eta)/\eta$; hence
+$\mu=9-2(1+\eta)^2$, exactly $-73/128,-433/512$.
+There is even a global exclusion here. Over $\Q[X]$, form
+$L=F\circ F$, $F=(1+\eta)X-\eta X^3$. At both steps exact
+division gives $(L\circ L-X)/(L-X)$ of degree 72 with zero
+real roots by rational root isolation. Any real point of least
+period four would be a root. For the polar rows our exclusion
+is local to the trapping pair, which contains the stored cycles
+and captures the real starts.
+
+\paragraph{Controls where four is already present.}
+In rows $0,1,4,5$, respectively, bracket a real period-four point
+in $[j,j+1]/1000$ for $j=1182,103,619,559$. Rows $0,1,4$
+also have odd periods $3,3,5$ with $j=664,246,566$ respectively.
+In each case the signs of $F^s(x)-x$ at the endpoints are opposite
+for the indicated period $s$. Bisect twelve times, retaining the
+sign change; the first $s-1$ interval images by the preceding
+rule are disjoint from the refined starting bracket. This proves
+least period by continuity. In row 5 the product of derivative
+intervals along the bracket lies in $(0,1)$, so the real four-cycle
+attracts locally. We need no assertion about typical chaotic
+trajectories. Under rejection the full signed-grid basin sizes of
+the \emph{listed} stored cycles in those four rows, counting zero
+once in the state space, are $5,52,7,65$, by the preimage algorithm
+above. None is used as evidence of rounding-induced doubling.
+
+\subsection{A second store breaks the quadratic bound}
+\begin{twostore}[Two-store sharpness and coupled obstruction]
+Use GD, $D(g)=g$, with componentwise nearest-even stores and exact
+arithmetic between them. With gradient and weight in E2M1, the strictly convex quadratic
+$f=9(x-7/2)^2/32$ has the four-cycle $6,3/2,4,2$ exactly for
+$3<\eta<19/6$ in this order. The same word works with the gradient
+stored on $\tfrac12\Z$. In two dimensions let the center be
+$(7/2,7/2)$ and take Hessian
+\[
+ B=\begin{pmatrix}9/16&\xi\\ \xi&9/16\end{pmatrix},
+ \qquad 0<|\xi|<1/80.
+\]
+For this whole step interval the two E2M1 stores give
+\[
+ (6,3/2)\longrightarrow(3/2,4)\longrightarrow(4,2)
+ \longrightarrow(2,6)\longrightarrow(6,3/2).
+\]
+Both eigenvalues are
+positive and $\eta\lambda_{\max}<2$.
+\end{twostore}
+\begin{proof}
+The four scalar edges at $\eta=49/16$ are
+\[
+\begin{array}{c|rrrr}
+ x&6&3/2&4&2\\ \hline
+ g&45/32&-9/8&9/32&-27/32\\
+ \widehat g&3/2&-1&1/2&-1\\
+ x-\eta\widehat g&45/32&73/16&79/32&81/16\\
+ x^+&3/2&4&2&6
+\end{array}
+\]
+The last edge needs $2+\eta>5$ and the first needs
+$6-3\eta/2>5/4$ (both targets odd); every other cell and hull
+constraint holds throughout the resulting interval. At the displayed
+step the minimum distance to a gradient boundary and to a weight
+boundary is $1/32$ in each case. Omitting the gradient store gives
+$6,3/2,4,3,4,\ldots$, as allowed by Theorem~\ref{th:period}.
+
+The second coordinate runs one step ahead. Each gradient is
+perturbed by at most $5|\xi|/2<1/32$; hence the stored gradients
+and proposals are unchanged. At $\xi=\pm1/128$ the residual gradient
+margin is at least $3/256$. The eigenvalues are $9/16\pm\xi$ and
+$(19/6)(9/16+1/80)<2$. In particular at $49/16$ the uncoupled
+real multiplier is $-185/256$ and the coupled real map also contracts.
+No modular lift, nonconvexity or unstable real step is necessary.
+\end{proof}
+
+For comparison the scalar gradient $3x/4-1/2$ at step $11/4$
+gives $4,-3/2,3,-2$ with the same two stores. Its real multiplier
+is $-17/16$; it would not by itself establish the stable separation.
+
+\section{The cost of a surviving product}\label{sec:depth}
+An exponent offset may protect a small channel throughout a forward
+pass yet leave a missing factor in the backward pass. We first give
+a necessary inequality that allows cancellation. We then solve an
+allocation problem in which the inequality can be made exact by
+routing powers of two through diagonal channels.
+
+\subsection{An entrywise local--global obstruction}
+For a set of layers $I$ in multiplication order let
+$W_i=2^{e_i-p_i}Z_i$, where the matrices $Z_i$ have integral entries.
+Write $P_I=\sum_{i\in I}p_i$ and $E_I=\sum_{i\in I}e_i$. An exact
+entry of the product is $y=2^{E_I-P_I}C$, with $C$ an integer sum of
+path products. The same statement holds for an entry of a derivative
+with one factor omitted and integral output cotangent. For a scaled
+integral cotangent include its scale in $E_I$. If $0<|y|\le U$ then
+\begin{equation}\label{eq:prod}
+ P_I\ \ge\ E_I+\nu(C)-\floor{\log_2 U}.
+\end{equation}
+Indeed $|C|2^{-\nu(C)}$ is the absolute value of a nonzero odd
+integer, hence at least one. This is the dyadic part of the elementary
+product formula; the omitted odd primes account for the odd part.
+For $U=|y|$ equality holds exactly for an odd part of magnitude one.
+In a target interval $|y-y_*|\le\epsilon<|y_*|$ take
+$U=|y_*|+\epsilon$; the interval forces nonzero output of the desired
+sign. If the output is stored again on a grid of tick $h_o$, survival
+requires $|y|>h_o/2$ as well.
+
+There are two qualifications to interpreting \eqref{eq:prod}. The
+valuation of $C$ is a conditional datum, not an independent lower
+bound unless known in advance. Also, sign alone does not impose
+$U$: an arbitrarily large positive approximation has positive sign.
+Finally two opposite paths may sum to zero. For example $(1,-1)$
+times $(1,1)^T$ vanishes at every precision. Thus a universal
+sufficient budget for dense products cannot be obtained by multiplying
+individual lower bounds on nonzero entries.
+
+\subsection{A design problem with simultaneous forward and reverse stores}
+Consider diagonal channels $c$ through $L$ layers with one additional
+unit anchor per layer. Channel $c$ has prescribed total attenuation
+$2^{-D_c}$, $D_c$ a nonnegative integer. Factor magnitudes are
+$2^{-d_{ic}}$ with integer $d_{ic}\ge0$, $\sum_i d_{ic}=D_c$.
+Signs are prescribed and carried exactly when a factor survives.
+The integers $d_{ic}$ can be chosen by distributing powers of two
+among layers. Equivalently one rescales hidden coordinates by powers
+of two with no net change at the output. We consider a single
+forward and reverse evaluation with unit input and unit output
+cotangent per channel, not an entire training run on fixed weights.
+
+The unit anchor fixes the shared weight scale at $e_i=0$; nonnegative
+$p_i$ gives tick $2^{-p_i}$ and the range includes one. Zero fraction
+bits is allowed. A power $2^{-d}$ survives nearest-even storage
+exactly when $d\le p_i$, and is then exact. Define prefix sums
+$S_{ic}=\sum_{k\le i}d_{kc}$ and set $S_{0c}=0$. A forward store
+after layer $i$ with tick $2^{-F_{ic}}$ requires $S_{ic}\le F_{ic}$.
+The suffix back to this cut has exponent $D_c-S_{ic}$ and its
+store requires $D_c-S_{ic}\le B_{ic}$. The derivative with respect
+to factor $i$ has exponent $D_c-d_{ic}$, so its store requires
+$d_{ic}\ge D_c-G_{ic}$. The auxiliary precisions are given resources,
+not charged again to the weight budget. Missing stores impose no
+restriction. This gives the integral constraints
+\begin{equation}\label{eq:route}
+ l_{ic}\le S_{ic}\le u_{ic},\qquad
+ r_{ic}\le S_{ic}-S_{i-1,c}\le p_i ,
+\end{equation}
+where $l=\max(0,D_c-B)$, $u=\min(D_c,F)$ and
+$r=\max(0,D_c-G)$ with the appropriate indices. Impose singleton
+windows $0,D_c$ at the endpoints, rejecting inconsistent endpoint
+requirements. General integral windows can also be supplied directly.
+Because the signals are powers of two, each failed inequality means
+an actual zero or an invalid design, not merely a loss of an error
+guarantee. For successful stores all signs and all magnitudes of the
+specified channels are exact. This is an equality regime for
+\eqref{eq:prod} at the level of individual subproducts.
+
+\begin{theorem}[Interval allocation]\label{th:depth}
+For \eqref{eq:route} assume integers $L,C\ge1$, integral windows
+and every $r_{kc}$ a nonnegative integer. Put $H_{ic}=\sum_{k\le i}r_{kc}$, $a_{ic}=l_{ic}-H_{ic}$,
+$\beta_{ic}=u_{ic}-H_{ic}$. Feasibility at any width requires
+\begin{equation}\label{eq:back}
+ a_{ic}\le \beta_{jc}\qquad(0\le i\le j\le L,\ \text{every }c).
+\end{equation}
+Under \eqref{eq:back}, set for $i<j$
+\[
+ R_{ij}=\max_c\{H_{jc}-H_{ic}+\max(0,a_{jc}-\beta_{ic})\}.
+\]
+A shared nonnegative integer width vector is feasible if and only if
+$\sum_{k=i+1}^j p_k\ge R_{ij}$ for all $i<j$. Define
+\begin{equation}\label{eq:longest}
+ V_0=0,\qquad V_j=\max_{0\le i<j}(V_i+R_{ij}).
+\end{equation}
+Then the least total width is $V_L$, attained by
+$p_j=V_j-V_{j-1}$. The least uniform width per layer is
+$\max_{i<j}\ceil{R_{ij}/(j-i)}$.
+\end{theorem}
+\begin{proof}
+Fix a channel and drop its subscript. Subtract $H$ from the prefixes.
+The new prefixes $Y_i$ must be nondecreasing in $[a_i,\beta_i]$ with
+increments bounded above by $w_i=p_i-r_i$. This proves
+\eqref{eq:back}. Also $w_i\ge0$ and a rise from at most $\beta_i$ to
+at least $a_j$ requires $\sum_{k=i+1}^j w_k\ge a_j-\beta_i$.
+Taking all channels proves necessity of the interval inequalities.
+
+Conversely the length-one inequalities ensure $w_i\ge0$. With
+$W_i=\sum_{k\le i}w_k$, define the integer envelope
+\[
+ Y_i=\max_{0\le j\le L}\{a_j-\max(0,W_j-W_i)\}.
+\]
+Each term is nondecreasing in $W_i$ with slope at most one. Thus
+$0\le Y_i-Y_{i-1}\le w_i$. Taking $j=i$ gives the lower bound.
+For $j\le i$ the upper bound follows from \eqref{eq:back}; for
+$j>i$ it follows from the interval inequality for this channel.
+Adding $H_i$ gives an admissible route, independently for every
+channel. This also proves integrality without a relaxation.
+
+For any feasible $p$ its cumulative budget at $j$ is at least $V_j$
+by induction over the last interval. Conversely \eqref{eq:longest}
+ensures $V_j-V_i\ge R_{ij}$, and the consecutive differences are
+nonnegative. This proves the minimum. Substituting a constant
+width gives the uniform formula.
+\end{proof}
+
+The last step is the usual difference-constraint construction
+\cite{clrs}; the issue here is the elimination of the channel
+variables in the presence of both derivative floors and storage
+windows. A maximizing chain in \eqref{eq:longest} is a short
+certificate of necessity. Distinct intervals may be forced by
+different channels, so selecting just the largest total $D_c$ need
+not work. Computing all demands costs $O(CL^2)$ operations for $C$
+channels, followed by $O(L^2)$ for the width vector. The constructive
+envelope also costs at most $O(CL^2)$.
+
+There is a linear scan for the adaptive optimum. In fact
+\[
+ R_{ij}=\max_c\max\{H_{jc}-H_{ic},l_{jc}-u_{ic}\}.
+\]
+The first term follows by summing unit edges, so at $j$ take the
+larger of $V_{j-1}+\max_c r_{jc}$ and
+$\max_c(l_{jc}+\max_{i<j}(V_i-u_{ic}))$. Maintaining one running
+maximum per channel, also for \eqref{eq:back}, costs $O(CL)$.
+The envelope is the maximum of a past prefix maximum of $a_j$
+and $W_i$ plus a future suffix maximum of $a_j-W_j$.
+
+\paragraph{When a split changes the route.}
+Suppose in addition a channel must be decodable at a prefix probe.
+Propagate an input discrepancy $[-\epsilon,\epsilon]+2^q\Z$
+through the exact signed power-of-two prefix; allow an independent
+real error of radius $\delta>0$ only at that probe. The Split Horizon
+Theorem gives the exact condition
+\[
+ 2(\epsilon 2^{-S}+\delta)<2^{q-S}.
+\]
+For $\epsilon\ge2^{q-1}$ no route works. Otherwise intersect the
+upper window with
+$\ceil{\log_2((2^{q-1}-\epsilon)/\delta)}-1$.
+This costs no additional optimization variables. With $q=2$,
+$\epsilon=1/2$, $\delta=3/8$, the equality at $S=2$ is an actual
+collision; a cut previously allowing two bits can now allow only
+one. The probe does not feed its error into the next layer.
+
+\paragraph{Odd mantissas and what the price protects.}
+For prescribed positive odd integers $m_{ic}$ multiplying the
+factors $2^{-d_{ic}}$, retain the fixed scales and adequate range.
+If every store must be \emph{exact}, Theorem~\ref{th:depth} is
+unchanged: every nonempty subproduct is odd times its dyadic scale,
+so lattice membership imposes exactly \eqref{eq:route}. For a
+terminal readout required merely to survive, an exact input
+$M2^{-S}$ with $M>0$ odd on tick $2^{-F}$ survives iff
+$S\le F+\ceil{\log_2 M}$, by the strict half-tick test.
+Thus terminal probes of prefixes, suffixes and omitted-factor
+products can instead use these shifted upper bounds on their
+exponents, provided the probes do not feed subsequent products.
+For example $3/4$ survives tick one, but the value becomes one;
+reusing it as $3/4$ in a later product would invalidate the shift.
+
+\paragraph{A strict separation.}
+Take four layers and impose the following data, including both endpoint
+cuts. In this display a tuple in the last column is indexed by layers,
+not by cuts.
+\begin{center}
+\begin{tabular}{cccc}
+\toprule
+channel & $l$ & $u$ & $r$\\
+\midrule
+A & $(0,3,3,3,3)$ & $(0,3,3,3,3)$ & $(0,0,0,0)$\\
+B & $(0,0,0,0,2)$ & $(0,0,0,0,2)$ & $(0,0,0,0)$\\
+C & $(0,0,1,2,4)$ & $(0,2,3,4,4)$ & $(0,1,0,0)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+A requires $p_1\ge3$, B requires $p_4\ge2$, and the derivative
+floor in C requires $p_2\ge1$. These disjoint witnesses give six.
+The vector $(3,1,0,2)$ attains it with C routed as $(1,1,0,2)$.
+Uniform storage costs twelve. If all channels may instead use separate
+weight exponents $e_{ic}=-d_{ic}$, then zero fraction bits suffice for
+the very same routes, with their auxiliary stores unchanged. This is
+the precise benefit of exponent separation in this example. It costs
+scale metadata and may alter other hardware costs; zero fraction
+bits does not mean zero storage.
+
+\section{Master weights: replay versus progress}\label{sec:master}
+For $e\in\Z$, $p,T\in\Z_{\ge0}$, a master state is stored on $h\Z^n$, $h=2^{e-p}$, with adequate
+range. Its update uses the master itself, with exact intermediate
+operations. A low-precision view may be emitted but does not feed
+back into the update. We will state explicitly what breaks if it
+does. First ask to reproduce all exact iterates through time $T$.
+For a dyadic path $x_0,\ldots,x_T$ put $u_t=x_{t+1}-x_t$.
+The necessary and sufficient width for replay is
+\begin{equation}\label{eq:price}
+ P_T=\max\left(0,e-\nu(x_0),\max_{0\le t<T}\{e-\nu(u_t)\}\right).
+\end{equation}
+Indeed a lattice contains all states exactly when it contains the
+initial state and every increment. Necessity is by subtraction,
+sufficiency by addition. This equivalence also applies to a stored
+coarse word plus an exact residual register whose joint alphabet is
+the fine lattice. A residual rounded to some other grid or discarded
+on a scale change needs its own analysis.
+
+\subsection{The exact price for an affine iteration}
+For $x_{t+1}=Ax_t+b$ with dyadic data, $u_t=A^tu_0$.
+The characteristic polynomial of the full matrix can overprice
+directions never excited by $u_0$. For $u_0\ne0$, use the first
+dependence in the Krylov sequence:
+\[
+ u_d=\sum_{j=0}^{d-1}c_j u_j,\qquad
+ \mu(X)=X^d-\sum_{j<d}c_j X^j,\qquad
+ \gamma=\max\left(\{0\}\cup
+ \left\{\frac{-\nu(c_j)}{d-j}:c_j\ne0\right\}\right).
+\]
+The coefficients are rational and $u_0,\ldots,u_{d-1}$ independent
+over $\Q$. The orbit can be real-contracting even when $\gamma>0$.
+
+\begin{theorem}[Precision slope and periodic correction]\label{th:master}
+Let $x_{t+1}=Ax_t+b$ with dyadic $A,b,x_0$, $u_0\ne0$,
+fixed integer scale $e$ and the cyclic polynomial above.
+If $\gamma=0$, the price \eqref{eq:price} is eventually constant.
+If $\gamma>0$, there are integers $H>0,T_0\ge0$ with
+$H\gamma\in\Z$ such that
+\[
+ P_{T+H}=P_T+H\gamma\qquad(T\ge T_0).
+\]
+In particular $P_T=\gamma T+O(1)$. No real diagonalization or
+genericity assumption on $u_0$ is required.
+\end{theorem}
+
+\begin{proof}
+Reduce $X^t$ modulo $\mu$ and write the remainder as
+$\sum_{j<d}z_{tj}X^j$. For a coefficient vector $z$ let
+$w(z)=\min_j(\nu(z_j)-j\gamma)$. Multiplication by $X$ shifts
+coefficients and replaces the top power by $\sum c_jX^j$.
+Since $\nu(c_j)\ge-(d-j)\gamma$, the weight drops by at most
+$\gamma$. In particular $w(z_t)\ge-t\gamma$. When $\gamma=0$ this
+bounds denominators in the Krylov basis, hence also in the original
+coordinates. The integer price is nondecreasing and bounded.
+
+Suppose $\gamma>0$. We first prove that the weight bound is always
+attained. At time $t$ mark coefficient $j$ by a bit if
+$\nu(z_{tj})=(j-t)\gamma$. A nonintegral right side gives bit zero.
+For a nonzero rational of valuation $v$ the reduction of $2^{-v}z$
+modulo two is one, since numerator and denominator are odd. Two
+contributions at the lowest allowed valuation therefore cancel at
+that valuation exactly when both are marked. Higher valuations
+contribute zero. It follows that the bit polynomial evolves by
+multiplication by $X$ over $\mathbb F_2$ modulo
+\[
+ \mu_0(X)=X^d-\sum_{j:\ \nu(c_j)=-(d-j)\gamma}X^j .
+\]
+Indeed a top bit can contribute at weight equality only through
+the indicated coefficients. This reasoning also covers a fractional
+weight bound: equality of a product requires equality in both
+individual bounds. The initial polynomial is one, and $\mu_0$ is
+not a monomial since the positive maximum is attained. Thus $\mu_0$
+cannot divide any $X^t$. At least one bit remains and
+$w(z_t)=-t\gamma$ for all $t$.
+
+Let $K$ have columns $u_0,\ldots,u_{d-1}$ and let $J$ be a rational
+left inverse. Then $u_t=Kz_t$, $z_t=Ju_t$. For a nonzero matrix
+$M$ write $\nu(M)$ for its smallest entry valuation. The preceding
+identity and the ultrametric inequality give
+\begin{equation}\label{eq:bounded}
+ \nu(K)\ \le\ \nu(u_t)+t\gamma\
+ \le\ (d-1)\gamma-\nu(J).
+\end{equation}
+The lower bound follows by multiplication by $K$; for the upper,
+one marked coefficient has valuation at most
+$-t\gamma+(d-1)\gamma$, and $\nu(z_t)\ge\nu(J)+\nu(u_t)$.
+
+It remains to show exact eventual periodicity, rather than only a
+bounded remainder. Write $\gamma=A_0/B_0$ in lowest terms and put
+\[
+ y_t=2^{\floor{t\gamma}-\nu(K)}u_t .
+\]
+By \eqref{eq:bounded} and integrality of valuations these are integer
+vectors with valuations between zero and a fixed integer $M$. The
+recurrence for $y_{t+d}$ has coefficients
+\[
+ c_j\,2^{\floor{(t+d)\gamma}-\floor{(t+j)\gamma}},
+\]
+periodic in $t$ modulo $B_0$. Each has nonnegative valuation:
+the floor difference is at least $\floor{(d-j)\gamma}$, and
+$\nu(c_j)$ is integral. Odd denominators are units modulo $2^{M+1}$.
+Consequently the last $d$ reduced vectors and the phase form a finite
+deterministic state. The reduction retains each exact minimum valuation,
+so for a period $H$ divisible by $B_0$ we eventually have
+$\nu(u_{t+H})=\nu(u_t)-H\gamma$.
+
+Finally the running maximum in \eqref{eq:price} eventually exceeds
+all terms from the finite transient, since its increments' prices
+grow without bound along each residue class. In the shifted maximum
+discard the first $H$ additional terms of the periodic tail once
+they too are dominated. Translating all remaining indices by $-H$
+then proves the asserted equality.
+\end{proof}
+
+Here and below $n$ is the physical dimension, $d$ the cyclic
+degree. In fact $\mu\in\Z[1/2][X]$: it divides the characteristic
+polynomial by minimality and is monic, so Gauss's lemma over the
+localization applies. The valuation argument works with rational
+coefficients by reducing odd denominators as units; the interpretation
+as a binary lattice price requires dyadic states.
+
+\begin{proposition}[Effective period and prefix cutoff]\label{prop:cutoff}
+At zero slope take $H=1,T_0=d$. Otherwise set
+\[
+ M=\floor{(d-1)\gamma-\nu(J)-\nu(K)},\qquad
+ N=B_0d(M+1).
+\]
+Let $B$ be the $d$-by-$d$ transition on one coordinate of the
+window $(y_t,\ldots,y_{t+d-1})$ over one full phase of $B_0$
+steps, starting at phase zero. Factor its characteristic polynomial
+modulo two as $X^a\prod_i f_i^{m_i}$ with distinct irreducible
+$f_i\ne X$. Put
+\[
+ k=2^{\ceil{\log_2\max(\{1\}\cup\{m_i\})}}
+       \mathop{\rm lcm}_i\operatorname{ord}_{f_i}(X),\qquad
+ H=B_0 k\,2^M
+\]
+(empty lcm one). This is a valid period, so the least eventual
+period of $P_T-\gamma T$ divides it. With
+$C=\max(0,e-\nu(x_0),e-\nu(K)+\floor{(N+H)\gamma})$, one may take
+\[
+ T_0=1+\max\{N+H,\ceil{(C-e+\nu(K)+M)/\gamma}\}.
+\]
+\end{proposition}
+\begin{proof}
+At slope zero the recurrence coefficients have nonnegative valuation:
+no later increment costs more than the first $d$. Otherwise
+\eqref{eq:bounded} justifies this $M$. For integral slope $B$ is
+a companion transition reducing to $\mu_0$ in characteristic
+polynomial; for fractional slope use the indicated phase product.
+Over $\mathbb F_2$ each $f_i$ divides $X^{\operatorname{ord}_{f_i}(X)}-1$,
+and Frobenius supplies its multiplicity in $X^k-1$.
+Cayley--Hamilton gives $B^d(B^k-I)\equiv0\bmod2$. Inductively
+\[
+ B^{d(j+1)}(B^{2^jk}-I)\equiv0\pmod{2^{j+1}} .
+\]
+Indeed the next factor $B^d(B^{2^jk}+I)$ vanishes modulo two by
+the base case. Take $j=M$ and propagate the repeated phase-zero
+window to every subsequent phase. Thus the valuation shift holds
+from $t=N$ on. All costs before $N+H$ are at most $C$. At $T\ge
+T_0$ the cost at $T-1$ is at least
+$e-\nu(K)+\floor{(T-1)\gamma}-M\ge C$. Both maxima can therefore
+be taken over the corresponding translated tails, proving the formula.
+\end{proof}
+
+The slope is the nonnegative part of the extremal Newton-polygon
+slope; compare local denominator growth \cite{silverman}. The
+Skolem--Mahler--Lech theorem describes exact zero sets of scalar
+recurrences in characteristic zero as finite unions of progressions
+and a finite set \cite{everest}. It does not bound near-cancellation.
+For $u_t=2^{-t}(3^t,1)^T$ the vector has valuation $-t$ but the
+difference of the coordinates has excess $\nu(3^t-1)$, equal to
+$j+2$ at $t=2^j$, $j\ge1$, by repeated squaring. The left inverse
+in \eqref{eq:bounded} is precisely what a scalar observation loses.
+
+\paragraph{Two examples.}
+For $x^+=a+r(x-a)$ take dyadic $x_0,a$ and $r=m2^{-s}$ with $m$
+an odd integer and $s\in\Z_{>0}$. Then $\nu(r-1)=-s$, so for $T\ge1$
+\[
+ P_T=\max(0,e-\nu(x_0),e+sT-\nu(x_0-a)).
+\]
+For a symmetric example take
+\[
+ A=\tfrac12\begin{pmatrix}1&1\\1&-1\end{pmatrix},\qquad
+ x_0=0,\quad b=(1,0)^T,\quad e=0 .
+\]
+This is GD with unit step and positive definite Hessian $I-A$.
+Since $A^2=I/2$, the real error decays geometrically.
+But $-\nu(u_t)=\ceil{t/2}$; for $T\ge1$ the least width is
+$\ceil{(T-1)/2}$. An entrywise denominator estimate of one bit
+per step misses the exact slope by a factor of two.
+
+\begin{proposition}[Same polynomial, different designs]\label{prop:designs}
+Let $S=\left(\begin{smallmatrix}1&1\\1&-1\end{smallmatrix}\right)$,
+$A=(S\otimes S)/4$, $e=0$, $x_0=0$.
+For $b=(1,0,0,0)^T$ and $b=(1,1,0,0)^T$ the same polynomial
+$X^2-1/4$ gives respectively $P_T=2\floor{T/2}$ and $P_T=T-1$
+for $T\ge1$. Their corrections have least periods two and one.
+\end{proposition}
+\begin{proof}
+$A^2=I/4$, and $Ab$ is respectively $(1,1,1,1)^T/4$ and
+$(1,0,1,0)^T/2$. Both pairs are independent. Even increments are
+$4^{-j}b$, odd ones $4^{-j}Ab$; apply \eqref{eq:price}.
+At $T=6$ five fraction bits work only in the second case. With
+$E=1/2$ the common split requirement \eqref{eq:design} is seven
+versus six bits in the exponent $q$. These are symmetric contractions
+with identical spectrum.
+\end{proof}
+
+\paragraph{A longer period than the slope denominator.}
+Take $x_0=0$, $e=0$, $b=e_1$ and columns of $A$ equal to
+$e_2,e_3,e_1/8+e_2/4$ in the standard basis. Thus
+$\mu=X^3-X/4-1/8$, $\gamma=B_0=1$, $K=J=I$, $M=2$.
+For $y_t=2^tu_t$ start with $e_1,2e_2,4e_3$ and append
+$y_{t+3}=y_t+y_{t+1}\bmod8$. The initial triple recurs at 28;
+the minimum valuations in the first 28 terms are two copies of
+\[
+ 0,1,2,0,1,0,0,0,1,1,0,1,0,0 .
+\]
+This is also a short reproducible modular proof: successive addition
+gives the listed minima and returns all three residues. Since each
+rise is at most one including across the seam, $t-\nu(y_t)$ never
+decreases. Hence $P_T-T=-1-\nu(y_{T-1})$ for $T\ge1$. The unique
+2 in each block of fourteen proves least period $14>B_0$ even
+though the reduced state need not recur after fourteen steps.
+
+\subsection{An exponentially expensive linear rate}
+For the tied factorization $f_1$ set $\eta=1/4$, $x_0=3/4$ and
+$e=0$. The exact GD recurrence is
+\[
+ x^+=\frac{5x-x^3}{4},\qquad
+ 1-x^+=(1-x)\left(1-\frac{x(x+1)}4\right).
+\]
+On $[3/4,1]$ the multiplier of the real error is between $1/2$
+and $43/64$. Thus the interval is invariant and convergence is
+linear. If $\nu(x)<0$, the cubic term has strictly smaller valuation
+than the linear term and cannot cancel. Therefore
+\[
+ \nu(x^+)=3\nu(x)-2,\qquad
+ -\nu(x_T)=3^{T+1}-1=P_T.
+\]
+The last equality uses monotonicity of the state denominator cost.
+In six steps the widths are $2,8,26,80,242,728,2186$, including
+the initial store. No orbit instability in the real metric is needed.
+This example contrasts exact replay with ordinary numerical accuracy;
+it provides no reason to allocate thousands of bits to approximate
+this minimum.
+
+\paragraph{A matrix iteration with the same separation.}
+Let $X(z)=\tfrac12\left(\begin{smallmatrix}1+z&1-z\\1-z&1+z
+\end{smallmatrix}\right)$, $z_0=3/4$. In the common and contrast
+basis the eigenvalues are $1,z$. On this family, $3/4\le z\le1$,
+polar Newton--Schulz $X\mapsto X(3I-X^TX)/2$ acts by $z\mapsto z(3-z^2)/2$.
+Its error is $(1-z)^2(2+z)/2$, giving quadratic convergence to the
+identity. But $D=-\nu(z)>0$ satisfies $D^+=3D+1$, so exact
+entrywise replay at $e=0$ costs $D_T+1=(5\cdot3^T+1)/2$ bits;
+each numerator $1\pm z$ keeps valuation $-D$.
+In contrast, storing only the contrast eigenvalue with binary tick $h=2^{-p}\le
+1/4$ preserves $[3/4,1]$ by monotonicity and representable endpoints.
+The derivative is bounded by $21/32$ there. Transport with zero
+wrap gives an error from the real orbit of at most $16h/11$ for
+all time. This finite accuracy guarantee is for the stated basis,
+not for rounded intermediate matrix multiplications.
+
+\subsection{What suffices for a prescribed rate?}
+A smaller design problem has a finite answer. Let the minimizer be
+zero, $0\le r<\rho<1$, and require that every lattice error
+$|x|>\epsilon>0$ contract by at least the target factor, i.e.,
+$|Q_h(rx)|\le\rho|x|$. The grid is unbounded or has enough range to
+contain the test indices. Define
+\[
+ K_\rho=\max\left(\{0\}\cup
+ \left\{n\in\Z:1\le n\le\frac{1}{2(\rho-r)},\
+                    \RN(rn)>\rho n\right\}\right).
+\]
+The exact minimum width is zero for $K_\rho=0$ and otherwise
+\begin{equation}\label{eq:rate}
+ p_{\rm rate}=\max\{0,\ceil{e+\log_2(K_\rho/\epsilon)}\}.
+\end{equation}
+Indeed no index past the search limit can fail by the half-tick
+bound. By odd symmetry the largest bad magnitude is $hK_\rho$.
+The specification holds exactly when this is at most $\epsilon$.
+The interval below tolerance is invariant by monotonicity and
+$|Q_h(rx)|\le|x|$ on stored states. Thus one obtains the requested
+geometric rate down to tolerance. The strict slack $\rho-r>0$
+is part of the specification.
+
+For ideal SR on $[a,b]$ with proposal $y$, the exact noise variance
+is $(y-a)(b-y)$. For $y=rx$, $0\le r<1$, on the uniform grid,
+\[
+ \E[x_{t+1}^2\mid x_t]=r^2x_t^2+(y-a)(b-y)
+ \le r^2x_t^2+h^2/4 .
+\]
+At $x_0=h$ an even sharper description is possible: $x_T=h$
+with probability $r^T$ and zero otherwise. Thus the mean matches the
+real orbit but the second moment is $h^2r^T$, not $h^2r^{2T}$.
+The variance penalty cannot be summarized by a fixed number of
+extra bits independent of time and the requested metric.
+
+Finally take $r=7/8$, $e=0$, $\rho=15/16$. Indices one
+through four are fixed, and for $5\le n\le8$ the rounded result is
+$n-1$. Hence $K_\rho=4$. By \eqref{eq:rate}, tolerances $1/2$ and $1/32$ require
+three and seven bits respectively, with unchanged step, Hessian,
+view precision and depth. Even unbounded master precision does not
+help if a low-precision view supplies the gradient
+$\lambda Q_{h_w}(x)$ at $0<|x|<h_w/2$: it is identically zero.
+These examples disprove a formula depending only on
+$(\eta,\kappa,p_w,L)$ for the stated range of training models.
+
+\section{Reproduction and scope}
+Use the three supplied files together, with the anonymous source.
+The tested CPU environment is Python 3.13.5, SymPy 1.14.0 and
+mpmath 1.3.0, with one thread. From the script directory run
+\begin{verbatim}
+python -B verify_t02.py --check
+python -B verify_t02.py --check-numeric
+python -B verify_t02.py --red-team
+\end{verbatim}
+Check the received certificate first. On a copy, \texttt{--write}
+regenerates it; repeat the checks. The full check binds manuscript
+and verifier bytes and selected printed formulas. The numeric check
+compares canonical JSON bodies, including types, after removing
+only the two source hashes. The last mode emits the same arithmetic body without
+using manuscript or certificate. Consistency is not authentication
+or a formal verification of prose.
+
+\paragraph{Arithmetic audit.}
+The decoder reads sign, exponent and explicit fraction fields. The
+encoder computes adjacent integer codes from the exact rational
+binade and significand; halfway selection uses the low code bit.
+SR consumes a supplied uniform variate compared with a rational
+probability. We check expectations algebraically rather than using
+empirical frequencies. The tests enumerate all nonnegative finite
+codes, check their negative decodings and cross-check binary16 against
+the standard half conversion and BF16 against the high word of exact
+binary32 embeddings. Quarter points, midpoints and three-quarter
+points are checked in every small-format cell and selected larger
+cells. For E2M1 division an independent table tests all $15^2$ real
+input pairs for zero divisor, hull rejection or one nearest-even rounding
+of the exact quotient. We do not exhaust binary16 operand pairs.
+Rational arithmetic is used for the itineraries, with rational interval enclosures for real controls. The irrational
+rotation is bounded by squaring and also evaluated at high precision.
+
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+Finite check & cases\\
+\midrule
+Two-store inverse versus direct rounding & 9000\\
+Clipped symmetric quadratic starts & 3125\\
+Flip cell tests & 2112\\
+Modular starts and affine maps & 7378\\
+Channel families and candidate budgets & 6144\\
+Companion recurrence times & 3100\\
+Defined / rejected among those same 3125 starts & 1240 / 1885\\
+Shifted floating inversions / nonuniform starts & 294 / 450\\
+Reserved raw codes rejected & 2306\\
+E2M1 divisions: admitted / exterior / zero divisor & 202 / 8 / 15\\
+Rate specifications & 600\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The verifier checks the printed itineraries against recomputed codes.
+For the depth tests the independent oracle enumerates all allowed
+integer attenuations up to the first feasible route or exhaustion
+and checks all prefixes of a candidate route;
+it does not call the envelope construction. For the precision tests
+the companion coefficients range over
+$\{0,1/4,-1/2,2,1\}$ in degrees one through three, for twenty
+times each, testing the weight bound. At $\gamma=1/2$ we also test
+the phase product and prefix cutoff of Proposition~\ref{prop:cutoff}.
+Physical tests compare state and increment prices, including both inputs
+of Proposition~\ref{prop:designs} and the cubic residue return.
+Symbolic checks include the tied derivative, real error factorization
+and matrix identities. Nineteen in-memory edits probe arithmetic, signed division,
+exception handling, hull rejection, endpoint ownership, modular periods,
+replay and rates. Each must fail at its specified diagnostic.
+These finite checks can falsify claims and certify witnesses;
+universal statements rely on the proofs above.
+
+\paragraph{Limits and open questions.}
+The most restrictive hypothesis in the depth theorem is the absence
+of interacting paths. For a dense trainable matrix one would need
+control of the odd part of each signed sum as the factors change.
+Likewise the cyclic polynomial in Theorem~\ref{th:master} is attached
+to a single time-independent affine map. Replacing it by a sequence
+of local Hessians requires controlling cancellations across different
+bases. A third unresolved issue is the effect of rounding inside an
+iterative polar routine. Rounding just its output and rounding every
+matrix multiplication need not preserve even the same rank.
+These distinctions are measurable: a proposed extension should specify
+the full store order, the allowed rescalings, the target metric and
+the horizon before assigning a bit budget.
+
+\begin{thebibliography}{99}
+\small
+\bibitem{higham}
+N.~J. Higham.
+\emph{Accuracy and Stability of Numerical Algorithms}, second edition.
+SIAM, 2002.
+
+\bibitem{ieee}
+IEEE. \emph{IEEE Standard for Floating-Point Arithmetic}.
+IEEE Std 754-2019, 2019.
+
+\bibitem{chm}
+M.~P. Connolly, N.~J. Higham and T. Mary.
+Stochastic rounding and its probabilistic backward error analysis.
+\emph{SIAM J. Sci. Comput.} 43 (2021), A566--A585.
+doi:10.1137/20M1334796.
+
+\bibitem{xia}
+L. Xia, S. Massei, M.~E. Hochstenbach and B. Koren.
+On the influence of stochastic roundoff errors and their bias on the
+convergence of the gradient descent method with low-precision
+floating-point computation.
+\emph{J. Optim. Theory Appl.} 200 (2024), 634--668.
+arXiv:2202.12276.
+
+\bibitem{xiafixed}
+L. Xia et al.
+On the convergence of the gradient descent method with stochastic
+fixed-point rounding errors under the Polyak--Lojasiewicz inequality.
+arXiv:2301.09511, 2023.
+
+\bibitem{mixed}
+P. Micikevicius et al. Mixed precision training.
+\emph{ICLR}, 2018. arXiv:1710.03740.
+
+\bibitem{fish}
+M. Fishman, B. Chmiel, R. Banner and D. Soudry.
+Scaling FP8 training to trillion-token LLMs.
+\emph{ICLR}, 2025. arXiv:2409.12517.
+
+\bibitem{chmiel}
+B. Chmiel, M. Fishman, R. Banner and D. Soudry.
+FP4 all the way: Fully quantized training of LLMs.
+\emph{NeurIPS}, 2025. doi:10.52202/085713-3049.
+
+\bibitem{cohen}
+J.~M. Cohen et al.
+Gradient descent on neural networks typically occurs at the edge
+of stability. \emph{ICLR}, 2021. arXiv:2103.00065.
+
+\bibitem{ma}
+C. Ma, D. Kunin, L. Wu and L. Ying.
+Beyond the quadratic approximation: The multiscale structure of
+neural network loss landscapes. arXiv:2204.11326, 2022.
+
+\bibitem{song}
+M. Song and C. Yun. Trajectory alignment: Understanding the edge of
+stability phenomenon via bifurcation theory.
+\emph{NeurIPS}, 2023. arXiv:2307.04204.
+
+\bibitem{goles}
+E. Goles and J. Olivos.
+Periodic behaviour of generalized threshold functions.
+\emph{Discrete Math.} 30 (1980), 187--189.
+
+\bibitem{muon}
+K. Jordan et al. Muon: An optimizer for hidden layers in neural
+networks. Technical note, 2024.
+\url{https://kellerjordan.github.io/posts/muon/}.
+
+\bibitem{atg}
+OpenAI. \emph{Arithmetic tensor geometry}.
+Preprint, December 11, 2026, Part II, Section 5.
+Repository: \url{https://github.com/openai/math}, under preprints,
+Arithmetic-tensor-geometry-December-11-2026.
+
+\bibitem{gupta}
+S. Gupta, A. Agrawal, K. Gopalakrishnan and P. Narayanan.
+Deep learning with limited numerical precision. ICML, PMLR 37, 2015.
+\bibitem{croci}
+M. Croci, M. Fasi, N.~J. Higham, T. Mary and M. Mikaitis.
+Stochastic rounding: implementation, error analysis and applications.
+\emph{R. Soc. Open Sci.} 9 (2022), 211631.
+\bibitem{gm}
+E. Goles and S. Martinez. A short proof on the cyclic behaviour
+of multithreshold symmetric automata. \emph{Inform. Control}
+51 (1981), 95--97.
+\bibitem{g82}
+E. Goles. Fixed point behavior of threshold functions on a finite set.
+\emph{SIAM J. Algebraic Discrete Methods} 3 (1982).
+doi:10.1137/0603054.
+\bibitem{g85}
+E. Goles. Dynamics of positive automata networks.
+\emph{Theoret. Comput. Sci.} 41 (1985), 19--32.
+\bibitem{fgw}
+F. Fogelman, E. Goles and G. Weisbuch.
+Transient length in sequential iteration of threshold functions.
+\emph{Discrete Appl. Math.} 6 (1983), 95--98.
+\bibitem{vv}
+F. Vivaldi and I. Vladimirov.
+Pseudo-randomness of round-off errors in discretized linear maps on
+the plane. \emph{Int. J. Bifurcation Chaos} 13 (2003), 3373--3393.
+\bibitem{lkv}
+J.~H. Lowenstein, K.~L. Kouptsov and F. Vivaldi.
+Recursive tiling and geometry of piecewise rotations by $\pi/7$.
+\emph{Nonlinearity} 17 (2004). doi:10.1088/0951-7715/17/2/001.
+\bibitem{blank}
+M. Blank. Pathologies generated by round-off in dynamical systems.
+\emph{Physica D} 78 (1994). \url{https://doi.org/10.1016/0167-2789(94)00103-0}.
+\bibitem{diamond}
+P. Diamond, P.~E. Kloeden, V. Kozyakin and A. Pokrovskii.
+A model for roundoff and collapse in computation of chaotic dynamical
+systems. \emph{Math. Comput. Simulation} 44 (1997), 163--185.
+\bibitem{matrix}
+N.~J. Higham. \emph{Functions of Matrices: Theory and Computation}.
+SIAM, 2008, Ch.~8.
+\bibitem{halp}
+C. De Sa et al. High-accuracy low-precision training.
+arXiv:1803.03383, 2018.
+\bibitem{swalp}
+G. Yang et al. SWALP: Stochastic weight averaging in low precision
+training. ICML, PMLR 97, 2019.
+\bibitem{zamirai}
+P. Zamirai, J. Zhang, C.~R. Aberger and C. De Sa.
+Revisiting BFloat16 training. arXiv:2010.06192, 2020.
+\bibitem{everest}
+G. Everest, A. van der Poorten, I. Shparlinski and T. Ward.
+\emph{Recurrence Sequences}. Mathematical Surveys and Monographs
+104, AMS, 2003.
+\bibitem{mx}
+Open Compute Project.
+\emph{OCP Microscaling Formats (MX) Specification}, version 1.0,
+2023. Sections on E4M3 and E2M1.
+
+\bibitem{knuth}
+D.~E. Knuth. \emph{The Art of Computer Programming}, vol.~2,
+Seminumerical Algorithms, third edition. Addison-Wesley, 1997,
+Section 3.2.1.
+
+\bibitem{clrs}
+T.~H. Cormen, C.~E. Leiserson, R.~L. Rivest and C. Stein.
+\emph{Introduction to Algorithms}, third edition.
+MIT Press, 2009, Section 24.4.
+
+\bibitem{silverman}
+J.~H. Silverman. \emph{The Arithmetic of Dynamical Systems}.
+Graduate Texts in Mathematics 241. Springer, 2007.
+\end{thebibliography}
+\end{document}

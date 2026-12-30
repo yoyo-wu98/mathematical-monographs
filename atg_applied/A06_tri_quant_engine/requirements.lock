@@ -1,0 +1,10 @@
+# CPython 3.13.5, CPU; build and benchmark environment
+numpy==2.5.5
+torch==2.16.0
+pyarrow==27.0.0
+transformers==5.27.1
+safetensors==0.8.0
+tokenizers==0.23.3
+huggingface-hub==2.8.0
+pytest==9.2.0
+setuptools==84.2.1

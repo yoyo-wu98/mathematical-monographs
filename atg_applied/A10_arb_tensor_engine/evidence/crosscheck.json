@@ -1,0 +1,19 @@
+{
+  "age_invariance": 1536,
+  "inventory_checks": 4096,
+  "mst_partition": 3120400,
+  "mst_partition_size_changes": 0,
+  "mst_reprice": 22074200,
+  "no_debit_fixed_fills": 23807200,
+  "normal_attempts": 22,
+  "normal_losses": 0,
+  "normal_pnl": 2669400,
+  "prefix_rows": 256,
+  "release_attempts": 18,
+  "release_losses": 16,
+  "release_pnl": -788600,
+  "suffix_rows_excluding_latency": 12288,
+  "zero_partition": 3353000,
+  "zero_partition_size_changes": 50,
+  "zero_reprice": 23570400
+}

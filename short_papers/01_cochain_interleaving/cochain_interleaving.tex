@@ -27,78 +27,91 @@
 \newtheorem{example}[theorem]{Example}
 % === END_CUSTOM_MACROS ===
 % Target: Journal of Applied and Computational Topology (JACT).
-\title[Interleavings of Floor Extensions]{From Cochain Rank Erosion to Interleavings of Floor Extensions}
+\title[Half-Interleavings of Floor Extensions]{Half-Interleavings of Floor Extensions: Summand Deletion and Cochain Rank Erosion}
 \author{Shuang (Yoyo) Wu}
 \address{Bank of China}
-\email{wushuang.nji@gmail.com}
 \uppercasenonmath\addresses
 \date{}
 \subjclass[2020]{Primary 55N31; Secondary 16G20}
-\keywords{Multiparameter persistence, cohomology, rank invariant, interleaving distance}
+\keywords{Multiparameter persistence, cohomology, Krull--Schmidt decomposition, interleaving distance}
 \ifdefined\pdfinfo
-\pdfinfo{/Author (Shuang (Yoyo) Wu) /Title (From Cochain Rank Erosion to Interleavings of Floor Extensions)}
+\pdfinfo{/Author (Shuang (Yoyo) Wu) /Title (Half-Interleavings of Floor Extensions: Summand Deletion and Cochain Rank Erosion)}
 \else
-\AtBeginDvi{\special{pdf:docinfo << /Author (Shuang (Yoyo) Wu) /Title (From Cochain Rank Erosion to Interleavings of Floor Extensions) >>}}
+\AtBeginDvi{\special{pdf:docinfo << /Author (Shuang (Yoyo) Wu) /Title (Half-Interleavings of Floor Extensions: Summand Deletion and Cochain Rank Erosion) >>}}
 \fi
 \begin{document}
 % === BEGIN_BODY ===
 \begin{abstract}
-How much can cochain data change a rank table, and what does the
-table miss? We bound rank loss sharply by the costs of restricting
-cycles, changing the map and enlarging boundaries. The resulting
-rank tests on shifted windows are necessary for interleaving but
-cannot distinguish modules with equal tables. For floor extensions
-we give an exact lattice criterion at every real shift: the integer
-part shifts the morphisms, and the fractional part determines
-whether their composites are tested one step later. We use it to
-compute all pairwise distances in two known grid families with
-constant ranks and identical line barcodes. Distinct isomorphism
-classes have distance one in the four-arm family ($|\F|\ge3$)
-and in the five-arm family at fixed dimension over any field.
+For persistence modules on a unit grid, we characterize interleavings
+of their floor extensions at distance at most one half. Delete each
+indecomposable summand on which every diagonal one-step map vanishes.
+The remaining diagrams must be isomorphic, and this suffices.
+More precisely, the minimum ranks of the two failed composite equations
+are attained simultaneously at every vertex and are the one-step
+ranks of the unmatched summands. We prove this by Fitting decomposition
+after specializing the relative interleavings of Botnan, Curry and
+Munch. For cochain input we give a lift criterion and compute the
+optimal residual under separate budgets for restricting cycles and
+enlarging boundaries. On a single five-by-five grid, two comparisons
+have identical rank tables and identical directional cochain costs
+but distances one half and one over every field.
 \end{abstract}
 \maketitle
 
 \section{Introduction}
 
-For a persistence module $F$ over the coordinate order on $\R^d$, the
-ordinary rank invariant records
-\[
-             r_F(x,y)=\rank F[x,y]\qquad(x\le y),
-\]
-where $F[x,y]$ denotes the structure map. Its fibre at a given table
-consists of the modules with precisely those ranks, up to isomorphism.
-Two questions arise when the table is computed from cochains. If the
-cochain data change, how much can an entry decrease? If no entry
-changes, how far apart can the resulting modules be?
+What changes in a persistence module can a shift of half a grid
+cell hide? A summand whose diagonal one-step maps vanish can be
+matched to zero. The converse is less immediate: an interleaving
+can mix all summands, and a singular structure map can erase part
+of a composite even inside an indecomposable. We prove that this
+mixing cannot improve the match below one cell. After removal of the summands
+just described, the diagrams must agree up to isomorphism
+(Theorem~\ref{p1:deletion}). This holds in any number of parameters,
+without a restriction on the types of indecomposables.
 
-Our main result computes the metric on two families in rank fibres.
-The key is to keep track of the maps that survive a double shift.
-For a floor extension, shifting by $m+\eta$ with $m$ integral and
-$0\le\eta<1$ sends each lattice vertex into the cell $m$ steps
-ahead. Shifting twice may advance one more cell. Lemma~\ref{p1:survive}
-turns this observation into a pair-level bijection with lattice
-equations without a finite-presentation hypothesis; their solvability
-changes only at half-integers (compare Lesnick's half-integer rounding
-for finitely presented lattice-graded modules
-\cite[Theorem~6.1 and Lemma~6.7]{p1:lesnick}).
+The proof also quantifies failure. Cancel as many isomorphic
+indecomposables as possible, with multiplicity. At each vertex the
+one-step rank left on either side is the least possible rank of
+the corresponding interleaving defect. A single pair of maps
+achieves all these minima (Proposition~\ref{p1:defect}).
+Thus cancellation computes more than the answer to a decision
+problem. We do not need to choose a canonical splitting or to
+classify all indecomposables.
 
-To see why equations of maps matter, we first derive the corresponding
-rank tests. Theorem~\ref{p1:cost} separates lost cycles, a change of
-map on common cycles and new boundaries by elementary rank
-subadditivity. All three costs can be attained together. Combining
-this estimate with the expanded-window factorization underlying
-erosion stability \cite{p1:puuska} gives two necessary tests for
-Lesnick's diagonal interleavings \cite{p1:lesnick}. Even the choice
-of window matters (Example~\ref{p1:windowex}). Yet when two tables
-agree, every shift passes both tests. The lattice equations detect
-the relative positions of images that these ranks miss.
+The input may instead be a diagram of complexes. For a persistence
+module $F$ write $r_F(x,y)=\rank F[x,y]$ for the ordinary rank of
+its structure map at $x\le y$. Theorem~\ref{p1:cost} separates the
+costs of restricting cycles, changing a map and enlarging boundaries.
+Applied to the two windows in erosion stability \cite{p1:puuska},
+it gives necessary rank tests. Applied to a proposed round trip on
+cycle representatives, the same costs recover the minimum defect,
+with an exact tradeoff between the three terms
+(Theorem~\ref{p1:lift}). Comparing the original arrows alone loses
+the compatibility of the choices across vertices. Our mixed examples
+in Proposition~\ref{p1:mixed} isolate this loss.
+
+\subsection*{Relation to earlier work}
+The passage to lattice equations is a specialization of the weak
+relative interleavings of Botnan, Curry and Munch \cite{p1:bcm}.
+We give the dictionary and an elementary proof in
+Section~\ref{p1:floorsec}. For finitely presented modules,
+half-integer rounding follows on an integral presentation grid from
+Lesnick's local criterion \cite[Lemma~6.7]{p1:lesnick}.
+Our question is how to solve the resulting equations when the
+single shift sends each vertex into its own cell.
 
 In one parameter, induced matchings give barcode stability
 \cite{p1:bauer} and the isometry theorem identifies bottleneck and
 interleaving distance \cite{p1:lesnick}. In several parameters,
 matching the summands of rectangle-decomposable modules
 \cite{p1:bjerkevik} differs from comparing restrictions to lines.
-We use ordinary ranks, not the generalized ranks over subposets
+Bjerkevik's pruning theory
+\cite[Definition~4.15 and Theorem~5.4]{p1:prune} compares approximate
+decompositions in interleaving neighborhoods. Here both modules live
+on the same grid and we obtain exact matching of whole surviving
+summands in a specific shift range. We use ordinary ranks, not the
+generalized ranks over subposets
 of Kim and M\'emoli \cite{p1:kim}. For the fibered barcode see
 Vipond \cite[Definition~3]{p1:landscapes}. In a separate work,
 Vipond \cite[Example~2.1 and Fig.~3]{p1:vipond} gives
@@ -120,7 +133,7 @@ $1/2\le\delta<1$, when the lattice morphisms
 need no longer be inverse.
 
 \subsection*{Scope}
-All spaces are finite-dimensional over a field $\F$. The cochain
+All diagram values are finite-dimensional over a field $\F$. The cochain
 costs depend on chosen identifications in one degree. We use
 half-open unit cells and simultaneous shifts. We do not compute
 the diameter of a whole rank fibre or assume that every matrix
@@ -282,7 +295,7 @@ the false bound
 The outer cost $d_-(0,3)=1$ gives equality.
 \end{example}
 
-\section{Interleavings of floor extensions}
+\section{Interleavings of floor extensions}\label{p1:floorsec}
 
 If $r_F=r_G$, factorization along nested windows gives
 $r_F(o)\le r_G(x,y)\le r_F(i)$ whenever $i$ is ordered, and
@@ -300,6 +313,34 @@ an integer box is first extended by zero. This respects composition
 by order convexity: if both endpoints are inside, so are all
 intermediate points. Write $M(m)_v=M_{v+m}$ with translated
 maps, using the diagonal shift convention of Section~3.
+
+\subsection*{Relative interleavings on the unit grid}
+Let $i:\Z^d\hookrightarrow\R^d$ be inclusion, and let $T_\delta$
+denote precomposition by diagonal translation. Work in all vector
+spaces for the left Kan extension $i_!$. The downset of lattice
+points below $x$ has terminal object $\fl{x}$, so the colimit is
+$M_{\fl{x}}$. Thus $i_!M=\widehat M$ and these colimits preserve
+pointwise finite dimensionality.
+
+With $\delta=m+\eta$, $m=\fl{\delta}$, the relative shift of
+Botnan--Curry--Munch \cite[Definitions~4.7 and~4.11]{p1:bcm} is
+$S_\delta=i^*T_\delta i_!$, hence $S_\delta M=M(m)$.
+Ambient translations compose strictly. In contrast, the comparison
+$S_\delta S_\delta M\to S_{2\delta}M$ uses the counit
+$i_!i^*\to\id$ at $v+\delta$ on $T_\delta i_!M$; its component is
+\[
+ M[v+2m,v+2m+\fl{2\eta}].
+\]
+Thus the weak relative interleaving equations are exactly
+\eqref{p1:survival} below. The two transfers of interleavings in
+\cite[Lemmas~4.15--4.16]{p1:bcm} yield the isometry of
+\cite[Theorem~4.17]{p1:bcm}. For individual pairs use the adjunction
+\[
+ \operatorname{Nat}(i_!M,T_\delta i_!N)
+ \simeq \operatorname{Nat}(M,i^*T_\delta i_!N)
+\]
+in both directions, rather than equality of infima alone.
+We record this specialization with a direct verification.
 
 \begin{lemma}[Real shifts on the lattice]\label{p1:survive}
 Write $\delta=m+\eta$ with $m\in\Z_{\ge0}$ and $0\le\eta<1$.
@@ -359,13 +400,246 @@ be cancelled. Hence if an interleaving exists at any
 $\delta\in[j/2,(j+1)/2)$ for $j\in\Z_{\ge0}$, the same lattice
 pair works throughout this interval, including $j/2$. Every finite
 distance between floor extensions is consequently attained and is
-a multiple of $1/2$. For finitely presented modules graded on an
-integer lattice, half-integer rounding and floor reconstruction
-already appear in Lesnick \cite[Theorem~6.1 and Lemma~6.7]{p1:lesnick};
-Lemma~\ref{p1:survive} supplies a pair-level bijection on the entire
-lattice without a finite-presentation hypothesis. For $m=0$ the first
-interval requires an isomorphism; the second tests the composites only
-after one step.
+a multiple of $1/2$. At $m=0$ the first
+half-cell requires an isomorphism; the second tests the composites
+only after one step.
+
+For comparison, Lesnick \cite[Theorem~6.1 and Lemma~6.7]{p1:lesnick}
+proves closure for finitely presented modules and gives a local
+criterion for rounding down an interleaving. Half-integer rounding
+\emph{follows on an integral presentation grid}: from $j/2$ to
+$\delta<(j+1)/2$ in the same half-cell, the single and double
+translates of each relevant integral grade cross no new coordinate
+grade. The comparison maps required in that lemma are therefore
+isomorphisms. The argument above for arbitrary floor extensions
+needs no finite presentation.
+
+\section{Half-interleavings and summand deletion}
+
+Write $\tau_X:X\to X(1)$ for the diagonal one-step map, with
+component $\tau_{X,v}=X[v,v+\one]$. Call a diagram \emph{short}
+if $\tau_X=0$. Call an indecomposable \emph{long} if it is not
+short. Just one nonzero component suffices, even if it is singular.
+On a finite box let $X^{\rm long}$ be the sum of all long terms
+in a Krull--Schmidt decomposition of $X$, with multiplicity.
+This specifies an isomorphism class, not a preferred subdiagram.
+Indeed the category is that of finite-dimensional representations
+of a finite poset, equivalently finite-dimensional modules over its
+incidence algebra, so Krull--Schmidt applies.
+
+\begin{theorem}[Half-interleaving by summand deletion]\label{p1:deletion}
+For diagrams $M,N$ supported on a finite integer box the following
+are equivalent:
+\begin{enumerate}
+\item $\dist(i_!M,i_!N)\le 1/2$;
+\item there are lattice morphisms $f:M\to N$, $g:N\to M$ with
+\begin{equation}\label{p1:half}
+          \tau_M(1-gf)=0,\qquad \tau_N(1-fg)=0;
+\end{equation}
+\item $M\simeq H\oplus P$ and $N\simeq H\oplus Q$ for some $H$
+and short $P,Q$;
+\item $M^{\rm long}\simeq N^{\rm long}$.
+\end{enumerate}
+If the last test passes, the distance is zero for isomorphic
+diagrams and $1/2$ otherwise. If it fails, the distance is at least one.
+\end{theorem}
+
+\begin{proof}
+Lemma~\ref{p1:survive} and attainment give the equivalence of
+the first two conditions: at $1/2$ one has $m=0,h=1$; a pair of
+inverses also satisfies \eqref{p1:half}.
+
+For any pair $f,g$, put $s=gf$ and $t=fg$. Choose $r$ at least
+one and at least every vertex dimension on both sides. The Fitting
+decompositions are
+\[
+ \begin{array}{ll}
+ M=M_0\oplus M_*, & M_0=\ker s^r,\quad M_*=\im s^r,\\
+ N=N_0\oplus N_*, & N_0=\ker t^r,\quad N_*=\im t^r .
+ \end{array}
+\]
+Indeed, the powers have stabilized kernels and images at each
+vertex. The two spaces for $s$ intersect trivially since
+$\ker s^{2r}=\ker s^r$, and their dimensions add up. Naturality
+carries both spaces into their counterparts along every arrow.
+The restriction of $s$ to $M_*$ is invertible and that to $M_0$
+is nilpotent; the same assertions hold for $t$.
+
+Since $fs=tf$ and $gt=sg$, both morphisms preserve these splittings.
+On the starred parts $gf$ and $fg$ are invertible. Thus $f$ has
+both a left inverse $s^{-1}g$ and a right inverse $gt^{-1}$ there,
+so $M_*\simeq N_*$. On $M_0$, the inverse of $1-s$ is
+$1+s+\cdots+s^{r-1}$. Under \eqref{p1:half} this forces
+$\tau_{M_0}=0$; likewise $\tau_{N_0}=0$. This gives (3).
+The starred parts may themselves contain short summands.
+
+A direct sum is short precisely when each term is short, since
+$\tau$ acts blockwise. Decomposing $H,P,Q$ and using uniqueness
+with multiplicities gives (4). Conversely, use an isomorphism
+and its inverse on the long sums, extending both maps by zero on
+the short sums. These satisfy (2). The distance assertions follow
+from the two half-cells below one.
+\end{proof}
+
+In particular, half-interleavability is transitive on this grid,
+and adding the same summand to both sides cannot remove an
+obstruction. Deletion is not passage to $\im\tau$: a two-vertex
+interval on a chain is retained intact although its one-step map
+has nonzero image at just one vertex.
+
+\subsection{The least possible defect}
+
+Match all common indecomposables up to isomorphism, using the
+smaller multiplicity of each type. Write
+$M\simeq H\oplus U$, $N\simeq H\oplus V$ for the result, so
+$U,V$ have no common indecomposable. For an arbitrary pair of
+lattice morphisms in (2), without the composite conditions, set
+\[
+ e_{M,v}=\rank\bigl(\tau_{M,v}(1-g_v f_v)\bigr),\qquad
+ e_{N,v}=\rank\bigl(\tau_{N,v}(1-f_v g_v)\bigr).
+\]
+
+\begin{proposition}[Simultaneous minimum]\label{p1:defect}
+The componentwise minimum over $f,g$ is attained by one pair:
+\[
+           \min e_{M,v}=\rank\tau_{U,v},\qquad
+           \min e_{N,v}=\rank\tau_{V,v}\quad\text{for every }v.
+\]
+In particular, writing $m_X(D)$ for the multiplicity of $D$ in
+$X$ and $\omega(D)=\sum_v\rank\tau_{D,v}$, the total minimum is
+\begin{equation}\label{p1:delta}
+ \Delta(M,N):=\min_{f,g}\sum_v(e_{M,v}+e_{N,v})
+ =\sum_{[D]} |m_M(D)-m_N(D)|\,\omega(D),
+\end{equation}
+where $[D]$ runs over indecomposable types occurring on either side.
+\end{proposition}
+\begin{proof}
+Apply the same Fitting splitting without assuming vanishing.
+The common starred part uses at most the matched multiplicity of
+each type. Thus $M_0$ contains a direct summand isomorphic to $U$.
+On $M_0$, precomposition by $1-s$ preserves the rank of each
+one-step map. The starred block contributes a nonnegative rank,
+so $e_{M,v}\ge\rank\tau_{U,v}$. The argument for $N$ is identical.
+Identify the matched copies and use zero on $U,V$ for equality
+everywhere. Rank additivity gives \eqref{p1:delta}.
+\end{proof}
+
+\begin{corollary}[Beyond boxes]\label{p1:pfd}
+The deletion criterion and the componentwise minima remain valid
+for pointwise finite-dimensional diagrams on the whole lattice.
+\end{corollary}
+\begin{proof}
+Use the pointwise stable kernel $\bigcup_r\ker s_v^r$ and stable
+image $\bigcap_r\im s_v^r$. Every intertwining map preserves these
+spaces, and the decomposition and both inverses used above exist
+vertexwise, hence are natural. There need be no uniform exponent.
+By Botnan and Crawley-Boevey \cite[Theorem~1.1 and Section~2]{p1:bcb}
+the decompositions into indecomposables with local endomorphism
+rings exist and are unique up to isomorphism and reordering.
+Each nonzero type has finite multiplicity by evaluation at a
+nonzero vertex, and only finitely many terms contribute at a
+given vertex. Thus matching and the two rank bounds work unchanged.
+\end{proof}
+
+\subsection{Cochain input}
+
+Return to a finite box. Let $C,E$ be cochain diagrams with
+$M=H^k C$ and $N=H^k E$. Write $K_v^C,L_v^C$ for cycles and
+boundaries, $R^C_{vw}$ for the degree-$k$ arrow, and similarly for
+$E$. A family $F_v:C_v^k\to E_v^k$ is \emph{admissible} if it
+carries cycles to cycles and boundaries to boundaries, and for
+each cover $v\lessdot w$,
+\begin{equation}\label{p1:admit}
+ (F_wR^C_{vw}-R^E_{vw}F_v)K_v^C\subseteq L_w^E .
+\end{equation}
+Use the reverse conditions for $G$. These are linear tests;
+we require naturality on cohomology, not a natural cochain map
+in every degree.
+
+For $w=v+\one$ inside the box set
+\[
+        R=R^C_{vw},\qquad S=G_wR^E_{vw}F_v,\qquad
+        K=K_v^C,\quad L=L_w^C .
+\]
+The reverse comparison exchanges $C,E$ and $F,G$. In each
+comparison choose $I\subseteq K$ and $J\supseteq L$ in the
+respective degree-$k$ spaces. Use exactly the costs of
+\eqref{p1:terms} for $R$ versus $S$ with restricted cycles $I$
+and enlarged boundaries $J$:
+\[
+ c=\dim(K/I),\qquad b=\dim(J/L),\qquad
+ a=\rank\bigl((R-S)|_I\bmod J\bigr).
+\]
+These are local tests. For instance the second arrow may be
+realized with outgoing quotient by $I$, incoming inclusion of $J$,
+and zero other adjacent spaces as in Section~2. No simultaneous
+change of the whole complex is assumed. Sum the three costs over
+both directions and all such $v$, writing the sums as $C_0,B_0,A_0$,
+respectively. Exterior endpoints contribute zero.
+
+\begin{theorem}[Cochain-to-module lift criterion]\label{p1:lift}
+A half-interleaving exists exactly when there are admissible $F,G$
+with $A_0=0$ at $I=K,J=L$ throughout. More generally, for
+nonnegative integer budgets $p,q$,
+\begin{equation}\label{p1:budget}
+ \min_{\substack{F,G\ {\rm admissible},\ I,J\\ C_0\le p,\ B_0\le q}}
+       A_0=\max\{0,\Delta(M,N)-p-q\}.
+\end{equation}
+Thus the minimum total directional cost $C_0+A_0+B_0$ is the
+weighted unmatched multiplicity in \eqref{p1:delta}.
+\end{theorem}
+\begin{proof}
+Admissibility induces morphisms $f,g$: commutation on covers
+implies commutation on every path. Conversely choose linear
+sections of the cycle quotients at each target, compose the
+source quotient with the prescribed morphism and section, and
+extend by zero off the cycles using complements. This lifts any
+pair and satisfies \eqref{p1:admit}.
+
+On $K$ modulo $L$, the difference $R-S$ induces
+$\tau_{M,v}-g_w\tau_{N,v}f_v=\tau_{M,v}(1-g_vf_v)$.
+Its rank is $e_{M,v}$. Thus with no restrictions the first claim
+is \eqref{p1:half}. For arbitrary $I,J$, Section~2 gives
+\[
+                   a\le e_{M,v}\le c+a+b .
+\]
+Indeed apply Theorem~\ref{p1:cost} to $R-S$ with cycles $K,I$
+and boundaries $L,J$, respectively. Both arrows can be realized
+by the local quotient and inclusion construction above. The
+ranks are $e_{M,v}$ and $a$, and the loss costs are $c,0,b$.
+Summation in both directions gives the lower bound in
+\eqref{p1:budget}.
+
+Lift a minimizing pair from Proposition~\ref{p1:defect}.
+For each residual map $K\to C_w^k/L$ (or its reverse analogue),
+choose a kernel basis and complete it by vectors mapping to an
+image basis. Across these lists omit up to $p$ image-producing
+vectors from the source bases to span the spaces $I$. Then add
+to the respective $L$ representatives of up to $q$ remaining
+independent images to form $J$. Use each budget until exhausted
+or no rank remains. Each unit spent reduces $A_0$ by exactly
+one, proving equality. Taking no restrictions also attains the
+minimum total cost.
+\end{proof}
+
+For example, fix identifications as in Section~2 and take
+$I=K_v^C\cap K_v^E$ and $J=L_w^C+L_w^E$ in both directions.
+Then $C_0,B_0$ are the sums of the \emph{original} directional
+cycle and boundary costs, independent of the lifts. If $A_{\rm com}$
+denotes the least round-trip residual on these common tests,
+\[
+   A_{\rm com}\le\Delta(M,N)\le A_{\rm com}+C_0+B_0 .
+\]
+The first inequality uses an unrestricted minimizing pair, the
+second a common-test minimizer. A zero residual on this smaller test alone
+need not certify a half-interleaving. On a two-vertex chain take
+$C$ constant with just $\F$ in degree $k$, and $E$ constant
+with $\F\xrightarrow{\id}\F$ in degrees $k,k+1$. The common
+cycles vanish, so $A_{\rm com}=0$. Yet $\Delta=1$ since only
+$C$ contributes a long interval. The forward cycle cost is one,
+so the upper bound is attained. In what follows we also distinguish
+the raw difference between two arrows from the round-trip difference,
+which uses a single pair of admissible families on the entire box.
 
 \section{Two families in rank fibres}
 
@@ -490,23 +764,14 @@ the barcode assertion.
 
 \smallskip
 \noindent\emph{Lower bound.}
-An isomorphism extends cellwise, giving a zero-interleaving.
-Suppose now that $M,N$ are nonisomorphic and $\delta<1$ is an
-interleaving shift. By Lemma~\ref{p1:survive} only
-$1/2\le\delta<1$ remains to consider. For four arms ($|\F|\ge3$), the forward
-morphism is zero by Lemma~\ref{p1:four}. But at $v=(0,1)$ the
-map to $w=(1,2)$ is the scalar $1$. Equation~\eqref{p1:survival}
-would set it equal to zero.
-
-For five arms use $v=(3,3)$ and $w=(4,4)$. Both structure maps
-are $\id_U$. By naturality to $(4,4)$ each of $f,g$ has a
-common upper component, as in Lemma~\ref{p1:five}. Equation
-\eqref{p1:survival} makes these components mutual inverses. In particular, with $S$ the upper component of
-$f$, naturality gives $S(\im E_i)\subseteq\im E'_i$ for all $i$.
-Both sides have dimension $n$, so equality holds. Since $E_i,E'_i$
-are injective, each component of $f$ on the diagonal is invertible.
-The vertexwise inverses are natural by multiplying the naturality
-squares by the inverses. This contradicts nonisomorphism.
+Both families have only long summands. Indeed
+$\End(M_t)=\F$ by Lemma~\ref{p1:four}, so $M_t$ is indecomposable,
+and its map from $(0,1)$ to $(1,2)$ is $1$. In the five-arm family
+a projection onto a short summand must vanish at $(3,3)$ because
+the map to $(4,4)$ is the identity. Its common upper component
+is then zero, and injectivity of each $E_i$ forces zero on the
+diagonal as well. Thus Theorem~\ref{p1:deletion} gives the unit
+lower bound for nonisomorphic pairs. Isomorphisms extend cellwise.
 
 \smallskip
 \noindent\emph{Unit interleavings.}
@@ -554,14 +819,117 @@ dimensions agree at every index. Thus even exact rank balance in
 \eqref{p1:block} on every window gives no scale-independent upper
 bound on interleaving distance.
 
+\subsection{Equal costs, unequal distances}
+
+On the same five-by-five box let $L$ be constant of dimension
+one, and put $K_A=N_{A,0}$ with $n=3$. Write $J$ for the
+nilpotent Jordan block of size three with ones on the superdiagonal.
+Define two short diagrams $P,Q$ supported at $z=(3,3)$ and its
+right and upper neighbors. The dimensions are $2,1,1$,
+respectively. The two outgoing rows, in that order, are
+\[
+      P:\ (1,0),(1,0),\qquad Q:\ (1,0),(0,1).
+\]
+All other strict arrows vanish. Both are short since each diagonal
+step leaves the support. Their ranks agree, but the joint map
+to the two leaves has rank one for $P$ and two for $Q$.
+
+\begin{proposition}[Mixed summands over any field]\label{p1:mixed}
+Set
+\[
+ X=L\oplus K_J\oplus P,\quad
+ Y=L\oplus K_{J^{\mathsf T}}\oplus Q,\quad
+ Z=L\oplus K_{J^2}\oplus Q .
+\]
+The three floor extensions have equal rank tables and equal
+barcodes on every line of nonzero nonnegative direction. Yet
+\[
+ \begin{array}{c|cc}
+    & \dist & \Delta\\ \hline
+    X,Y & 1/2 & 0\\
+    X,Z & 1   & 54
+ \end{array}
+\]
+where distance refers to the floor extensions. Concentrated in
+degree $k$ in the displayed bases, the comparisons $X,Y$ and
+$X,Z$ have identical triples \eqref{p1:terms} on every arrow,
+in both directions.
+\end{proposition}
+\begin{proof}
+Rank additivity and Lemma~\ref{p1:five} give equality of the tables;
+the chain argument of Theorem~\ref{p1:distance} applies. For the
+costs, $b=c=0$. Every strict exit from $v_3=(3,1)$ contributes
+two to $a$, since $J-J^{\mathsf T}$ and $J-J^2$ both have rank
+two (the first has proportional outer rows, the second is
+$J(1-J)$). The changed upper row at $z$ contributes one. All
+other differences vanish.
+
+Reversing the basis conjugates $J$ to $J^{\mathsf T}$. Thus
+$X,Y$ agree after deletion, but cancellation of the common
+long part leaves the nonisomorphic $P,Q$. Concretely, besides
+the inverse isomorphisms on the common part, take $P\to Q$ at
+$z$ to be $\operatorname{diag}(1,0)$ and at the leaves to be
+$1,0$. Take $Q\to P$ at $z$ to be the matrix unit $E_{21}$
+and zero at both leaves. The rows give naturality directly;
+the composites at $z$ are $E_{21}$ and zero. Thus even a
+nonzero nilpotent composite is possible. The full one-step map
+at $z$ has rank seven on a nine-dimensional source.
+
+For any morphism $K_A\to K_{A'}$, the first three labeled
+injections in Lemma~\ref{p1:five} force $S=T\oplus T$ even
+without invertibility: the first two force block diagonality
+and the third equates the blocks. The other injections then
+force $TA=A'T$ and all five source components equal $T$.
+In particular $\End(K_J)=\F[J]$ since a commuting map is
+determined by its value on the cyclic vector $e_3$, and any
+such value is obtained by a polynomial. This ring is local
+(a polynomial is a unit precisely for nonzero constant term),
+so $K_J$ is indecomposable. It has a nonzero singular endomorphism
+given by $T=J$. Between $K_J$ and $K_{J^2}$ in either direction
+every upper component is singular since the two matrices have
+different ranks, but $T=J^2$ gives a nonzero intertwiner both ways.
+
+The latter two diagrams have equal dimensions and are not
+isomorphic, so $K_{J^2}$ cannot contain $K_J$. In fact the
+chains $e_3\mapsto e_1\mapsto 0$ and $e_2\mapsto 0$ for $J^2$
+split it into the five-arm diagrams for blocks of sizes two
+and one. All these terms are long by the projection argument
+above. No five-arm summand contains $L$ since it vanishes at
+the origin. After cancellation of $L$ and deletion of the
+short terms, the obstruction remains. A unit interleaving
+uses Theorem~\ref{p1:distance} on the five arms, structure maps
+on $L$ and zero on the short terms. Finally each $K_A$ has
+three one-step maps of rank three from diagonal sources and
+three of rank six from upper sources, all others zero. Hence
+\eqref{p1:delta} gives $2(9+18)=54$.
+\end{proof}
+
+The costs can change even with these cohomology diagrams fixed.
+Adjoin the constant acyclic complex in degrees $k-1,k,k+1$
+\[
+       \F\xrightarrow{e_1}\F^2\xrightarrow{e_2^{\mathsf T}}\F
+\]
+to $X$ and its coordinate swap to $Y,Z$, with identity structure
+maps inside the box. The added cycles and boundaries are the first
+axis on one side and the second on the other. On every internal
+arrow this raises both $c$ and $b$ by one in either direction,
+leaving $a$ unchanged. The two comparisons still have identical
+raw costs, now including $(c,a,b)=(1,2,1)$ at the changed exits.
+Their minimum round-trip costs remain zero and $54$. Thus the
+local data record choices of representatives lost on passage to
+cohomology, while the optimized obstruction depends only on
+the modules.
+
 \subsection*{Finite checks}
-Run \mbox{\fontencoding{T1}\texttt{python3 -B verify\_short1.py}} in the paper directory.
-The script checks rational examples and rational grids of points
-and shifts, not all fields or all real shifts.
+Run \mbox{\fontencoding{T1}\texttt{python3 -B verify\_short1.py}}.
+The script checks the mixed examples over $\mathbb Q$ and $\F_2$,
+tests lifts and budgets, and compares exhaustive small binary
+morphism searches with the predicted minima. These finite tests
+do not replace the arguments for arbitrary fields or real shifts.
 % === END_BODY ===
 
 % === BEGIN_BIB ===
-\begin{thebibliography}{9}
+\begin{thebibliography}{99}
 \bibitem{p1:bauer}
 U. Bauer and M. Lesnick,
 Induced matchings and the algebraic stability of persistence barcodes,
@@ -573,6 +941,19 @@ H. B. Bjerkevik,
 On the stability of interval decomposable persistence modules,
 \emph{Discrete Comput. Geom.} \textbf{66} (2021), 92--121.
 doi:10.1007/s00454-021-00298-0.
+
+\bibitem{p1:prune}
+H. B. Bjerkevik,
+Stabilizing decomposition of multiparameter persistence modules,
+arXiv:2305.15550 (2023).
+
+\bibitem{p1:bcb}
+M. B. Botnan and W. Crawley-Boevey,
+Decomposition of persistence modules, arXiv:1811.08946 (2018).
+
+\bibitem{p1:bcm}
+M. B. Botnan, J. Curry and E. Munch,
+A relative theory of interleavings, preprint (2020), arXiv:2004.14286.
 
 \bibitem{p1:botnan}
 M. B. Botnan and M. Lesnick,
@@ -597,7 +978,7 @@ doi:10.1007/s41468-021-00075-1.
 M. Lesnick,
 The theory of the interleaving distance on multidimensional persistence
 modules, \emph{Found. Comput. Math.} \textbf{15} (2015), 613--650.
-doi:10.1007/s10208-015-9255-y.
+doi:10.1007/s10208-015-9255-y. Preprint: arXiv:1106.5305.
 
 \bibitem{p1:puuska}
 V. Puuska,

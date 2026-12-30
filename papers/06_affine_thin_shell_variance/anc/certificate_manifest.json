@@ -1,0 +1,13 @@
+{
+  "inputs": {
+    "paper6_thin_shell_barycentric.tex": {
+      "bytes": 57793,
+      "sha256": "3d399d55814ba31be8bbc09cdb114d6adae3f9e8cf2c8fe56af9bac0ec96eb82"
+    },
+    "verify_paper6.py": {
+      "bytes": 52093,
+      "sha256": "7231ebe02c748cfa6700a4067ef79a0be5af88f70682f41ef21d0841d6a15ab9"
+    }
+  },
+  "release": "paper6-R5"
+}

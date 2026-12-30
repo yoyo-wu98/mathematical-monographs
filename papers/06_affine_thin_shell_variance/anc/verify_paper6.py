@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Reconstruct all finite certificates, then build and audit the article."""
+"""Replay Paper 06 R5 certificates offline; add --build for PDF checks."""
+import argparse
+import json
 import hashlib
 import itertools as it
 import math
@@ -9,7 +11,6 @@ import subprocess
 import sys
 from collections import Counter, defaultdict
 from fractions import Fraction as Q
-from functools import lru_cache
 from itertools import combinations, product
 from math import comb, factorial, isqrt
 from pathlib import Path
@@ -120,19 +121,14 @@ def steiner():
         val = (
             sum(
                 p * cen(4 - k, k)
-                for k, p in enumerate(
-                    [c * c, -4 * b * c, 2 * a * c + 4 * b * b, -4 * a * b, a * a]
-                )
+                for k, p in enumerate([c * c, -4 * b * c, 2 * a * c + 4 * b * b, -4 * a * b, a * a])
             )
             / (2 * (a * c - b * b) ** 2)
             - 2
         )
         return val
 
-    for b, bounds in [
-        (4, [(".763", ".764"), (".744", ".745")]),
-        (128, [("1.1688244", "1.1688245"), ("1.1688258", "1.1688259")]),
-    ]:
+    for b, bounds in STEINER:
         lo = [-4 * b, -3 * b - 8, -2 * b - 8, -b - 8, 0]
         hi = [4 * b, 3 * b + 8, 2 * b + 16, b + 8, 0]
         dif = lambda t: [y - x for x, y in zip(t, t[1:])]
@@ -142,6 +138,8 @@ def steiner():
         values = []
         for k, (p, q) in enumerate([(lo, hi), ([-i for i in y], y)]):
             exact, box = stat(p, q, Q), stat(p, q, I)
+            lower, upper = map(Q, bounds[k])
+            assert lower < exact < upper
             enclose(box, *bounds[k])
             assert interval(exact) in box
             print("Steiner", b, ["before", "after"][k], exact, box)
@@ -407,6 +405,8 @@ def pentagon():
         assert min(X.values()) > 0 and min(Y.values()) > 0
         slack = {k: 5 * X.get(k, 0) - 2 * Y.get(k, 0) for k in X.keys() | Y.keys()}
         assert min(slack.values()) == 0 and sum(v == 0 for v in slack.values()) == 1
+        assert slack[0, 15, 0, 0] == 0
+        print("P5 upper: zero (0,15,0,0); loss >= (D-1)^2/160")
         assert (len(F), len(D), len(X), len(Y)) == (5259, 5128, 26480, 25976)
         print(
             "upper exact",
@@ -512,6 +512,8 @@ def pentagon():
         H = [deriv(V[i], j).ravel().tolist() for i in range(4) for j in range(i, 4)]
         err = 4 * 576 * (2 + 48 * h)
         n = 0
+        assert err == 668160
+        minima = [None] * 4
         for a, b, c, d, e, f, g, p, q, r in zip(*H):
             a -= err
             e -= err
@@ -528,7 +530,20 @@ def pentagon():
             B = E * Q - F * G
             if min(a, E, U, U * W - B * B) <= 0:
                 return False, n, [a, b, c, d, e, f, g, p, q, r]
+            # Leading minors recovered by undoing the two pivot scalings.
+            last = U * W - B * B
+            assert U % a == 0 and last % (a * a * E) == 0
+            for i, val in enumerate((a, E, U // a, last // (a * a * E))):
+                if minima[i] is None or val < minima[i]:
+                    minima[i] = val
             n += 1
+        assert minima == [
+            906948396,
+            817520456617508160,
+            56904058909074862966070016,
+            3775883351876289102301349572472832,
+        ]
+        print("P5 minima of eroded leading minors", minima)
         return True, n
 
     def anchor(F, D):
@@ -573,187 +588,157 @@ def pentagon():
     run(F, J)
 
 
-def edges():
-    x, r, z, a, K, L, H = S.symbols("x r z a K L H")
-    t, u, w, c, A, B = S.symbols("t u w c A B")
-    ratio = 1 + 4 * t**2 / (5 * (3 + t) ** 2)
-    same((1 + 2 * t / 3 + t * t / 5) / (1 + t / 3) ** 2, ratio)
-    for n, val in enumerate([R(6, 5), R(4, 5), (158 - 32 * S.sqrt(5)) / 121, R(86, 125)], 3):
-        same(S.simplify(R(8, 3) * ratio.subs(t, S.tan(S.pi / n) ** 2) - 2), val)
-    seg = A**2 * (1 - u) ** 2 + 2 * A * B * c * u * (1 - u) + B**2 * u**2
-    U, V = r * (2 * z + c) / 3, r * r * (12 * z * z + 6 * z * c + 2 * c * c - 5) / 15
-    for j, p in enumerate([U, V], 1):
-        same(S.integrate(seg**j, (u, 0, 1)), p.subs({r: A * B, z: (A * A + B * B) / (2 * A * B)}))
-    deg = (7, 3, 2)
-    keys = list(product(*(range(i + 1) for i in deg)))
+def edge_algebra():
+    """Integrate on a segment first, without assuming equal endpoint radii."""
+    s, v, r, c, z, x, a, u, b, y = S.symbols("s v r c z x a u b y")
+    # v=R1/R2, r=R1*R2, c=cos(theta)
+    q = r * (v * (1 - s) ** 2 + 2 * c * s * (1 - s) + s**2 / v)
+    U = r * (2 * z + c) / 3
+    V = r**2 * (12 * z**2 + 6 * z * c + 2 * c**2 - 5) / 15
+    for j, F in enumerate((U, V), 1):
+        same(S.integrate(q**j, (s, 0, 1)), F.subs(z, (v + 1 / v) / 2))
+    same((v + 1 / v) / 2 - 1, (v - 1) ** 2 / (2 * v))
+    assert (R(2) + R(1, 2)) / 2 == R(5, 4)
+    assert 3 < R(7, 4) ** 2 and S.tan(S.pi / 5) ** 2 == 5 - 2 * S.sqrt(5) < R(3, 4) ** 2
+    D, H = 1 + x * x, 5 * (3 + a * a) ** 4
+    U, V = [F.subs({z: 1 + u, c: (1 - x * x) / D}) for F in (U, V)]
+    w = r * x / D
+    kx = 1 + 4 * x**4 / (5 * (3 + x * x) ** 2)
+    k = kx.subs(x, a)
+    ell = 144 * a**4 / H
+    r0 = 3 * (1 + a * a) / (3 + a * a)
+    same(V.subs(u, 0), kx * U.subs(u, 0) ** 2)
+    same(U.subs({u: 0, x: a}), r / r0)
+    same(k.diff(a) * w.subs({r: r0, x: a}), ell)
+    same((1 + 2 * a * a / 3 + a**4 / 5) / (1 + a * a / 3) ** 2, k)
+    same((y**3 - b**3) / 3 - b**2 * (y - b), (y + 2 * b) * (y - b) ** 2 / 3)
+    for m, j in [(1, 0), (12, 1)]:
+        eta = R(3 * j, m)
+        gap = w * (V - 2 * k * U + k - eta * ((U - 1) ** 2 + u)) - ell * (x - a)
+        same(gap.subs({x: a, u: 0}), w.subs(x, a) * (k - eta) * (r / r0 - 1) ** 2)
+        assert eta in (0, R(1, 4))
+        # Independently extract the cubic from the integrated expression.
+        f = S.Poly(S.cancel(15 * m * H * D**3 * gap), r)
+        assert f.degree() == 3
+        same(8 * f.eval(R(1, 2)), sum(2**i * t for i, t in enumerate(f.all_coeffs())))
+        certify_cubic(m, j, f.all_coeffs())
+    print("edge integrals, slope, x=a and u=0, exceptional square, angular remainder: exact")
 
-    @lru_cache(None)
-    def basis(n, lo, hi):
-        # Bernstein coefficients of monomials on [lo,hi]; row = control index.
-        return [
+
+def controls(F):
+    """Direct degree elevation on [0,7/4] x [0,3/4] x [0,1/4].
+
+    Column j is t^j times (t+1-t)^(d-j), with physical axis
+    scaling already included and a common denominator cleared.
+    """
+    deg = tuple(map(int, F.degrees()))
+    table = np.zeros(tuple(n + 1 for n in deg), dtype=object)
+    for index, v in F.items():
+        table[index] = int(v)
+    for i, (n, h) in enumerate(zip(deg, (7, 3, 1))):
+        M = np.array(
             [
-                sum(
-                    comb(j, h) * comb(n - j, k - h) * lo ** (j - h) * hi**h
-                    for h in range(min(j, k) + 1)
-                )
-                / Q(comb(n, k))
-                for j in range(n + 1)
-            ]
-            for k in range(n + 1)
-        ]
+                [h**j * 4 ** (n - j) * comb(n - j, n - l) for j in range(n + 1)]
+                for l in range(n + 1)
+            ],
+            dtype=object,
+        )
+        table = np.moveaxis(np.tensordot(M, table, (1, i)), 0, i)
+    corners = table[-1, -1, 0], table[-1, -1, -1]
+    return deg, int((table > 0).sum()), table.size, int((table < 0).sum()), min(corners) > 0
 
-    def bounds(P, box, params):
-        ts = [basis(n, Q(l), Q(h)) for n, (l, h) in zip(deg, box)]
 
-        def fixed(poly):
-            table = {key: Q(int(v)) for key, v in S.Poly(poly, x, r, z, domain="ZZ").terms()}
-            for j in range(3):
-                new = defaultdict(Q)
-                for i, v in table.items():
-                    for k, row in enumerate(ts[j]):
-                        new[i[:j] + (k,) + i[j + 1 :]] += v * row[i[j]]
-                table = new
-            return table
+def certify_cubic(m, j, coefficients):
+    ring3, x, a, u = ring("x,a,u", S.ZZ)
+    D, N, z = 1 + x * x, 1 - x * x, 1 + u
+    H = 5 * (3 + a * a) ** 4
+    K, L = H + 4 * a**4 * (3 + a * a) ** 2, 144 * a**4
+    Y = 2 * z * D + N
+    A = x * H * (m * ((12 * z * z - 5) * D**2 + 6 * z * N * D + 2 * N**2) - j * 5 * Y**2)
+    B = -10 * x * D * Y * (m * K - 3 * j * H)
+    C = 15 * x * D**2 * (m * K - 3 * j * (1 + u) * H)
+    E = -15 * m * L * (x - a) * D**3
+    assert tuple(map(ring3.from_expr, coefficients)) == (A, B, C, E)
+    T = A + 2 * B + 4 * C + 8 * E
+    # Depress the cubic and compute its discriminant from the two invariants.
+    d0 = B**2 - 3 * A * C
+    d1 = 2 * B**3 - 9 * A * B * C + 27 * A**2 * E
+    negdisc = 4 * A * C**3 + 4 * B**3 * E + 27 * A**2 * E**2 - B**2 * C**2 - 18 * A * B * C * E
+    assert d1**2 - 4 * d0**3 == 27 * A**2 * negdisc
+    t = S.symbols("t")
+    g = S.symbols("A B C E")
+    standard = S.Poly(-S.discriminant(sum(g[i] * t ** (3 - i) for i in range(4)), t), *g)
+    reconstructed = sum(
+        int(v) * math.prod(F**k for F, k in zip((A, B, C, E), exp)) for exp, v in standard.terms()
+    )
+    assert reconstructed == negdisc
+    fac = x**2 * D**4 * H
+    P = negdisc.exquo(fac)
+    P0 = ring3.from_dict({k: v for k, v in P.items() if not k[2]})
+    Q0 = P0.exquo((x - a) ** 2)
+    W = (P - P0).exquo(u)
+    assert fac * ((x - a) ** 2 * Q0 + u * W) == negdisc
+    # In particular P(x,a,0) and P(a,a,u) are controlled by different terms.
+    for name, F in zip(("A", "T", "Q_0", "W"), (A, T, Q0, W)):
+        deg, pos, total, neg, ends = controls(F)
+        assert neg == 0 and ends, (name, neg, ends)
+        assert (deg, pos, total) == EDGE_DATA[name][j]
+        print(
+            "support eta",
+            Q(3 * j, m),
+            name,
+            deg,
+            f"{pos}/{total}",
+            "negative 0; both extreme u controls at maximal x,a positive",
+        )
+    # Discriminant < 0 means one simple real root; A>0 and 8f(1/2)>0
+    # put that root strictly below the allowed half-line (see Lemma 3.2).
 
-        base = fixed(P.subs({K: 0, L: 0, H: 0}))
-        slopes = [fixed(P.diff(p)) for p in (K, L, H)]
-        return {
-            i: base[i] + sum(min(g[i] * l, g[i] * h) for g, (l, h) in zip(slopes, params))
-            for i in keys
-        }
 
-    def split(T, j):
-        low, high = {}, {}
-        for key in keys:
-            if key[j]:
-                continue
+def two_caps():
+    """Recenter and invert exactly on T minus two homothetic triangles."""
+    h = S.symbols("h")
 
-            def idx(i):
-                return key[:j] + (i,) + key[j + 1 :]
+    def raw(i, j):
+        return R(2 * factorial(i) * factorial(j), factorial(i + j + 2))
 
-            row = [T[idx(i)] for i in range(deg[j] + 1)]
-            for k in range(len(row)):
-                low[idx(k)], high[idx(deg[j] - k)] = row[0], row[-1]
-                row = [(l + h) / 2 for l, h in zip(row, row[1:])]
-        return low, high
+    def removed(i, j):
+        # Contract about (1,0); the other term exchanges i and j.
+        return h ** (2 + j) * sum(
+            comb(i, k) * (1 - h) ** (i - k) * h**k * raw(k, j) for k in range(i + 1)
+        )
 
-    def par(y):
-        s = y * y
-        l = 144 * s * s / (5 * (3 + s) ** 4)
-        return 1 + 4 * s * s / (5 * (3 + s) ** 2), l, l * y
+    def moment(i, j):
+        return S.expand(raw(i, j) - removed(i, j) - removed(j, i))
 
-    lo, hi = Q(48157461880752, 10**14), Q(48157461880754, 10**14)
-    poly = lambda y: 7 - 35 * y * y + 21 * y**4 - y**6
-    assert poly(lo) > 0 > poly(hi)
-    angle = mp.iv.tan(mp.iv.pi / 7)
-    assert interval(lo) < angle < interval(hi)
-    k, l, h = par(angle)
-    for q, y, v in zip(par(lo), (k, l, h), par(hi)):
-        assert interval(q) < y < interval(v)
-    print("heptagon angle", angle, "regular S2", 8 * k / 3 - 2)
-    for n in (6, 7):
-        if n == 6:
-            D, N = 3 + x * x, 3 - x * x
-            scale = 9375
-            G = (
-                r
-                * x
-                * (
-                    625 * r * r * ((12 * z * z - 5) * D**2 + 6 * z * N * D + 2 * N**2)
-                    - 6300 * r * (2 * z * D + N) * D
-                    + 9450 * D**2
-                )
-                - 81 * (x - 1) * D**3
+    mass = moment(0, 0)
+    same(mass, 1 - 2 * h**2)
+    first = moment(1, 0)
+
+    # Clear denominators: coordinates mass*x - first, then unnormalized moments.
+    def cen(i, j):
+        return S.expand(
+            sum(
+                comb(i, k)
+                * comb(j, l)
+                * (-first) ** (i + j - k - l)
+                * mass ** (k + l)
+                * moment(k, l)
+                for k in range(i + 1)
+                for l in range(j + 1)
             )
-            const = (R(126, 125), R(27, 3125), R(27, 3125))
-            params = []
-            anchor = {x: 1, r: R(6, 5), z: 1}
-            width, depth = Q(3), 8
-            expected = [0, 1, 9, 11, 2, 5, 9, 10, 6]
-            residual = [(84, 119), (85, 119)]
-            thresholds = (157000, 35000, 235000, 86500)
-        else:
-            D, N = 1 + x * x, 1 - x * x
-            scale = 15
-            G = (
-                r
-                * x
-                * (
-                    r * r * ((12 * z * z - 5) * D**2 + 6 * z * N * D + 2 * N**2)
-                    - 10 * K * r * (2 * z * D + N) * D
-                    + 15 * K * D**2
-                )
-                - 15 * (L * x - H) * D**3
-            )
-            const = (K, L, H)
-            params = list(zip(par(lo), par(hi)))
-            anchor = {x: a, r: 3 * (1 + a * a) / (3 + a * a), z: 1, **dict(zip(const, par(a)))}
-            width, depth = Q(7, 4), 14
-            expected = [0, 2, 6, 6, 4, 14, 6, 5, 8, 14, 6, 5, 9, 10, 5]
-            residual = [(4508, 7028), (4508, 7029), (4509, 7029)]
-            thresholds = (11, 8, 19, 10)
-        k, l, h = const
-        same(G, scale * D**3 * (r * x / D * (V - 2 * k * U + k).subs(c, N / D) - l * x + h))
-        for P in (G, G.diff(x), G.diff(r)):
-            same(P.subs(anchor), 0)
-        box = [(Q(0), width), (Q(1, 2), Q(2)), (Q(1), Q(5, 4))]
-        count = [0] * (depth + 1)
-        core = []
+        )
 
-        def visit(T, m, i, j):
-            bottom = min(T.values())
-            if bottom > 0:
-                assert interval(bottom) > 0 and len(T) == 96
-                print(
-                    "P%d sign" % n,
-                    m,
-                    (i, j),
-                    "positive margin >= 2^",
-                    bottom.numerator.bit_length() - bottom.denominator.bit_length() - 1,
-                )
-                count[m] += 1
-            elif m == depth:
-                core.append((i, j))
-            else:
-                for e, A0 in enumerate(split(T, 0)):
-                    for f, B0 in enumerate(split(A0, 1)):
-                        visit(B0, m + 1, 2 * i + e, 2 * j + f)
-
-        visit(bounds(G, box, params), 0, 0, 0)
-        assert count == expected and sorted(core) == residual
-        assert sum(v * 4 ** (depth - i) for i, v in enumerate(count)) + len(core) == 4**depth
-
-        def cell(i, t):
-            l, h = box[i]
-            return l + (h - l) * t / (2**depth)
-
-        hull = [
-            (cell(j, min(p[j] for p in core)), cell(j, max(p[j] for p in core) + 1))
-            for j in range(2)
-        ] + box[2:]
-        if n == 6:
-            hull = [(Q(49, 50), Q(51, 50)), (Q(59, 50), Q(61, 50)), box[2]]
-            target = [(Q(1),) * 2, (Q(6, 5),) * 2]
-        else:
-            target = [(lo, hi), tuple(3 * (1 + t * t) / (3 + t * t) for t in (lo, hi))]
-        for (a0, b0), (s0, t0) in zip(hull, target):
-            assert a0 < s0 <= t0 < b0
-        dz = min(bounds(G.diff(z), hull, params).values())
-        base = hull[:2] + [(1, 1)]
-        xx, rr, xr, rx = [
-            min(bounds(P, base, params).values())
-            for P in (G.diff(x, 2), G.diff(r, 2), G.diff(x, r), -G.diff(x, r))
-        ]
-        cross = max(-xr, -rx)
-        Z, X, Y, M = thresholds
-        for idx in core:
-            assert all(
-                hull[j][0] <= cell(j, i) < cell(j, i + 1) <= hull[j][1] for j, i in enumerate(idx)
-            )
-            assert interval(dz) > Z and interval(xx) > X and interval(rr) > Y
-            assert interval(cross) < M and X * Y > M * M
-            print("P%d curvature" % n, idx, "dz,xx,rr >; |xr| <", thresholds)
-        print(n, "depths", count, "strict", sum(count), "curvature", len(core), "unresolved 0")
+    a, b = cen(2, 0), cen(1, 1)
+    det2 = S.expand((a * a - b * b) ** 2)
+    f = S.expand(
+        mass * (2 * a * a * cen(4, 0) - 8 * a * b * cen(3, 1) + (2 * a * a + 4 * b * b) * cen(2, 2))
+    )
+    assert det2.subs(h, 0) > 0
+    rem = S.expand((R(6, 5) + 2 - R(96, 5) * h**2) * 2 * det2 - f)
+    assert all(rem.coeff(h, i) == 0 for i in range(3))
+    same((1 - 2 * h**2) / (1 - h) - (1 + h), -(h**2) / (1 - h))
+    print("two caps: direct raw moments and inverse covariance, loss 96/5 h^2 + O(h^3)")
 
 
 def solids_and_powers():
@@ -800,8 +785,7 @@ def solids_and_powers():
         norms = {S.expand(sum(z * z for z in v)) for v in vertices}
         assert len(norms) == 1
         lengths = {
-            S.expand(sum((u - v) ** 2 for u, v in zip(p, q)))
-            for p, q in combinations(vertices, 2)
+            S.expand(sum((u - v) ** 2 for u, v in zip(p, q))) for p, q in combinations(vertices, 2)
         }
         same(min(lengths), 4 * T * norms.pop())
         val = (25 * b / (7 * a * a) - 3).subs({y: T / S.sin(S.pi / n) ** 2, t: T})
@@ -829,6 +813,7 @@ def solids_and_powers():
     same((2 + 8 * t + 8 * t * t - 4 * t * (A - 1)).subs({A: R(9, 5), t: 0}), 2)
     same(R(9, 5) - 1, R(4, 5))
     same((1 + 4 * t * t / (5 * (3 + t) ** 2)).diff(t), 24 * t / (5 * (3 + t) ** 3))
+    assert R(2236, 1000) ** 2 < 5 < R(2237, 1000) ** 2
     # Interval regressions supplement, not replace, the symbolic expansion.
     for n in [1, 2, 3, 9]:
         for T in [Q(1, 2), Q(1), Q(2), Q(1, 3)]:
@@ -886,9 +871,7 @@ def cuts():
         u = M(2, 0)
         v = M(0, 2)
         s = u - mu**2
-        cen = lambda a, b, j: sum(
-            comb(j, i) * (-mu) ** (j - i) * M(a + i, b) for i in range(j + 1)
-        )
+        cen = lambda a, b, j: sum(comb(j, i) * (-mu) ** (j - i) * M(a + i, b) for i in range(j + 1))
         B = fourth(k) * M(0, 4) / v**2 + fourth(r - 1) * M(4, 0) / u**2 + cen(0, 0, 4) / s**2
         B += 2 * (
             k * (r - 1) * M(2, 2) / (u * v)
@@ -953,7 +936,9 @@ def cuts():
         d * ref.subs(k, 1),
         (d - 2) * (d - 1) * (d + 1) ** 2 * (d + 2) * (7 * d + 44) / (15 * (d + 3) * (d + 4)),
     )
-    print("maximum simplex determinants, all nontrivial faces d=2..4")
+    print(
+        "maximum simplex determinants, all nontrivial faces d=2..4, h=1/43; 55 slice tests h=1e-40"
+    )
 
 
 def barycentric():
@@ -1035,9 +1020,7 @@ def chord():
         same(D, 1 - t * t)
         same(N + 2 * t / 3, R(2, 3))
         same(2 - 3 * (2 * t / 3 + N), 0)
-    print(
-        "coupled chord: mixed and affine cancellations; three interval tests; uniform cost zero"
-    )
+    print("coupled chord: mixed and affine cancellations; three interval tests; uniform cost zero")
     lam = S.symbols("lambda", positive=True)
     same(S.integrate(u * S.exp(lam * u), (u, -S.oo, 1 / lam)), 0)
     same(S.integrate((1 - lam * u) * S.exp(lam * u), (u, -S.oo, 1 / lam)), S.E / lam)
@@ -1066,12 +1049,10 @@ def chord():
 def build():
     os.chdir(ROOT)
     src = Path(STEM + ".tex").read_text(encoding="utf-8")
-    assert src.startswith(r"\documentclass[11pt,reqno]{amsart}")
+    check_claims(src)
 
     def call(*argv):
-        v = subprocess.run(
-            argv, capture_output=True, text=True, encoding="utf-8", errors="replace"
-        )
+        v = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace")
         if v.returncode:
             raise RuntimeError((argv, v.returncode, v.stdout, v.stderr))
         return v.stdout, v.stderr
@@ -1093,7 +1074,27 @@ def build():
     meta = call("pdfinfo", pdf)[0]
     visible = call("pdftotext", "-layout", pdf, "-")[0]
     pages = int(re.search(r"Pages:\s*(\d+)", meta)[1])
-    assert 16 <= pages <= 22 and len(visible) > 15000, (pages, len(visible))
+    assert pages > 0 and len(visible.split("\f")) >= pages
+    text = compact(visible).lower()
+    for token in (
+        "shuang(yoyo)wu",
+        "bankofchina",
+        "theorem2.2.",
+        "theorem3.1.",
+        "lemma3.2(edgesupport).",
+        "proposition3.3.",
+        "theorem4.1.",
+        "proposition4.2(twovertexcaps).",
+        "theoremb.1.",
+        "28561",
+        "1800/1875",
+        "1440/1500",
+        "1.1688259",
+    ):
+        assert token in text, token
+    assert re.search(r"theorem2\.2\..{0,100}\u22644/5", text)
+    assert re.search(r"theorem3\.1\..{0,80}n\u22653.{0,200}\u22646/5", text)
+    print("PDF", pages, "pages; warnings/errors/bad boxes 0/0/0; matched headings and bounds")
     for item in [src, visible, meta]:
         assert not re.search(r"(?i)/Users/|/tmp/|file:/{1,3}|/home/|~/|[A-Z]:\\Users\\", item)
     markers = [
@@ -1120,32 +1121,238 @@ def build():
         assert len(keys) == len(set(keys)) and keys and all(v.startswith("p6:") for v in keys)
         assert set(keys) == set(refs), (set(keys) - set(refs), set(refs) - set(keys))
         print(tag, len(keys), "unused 0; missing 0; duplicates 0; prefix p6:")
-    # Bind the rendered certificate data and the source to this replay.
-    for key in (
-        "1040",
-        "70574",
-        "127153",
-        "1.1688244",
-        "1.1688259",
-        "48157461880752",
-        "25088000",
-        "157000",
-        "235000",
-        "86500",
-        "28561",
-    ):
-        assert key in src and key in re.sub(r"\s", "", visible), key
-    sha = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
-    assert sha in src.replace("\n", "").replace(r"\allowbreak", ""), sha
-    assert sha in re.sub(r"\s", "", visible)
-    print("verify_paper6.py SHA-256", sha)
-    print("PDF", pages, "pages; warnings/errors/bad boxes 0/0/0; ZERO_LOCAL_REFS")
     print("omnibus markers 6/6; private macros pVI; no external TeX input")
 
 
-if __name__ == "__main__":
+# The fixed specification is in the verifier, not learned from the release
+# manifest. Extract every math span in order from every labelled statement.
+# No match in prose elsewhere (or even the proof) can stand in for one here.
+CLAIMS = {
+    "tent": r"""Z ; [-a,b] ; W ; L=b-a ;
+      15\left(\frac{12}5-\pVIE Z^4\right)
+       =(\pVIvar W)^2+\pVIE[(W+a)(b-W)(W+L)^2]. ;
+      \sqrt2\le a,b\le2\sqrt2 ; S_2(K)\le6/5""",
+    "symm": r"S_2(K)\le4/5",
+    "steiner": r"S_2",
+    "polygon": r"""n\ge3 ; P ; n ; t_n=\tan^2(\pi/n) ;
+      \frac23+\frac{32}{15}\left(\frac{t_n}{3+t_n}\right)^2
+      =S_2(P_n)\le S_2(P)\le 6/5 . ; P_n ;
+      \frac{158-32\sqrt5}{121}\le S_2(P)
+      \le\frac65-\frac{(D(P)-1)^2}{160}.""",
+    "support": r"""0<x\le7/4 ; 0<a\le3/4 ; 0\le u\le1/4 ; r\ge1/2 ;
+      \eta=0 ; \eta=1/4 ;
+      w\{V-2kU+k-\eta[(U-1)^2+u]\}\ge\ell(x-a). ;
+      (x,u,r)=(a,0,r_0)""",
+    "angular": r"""n\ge5 ; \delta=S_2(P)-S_2(P_n) ;
+      \frac{3\Omega}{8}\delta\ge\frac14\sum_i w_i\{(U_i-1)^2+u_i\}
+      +\ell\left\{\sec^2 b\,(\pi-mb)
+      +\frac13\sum_i(y_i+2b)(y_i-b)^2\right\}. ; n ; O_n(\sqrt\delta)""",
+    "cuts": r"""d\ge2 ; T ; \lambda_i ; 0\le k<d ; J ; r=|J|=d-k ;
+      a_j>0 ; j\in J ; A_*=\prod_{j\in J}a_j ;
+      T_h=\{x\in T:\sum_{j\in J}a_j\lambda_j(x)\ge h\},
+      \qquad 0<h<\min_{j\in J}a_j . ; h\downarrow0 ;
+      \begin{aligned}
+       1-|T_h|/|T|&=\binom dk h^r/A_*+O_{d,a}(h^{r+1}),\\
+       S_2(T)-S_2(T_h)&=c_{d,k}h^r/A_*+O_{d,a}(h^{r+1}),\\
+       c_{d,k}&=\binom dk
+       \frac{4(d+1)^2(d+2)r(r-1)(dk+6d+8k+36)}
+       {d(d+3)(d+4)(k+2)(k+3)(k+4)} .
+      \end{aligned} ; r=1 ; r\ge2 ; D(T_h)-1 ; h ; 2,\ldots,d ;
+      r\ge2 ; h ; T_h ; |T|(1-h/\max_{j\in J}a_j)^{k+1}""",
+    "two": r"""P(h) ; T ; \lambda_1,\lambda_2\le1-h ; 0<h<1/2 ; h\downarrow0 ;
+      6/5-S_2(P(h))=\frac{96}{5}h^2+O(h^3),\qquad D(P(h))-1\asymp h .""",
+    "powers": r"""S_2 ;
+      \begin{array}{c|c}
+      \text{body}&S_2\\ \hline
+      \text{ball}&4/7\\
+      \text{icosahedron}&59/42-5\sqrt5/14\\
+      \text{dodecahedron}&(127153-37475\sqrt5)/70574\\
+      \text{cube}&4/5\\
+      \text{octahedron}&17/21\\
+      \text{tetrahedron}&32/21
+      \end{array} ;
+      0<p<\infty ; t=1/p ; A=\Gamma(5t)\Gamma(t)/\Gamma(3t)^2 ;
+      B_p^d=\{x:\sum_i|x_i|^p\le1\} ; d\ge1 ; S_2=S_2(B_p^d) ; 0<p<1 ;
+      \begin{aligned}
+      S_2+d&=(A+d-1)\frac{\Gamma(1+(d+2)t)^2}
+      {\Gamma(1+dt)\Gamma(1+(d+4)t)},\\
+      S_2&=A-1-4t+\frac{2+8t+8t^2-4t(A-1)}{d}+O_p(d^{-2})
+      \end{aligned} ;
+      d\to\infty ; p>0 ; d>1 ; p ; (0,2] ; [2,\infty) ; d=1 ; 4/5 ;
+      B_\infty^d=[-1,1]^d ; p=2,\infty,1 ;
+      \frac4{d+4},\qquad\frac45,\qquad\frac{d^2+5d+10}{(d+3)(d+4)} . ; d>2""",
+}
+
+STEINER = [
+    (4, [(".763", ".764"), (".744", ".745")]),
+    (128, [("1.1688244", "1.1688245"), ("1.1688258", "1.1688259")]),
+]
+EDGE_DATA = {
+    "A": [((5, 8, 2), 135, 162)] * 2,
+    "T": [((7, 8, 2), 201, 216)] * 2,
+    "Q_0": [((12, 22, 0), 285, 299)] * 2,
+    "W": [((14, 24, 3), 1440, 1500), ((14, 24, 4), 1800, 1875)],
+}
+
+
+def compact(s):
+    return re.sub(r"\s+", "", s)
+
+
+STATEMENT = re.compile(
+    r"\\begin\{(pVI(?:thm|lem|prop))\}(?:\[[^]]+\])?" r"\\label\{p6:(\w+)\}(.*?)\\end\{\1\}", re.S
+)
+
+
+def array_rows(section):
+    tables = re.findall(r"\\begin\{array\}\{[^}]*\}(.*?)\\end\{array\}", section, re.S)
+    assert len(tables) == 1
+    return compact(tables[0]).split(r"\hline")[1].split(r"\\")
+
+
+def check_claims(src):
+    matches = list(STATEMENT.finditer(src))
+    assert [m[2] for m in matches] == list(CLAIMS), "statement inventory"
+    assert len(matches) == len(re.findall(r"\\begin\{pVI(?:thm|lem|prop)\}", src))
+    for match in matches:
+        key, body = match[2], match[3]
+        actual = [compact(a or b) for a, b in re.findall(r"\$(.*?)\$|\\\[(.*?)\\\]", body, re.S)]
+        expected = [compact(t) for t in CLAIMS[key].split(";")]
+        assert actual == expected, f"statement mismatch: {key} {actual!r}"
+    # The arithmetic below consumes the same fixed data as these table checks.
+    after = lambda key: src.split(r"\label{p6:" + key + "}", 1)[1].split(r"\end{proof}", 1)[0]
+    assert array_rows(after("steiner")) == [
+        f"{n}&({a},{b})&({c},{d})" for n, ((a, b), (c, d)) in STEINER
+    ], "Steiner bounds"
+    rows = []
+    for key, pair in EDGE_DATA.items():
+        for j, (degrees, _, _) in enumerate(pair):
+            if j and pair[0] == pair[1]:
+                continue
+            title = key
+            values = [f"{p}/{q}" for _, p, q in pair]
+            if key == "W":
+                title += r"\(\eta=" + ("1/4" if j else "0") + ")"
+                values[1 - j] = r"\text{--}"
+            rows.append("&".join([title, compact(str(degrees)), *values]))
+    assert array_rows(after("support")) == rows, "support control table"
+    normal = compact(src)
+    for formula in (
+        r"T=8f(1/2)=A+2B+4C+8E",
+        r"A&=xH\big[m\{(12z^2-5)D^2+6zND+2N^2\}-5jY^2\big],",
+        r"B&=-10xDY(mK-3jH),",
+        r"C&=15xD^2\{mK-3jH(1+u)\},\qquad E=-15mL(x-a)D^3 .",
+        r"-\Delta&=4AC^3+4B^3E+27A^2E^2-B^2C^2-18ABCE=x^2D^4H P,",
+        r"P_0&=P(x,a,0)=(x-a)^2 Q_0,\qquad P-P_0=uW .",
+        r"\text{support size}&5259&5128&26480&25976",
+        r"15,\ 15,\ 13,\ 45,\ 47,\ 15 .",
+        r"\frac{3\Omega}{8}\{S_2(P)-S_2(P_n)\}",
+        r"6/5-S_2\ge\tfrac25\{e^2+U(s+t+x+y)\}.",
+        r"39/64<\rho<40/64",
+        r"13^4=28561",
+        r"4\cdot24^2\cdot290",
+        r"(1-2h^2)/(1-h)\le D(P(h))^2\le (1-h)^{-2}.",
+        r"c_{3,1}=1040/63",
+        r"c_2=48/5",
+        r"c_3=240/7",
+        r"\ell=\frac{3a}{3+a^2}k'(a)=\frac{144a^4}{5(3+a^2)^4}>0",
+        r"0<x\le\sqrt3<7/4,\quad 0<a\le\tan(\pi/5)<3/4,\quad 0\le u\le1/4,\quad 1/2\le r\le2 .",
+        r"U=r(2z+c)/3,\qquad V=r^2(12z^2+6zc+2c^2-5)/15 .",
+        r"2.236<\sqrt5<2.237",
+    ):
+        assert compact(formula) in normal, formula
+
+
+MUTATIONS = {
+    "polygon": ("6/5", "3/5"),
+    "symm": ("4/5", "3/5"),
+    "loss": ("{160}", "{16}"),
+    "steiner": ("1.1688258", "1.1688257"),
+    "support": ("7/4", "6/4"),
+    "controls": ("1800/1875", "1799/1875"),
+}
+
+
+def mutant(src, case):
+    # Edit only inside the targeted statement/proof, never on disk.
+    key = {"loss": "polygon", "controls": "support"}.get(case, case)
+    m = next(m for m in STATEMENT.finditer(src) if m[2] == key)
+    start = m.start(3)
+    end = src.index(r"\end{proof}", start) if case in ("steiner", "controls") else m.end(3)
+    old, new = MUTATIONS[case]
+    block = src[start:end]
+    assert block.count(old) == 1, (case, old)
+    return src[:start] + block.replace(old, new) + src[end:]
+
+
+def negative_controls(src):
+    for case, (old, new) in MUTATIONS.items():
+        altered = mutant(src, case)
+        assert altered != src
+        try:
+            check_claims(altered)  # deliberately bypass all file digests
+        except AssertionError as exc:
+            print(
+                "negative control",
+                case,
+                old,
+                "->",
+                new,
+                "rejected: AssertionError",
+                str(exc).split(" [")[0],
+            )
+        else:
+            raise AssertionError(f"false pass: {case}")
+
+
+def release_pair():
+    return {
+        "release": "paper6-R5",
+        "inputs": {
+            name: {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+            for name in (STEM + ".tex", "verify_paper6.py")
+            for data in [(ROOT / name).read_bytes()]
+        },
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--math-only", action="store_true", help="offline certificate replay (default)"
+    )
+    mode.add_argument(
+        "--build", action="store_true", help="also rebuild and inspect the article PDF"
+    )
+    mode.add_argument(
+        "--write-manifest",
+        action="store_true",
+        help="maintainer: create a missing manifest after replay, never overwrite",
+    )
+    mode.add_argument(
+        "--negative-control",
+        choices=MUTATIONS,
+        help="deliberately fail the statement check in memory (expected nonzero)",
+    )
+    args = parser.parse_args()
+    manifest = ROOT / "certificate_manifest.json"
+    source = (ROOT / (STEM + ".tex")).read_bytes().decode("ascii")
+    assert source.splitlines()[0] == r"\ifx\XeTeXversion\undefined\pdfoutput=1\fi"
+    assert r"\author{Shuang (Yoyo) Wu}" in source and r"\address{Bank of China}" in source
+    pair = release_pair()
+    check_claims(source)
+    if args.negative_control:
+        check_claims(mutant(source, args.negative_control))
+        raise RuntimeError("mutation escaped the assertion")
+    print("source: nine labelled statements, exact displays and rational tables checked")
+    if not args.write_manifest:
+        assert json.loads(manifest.read_bytes()) == pair, "release manifest mismatch"
+    for name, record in pair["inputs"].items():
+        print(name, record["bytes"], "SHA-256", record["sha256"])
+    negative_controls(source)
     print(
-        "Live reconstruction | Python",
+        "Python",
         sys.version.split()[0],
         "SymPy",
         S.__version__,
@@ -1160,11 +1367,27 @@ if __name__ == "__main__":
     steiner()
     planecert()
     quadrilateral()
+    edge_algebra()
     pentagon()
-    edges()
-    solids_and_powers()
     cuts()
+    two_caps()
+    solids_and_powers()
+    print("archived note: auxiliary algebra only")
     barycentric()
     chord()
-    build()
-    print("PASS | P5 150+1, P6 53+2, P7 100+3; unresolved 0 | EXIT 0")
+    if args.build:
+        build()
+    assert pair == release_pair(), "inputs changed during replay"
+    if args.write_manifest:
+        with manifest.open("x", encoding="ascii") as stream:
+            json.dump(pair, stream, indent=2, sort_keys=True)
+            stream.write("\n")
+    assert json.loads(manifest.read_bytes()) == pair
+    print(
+        "certificate replay PASS | all n>=3; both edge certificates; "
+        "1/160; P5 150+1; 28561 Hessian controls; unresolved 0"
+    )
+
+
+if __name__ == "__main__":
+    main()

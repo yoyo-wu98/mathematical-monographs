@@ -1,7 +1,7 @@
 \ifx\XeTeXversion\undefined\pdfoutput=1\fi
 \documentclass[11pt,reqno]{amsart}
 \usepackage[letterpaper,textwidth=154mm,textheight=228mm,centering]{geometry}
-\usepackage{amssymb,mathtools,booktabs}
+\usepackage{amssymb,mathtools,booktabs,array}
 \usepackage[hidelinks]{hyperref}
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\E}{\mathbb{E}}
@@ -10,6 +10,7 @@
 \newcommand{\TV}{\operatorname{TV}}
 \newcommand{\one}{\mathbf{1}}
 \newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+% === BEGIN_CUSTOM_MACROS ===
 \newcommand{\pId}{\,\mathrm d}
 \newcommand{\pIExp}{\operatorname{Exp}}
 \newcommand{\pIUn}{\operatorname{Unif}}
@@ -19,13 +20,13 @@
 \newtheorem{pIlem}[pIthm]{Lemma}
 \newtheorem{pIprop}[pIthm]{Proposition}
 \newtheorem{pIcor}[pIthm]{Corollary}
+% === END_CUSTOM_MACROS ===
 \allowdisplaybreaks
 \raggedbottom
 \emergencystretch=1.5em
 \title[Volume ranks and variance envelopes]{Volume-rank profiles, variance envelopes\\ and changes of optimizer}
 \author{Shuang (Yoyo) Wu}
 \address{Bank of China}
-\email{wushuang.nji@gmail.com}
 \date{}
 \subjclass[2020]{60E15, 60E05, 49J40}
 \keywords{Volume rank, varentropy, log-concavity, variational stability, heavy tails}
@@ -45,6 +46,7 @@ A conditional two-variable theorem describes dimension selection;
 existence of the required global support chart remains open.
 \end{abstract}
 \maketitle
+% === BEGIN_BODY ===
 \section{Introduction}
 Fix a reference volume. At a random observation, record both the
 information $I=-\log f(X)$ and the volume occupied by higher density
@@ -53,6 +55,19 @@ randomized rank. How much can $\Var Y$ vary if $\Var I$ is fixed?
 Even on one atom of unit volume, $\Var I=0$ and $\Var Y=1$.
 The difference persists without ties: one observable records height,
 the other records how fast the levels fill space.
+
+\paragraph{The prior-volume coordinate.}
+For finite support volume $h$, write $X=U/h$ in nested-sampling
+notation (here $X$ denotes a rank, not the observation). Its density
+is $h f^*(hx)$ on $(0,1)$, and $-\log X=\log h-Y$.
+Fowlie, Li, Lv, Sun, Zhang and Zheng
+\cite[Appendix E, Eqs.~(E3)--(E11)]{p1:fowlie} derive the mixture
+of shifted unit exponentials and the entropy floor one in this
+coordinate. The variance floor follows immediately by conditioning.
+Our starting point extends the construction to general volume with
+randomized ties. The questions here are quantitative: the sharp
+leading cost of near equality, the joint envelope at fixed information
+variance and the first loss of the lower optimizer.
 
 \paragraph{Comparison with earlier bounds.}
 Bobkov and Madiman \cite{p1:bm} studied concentration of information.
@@ -77,7 +92,11 @@ Fradelizi, Gu\'edon and Pajor \cite{p1:fgp} study Euclidean length
 under convex measures; Barthe and Koldobsky \cite{p1:bk} optimize
 symmetric slab volume in the cube. Here the levels belong to the
 density itself. Ordering them requires neither a norm nor a choice
-of projection.
+of projection. Classical localization with prescribed linear
+moments does not directly settle this problem. Changing a radius
+changes the layer law, the integrand $d\log r$ and both centers;
+even a mixture preserving a raw second moment need not preserve
+the variance. The balanced variation below keeps the variance fixed.
 
 \paragraph{From levels to minimizers.}
 Section~\ref{p1:intr} represents both variances through a single
@@ -106,6 +125,65 @@ compares dimensions only on a supplied support chart.
 Appendix~\ref{p1:registry} separates the finite checks from the
 formal results.
 
+\clearpage
+\subsection*{Master roadmap table}
+Read down the first three rows for the fixed-abscissa argument.
+The last two rows explain why the same contact count cannot be
+imposed on the negative-power problem. Throughout, uniqueness
+means uniqueness of an ordered radius modulo positive scale.
+\par\medskip
+\begingroup\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{center}
+\begin{tabular}{@{}*{6}{>{\raggedright\arraybackslash}p{.152\linewidth}}@{}}
+\toprule
+Class & Free variable & Fixed data & Optimizer & Uniqueness & Open range\\
+\midrule
+Log-concave \newline Thm.~\ref{p1:omega}
+ & $c$ or $l$ & $d\ge1$, $0<x<1$
+ & $P_c$ below, $C_l$ above & Each edge unique
+ & No missing ordinates; no interior rigidity claimed\\[6pt]
+Root: contact alternatives \newline Lemmas \ref{p1:normal}--\ref{p1:pieces}
+ & Intercept or knot & $d\ge1$, $p>1$, $0<x<1/p$
+ & Plateau or one break & Necessary list only
+ & Which candidate wins?\\[6pt]
+Root: switch \newline Prop.~\ref{p1:all15}
+ & Knot time and intercept & Same $x$; bands below
+ & Plateau through $x_*$; knot above & Unique through $x_*$
+ & Later ties; powers and dimensions outside bands\\[6pt]
+Negative power \newline Thm.~\ref{p1:sample}
+ & Join and support slope & $d=1$, $b=23/20$, $x=8.817$
+ & Affine start, curved tail & Unique at this point
+ & Other points not classified\\[6pt]
+Support gap \newline Thm.~\ref{p1:suffix}
+ & Competitor and cut & $d=1$, same $b>1$, given support tests
+ & Reference profile & Positive gap controls layer TV
+ & Global supporting branch not supplied\\
+\bottomrule
+\end{tabular}
+\end{center}
+\endgroup
+\paragraph{Reading the switch row.}
+Here $x_*=X(1/y_*)$, with $X$ the plateau abscissa and $y_*$
+the axis root, not the variance ordinate. The bands are all finite
+$p>1$ for integers $1\le d\le5$ and $2\le p\le8$ for $d=6,7$.
+The contact alternatives reduce the problem to one determinant;
+the signs needed for its projection precede the implementation
+in Appendix~\ref{p1:computational}.
+
+\paragraph{Which constraint changes?}
+In layer coordinates $A=1+dx$ and $B=dy-1$. Fixing $A$ asks for
+the vertical section. Exhibiting a line $B=mA-\ell$ below the
+whole set exposes a point in that section. Requiring the line to
+pass through $(1,-1)$ instead gives the ratio problem, with
+$\ell=1+m$ (Theorem~\ref{p1:ratios}). It does not use the switch.
+
+\paragraph{Independent checks.}
+Appendix~\ref{p1:companion} prices the crossing deficit and
+Appendix~\ref{p1:meansproof} studies a two-mean family.
+Neither enters the sign test. The dimension comparison in
+Theorem~\ref{p1:selector} is conditional on a global chart.
+\clearpage
 \section{Level-set concentration and ranges of non-reentry}\label{p1:intr}
 \subsection{Randomized rank}
 Fix a measure $\nu$ and a measurable density $f\ge0$ with $\mu=f\nu$ a probability. Assume $0<f<\infty$ almost surely under $\mu$. For $X\sim\mu$ and an independent $\Theta\sim\pIUn(0,1)$ define
@@ -126,6 +204,13 @@ the draw by the generalized inverse \cite{p1:rus}.
 Marsiglietti and Melbourne \cite[Thm.~2.6]{p1:mm} compare monotone
 transforms in convex order under mean matching; for ordering of density
 values and dispersion of information see \cite[Lem.~4.2]{p1:dc}.
+
+For comparison with \cite[Appendix E, (E3)--(E11)]{p1:fowlie},
+reserve $X_{\rm NS}=U/h$ for the prior-volume variable $X$ when
+$h=\nu\{f>0\}<\infty$. Conditional on a tied level, the uniform
+fill occupies its entire rank interval. Scaling this interval by
+$1/h$ keeps its length equal to its prior mass. This normalization
+is unavailable at infinite volume.
 
 \subsection{Two randomizations that must be distinguished}
 Write $f^*$ for the decreasing rearrangement on positive volume, extended by zero beyond the support volume; take the generalized inverse of $a\mapsto\nu\{f>a\}$. All uses of $\nu$ can be restricted to $\{f>0\}$, a countable union of sets of finite measure.
@@ -154,6 +239,15 @@ has the stated joint probability law.
 
 The joint measure $\one_{\{0<s<f^*(u)\}}\pId u\pId s$ has total mass one. Given $s$, the rank is uniform on the corresponding initial interval. Given $u$, the height is uniform up to $f^*(u)$. Transforming the height gives both statements, as strict and weak levels disagree only at countably many heights of positive mass.
 \end{proof}
+
+Indeed with $X=U/h$ locally as in \cite[Appendix E, (E3)--(E11)]{p1:fowlie},
+the density $h f^*(hx)$ is a normalized decreasing likelihood and
+$-\log X$ has the law of $\log(h/H)+\pIExp(1)$ with independent
+summands. Their entropy bound transfers by reflection, translation
+and scaling to $h(\log\rho)\ge1-\log d$ (here $h(\cdot)$ denotes
+entropy). Total variance gives the variance floor as a deduction.
+The proof below also covers infinite support volume and quantifies
+the approach to equality.
 
 If $f$ is uniform on a set of volume $h$, the unrandomized weak rank is the constant $h$ and the strict rank is zero. The logarithmic variance lower bound below therefore requires \eqref{p1:rank} or a no-tie assumption. In particular the randomization supplies real variance even on a one-point space.
 
@@ -440,6 +534,7 @@ asymptotically full mass on $[0,n+\sqrt n]$, the second at most
 $1/2+o(1)$ on any interval of this length, proving sharpness without
 the equal-variance constraint.
 
+
 \subsection{Quantitative crossing: two triangular energies}
 For positive concave profiles $q_i$ with $q_i(1-)=0$, $q_i'\ge-1$
 a.e., equal $A$ and signs $-,+$ of $q_1-q_2$, use
@@ -479,506 +574,21 @@ Interior absolute continuity gives the inner differences; the
 nonnegative kernels of Lemma~\ref{p1:kernel} allow monotone limits.
 
 \begin{pIprop}[Layer and relative stability]\label{p1:stability}
-For the profiles and path just specified put $s_\xi=1-\xi$ and use $s=s_\xi$ in the statement.
-Use the following prices. Write $z=v/\xi$, $b(z)=1/(1+z)$,
-$O(z)=(1+z)(1-z+z\log(2z/(1+z)))$. Let $f(v)$ be the minimum
-of $(1-v)^{-2}$ and the steps $2.6,2.75,3,3.5,4.8,8$ on successive
-right-closed intervals ending at $.5,.6,.7,.8,.9,1$. Set
-\[
-\begin{aligned}
- D(v,\xi)&=f(v)(1-O(z)/2)
- -\frac{\int_0^z a f(\xi a)b(a)\pId a}{2z^2 b(z)},\\
- \varphi(s)&=\begin{cases}2.186-.4s&s<.5,\\
- \min(1,.993+.07(s-.7)_+)/s&s\ge.5.\end{cases}
-\end{aligned}
-\]
-At $z=0$ use right limits $O(0)=1$, incoming term $1/4$,
-$D(0+,\xi)=1/4$. For the relative prices take the bracket of
-$100q_1(\xi)/s$ with left end $m$ in the table below, assigning
-shared endpoints to the right and including $100$ in the last.
-Use the exact positive numbers $E_m,\Lambda_m$ specified below;
-$\Lambda_m$ is the late tangent minorant.
-
-The following estimates hold, (iii)--(iv) in the range
-$\lambda:=1+q'_{1,+}(\xi)<.42$:
-\begin{equation}\label{p1:prices}
-\begin{aligned}
- \text{(i)}\quad\mathcal J_-&\ge\int_{I_-}D(v,\xi)r(v)^2\pId v,
- &\text{(ii)}\quad\mathcal J_+&\ge\frac{\varphi(s)}s
-                     \left(\int_{I_+}r\right)^2,\\
- \text{(iii)}\quad\mathcal J_-&\ge E_m^{-1}\left(\int_{I_-}P\right)^2,
- &\text{(iv)}\quad\mathcal J_+&\ge\Lambda_m\left(\int_{I_+}P\right)^2 .
-\end{aligned}
-\end{equation}
-For all separator slopes, including the two fallback ranges,
-\eqref{p1:prices} and the estimates below give
+For the profiles and path just specified, at every separator slope,
 \[
  \|q_1-q_2\|_1^2\le1.005208\,\delta,\qquad
  \mathfrak d(q_1,q_2)^2\le7.145055062\,\delta .
 \]
 \end{pIprop}
 
-\paragraph{Exact relative prices.}
-For $m$ in the following table use the integer $g_m$ in its row:
-\[
-\begin{array}{r|r@{\qquad}r|r}
-m&g_m&m&g_m\\\hline
-0&246259661363&85&255091922352\\
-60&252175804022&88&256353371819\\
-70&253242923214&91&258369868564\\
-75&252900126362&94&261283288608\\
-80&252805846666&97&264523645622
-\end{array}
-\]
-Let $\mathcal A_m$ consist of the pairs
-$(5/2,1/(.60\cdot.245))$, $(10^{12}/330741221507,1/(.60\cdot.275))$
-and $(10^{12}/g_j,j^+/25)$ for all listed $j\le m$, where $j^+$
-is the next endpoint. Here $97^+=100$. With $n=4000$, $t_i=i/n$,
-$R(a)=10^{-12}(1+\lfloor10^{12}a\rfloor)$, put
-\[
- E_m=\sum_{i=1}^n\frac{2i-1}{n^2}
- R\left(\max_{(a,b)\in\mathcal A_m}
-    \{a+b t_i(1-t_i+t_i^2/3)\}\right).
-\]
-For the second price put $h=\min(.42,1-m/100)$, $v_i=i/1000$,
-$b_i=\min(h,\max(0,\lfloor(1540-2667v_i)/(1+v_i)\rfloor/1000))$.
-Write $\bar b$ for their mean over $0\le i<1000$ and take
-\[
- \Lambda_m=\tfrac12+\bar b^2/4+
- \operatorname{avg}_i\left[-(1+v_i)b_i^2/4+
- h\min\{0,\tfrac23(2v_i-1)+((1+v_i)b_i-\bar b)/2\}\right].
-\]
-For example $\Lambda_0=.44456155742825$.
+In particular at either matched boundary the squared distances
+are bounded by the displayed constants times $d$ times the absolute
+ordinate gap. Under \eqref{p1:overlap} this also controls optimized
+rearrangement TV. Appendix~\ref{p1:companion} gives the proof,
+including the restricted slope estimates and their fallbacks.
+The switch argument uses only the contact alternatives, not these
+numerical prices.
 
-\begin{proof}
-\textit{Common kernel.} At a fixed own fraction $t=\tau$ (write
-$\mathsf t$ for quantile time) suppress both path subscripts. Write
-$Z=1+q'$, $W=K(u)(-\mathcal R'(v))/q(u)^2$. On the active side
-$q=Q-tr$, so $Z\ge-tr'$ a.e. and
-\[
- (1-v)Z(v)\ge1-v-q(v)\ge tr(v),\qquad
- Z(v)\ge1-q(v)/(1-v)\ge tP(v).
-\]
-These use decreasing $Z$ and $Q\le1-v$. Define
-$A_v=\int_0^v x/q(x)\pId x$, $T_v=\int_v^1(1-x)/q(x)\pId x$,
-$s=s_v=1-v$ locally in the proof. Only at the separator does $s_v=s_\xi$. Integrating $\mathsf t'=1/q$ and using the tent below $q$
-through $v$ gives
-\[
- -s\log s\le K(v)=sA_v+vT_v\le vs/q(v),\qquad T_v\ge s.
-\]
-Put $h=b-j(v)$, $e_0=a-\mathsf t(v)$ with the full means of
-Lemma~\ref{p1:kernel}. We claim
-\[
- -K^2\mathcal R'\ge Z
- \begin{cases}
- K,& e_0\ge0,\ Z\le1,\\
- K/\max(1,-\log q),&e_0\ge0,\ Z>1,\\
- T_v,&e_0<0 .
- \end{cases}
-\]
-Indeed $-K^2\mathcal R'=Z(1-h)K+e_0N$.
-Before the mean, $h\le0$ suffices by $N\ge0$. If $h>0$,
-$h\le Ze_0$, $N\ge(v+q)h+ZA_v$ by the supporting line for $j$
-as a function of time, and $K=ve_0+A_v$. This gives
-$Z[K-(h-e_0)A_v]+e_0h(v+q-vZ)$; the last term is nonnegative
-by $vq'\le q$. For $Z>1$, $h-e_0\le e_0q/v$ and $A_v\le v^2/q$,
-so the bracket is at least $A_v$. Also
-$h-e_0=\int\log q-\log q(v)\le-1-\log q(v)$.
-Taking the better bound proves the claim (the retained factor
-is at least $\min(1,\mathrm e q)$): if $c=-\log q>1$,
-then $\max(A_v,K-(c-1)A_v)\ge K/c$ and $1/c\ge e^{1-c}$.
-After the mean, $N=\int_v^1 Z(x)(1+j(x)-b)\pId x$ is bounded
-above by $Z(v)[s(1-h)+Z(v)T_v]$ by concavity and positivity.
-Insert $K=T_v-se_0$ and $1-h+Ze_0\ge1$.
-
-\textit{Early layer.} We show $W\ge f(u)(u/v)Z(v)$.
-Before the mean use $K(u)/K(v)\ge u/v$; if $Z(v)>1$, then
-$q(v)\ge q(u)$, and the cap times $1-u$ is below $\mathrm e$.
-After the mean the tent through $u$ gives
-$K(v)q(u)\le sT$, $T=u+(1-u)w$, $w=\log((1-u)/s)$
-by integrating on $[0,u],[u,v],[v,1]$. Using the lower bound on
-$K(u)$ or its chord gives respectively the factors
-\[
- \frac{-\log(1-u)}u\frac{u+\exp w-1}{T^2},
- \qquad \frac1{(1-u)T}.
-\]
-For $u\le.1$ the first is at least $1.25$: Cauchy gives
-$T^2/(u+\exp w-1)\le u+.8(1-u)^2\le.8$ using
-$w^2\le.8(\exp w-1)$ (expand through the cubic).
-For $w\ge7$ use $(\exp w-1)/w^2>8$ and $T\le w$. On the six remaining
-rectangles, split at the cap breaks and start at $.1$; bisect
-$u$ when four times its width exceeds the $w$ width, else $w$.
-With $T_+=u_++(1-u_-)w_+$ and the row cap clipped at
-$(1-u_+)^{-2}$ accept if
-\[
- \sum_{i=0}^{31}\frac{u_-^i}{i+1}(u_-+\exp w_--1)> f_+ T_+^2
- \quad\text{or}\quad f_+(1-u_-)T_+<1 .
-\]
-Use the degree-36 lower Taylor sum at $w_-$ for the
-exponential; the subdivision ends with 2232 accepted rectangles.
-
-More generally, on any terminal early part $[a_0,\xi]$ with
-nonnegative bounded weight $F(u)$ in place of $f$, integrate
-$Z(v)\ge-tr'(v)$ against $\int_{a_0}^v uF(u)r(u)\pId u/v$.
-After parts the lower bound in units of $t$ is
-\[
- \int F r^2-\int_{a_0<u<v<\xi}\frac{uF(u)}{v^2}r(u)r(v)\pId u\pId v .
-\]
-The boundary is zero by $r(\xi)=0$ and vanishing primitive
-($O(v^2)$ at zero). Concave profiles are absolutely continuous
-up to their limiting endpoints. For $F=f$, $a_0=0$, split twice
-the product by the squares with weights $b(v/\xi)/b(u/\xi)$
-on $r(u)^2$ and its inverse on $r(v)^2$. The incoming half is
-the subtraction in $D$; the outgoing integral before halving,
-divided by $f(v)$, is $\int_1^{1/z}(1+z)/(1+az)\pId a/a^2=O(z)$.
-Integration against $2t\pId t$ proves (i).
-
-\textit{Late layer.} Now $v\le u$, $K(u)/q(u)\ge K(v)/s$ by
-concavity. For $Z(v)\le1$, $q(u)\le q(v)$ and
-$sW\ge Z(v)/\max(s,v)$: before the mean retain $1/q(u)$,
-after it use $T_v\ge s$ and $q(u)K(v)\le vs$.
-For $Z(v)>1$ after the mean use $vq(u)\le uq(v)$ to get
-$sW\ge1$. Before it use
-$q(u)\le\min(1-u,q(v)+(Z(v)-1)u)\le(q(v)+Z(v)-1)/Z(v)$.
-Thus $sW\ge G(q(v))$ where
-$G(x)=\min(1,4(1-x)/(-\log x))$: for $q(v)<1/\mathrm e$ the
-unclipped second bound follows by squaring $Z(v)-2(1-q(v))$,
-and otherwise $sW\ge1$.
-
-With $s=1-v$ still varying, set $H=\int_v^1r$, $U=sr(v)/H$, $A_*=\max(1,U/2)$ where
-$r(v)>0$. The graph of $r(v+x)$ lies above
-$r(v)-xZ(v)/t$ by decreasing $Z$; the positive triangle fits
-since $r(1)=0$. Hence $Z(v)\ge tr(v)A_*/s$.
-Clip $sW/r(v)$ at $m=3-2s$ for $s\le.5$, $m=1/s$ otherwise.
-As $ms\le1$, $G(x)/x$ decreases and $q(v)\ge(1-t)r(v)$,
-the high-slope lower bound is at least $G(s(1-t))/s$.
-Since $G(x)\ge\min(1,50x)$, the doubled loss from $m$ is
-at most $m^2/50$; alternatively at most $2m\epsilon/s$,
-$\epsilon=.00345$, by the left sum of $1-G$ to $.02$ in
-steps $10^{-5}$. The low-slope loss is at most
-$m^2s\max(s,1-s)/A_*$ by integrating the positive part of
-$m-tA_*/(s\max(s,1-s))$. Subtracting both losses, even on
-overlapping intervals, gives after integrating in $u$ the density
-in units $H^2/s^2$
-\[
- CU-m^2s\max(s,1-s)\min(U,2),\quad
- C=2m-\min(m^2/50,2m\epsilon/s).
-\]
-For $s\le.7$ this dominates $2\varphi U-(\varphi-s\varphi')$:
-check zero, the final slope $2\varphi\le C$, and the corner
-$4\varphi-2C+2m^2s\max(s,1-s)\le\varphi-s\varphi'$.
-Through $.5$ take cells of width $.001$; use left $\varphi,m,1-s$
-in positive terms, right $s$ and lower $C$ (right $m$, left $s$,
-omit the reciprocal at zero). On $[.495,.5]$ use
-$\varphi\le m(1-\epsilon/.495)$ by affinity. From $.5$ to $.7$
-use $.993\le1-\epsilon/s$ and the corner by substitution.
-
-For $s\ge.7$ we need the lost part back. Here $v$ precedes the
-mean: $K'=T_v-A_v>0$ by $A_v\le v^2/q(v)$ and
-$T_v\ge v(-\log v-1+v)/q(v)$ from $q(x)/x\le q(v)/v$ for $x\ge v$.
-Write $r=r(v)$ temporarily, $Z_*=s^2W/r$.
-In the low case $Z_*\ge tA_*/q(v)\ge tA_*/s+t^2r/s^2$
-by $q(v)\le s-tr$. In the high case $Z_*\ge sG(q(v))/r$.
-Since $G(x)\ge\min(1,\sqrt{50x})$ (differentiate the quotient
-by $\sqrt x$ up to $.02$), the loss against $\min(1,tA_*/s)$
-is at most $r/(150s^2)$ before doubling, integrating
-$(1-\sqrt{50s^2(1-t)/r})_+$. If $U\le3$, on $[.1,.35]$
-the comparison is at most $.75$ and the high case gives at
-least one. Both cases gain $t^2r/s^2\le.25$, whose integral
-covers the loss. If $U\ge3$, on $[.76,.86]$ the low case
-gives at least $1.14$; in the high case $q(v)\ge1/\mathrm e$
-implies $1.1r\le s$, and otherwise the unclipped bound gives
-$Z_*\ge4(1-.14s)/(-\log(.14s))>1.1$ by $q(v)\ge.14r$.
-The gain $.01$ again suffices. Thus $2\int Z_*\pId t\ge2-s/A_*$,
-so use $C=2/s$; for $k=s\varphi$ the tests are $k\le1$,
-$2k/s-k'\ge2$, true on both linear pieces. Restoring the units
-we have bounded $-(\varphi(s)H^2/s)'$ in $v$ from above by
-the cost density. This holds also at $r=0$ since
-$\varphi-s\varphi'\ge0$. The trace is continuous and vanishes
-at one by $H\le s^2/2$. At the other end $v=\xi$, so the boundary term uses $s_\xi$, proving (ii).
-
-\textit{Relative costs: the high pieces.}
-For a piece of length $b_*$ write $h_*=\int P$ on it and
-$D_t=1-t+t^2/3$. If the inner integral of $Wq(u)$ at scaled
-rank $x$ dominates $b_*F(x)$ for a nonnegative concave $F$
-of area $N_*$, its cost dominates $N_*h_*^2/D_t$.
-Indeed a set of relative length $a$ has $F$-integral at least
-$a^2N_*$: moving mass to the lowest levels fills two ends;
-if their lengths are $ac,a(1-c)$, contract the two intervals
-separated by $c$ towards their outside ends by $a$.
-Apply this to $\{P>v\}$, integrate with $(1-tv)^{-2}\pId v$
-to recover $P/(1-tP)=r/q$, and use Cauchy with reciprocal
-weight. Cross rectangles between pieces can always be dropped:
-$r,W\ge0$ independently of the complementary parameter.
-
-On an initial early piece with $Z\ge\alpha$ we can take
-$N_*=\alpha\cdot.245$. In fact before the mean
-$Wq(u)\ge (u/v)Z(v)\min(2,1/(1-u))$;
-after it the last factor may be replaced by $1/T$ by the tent.
-When $u=b_*x,v=b_*y$ the latter denominator increases with
-$b_*$: the derivative of its logarithmic term is
-$(y-x)/(1-b_*y)-x\log((1-b_*x)/(1-b_*y))\ge0$.
-Through length $.5$, $T\le\log 2$ by maximizing first in
-$v$, then in length, then at $u=0$. Thus use $-\alpha x\log x$,
-or divide this by $1-.23x$ if $b_*\ge.23$.
-The latter is concave (its second derivative times
-$x(1-.23x)^3/\alpha$ is
-$-(1-.23x)^2+.46x(-\log x-1+.23x)<0$) and has area at least
-$\alpha(1/4+.23/9)$. Beyond length $.5$ use
-$\alpha(1-x)$ times the average over $0<\sigma<1$ of
-\[
- \frac{x}{x+(1-x)\sigma}\,
- \frac1{\max(1-x/2,x-(1-x)\log(1-\sigma))}.
-\]
-After dividing by $\alpha$ a concave minorant with endpoint
-heights zero has heights
-\[
- .14,\ .22,\ .316,\ .36,\ .37,\ .35,\ .308,\ .248,\ .178,\ .0925
-\]
-at $.05,.1,.2,\ldots,.9$; its area is $.24575$.
-Check by $1000$ rank cells and $2048$ right rectangles in
-$\sigma$ (omit the last): lower $x$ in the ratio, maximum
-over both ends in the denominator, and compare to the polygon
-divided by $1-x$ at the right, using the limiting slope at one.
-Through $.025$ integrate only to scaled rank $.5$ to get
-$x\log(.5/x)$. 
-
-For a late piece with $Z>1$ use
-$Wq(u)\ge(1-u)/(1-v)\min(1,2.5v/u)$:
-before the mean use $q(v)/q(u)\ge v/u$, after it
-$K(v)q(u)\le us$. For $v=a+b_*y,u=a+b_*x$, $0<y<x<1$, we have
-$v/u\ge y/x$ and $(1-u)/(1-v)\ge(1-x)/(1-y)$.
-Both resulting factors increase in $y$, and
-$\int_0^x\min(1,2.5y/x)\pId y=.8x$. Nonnegative covariance
-therefore gives at least
-$-.8(1-x)\log(1-x)$, of area $.2$.
-
-\textit{Relative costs: ordered late mass.}
-On the late triangle with $Z(v)\le1$ put $a_u=1-tP(u)$,
-$m_v=q(v)/s\le a_v$. Since $q(x)\le\min(q(v),1-x)$ for $x\ge v$,
-\[
- T_v\ge(s^2+q(v)^2)/(2q(v)),\qquad
- \frac{T_v}{sK(v)}\ge
- \frac{1+m_v^2}{2v^2+sv(1+m_v^2)}\ge(1+m_v^2)/2 .
-\]
-Before the mean $Wq(u)\ge Z(v)/s$; afterwards retain
-$Z(v)T_v/(sK(v))$. Since $(1-m)(1+m^2)$ decreases, we obtain
-\[
- r(u)W\ge tP(u)P(v)\frac{1+a_v^2}{2a_u}.
-\]
-First, a universal price $.4$ in units $th_*^2$ follows by
-dividing into 32 equal $P$-mass cells. The fraction is at least
-$1/2$ on diagonal triangles. For $i<j$ take $A,B$ from entries
-$i,j$ of the vector
-\[
- \begin{gathered}
- (0,227,296,350,397,440,480,520,559,598,636,676,716,757,\\
- 799,842,887,934,984,\underbrace{1000,\ldots,1000}_{13})/1000 .
- \end{gathered}
-\]
-Use the tangent $1/B+Aa_v/B-(1+A^2)a_u/(2B^2)$:
-the remainder times $2a_uB^2$ is $(B-a_u)^2+(Ba_v-Aa_u)^2$.
-Starting at $S=8$, $c_i=0$, add $1/B,A/B,-(1+A^2)/(2B^2)$
-to $S,c_i,c_j$ respectively. Then
-$(S+\sum\min(0,c_i))/32^2>.4019$, using cell averages in $[0,1]$.
-
-This settles both fallback ranges. The crossing gives
-$1+q'_{2,+}(\xi)\le\lambda$. On the early side $Z\ge t\lambda$,
-so the integrated price is at least $.245\lambda\cdot2.14$
-by the 2000-cell left sum of $2t/D_t$. For $\lambda\le1$
-the late price is at least $.4$. Otherwise split late at $Z=1$:
-Cauchy on the two masses at fixed $t$, then Jensen under
-$2t\pId t$, give reciprocal cost at most
-$2.5+.3/.2=4$, since $\int_0^1 2t^2D_t\pId t=.3$.
-The combined costs $1/(.42\cdot.245\cdot2.14)+2.5$ and
-$1/(.245\cdot2.14)+4$ are below $7.05$.
-
-For $\lambda<.42$, put $M=q_1(\xi)/s_\xi$ with $s_\xi=1-\xi$ fixed.
-Both late profiles are at least $\max(M,.58)(1-v)$ by
-the chord and integrated slope, so $0\le P\le h$ with the cap
-of the table. In the last fraction use
-\[
- (1+a_v^2)/(2a_u)\ge1+a_v-a_u+
- ((1-a_u)^2+(a_v-a_u)^2)/2
-\]
-by replacing $2a_u$ in the exact remainder by two.
-In unit cumulative late $P$-mass coordinates write $X(r)$
-for $P$ at the generalized inverse rank. Integrating under
-$2t\pId t$ (moments $2/3,1/2$), the ordered square difference
-gives the variance, the second-point square weight $r$.
-After division by squared mass the result is at least
-\[
- \tfrac12+\int_0^1\!\left[\tfrac23(2r-1)X(r)
- +\tfrac{1+r}4X(r)^2\right]\pId r-\tfrac14(\int X)^2 .
-\]
-Replace $r$ by left endpoints, decreasing both terms, then
-take the tangent at $b_i$. The remainder is nonnegative by
-$\int (X-b)^2\ge(\int(X-b))^2$. Minimizing each linear term
-on $[0,h]$ gives exactly $\Lambda_m$, proving (iv).
-
-\textit{Relative costs: early remainder.}
-The peak of every path profile is at most $M$, by the chord
-to rank one before $\xi$ and the negative slope after it.
-Put $a=.23$, $\beta=.40$. If the initial interval $Z\ge.60$
-has length at least $a$, split there (long); otherwise split at
-the end of $Z\ge1$ (short). Truncate at $\xi$.
-On short rows bracket the actual peak $\sup q$ of this path
-member (not the fixed separator ratio) by $[p_0,p_1]=[j,j^+]/100$,
-$j\le m$. The high part precedes the mean by the argument
-for $v\le.3$, so use $N_*=.25/\max(.5,p_1)$ by retaining
-$\min(2,1/q(u))$. For long rows use $(p_0,p_1)=(0,1)$ and
-$N_*=.60\cdot.275$ for lengths in $[a,.5]$, otherwise
-$.60\cdot.245$. An exhausted early interval needs no other price.
-
-On the remainder $q$ is nonincreasing and $q'\le-\beta$
-from $\max(a,u)$ onwards. Set $H(u)=\int_u^\xi P$ extending
-$P$ by zero to the left of this remainder. We give two bounds
-at each outer rank. First the cost dominates $t h_1(u)P(u)H(u)$
-per unit rank, where $h_1$ integrates over $0<\sigma<1$,
-$v=u+(1-u)\sigma$, the expression
-\[
- \frac{u}{v}
- \frac{1+c(u)(v-u)}{\max\{\min(1-u,p_1),
-                  u-(1-u)\log(1-\sigma)-J(u)\}} .
-\]
-Here $c(u)=\min(1,\max(p_0,\beta\one_{u\ge a})(1/2+u/3+u^2/4))$,
-$J=(u^2-a^2)_+/2$ on short rows and zero otherwise.
-Indeed $-(K(x)/x)'=A_x/x^2\ge1/2+x/3+x^2/4$ and
-$K(v)/v\le(1-v)/q(v)$, with $q(v)/(1-v)$ at least
-$\max(p_0,\beta\one_{u\ge a})$ by the peak chord and slope.
-Thus $K(u)/K(v)$ gains the numerator correction over $u/v$.
-Before the mean use $q(u)\le\min(1-u,p_1)$; afterwards use
-$K(v)q(u)\le s(T-J)$, saving $sJ$ in the tent bound by
-$A_u q(u)\le(a^2+u^2)/2$ for short rows with $u>a$
-(chord to $a$, then monotonicity). The displayed kernel decreases
-in $v$ since $uc(u)\le1$. Its average to $\xi$ thus dominates
-the full average, and its covariance with $Z(v)$ is nonnegative.
-Use $Z\ge tP$, $r/q\ge P$.
-
-Second, $W\ge(u/v)Z(v)B(v)/q(u)^2$ with
-$B(v)=\min(1,(1-v)/(v(1+v)))$ by the retained $T_v/K(v)$
-and $A_v\le v^2/q(v)$. For short rows and $v>a$ increase $B$
-to the maximum with both reciprocals below, capped at one,
-where $b=\max(.4,p_0)$:
-\[
- \left(v+\frac{-\log(1-v)-v+a/(1-a)+\log(1-a)}b\right)^{-1},
- \quad
- \left(v+\frac{v^2+a^2}{(1-v)(1+b^2)}\right)^{-1}.
-\]
-For the first, integrate the chord to $a$ then $q(x)\ge b(1-x)$
-to bound $A_v$, using $T_v\ge s$; for the second combine
-$A_v q(v)\le(v^2+a^2)/2$ with the late bound for $T_v$.
-These choices decrease, since the original is one through $a$.
-By the same covariance comparison under $\pId v/v$, replace
-$B$ inside the inner integral by $C(u)=\int_u^1B(v)\pId v/v\,/(-\log u)$.
-In particular $C(u)\ge(1-u)/4$ by averaging $(1-v)/2$.
-
-Allocate fraction $\lambda_u=F(u)/C(u)$ to this second bound,
-$F(u)=\min(.8C(u),w((1-u)/(1-cu))^2)$, with $(100w,100c)$
-in long then increasing short order
-\[
- (9,67),(30,65),(38,65),(42,65),(44,65),(46,63),
- (49,62),(52,56),(57,43),(60,37),(63,32).
-\]
-Before parts decrease $F/q^2$ to its nondecreasing minorant
-$\inf_{v\ge u}F(v)/q(v)^2$ (permitted by $Z\ge0$).
-In the early quadratic form use the Young split with weight
-$u^{-1/3}(1-.7u)$; increase the subtracted incoming weight
-to its value at the outer rank and extend outgoing integration
-to one. The two row integrals give the surviving coefficient
-\[
- e(u)=1-\frac{3/5-.7u(3/8)+(3/4)(1-u^{4/3})
-                     -2.1u(1-u^{1/3})}{2(1-.7u)} .
-\]
-Truncate the minorant first and pass upwards; the row integrals
-are bounded and $e>0$ by the cell test below. Since
-$q(u)/q(v)\ge R_u(v)/(1-v)$, where
-$R_u(v)=\max(1-v+\beta(v-\max(a,u))_+,p_0(1-u))$,
-by slope and peak chord, the total bound in units of $t$ is
-$\int(A P^2+B_* PH)$ with
-\[
- A=e(u)\inf_{v\ge u}F(v)R_u(v)^2/(1-v)^2,\qquad
- B_*=(1-\lambda_u)h_1(u).
-\]
-If $4Ag'\ge(2g-B_*)_+^2$, completing the square bounds the
-integrand below by $-(gH^2)'$.
-
-Here are the full downward sums (mesh $10^{-12}$, logarithms
-enclosed at 300 decimal places). On cell $i$ of $n=1200$,
-counting from zero, use the lower $u$ in $u/v,c,J$ and upper
-in the positive displacement $(1-u)\sigma$. In the denominator
-maximize the two branches at endpoints before subtracting the
-lower $J$ in the second. Use $1024$ right rectangles, dropping
-the nonnegative last one. For $C_i$ use the right sum of $B(v)/v$
-on mesh $1/(20n)$ from the right rank endpoint, also retaining
-$(1-u)/4$ there. Bound $\lambda_u$ above by the rational branch
-at the left divided by $C_i$, capped at $.8$; on the final cell
-use $4w/(n(1-c)^2)$ with the same cap. In $e$ use left ranks
-in the numerator except the last cube root (upper right), right
-denominator, enclosing cube roots by integer cubing.
-Set $R=R_{(i+1)/n}$. For cells $j\ge i$ with ends $x,y$
-use the minimum of
-$\lfloor .8C_j\rfloor_{12}R(x)^2/(1-x)^2$ and
-$wR(y)^2/(1-cx)^2$ since $R$ decreases and $R/(1-v)$ increases.
-On the final cell use $\min(n/5,w/(1-cx)^2)R(1)^2$.
-Multiply the rounded-down minimum by the lower $e$ to get $A_i$.
-With $B_i$ the resulting lower $B_*$, take $g=.35$ on the
-last three percent where $B_i\ge.70$; work backwards by
-\[
- g_i=\left\lfloor g_{i+1}-(2g_{i+1}-B_i)_+^2/(4nA_i)\right\rfloor_{12}.
-\]
-Linear interpolation therefore passes the square test throughout.
-The outputs at index 276 on long rows and zero otherwise are
-$330741221507/10^{12}$ and $g_j/10^{12}$ respectively.
-For long splits beyond $.5$, take $g=.4$ by the first average
-alone ($h_1\ge.8$ there). This proves the remainder prices by
-integration, extending by zero before the split when necessary.
-Cauchy at fixed $t$ adds $1/g+tD_t/N_*$ in units of $t$.
-Maximize before applying Jensen under $2t\pId t$:
-$tD_t$ increases, hence the upper sum is $E_m$ even when the
-split and peak change. This proves (iii).
-
-\textit{Combining the prices.} Use $N=4000$ crossing and $n=2000$ scaled spatial cells.
-In crossing cell $j$ let $x_-,x_+$ be the ends; in spatial
-cell $i$ write $z_-,z_+$ similarly. Use the inside limits
-of $f$ at $x_-z_-,x_+z_+$ for its lower and upper values
-$f_i^-,f_i^+$. In the incoming term at $z_+$ take
-\[
- \frac{1+i/n}{4i^2}\sum_{a=1}^i
-            (2a-1)f_a^+ b((a-1)/n).
-\]
-Round the products inside the sum, the incoming term and
-$O(z_-)$ upwards, and the positive part
-$f_i^-(1-O(z_-)/2)$ downwards. Subtract to obtain $D_i>0$.
-With upward reciprocal rounding the maximum over $j$ of
-\[
- \frac{x_+}{n}\sum_{i=1}^n\frac1{D_i}
-      +\frac{1-x_-}{\varphi(1-x_-)}
-\]
-is attained as an upper sum at cell 265 and equals
-\[1608332391864938029/1600000000000000000.\]
-All scalar sums use the mesh $10^{-12}$ with outward rounding.
-
-Here $x$ denotes the crossing coordinate $\xi$, not a variance; $s=s_\xi$ and indices start
-at one. The incoming term is increasing after rescaling to $[0,1]$
-since both $f$ and $b(zu)/b(z)$ increase with $z$ for $0<u<1$;
-$O(z)=\int_1^{1/z}(1+z)/(1+az)\pId a/a^2$ decreases.
-For example in the first cell $O(0)=1$ and the first incoming
-upper term is $(1+1/n)f_1^+/4$ before mesh rounding. The last
-summand bounds $s/\varphi(s)$ by monotonicity.
-Thus the displayed sum bounds $\int_{I_-}1/D+s/\varphi(s)$.
-For the relative prices, integer evaluation gives
-\[
- \max_m(E_m+1/\Lambda_m)=
- \frac{203290675594433296143396550310753}
- {28451939675408000000000000000000}<7.145055062 .
-\]
-Apply weighted Cauchy--Schwarz to the two sides with their
-respective prices. Together with the fallback bounds this proves both estimates, including the
-trivial coincident case. Under \eqref{p1:overlap} the second
-conclusion also bounds squared optimized rearrangement distance.
-In normalized ordinates $\delta=d(y_1-y_2)$ by \eqref{p1:AB}.
-\end{proof}
 \subsection{Root-convex potentials}\label{p1:root}
 Take $d\ge1$, $0<M<\infty$ and suppose $V^{1/p}$ is convex
 on its convex effective domain, $1<p<\infty$, with the preceding
@@ -1035,7 +645,7 @@ The first excludes $l\le a-\sqrt A$, the second excludes $l\ge a+\sqrt A$, a con
 The strict superlevel set $\{A>A_0\}$, $1<A_0<1+dx_*$, has open components by local convexity of the ambient class (intersections with small convex neighborhoods suffice). Each component has a maximum on its compact closure; it belongs to that component since the value exceeds $A_0$ and the component is relatively closed in the strict superlevel. This gives a local maximum, so there is only one component. Its closure is the weak superlevel by absence of other local maxima. Cap every member of this closure to $A=A_0$ by Lemma~\ref{p1:paths} and renormalize. This is a continuous retraction: along a convergent sequence take subsequential limits of $l$ in $[0,\infty]$, noting $l\ge\sqrt{A_0-1}$ and that all thresholds after saturation give the same profile. The image is connected. The extreme levels are singletons by uniformity and the equality cases of the two comparisons.
 \end{proof}
 
-\subsection{The contact equations}
+\subsection{Contact alternatives at fixed variance}
 Hereafter in this section the chart is heavy ($s=b(e^{t/b}-1)$, $b>d$)
 or a root ($s=t^\gamma$, $0<\gamma<1$); $d\ge1$ need not be integral
 in the profile problem. Use $w=e^{-t}r^d/Z$ and the notation
@@ -1324,646 +934,50 @@ Integrating $xq^{d-1}$ by parts gives
 $\E_2 x\le1+(d-1)\gamma$ since $xq'/q\le\gamma$.
 Thus $\chi\le(2/Q)(1/Q+1+(d-1)\gamma)<\chi_0$ on each such row.
 
-\textit{Imported theorem (Trefethen--Weideman, 2014,
-\cite[Thm.~5.1]{p1:tw}).} For an analytic integrand decaying
-uniformly at both ends of $|\Im s|<a$ with horizontal $L^1$
-norms at most $M$, infinite trapezoids of spacing $1/N$
-err by at most $2M/(\exp(2\pi aN)-1)$.
+\paragraph{Sign implications and seam diagram.}
+The axis must cross from positive to negative exactly once.
+Since $U_3-U_2>0$ there, a negative axis determinant means
+$H>0$: inserting a short knot strictly lowers $B$ at the same
+$A$ by Lemma~\ref{p1:rootfirst}. In the other direction a
+minimizing knot must be a zero with at least the axis deficit
+at the switch. We need orientation at these zeros, not a
+uniform lower bound on an objective difference.
 
-Use $a=1.4$, $x=\exp s$; the Jacobian and $e^{-x}$ give uniform
-decay since $\Re x\ge.16|x|$. Nodes $x=\exp(i/N)$ have weights
-$xe^{-x}/N$. For the prefix use the following beta recurrence.
-For both beta laws with exponent $a-1$ use the positive
-series for $e^{L(1-u)}$ and multiply the mass by $e^{-L}$
-when required. The initial term is $1/a$, the next ratio
-$L/(a+i+1)$ from index $i$. The moments of $u,u^2$ multiply
-the term by $a/(a+i+1)$ and then additionally
-$(a+1)/(a+i+2)$; the log factors are
-$-k S_1,k^2(S_1^2+S_2)$ with $S_j=\sum_{r=0}^i(a+r)^{-j}$.
-
-Tests use closed boxes, strict signs and bisection on failure,
-including uncertain denominators. A centered test uses midpoint
-value plus interval gradient on the whole box times displacements.
-Ties in splitting go to the first coordinate. Decimal floors are
-nearest binary64; coarsen nodes and weights within $3\cdot10^{-16}$
-relative by interval evaluation at 320 decimal digits, then pad.
-Assume IEEE binary64 with gradual underflow and round-to-nearest. In the interval kernel widen
-the endpoints of every elementary interval operation outwards by
-$2^{-50}$ times the maximum absolute computed endpoint plus
-$10^{-190}$, rounding to nearest, no contraction. This dominates
-both operation and padding roundoff. For logs reduce to $[1,2)$
-and split at the preceding multiple of $1/128$. Tabulate its log
-by twice the odd series in $(x-1)/(x+1)$ through degree 33
-with error $2\cdot10^{-17}$. Bound $\log 2$ between
-$.6931471805599452$ and $.6931471805599455$.
-For the remaining ratio use degree seven and $10^{-16}$
-allowance (argument at most $1/256$). For exponentials truncate
-the argument toward zero to a multiple of $1/32$, use degree
-21 after division by 256 with $4\cdot10^{-21}$ error then square
-eight times. Use degree eight on the remainder with $10^{-14}$
-allowance. The two short remainder polynomials can use ordinary
-nearest operations: in the log the numerator subtraction is exact
-and even 30 relative units of $2^{-53}$ times $.008$ suffice;
-for the exponential use 30 such units times two, in addition to
-the Taylor tail. Below $-200$ enclose the exponential by
-$[0,10^{-86}]$.
-
-\medskip\noindent\textbf{The line: projection rather than a uniform gap.}
-Now $k=\gamma$, $T=1$, $h=k(1-ly)/Z$ and
-$\chi=h(1-k+h+L)/k$. Write $g_0=1-\E J$, $U=U_1-U_2$,
-$D_3=R(U_3-U_2)$, $C=R+l$, $W=\E_2[z(x-1)]$,
-$X_3=\E_2[zx(x-2)]$.
-The seven tail primitives are the expectations under law two
-of $z,J,J^2,zJ,zJ^2,z(x-1),zx(x-2)$.
-Expansion gives $D_3=X_3+2(L-j)W$. For small $k$ use
-$j_0=j/k$, $\lambda=L/k$ and $G_1,H_1$ the unnormalized
-prefix moments of $1-u,(1-u)^2$:
 \[
- U/k=2(j_0-\lambda)+\lambda[2(1+j-L)G_1+LH_1]/P,\quad
- D_3/k=C+(k+L-2j)(C-\lambda R).
-\]
-On the axis these are $2j_0$ and $R(1+k-2j)$. Form
-$f/k=(U/k)(V_3-V_2)-(D_3/(kR))(V_1-V_2)$.
-Use Lemma~\ref{p1:rows12}. We divide $f$ by $k$ \emph{before}
-enclosing it. On the axis at fixed $y$, the limit of this quotient is
-$b(2-b)$, $b=\log(1+y)$: the two tail log variables tend to
-the same constant and the prefix log tends to zero. This follows
-also uniformly on compact $y$ intervals by dominated convergence
-and the explicit axis formulas. For $l<1$ fixed the limit replaces
-$b$ by $\log(1+y(1-l))$. This chart misses knots for which
-$l\to1$ even as $L$ stays positive. We treat these analytically.
-
-\textit{Flat face.}
-If $0<k\le1/16$, $0\le L\le8$ and $ly\le1$, then $f>0$
-in either of the following regions:
-\[
- l\ge1/2,\qquad\text{or}\qquad l\le1/2,\quad 0\le y\le1/8 .
-\]
-Here and below $y\ge0$.
-Write $C=R+l$, $W=\E_2[z(x-1)]$, $x=t-L$ on the tail.
-Let $D_3=R(U_3-U_2)$, $U=U_1-U_2$ and
-$V(J)=J^2+2g_0J$. Integrating $xz'$ and $x^2z'$ under
-the exponential law, with $(L+x)z'=k(z+l)$, gives
-\[
- 0\le W=kC-LR\le kC,\qquad
- D_3=kC+(k+L-2j)W\ge(1-k)kC,\qquad D_3\ge (1+L-k)W .
-\]
-Truncated gamma recursion on the prefix gives
-\[
- U=k(1+k-2j)+2Lj-(k-2j)/P-L(L+1/P)\ge-L(L+1/P).
-\]
-Indeed $1/P\le1+k$ and $0\le j\le k$; split at $2j=k$.
-The sign in question is that of
-\[
- R f=U\Cov_2(z,V(J))+D_3(V_2-V_1).
-\]
-
-Put $A_0=\E_1[-\log u]$, $B_0=\E_1[\log^2u]$. Then
-\[
- A_0\ge A_*:=\frac1{1+k}+\frac L{(2+k)(2+k+L)},\qquad
- B_0\le 2A_0(1+.4L).
-\]
-For the first inequality the positive series weights of
-the prefix recurrence put mass at least $L/(2+k+L)$ on $n\ge1$.
-For the second, $S_2\le S_1\le1+n/2$ in that series and
-the mean of $n S_1$ is at most $L(A_0+1/2)$ by shifting
-one index. Use $A_0\ge16/17$.
-
-Suppose first $l\ge1/2$. Set $a=ly$ and
-\[
- G=1-\min\{k\log(1+2/L),\log 2+k\log(L+2)\},\qquad
- b_*=\max\{1/(L+2),-1-\log L\}.
-\]
-Then $g_0\ge G>0$. Indeed $J\le k\log(1+x/L)$ on the tail
-and $\E_3 x=1+W/R\le2$ since $xz'\le z$.
-Also $\E_2 J\ge ak b_*$ by concavity of log in $a$.
-For the last bound use $\log(1+x/L)\ge x/(L+x)$ and
-Cauchy with $\E x^2=2$; alternatively $\E\log x\ge-1$.
-Writing $m=\max(1,g_0)$ we have
-\begin{align*}
- 0\le\Cov_2(z,V(J))&\le 2my\Var_2 z\le 2makW/L,\\
- (V_2-V_1)/(2mk)&\ge [G-k(1+.4L)]A_*+Ga b_* .
-\end{align*}
-Indeed the derivative of $V$ in $z$ is between zero and $2my$.
-The other covariance bound follows by pairing independent copies:
-the slope of $z$ in $x$ is at most $kl/L$. These bounds
-do not divide by a small tail moment.
-
-The bracket is positive and
-\[
- [G-k(1+.4L)]A_*+G b_*>1+\frac{2k}{1+L-k}.
-\]
-For a short reproducible check take $k=1/16$, which worsens
-each bound, and use 8000 consecutive closed intervals of length
-$.001$ in $L$. Use the lower ends of the maxima defining $G,b_*$
-(i.e., maximize the individual lower bounds), dropping $1-k\log(1+2/L)$ on the first cell
-but using $-1-\log L_+$ there, then ordinary interval arithmetic.
-Use 190-place logarithms and subtract $10^{-160}$ for roundoff
-(all nonzero divisors are at least $.001$ and intermediate
-magnitudes below $10^4$). The difference exceeds $.03$.
-Affine interpolation in $a$ thus makes the second line above
-strictly greater than $a(1/P+L)/(1+L-k)$. This outweighs the
-largest possible negative first term in $Rf$.
-
-In the second region $L\le 2^{-1/k}\le k^2/256$ by
-logarithmic differentiation. As $z\le x^k$, its first two
-moments are at most one by Jensen. Hence
-$.8<g_0<2$ using $J\le yz$ and the prefix mean bound
-$A_0\le 1+L/2$ from the same series. Now $V_2-V_1>k$,
-the covariance lies in $[0,1]$, and $C\ge\E x^k\ge1-e^{-1}$
-by integrating $\min(x,1)$. Thus $Rf>k^2/2-2L>0$.
-
-\textit{Projection bands.} Use the following closed tests;
-in row two take the complement of the interior of the first
-in $[0,171/256]$. The cutoff is for $k\chi$ in row one and
-$\chi$ otherwise.
-\[
-\begin{array}{c|c|ccc|ccc}
- k&\text{axis breaks }(a,b,c)& l_{\max}& L_{\max}&\text{cutoff}
- &\multicolumn{3}{c}{\text{axis leaves}}\\\midrule
- {}[3/8,5/8]&(4,8,1024)&4&8&.024&144&9098&591\\
- \text{complement}&(4,8,1024)&33/8&8&.035&261&12301&774\\
- {}[171,205]/256&(6,10,16384)&6&9&9/512&109&9245&600
+\begin{array}{c|l|l}
+ d&\text{successive pieces in }\gamma=1/p&\text{projection or seam}\\\midrule
+ 1&(0,171/256],\ [171,205]/256,\ [205/256,1)&
+      y\text{ fixed; then }w-l/5\\
+ 2,3&(0,52]/1024,\ [51,683]/1024,\ [682/1024,1)&
+      51<52,\quad682<683\\
+ 4,5&(0,1/8],\ [1/8,1/2],\ [1/2,11/16],\ [11/16,1)&
+      31/32,\ 29/32\\
+ 6,7&[1/8,1/2]&\text{floor throughout}
 \end{array}
 \]
-On the axis check positivity to $a$, negative $y$ derivative
-at all possible zeros to $b$, and negativity through $c$.
-On $[0,l_{\max}]\times[0,b]$ the successive solid counts for
-infeasibility $ly>1$, cutoff, direct and centered positivity,
-positive $l$ derivative all the way back to zero, and negative
-axis projection, are
-\[
-\begin{array}{rrrrrr}
-157&12100&11130&16851&1084&5875\\
-298&31569&58841&61212&2104&13832\\
-375&10704&8575&51037&10047&18612
-\end{array}
-\]
-The last two alternatives require $y\ge a$; use the derivative
-on $[0,l_+]$, never at an isolated endpoint. Start each row
-with clipped slabs $[i,i+1]/32$, respectively $12\!:\!19$,
-$0\!:\!11,20,21$, $21\!:\!25$. In the flat slabs through
-$1/16$ start at $y=1/8$, stop at $l=.5$ by the flat estimate.
-Use widths in $l,y,k$ weighted by $5$ if $l_-<.2$ else one,
-$1/(1+y_-)$, four. Split if the surviving $L$ upper bound
-exceeds the time cutoff plus one. Use the segment test also
-before centering when $l_-=0$ and after projection for
-$0<l_-\le l_+\le1/8$. Infeasibility and strict deficit
-exclusions are tested before signs. For the cutoff one can use
-$\chi\le(1+L)/(1+LP)$.
+In this diagram $(0,52]/1024$ means $(0,52/1024]$. Overlaps
+cover both endpoints of a change of chart; no test at power
+zero or one is being asserted. The last seam in dimensions four
+and five changes the reciprocal cut, not the direction of motion.
 
-Here are the error bounds for these tests. Start with the first
-row, using prefix index 70 throughout.
-For $L\le9$ allow $10^{-12}$ for each value and first partial:
-$|L_l|,|L_k|<60$, and integrating $1+|\log u|^3$ and summing
-the exponential remainder costs less than $10^6\,9^{70}/70!$.
-Use $L_k=-L\log L/k$, continuously at zero. With $x$ the exponential
-variable and $r=L/(L+x)$ use
-\[
- z=(L+x)^k-l,\quad z_l=r^{1-k}-1,\qquad
- z_k=(L+x)^k\{\log(L+x)-L\log L/(L+x)\}.
-\]
-In particular the derivative at fixed $l$ does not differentiate
-a fixed-$L$ integral. Intersect $z$ with the nonnegative half-line
-and $r$ with $[0,1]$ on the real nodes.
+\textit{Line implication.} Appendix~\ref{p1:lineproof} proves
+the descending crossing and the following alternatives on the
+line. Through $205/256$ the deficit localizes a candidate to
+a positive solid or to an axis projection with $f(0,y)\ge0$
+and strict increase along the segment from the axis (a negative axis
+projection itself excludes the point). The middle band
+$[3/8,5/8]$ cuts on $k\chi$, not $\chi$. Above $205/256$
+use positivity below six, then the zero orientation at fixed
+$w$ down to $w=1/32$. For $w\le1/32$ project to $s=w-l/5$:
+$\chi(l,1/w)\le\chi(0,1/s)$, hence $f(0,1/s)\ge0$.
+Along $(w,l)=(s+u/5,u)$ the inner test remains applicable and
+each zero is oriented upwards, including any initial zero.
+Thus in either case $f>0$ at a surviving positive knot, a
+contradiction.
 
-For each tail integral use $x=\exp(j/5)$, weight $xe^{-x}/5$,
-$-160\le j\le25$. Allow $10^{-8}$ for each value and each
-first partial separately. We justify this rule. For $x=\exp(s)$,
-$|\Im s|\le1.4$, $\Re x\ge.16|x|$, $\Re z\ge0$
-(the real part of the power increases with absolute imaginary
-part at fixed real part). Thus the logarithm in $J$ is analytic,
-$|1+yz|\ge\max(1,y|z|)$. With $a=|x|$ one has
-\[
- |z|\le a^k,\quad |z_l|\le2,\quad |z_k|\le 50(1+a),
- \quad |J|\le10+\log(1+a).
-\]
-For the first integrate the power derivative along the segment;
-for the third use $|L+x|\ge\max(L,a)$ and $b^k|\log b|$
-on $b\le1$ or $1\le b\le9+a$. All bounds include $L=0$.
-For clarity, on $a\ge1$ use $|J|\le10+a$ and
-$|J_i|\le1024|z_i|$ for $i=l,k$, $|J_y|\le|z|$.
-In products use $|zJ_i|\le |z_i|$ for $i=l,k$.
-Consequently each integrand before the exponential density is
-bounded by
-\[
- 50(1+a)\{2048(11+a)+(11+a)^2+2(11+a)+a^2+2a+1\}
-     +2(1+a)^2(11+a)
-\]
-also for $a<1$. Integration against $e^{-.16a}\pId a$ costs
-less than $10^{10}$. On the real left tail $a<e^{-32}$ one
-can use $10^5$: there $|z_l|\le1$, $|J|\le1024a^k<.01$
-and $|z_k|\le 6$ (use the formula for $z_k$ with cancellation,
-or split at $L=a$ and use $\log(1+a/L)\le a/L$ for $L>a$).
-The right tail $a>e^5$ is bounded by $10^8 e^{-a/2}$ including
-the Jacobian. The two omitted sums together cost less than
-$3\cdot10^{-9}$ by geometric series. 
-The imported strip bound is $2\cdot10^{10}/(\exp(14\pi)-1)$.
-For the second row use the divided formula through $1/16$,
-and $D_3=X_3+2(L-j)W$ above.
-For $k\le1/16$ retain only $l\le.5$, $y\ge1/8$ by
-the flat estimate. Enclose $L,L_l,L_k$ by intervals from
-zero to $2^{-16},.0005,.003$ and $\lambda,\lambda_l,\lambda_k$
-similarly by $2^{-12},.008,.05$. These follow directly by
-maximizing $l^{1/k}$ times the respective powers of $1/k$
-and log factors, with maxima at $l=1/2,k=1/16$.
-On the axis the six quantities vanish. The extension to
-$k=0$ is by limits. Intersect $\log(L+x)-L\log L/(L+x)$
-with $(1-r)\log(L+x)-r\log r$, $r=L/(L+x)$, using zero
-for $0\log0$. Bound $L+x$ below by $x$. On all boxes with
-$L\le9$, $|L_l|,|L_k|<1000$ (for the second use
-$L|\log L|/k$). Use the prefix through 70 with $10^{-12}$
-allowance as before; $10^8\,9^{70}/70!$ suffices for its tails.
-
-For the seven tail primitives and first partials use
-$x=\exp(i/6)$ with weights $xe^{-x}/6$, $-288\le i\le31$,
-and absolute allowance $10^{-8}$ each. To check uniformity on
-the new face, on the strip of the first mesh, $a=|x|$,
-use $|z|\le1+a$, $|z_l|\le2$ and
-$|z_k|\le 10(1+a)(5+|\log a|)$.
-Indeed $\max(L,a)\le |L+x|\le9+a$ and
-$|r\log r|\le 1/e+\pi/2$.
-The integrands before the exponential factor are bounded by
-$10^6(1+a)^3(5+|\log a|)$ by the product rule, using
-$|J|\le10+\log(1+a)$ and the same log derivative bounds.
-Its integral against $e^{-.16a}\pId a$ is below $10^{13}$
-(split at one and use $\log a\le a$ above one).
-The strip error is below $2\cdot10^{13}/(\exp(16.8\pi)-1)$.
-The omitted real sums cost less than $10^{-9}$:
-on the left sum $10^7(5+|i|/6)e^{i/6}/6$; on the right
-use $10^{10}e^{-a/2}$ including the Jacobian and sum
-geometrically from $a=e^{32/6}$.
-
-For the third row use the second mesh with the following allowances.
-Use $L$ up to ten in the
-enclosures, discarding boxes above the cutoff and splitting
-when ten is exceeded on a surviving box. The degree 70 prefix
-allowance $10^{-12}$ still suffices: $|L_l|,|L_k|<60$ and
-the exponential tail with one derivative and up to three
-log factors is bounded by $10^8\,10^{70}/70!$.
-
-Use the same $320$ exponential nodes of spacing $1/6$ in
-log coordinates. On $|\Im\log x|\le1.4$ set $a=|x|$.
-The sector argument of the first mesh gives
-$|z|\le1+a$, $|z_l|\le2$, $|z_k|\le10(1+a)(5+|\log a|)$
-and $|J|\le12+\log(1+a)$. For $i=l,k$ use
-$|J_i|\le16384|z_i|$, $|zJ_i|\le|z_i|$ and use
-$|J_y|\le|z|$. Thus each of
-\[
- z,\ J,\ J^2,\ zJ,\ zJ^2,\ z(x-1),\ zx(x-2)
-\]
-and its three first partials is bounded by
-$10^8(1+a)^3(5+|\log a|)$. Its integral with weight
-$e^{-.16a}$ is less than $10^{14}$ by splitting at one.
-With $r=e^{-1/6}$ the strip and two omitted sums together
-cost at most
-\[
- \frac{2\cdot10^{14}}{\exp(16.8\pi)-1}
- +\frac{10^8 e^{-48}}6
- \left(\frac{54r}{1-r}+\frac{r}{6(1-r)^2}\right)
- +2\cdot10^{11}\exp(-e^{32/6}/2)<10^{-8}.
-\]
-Indeed on the right absorb the Jacobian and polynomial into
-$10^{11}e^{a/2}$ for $a\ge e^{32/6}$ and sum geometrically.
-Use $10^{-8}$ per entry and derivative, or $10^{-7}$ if
-the upper $y$ endpoint exceeds $1024$.
-
-\textit{Why projection suffices.}
-For $y\ge1024$ put $b=\E J$ on the axis. Under laws 2 and 3
-the variances of $J$ are at most $2k^2$, by contraction in
-$\log x$ and the gamma log variance
-$\sum_{n\ge0}(n+a)^{-2}<2$ for shape $a\ge1$.
-Their mean difference is between zero and $\sqrt2 k$, by
-Cauchy since the coefficient of variation of $x^k$ is at most
-one (the gamma moment ratio increases to two at $k=1$ by
-log-convexity). Thus $\E_i(J-b)^2\le4k^2$ for $i=2,3$.
-Also $b\ge\log y-k>6$ by integrating the negative part of
-$\log x$ under law 2. Hence
-\[
- V_1-V_2\ge b^2-2b-1/2-4k^2,\qquad
- V_3-V_2\le4k^2+2\sqrt2 k .
-\]
-These follow by completing the squares and using $\E_2J\le b$.
-
-At $k=171/256$, $b=\log(1024)-k$, and at $k=205/256$,
-$b=\log(16384)-k$, respectively, the first lower bound exceeds
-$2/(1-k)$ times the second upper bound. This persists for
-smaller $k$, larger $b$; $2j/(U_3-U_2)\le2/(1-k)$.
-Thus the remote sign is strictly negative and the descending
-axis zero is unique.
-
-Through this zero $\chi\ge(1-k)/(1+b)$, now with $b$ the
-second axis break, since $\Gamma(1+k)\le1$. This clears all
-three cutoffs. At the time cutoff and above use
-$LP=e^L L^{-k}\int_0^L t^ke^{-t}\pId t$; the integral is
-at least $1/((1+k)(2+k))+e^{-1}-e^{-3}$ using $1-t$ to one
-and integrating to three thereafter. Since $(1+L)L^ke^{-L}$
-decreases there, $\chi\le(1+L)/(1+LP)$ contradicts the cutoff
-(use $8^{5/8}<4$, $8^{171/256}<33/8$, $9^{205/256}<6$).
-For $y\ge a$ feasibility gives $l\le1/a$. Since
-$R\ge\Gamma(1+k)-l$ and $\Gamma(1+k)\ge1-e^{-1}>1/2$,
-\[
- \frac{h(l,y)}{h(0,y)}\le\frac{1-ly}{1-2l},\qquad
- \frac L{1-k}\le(a-2)l
-\]
-by $a^{1-1/k}\le(a-2)(1-k)$ at the largest $k$ of each band.
-Hence $h^2$ and $h(1-k+L)$ are no larger than on the axis.
-This forces $y\le y_*$ and $f(0,y)\ge0$. The solid tests
-therefore give $f(l,y)>0$ at every surviving positive knot.
-
-\textit{The displaced projection, $205/256\le k<1$.}
-Let $205/256\le k=1/p<1$, $l=L^k$, $w=c+l=1/y$,
-$\theta=l/w$, $0\le\theta\le1$. A minimizing genuine knot
-has $L<10$. For $w\le1/6$, putting $s=w-l/5$,
-\[
- \chi(l,1/w)\le\chi(0,1/s)\le\chi(0,1/w).
-\]
-For $L\ge10$ normalize at one. Then $J=k\log t$ before the
-join, $0\le J\le k\log t$ afterwards. By Jensen and $a\le2$,
-$g(L)\ge1+k\log(L/2)>1+1.6k$. The layer stochastically
-dominates an exponential by the increasing density ratio. Thus
-$B\le k^2(2+8/e^2)<3.1 k^2$, integrating the negative log
-part against the exponential and using $(\log t)_+^2\le4t/e^2$.
-Consequently $g^2-1-B>kg$ at the join (check the concave
-quadratic at $k=.8,1$). As in Lemma~\ref{p1:normal}, $D(L)\le0$
-implies $m(L-a)>gJ'$ on the right. The decrease of $g/(t-a)$
-and of $J'$ propagates strict negativity of $D'$ along the
-tail, contradicting \eqref{p1:tailzero}.
-
-Write $G=\Gamma(1+k)$, $h_0=kw/(G+w)$. By Lemma~\ref{p1:rows12},
-$R\ge G-l$, and $1\ge G\ge1-e^{-1}>.63$. Hence
-\[
- h/h_0\le(1-\theta)/(1-.21\theta)\le1-.79\theta,\qquad
- L/h_0\le(7/6)\theta .
-\]
-For the second use $w^{1/k-1}\le k$ by $\log(1/w)>1$.
-Now $(1-.79\theta)(1-.79\theta+7\theta/6)
-\le(1-\theta/5)^2$ and $ks/(G+s)\ge h_0(1-\theta/5)$.
-Compare separately $\eta h$ and $h(h+L)$.
-
-\textit{Dividing the translation.}
-Let $0<w\le1/32$, $0\le l\le w$ and use the same band.
-Use the actual radius with tail $c+t^k$, prefix $w(t/L)^k$,
-and put
-\[
- M=(t-a)^2-A,\quad N=(1+\log r-b_0)^2-1-B,\quad
- m_1=\E_1 N/\E_1 M,\qquad D_1=N-m_1M .
-\]
-Use the limiting prefix law at zero. Then $\E_1 M>0$ and
-the sign of $f$ is the sign of
-\begin{equation*}
- F=wk\int_0^1 u^{k-1}e^{-Lu}D_1(Lu)\pId u
-    +k\eta\int_L^\infty e^{-t}K_\eta(t)D_1(t)\pId t,\qquad
- K_\eta(t)=\frac{t^{-\eta}-1}{\eta}.
-\end{equation*}
-At zero use $\log r(Lu)=\log w+k\log u$ in the first integral.
-Indeed $h\le kw/(G-l)<.054$, $a=1+k-h$, $A\le2$ and
-$L\le1/32$, giving positivity. Integration of the derivative of
-$e^{-t}r((\log r-b_0)^2-B-m_1 M)$ gives
-$\int e^{-t}r'D_1=0$ for $L>0$: the time derivative term
-integrates to zero by centering. Thus $F=-ke^{-L}\E_2D_1$.
-At $L=0$ the first integral including its factor $wk$ equals
-$w((b_0-\log w)^2-B-m_1(a^2-A))$, precisely the boundary
-term required by the same integration. Alternatively take the
-limit. The zero full and prefix means give
-$\E_2D_1+yR\E_3D_1=0$. Elimination in Lemma~\ref{p1:rows12}
-now gives $yR f=-Z(\E_1 M)\E_2D_1$ with its mixture normalizer.
-
-Here is the rescaling. Write
-\begin{gather*}
- b=\log(1/\eta),\quad Y=\eta b/w,\quad c=(1-\theta)w,\\
- d_0=\log(1/w),\quad T=1/d_0,\quad \rho=\eta d_0/w=Y d_0/b .
-\end{gather*}
-The deformed logarithm $(x^h-1)/h$ at $h=0$ is $\log x$;
-$K_\eta$ is its negative at $h=-\eta$. After terms through
-$h^{j-1}$ its absolute remainder is at most
-$|h|^j|\log x|^{j+1}e^{|h\log x|}/(j+1)!$, by the exponential
-series. No unscaled reciprocal intercept is needed at this end.
-Use $P,Q$ for the normalized laws proportional to
-$u^k e^{-Lu}$ and $u^{k-1}e^{-Lu}$ on $(0,1)$, respectively;
-let $q_0$ be the latter normalizing integral before division.
-For either law take moments of $u,u^2,j=k\log u,j^2$.
-Use $\Delta$ for the difference of these moments, $Q$ minus $P$.
-Set $G=T(1-b_0)-1$, $\mu=T^2m_1$, and write
-$I(V)=\int_L^\infty e^{-t}K_\eta(t)V(t)\pId t$.
-Then
-\begin{align*}
- C&=kq_0\{2G\Delta j+T\Delta(j^2)
- -\mu Ld_0(L\Delta(u^2)-2a\Delta u)\},\\
- R_0&=k\{\mu I(M)-T^2I(N)\},\qquad F/(wd_0)=C-\rho R_0 .
-\end{align*}
-This subtracts the zero $P$ mean \emph{before} evaluation.
-Products $wd_0$ extend by zero, $Ld_0=\theta wd_0\,l^{p-1}$.
-At fixed positive $Y$ as $\eta\downarrow0$, uniformly in
-$\theta$, $C\to1$, $\mu\to1/2$, $I(M)\to1$, $I(N)=O(1)$.
-Indeed $a,A\to2$, the prefix moments have their elementary
-beta limits, and the last integral bounds follow from
-$|K_\eta|\le(1+t^{-1/5})|\log t|$, $r\ge t^k$ on the tail,
-and dominated convergence. For $I(M)$ integrate
-$-e^{-t}(t^2-4t+2)\log t$ by the gamma recurrence.
-As $d_0=b-\log b+\log Y$, the continuous limiting test is
-$1-Y/2$, locally uniformly for $0<Y<\infty$. It vanishes at
-two; the limit does not give a positive constant gap there.
-
-\textit{End orientation.}
-For $0<w\le1/32$ the axis sign is negative when $\rho\ge8$.
-Every axis zero has $F_w>0$. At any zero with $\rho\le8$,
-including an axis zero, the derivative in the direction
-$(\dot w,\dot l)=(1/5,1)$ is positive. At $l=0$ use a
-right derivative. For $0<\eta\le2^{-110}$, the axis has
-opposite signs, positive then negative, at $Y=1,5$.
-We specify the enclosing calculations. First, an independent
-analytic band at $p_{\rm low}=1/(1-2^{-110})$ and below.
-On the axis take $0\le T\le1/64$, $0\le w\le e^{-64}$,
-$0\le\eta\le2^{-110}$ as independent intervals. At $250$
-decimal interval digits use
-\[
- C=\frac{2(1+Tb_0)}{1+k}+\frac{2Tk}{(1+k)^2},\qquad
- \mu=\frac{(1+Tb_0)^2-T^2B-TC}{a^2-A}.
-\]
-Compute mass, first and second log moments with $r=w+t^k$
-and use the exact $h$ formulas. In the five integrals $I$
-of $1,t,t^2,\log r,\log^2r$, replace $K_\eta$ at each node
-by $-\log t+[0,\eta\log^2t\,e^{\eta|\log t|}/2]$.
-With the inner rule below, direct substitution gives
-$.95<C<1.06$, $.42<R_0<.58$.
-For $b\ge110\log2>76$ the two indicated $w$ lie below
-$e^{-64}$, and $1-\log b/b>.9$. Thus $\rho\le1$ at the
-first point and $\rho>4.5$ at the second. The same calculation
-bounds the entire face, not just a sequence of small powers.
-
-For the orientation over the full band use a dot for either
-$(\alpha,\lambda)=(1,0)$ on the axis or $(1/5,1)$ in the solid.
-A star denotes $w$ times this derivative with the normalizing
-$d_0,T$ held at their base values; the actual $\log w$ in
-the score still varies, so $G^*=T(\alpha-b_0^*)$.
-Use $b_l=l^{p-1}\in[0,1]$, $\dot L=\lambda b_l/k$,
-$\dot c=\alpha-\lambda$. For $g=1+\log r-b_0$ form the tails
-\[
- M^*=-2a^*(t-a)-A^*,\qquad
- N^*=2g(w\dot c/r-b_0^*)-B^*.
-\]
-For clarity, the four starred moments $a,A,b_0,B$ are
-integrals of $t-a,M,g,N$ respectively against the signed
-measure $e^{-t}w\dot r\,\pId t$ divided by the actual full mass.
-On the prefix its mass before division is
-$w(\alpha L-w\lambda b_l)\int_0^1u^k e^{-Lu}\pId u$, with
-conditional law $P$; the tail uses $w\dot c$. The endpoint
-terms cancel by continuity. Compute $C^*,\mu^*$ by the product
-and quotient rules on the prefix formulas using $L^*=w\dot L$.
-The test at a possible zero is
-\begin{align*}
- \dot F/d_0={}&\alpha C+C^*
- +\rho k\{T^2 I(N^*)-\mu^*I(M)-\mu I(M^*)\}\\
- &-e^{-L}(\lambda-k\dot L)E,\\
- E={}&-2G\E_P j-T\E_P j^2\\
- &-\mu Ld_0\{L(1-\E_P u^2)-2a(1-\E_P u)\}.
-\end{align*}
-Here $E=T D_1(L)$ by the prefix zero.
-In particular $\eta kK_\eta(L)\dot L=\lambda-k\dot L$:
-dropping this lower endpoint term would not be uniform near
-the axis. These derivatives at zero follow also by integrating
-the continuous right limits for fixed $w>0$, $k<1$.
-
-Here and in the outer test we use the outward arithmetic
-of the first mesh. For each inner integral on the tail
-take $t=L+x$, $x=\exp(i/8)$, $-576\le i\le47$, weights
-$xe^{-x-L}/8$. Allow $10^{-10}$ per primitive. In addition
-to the eight entries above use the unweighted five without
-$K_\eta$, and $I(w/r),I(w\log r/r)$. Evaluate $K_\eta$
-by $-\log t$ times the increasing function $(e^z-1)/z$ at
-$z=-\eta\log t$, using the series through degree twelve
-with error $10^{-20}$ for $|z|\le1/16$. On the real nodes
-intersect $r$ with $[\max(w,\min(1,x)),1000]$ and $w/r$
-with $[0,1]$. For $T<1/128$ both $w$ and $wd_0$ lie in
-$[0,10^{-52}]$; otherwise use their monotone endpoint values.
-
-To check the rule, on the strip $|\Im\log x|\le1.4$ put
-$z=|x|$. We have $|t|\ge\max(L,z)$,
-$|r|\ge\max(c,|t|^k)$, $|w/r|\le2$. Log moduli are bounded
-by $5+|\log z|$ and the integral form of $K_\eta$ costs at
-most an additional factor $1+z^{-1/5}$. Hence the envelope
-before the exponential density is
-\[
- 100(1+z)^3(5+|\log z|)^3(1+z^{-1/5}).
-\]
-Its integral against $e^{-.16z}$ is below $10^{14}$
-(split at one, bound $\log z$ by $z$ on the right).
-The periodization argument of the first mesh gives error
-at most $2\cdot10^{14}/(e^{22.4\pi}-1)$, plus
-\[
- 1600(77)^3 e^{-.8\cdot72}/(8(1-e^{-.75/8}))
- +10^{12}\exp(-e^6/2)
-\]
-for omitted tails, by geometric summation. For both prefix
-laws use the beta recurrence with initial
-parameter $k+1$ or $k$, through index 18, and restore
-$e^{-L}$. Before normalization allow $10^{-18}$ per entry
-and starred derivative: $L<1/30$, and
-$10^6/(30^{18}18!)$ suffices, integrating up to two log
-powers against $u^{-1/5}$.
-
-Start at the ten intervals $[i,i+1]/32$ in $T$ clipped at
-$37/128>1/\log32$. Use $\theta=0$, $\eta\in[0,51/256]$
-on the axis, and $[0,1]$, $[0,5/64]$ respectively in the
-solid, intersecting the latter with $\eta\le8wT$.
-On the axis accept strict negativity by $\eta R_0>wTC$,
-or strict positivity by the reverse comparison with
-$\eta<8wT$. Otherwise require $C,R_0>0$, $C/R_0<8$ and
-a positive derivative using $\rho=C/R_0$ at a zero.
-In the solid exclude zeros by $C>0\ge R_0$ or by disjointness
-of $C/R_0$ from $[0,8]$ when $R_0>0$. Otherwise require the
-positive derivative using $[0,8]$ intersected with the ratio
-when available. Bisect the largest weighted width in
-$T,\theta,\eta$ with weights $(6,.5,8)$ or $(6,.5,32)$,
-respectively, breaking ties in that order. Split before
-division if prefix positivity is undecided. These tests
-terminate on both closed domains: 45 axis leaves and 63 solid leaves,
-including two empty intersections. The derivative test uses
-only values at zeros and does not assert global monotonicity.
-
-\textit{Outer zeros on the same band.}
-For $205/256\le k<1$, $f(0,y)>0$ up to six, and $f_y(0,y)<0$
-at every axis zero on $[6,32]$. On the feasible solid
-$0\le l\le10$, $L<10$, $0\le y\le32$, $ly\le1$, one has
-$f>0$ below six, and $f_l>0$ at every zero for $y\ge6$.
-Use the nonflat determinant divided by $k$ in
-the projection calculation, and the rule of the third projection band,
-with the following changes. Include $k=1$ in interval
-enclosures, taking $[0,1]$ for ambiguous powers of zero with
-exponent containing zero and base at most one. For surviving
-boxes enclose $L$ up to eleven, splitting if necessary. Use
-prefix index 82 instead of 70; $10^9\,11^{82}/82!<10^{-12}$
-covers the differentiated remainder. The strip bounds for
-$z,z_k$ continue to hold: $L\le11$, $k\ge.8$ and
-$|\arg(L+x)|\le1.4$. For example in the second formula use
-\[
- (L+x)^k\{(1-r)\log(L+x)-r\log r\},\qquad r=L/(L+x),
-\]
-with the continuous convention and $|r|\le1$.
-The seven values and partials use the same $10^{-8}$
-allowance. Both finite rules use $320$ decimal interval digits
-to generate nodes and weights, converted with relative error
-below $3\cdot10^{-16}$ before padding; no floating contraction
-or fast arithmetic reassociation is used.
-
-A useful refinement concerns the common power $\beta=l^{1/k-1}$.
-If the direct derivative does not settle the test at $l\le1/4$,
-use
-\[
- L_l=\beta/k,\qquad z_l=\beta(L+x)^{k-1}-1 .
-\]
-At fixed undifferentiated entries the entire derivative is
-affine in $\beta$. Test both endpoints of its box enclosure
-using the same endpoint throughout each evaluation. This
-interpolates derivatives, not values of $f$ at different knots.
-Even for these independent endpoints the strip error suffices.
-On $a=|x|<1$ use $|z_l|\le1+1.01a^{-1/5}$,
-$|J_l|\le32|z_l|$, $|zJ_l|\le|z_l|$,
-$|J|\le6$. Thus an extra $10^4 a^{-1/5}$ covers the
-small-$a$ entries; its strip integral is below $10^6$
-and its omitted left sum below
-$10^4 e^{-.8\cdot48}/(6(1-e^{-.8/6}))$.
-For $a\ge1$ the existing envelope has ample room.
-
-Use slabs $[i,i+1]/32$, $25\le i\le31$, clipped to the
-band. Use axis intervals $[0,6],[6,32]$ and solid rectangle
-$[0,10]\times[0,32]$. Exclude strictly infeasible products
-and lower $L$ endpoints at least ten. Test value signs by
-direct intervals or the centered rule of the first mesh.
-On the second axis interval either strict sign or a negative
-$y$ partial suffices. In the solid accept positivity everywhere;
-only on boxes with lower $y$ endpoint at least six also accept
-negativity or a positive $l$ partial. Use the same split priority
-as in the first mesh. The combined leaf count is $220310$
-($139+5722$ axis and $214449$ solid). All faces are included. No projection
-is needed during subdivision.
-
-The inner and outer tests agree at $w=1/32$ by translation.
-Since $\rho\to\infty$ at fixed $\eta>0$, the axis has one
-descending zero; positive derivative at a zero forces an upward
-crossing in $w$, precluding a second one. The limiting test at
-$Y=2\pm\epsilon$ gives $\eta\log(1/\eta)y_*\to2$.
-Consider a genuine minimizing knot matched through the switch.
-Its deficit is at least the axis deficit at the zero.
-If $6\le y\le32$, projection to $w$ by the displaced comparison
-gives $f(0,y)\ge0$. Hold $w$ fixed and increase the knot
-from zero. Every zero would cross upwards, so $f(l,y)>0$.
-Below six use the outer test directly. For $w\le1/32$
-project instead to $s=w-l/5$. The axis sign at $s$ is
-nonnegative, so $\eta\log(1/s)/s<8$. Along
-$(s+u/5,u)$, $0\le u\le l$, feasibility persists and
-$\rho$ only decreases. The inner orientation test therefore gives
-$F>0$ at the knot by the same crossing argument. This
-contradicts Lemma~\ref{p1:rows12} in all cases. Apply
-Lemma~\ref{p1:pieces} and strict origin loss from
-Lemma~\ref{p1:rootfirst} on the other side.
-
-\medskip\noindent\textbf{Dimensions two through seven.}
-The calculations below use two charts. At the logarithmic end
-we translate the contact equation before differentiating it;
-at the high-power end we divide the time differences before
-enclosing the moments. Both operations are necessary off the axis.
+\textit{Higher-dimensional obligations.} The remainder of the proof
+uses the following closed tests. Their calculations are given in
+Appendix~\ref{p1:multicert} and the subsequent subsections.
 
 \textit{Domains and sign predicates.} With a floor use
 \[
@@ -2015,663 +1029,6 @@ with the next term as error. Use the zeroth through second
 moments with $320$-place intervals. This rejects a slope
 test, not the conclusion of Proposition~\ref{p1:all15}.
 
-\textit{Direct evaluation.} Brackets integrate against $e^{-x}\pId x$.
-Use prefix integrals $P,G,H_2,B_1,C_1$ with factors
-$1,1-u,(1-u)^2,-k\log u,k^2\log^2u$.
-Use a fixed shift $o$ in each box, for example the midpoint
-log value at $x=1$. Set $J_c=d\log q-o$ on the tail.
-Take bracket means with factors
-\[
- q^{d-1}(1,z,x,J_c,J_c^2,zJ_c,zJ_c^2)
-\]
-called $T,R,X_2,F,O,V,W$ in order. Also take the means
-$H_0',H_1'$ and their first moments $K_0',K_1'$ with factors
-\[
- x(L+x)^{\gamma-1}q^{d-2}\big((d-1)y,1+dyz\big).
-\]
-With $b=(yV+F-L(B_1+Po))/Z$, $a_0=1-b$, evaluate
-\begin{align*}
- u_2&=\gamma(K_0'+2(L-j)H_0')/T,\\
- U_3-U_2&=\gamma(K_1'+2(L-j)H_1')/R-u_2,\\
- U_1-U_2&=L(2(1+j-L)G+LH_2)/P+2(j-L)-u_2,\\
- v_2&=(O+2a_0 F)/T,\qquad V_3-V_2=(W+2a_0V)/R-v_2,\\
- V_1-V_2&=(C_1-2(a_0-o)B_1)/P+o(o-2a_0)-v_2 .
-\end{align*}
-The first two rows integrate by parts against $x e^{-x}$
-and $x^2e^{-x}$. The shift adds a common constant to all
-three log scores and cancels. Use interval differentiation
-in $l,y,\gamma$. In particular with $r=L/(L+x)$,
-\[
- z_l=r^{1-\gamma}-1,\qquad
- z_\gamma=(L+x)^\gamma((1-r)\log(L+x)-r\log r).
-\]
-Use $L_\gamma=-L\log L/\gamma$ and extend $r\log r$ by zero.
-For the projection check alone only $P,T,R,X_2$ are needed.
-
-On the final axis face use $w=1/y\in[0,1/8]$,
-$q=w+z$, $o=0$, $Z=wT+R$, $h=kwT/Z$, $b=(wF+V)/Z$.
-The two derivative factors in parentheses become
-$d-1,w+dz$. Check $U_3-U_2>0$. In the prefix replace
-$-o$ by $r_0=d\log w$; use its upper endpoint in
-$C_1/P+r_0^2-2r_0 B_1/P+2a_0(r_0-B_1/P)$ for a lower
-bound, checking $r_0-B_1/P+a_0<0$ there. This does not
-evaluate a logarithm at zero.
-
-Except on the intermediate $[51,683]/1024$ rows divide both
-time differences by $\gamma$ analytically: replace $j/\gamma$
-by $d(1-h/k)$, retain both terms in $2(j-L)/\gamma$,
-and use $L/\gamma$ as a single quantity.
-This preserves the sign and all required orientations.
-
-\textit{Intermediate rows in dimensions two and three.}
-Here require both $\chi_l<0<f_l$ when $f\le0$ up to $Y$.
-Use prefix index 88; through $L=13$ the errors including first partials
-are below $10^{-12}$ by $10^{10}13^{89}/89!$:
-differentiate $e^{L(1-u)}$ termwise, using $|L_l|,|L_\gamma|<800$,
-$k<2.002$, and integrate the first three absolute log powers.
-For the brackets use the periodization of the first mesh,
-$x=\exp(i/7)$, $-360\le i\le39$, weight $xe^{-x}/7$,
-allowance $10^{-9}$ per entry and needed partial derivative.
-Here are details for checking this margin. On the strip
-$|\Im\log x|\le1.4$ put $a=|x|$, $C=\max(1,a^{.668})$,
-$H=6+|\log a|$. The sector gives $|z|\le C$ by integrating
-along the segment, $|L+x|\ge\max(L,a)$, $\Re z\ge0$.
-For $m=x(L+x)^{\gamma-1}$ use
-\[
- |m|\le C,\quad |m_l|\le21,\quad |m_\gamma|\le 50CH,\quad
- |z_l|\le2,\quad |z_\gamma|\le12CH .
-\]
-Indeed $|L\log L/(L+x)|\le H$ by splitting at $L=a$
-and $L=1$, and $|x/(L+x)|\le1$.
-For the log rows $|q|\le9C$, $|J_c|\le6H$,
-$|\partial J_c|\le300CH$; on the reciprocal face only
-values are used, with $|q|\ge a^\gamma$. For the projection
-alone $|q|\le65C$. Substitution and the product rule bound
-each required integrand without exponential weight by
-$10^6(1+a)^3 H^3$. Its integral against $e^{-.16a}\pId a$
-is below $10^{17}$ (split at one, use
-$\log a\le 3a^{1/4}$ above one). The strip loss is thus at most
-$2\cdot10^{17}/(\exp(19.6\pi)-1)<5\cdot10^{-10}$.
-For the omitted left sum use the first omitted bound times
-$1/(1-.88)$ by consecutive ratios; on the right absorb the
-polynomial and Jacobian in $e^{a/2}$ from $a=e^{40/7}$ on.
-Together they cost less than $10^{-10}$.
-
-Generate nodes and weights at 320 decimal interval digits;
-each stored value has relative error below $3\cdot10^{-16}$.
-Use the padded binary64 operations of the first mesh
-without contraction. Start with the 21 successive intervals
-of width $1/32$ meeting $[51/1024,683/1024]$ in positive
-length, clipped to it. For each start the axis at $[0,8]$,
-the face at $Y$, the reciprocal interval above, and the
-two $(l,y)$ rectangles
-$[0,1/Y]\times[Y,64]$, $[0,6]\times[0,Y]$.
-Discard only $ly>1$ or $L\ge12$ on the solids.
-Split if $L_+>13$ or a denominator cannot be bounded away
-from zero. Otherwise test the stated disjunctions directly,
-also allowing the value enclosure at the midpoint plus
-the interval gradient times displacements on the whole box
-for $\chi,f$ except on the reciprocal face. A derivative test
-uses the full box. Bisect the largest of the three widths
-weighted respectively by
-\[
- (2\ \text{if }l_+\le1,\ 2/\gamma_-\ \text{otherwise}),
- \quad 1/(1+y_-),\quad
- (7\ \text{if }\gamma_-<.16,\ 3\ \text{otherwise}).
-\]
-The terminal counts in dimensions two and three respectively
-are 397227 and 1821899, with no unresolved boxes.
-
-\textit{High-power localization, including the off-axis cap.}
-For $d=2,3$ take the same five starting faces with both $l$
-ceilings $5/8$, seven consecutive $1/128$ slabs clipped at
-$52/1024$, power weight ten, other weights unchanged.
-Use index 98 and the spacing $1/10$ specified below. The two
-totals are $17041,56964$ with zero unresolved boxes.
-On these rows use no $\gamma$ partial or centered
-test. Bound $L/\gamma^i$ for $i=0,1,2$ by zero and the
-upper endpoints, and $L/(l\gamma^2)$ similarly; these powers
-increase in both arguments there. Use $L_l=L/(l\gamma)$.
-For $y\le1/16$ a useful additional direct test uses no log
-shift. Write $a_0=1-\E J$ and $u_i=(U_i-U_2)/\gamma$.
-If $a_0>0$ and $V_1<0$, bound
-\[
- V_2\ge y\,2a_0d\E_2(z/q)=yB_0,\qquad
- 0\le V_3-V_2\le y\,d\max(1,a_0)\E_3[z(2+dyz)]=yB_1 .
-\]
-Use the elementary log bounds and covariance of increasing
-functions. For $a_0>.6,L<.001$, the prefix sign follows
-also from $\E_P j^2/(-\E_P j)\le2ke^L/(1+k)<1.2$
-with $j=k\log u$. Test $u_3>0$ and
-$u_3B_0+\min(0,u_1)B_1>0$; strictness includes $y=0$.
-
-These are bounds on real intervals, not loops over representable
-powers. Indeed $L=l^{1/\gamma}$ and $L/(l\gamma^2)$ have
-nonnegative partials here by $-\log l>2\gamma$, and extend
-by zero at $\gamma=0$, uniformly on the stated rectangle.
-Use $L_l/\gamma=L/(l\gamma^2)$ directly. Below exponent
-$-200$ the enclosing exponential has positive upper endpoint
-$10^{-86}$, even if the exact value is subnormal. No operation
-on a zero slab requires a floating reciprocal of its left end.
-In particular $0<\gamma\le10^{-402}$ is included; a binary64
-loop starting at that positive number would give no proof.
-
-For the cap $l\ge5/8$ the preceding uniform limit fails.
-Use $a_0=1-\E J$, $j=k\log u$ on the prefix.
-Put $X=((L+x)^\gamma-1)/\gamma$, using the logarithm
-at zero parameter. Check $a_0>0$. With $T,R$ the two
-tail masses, the following bounds avoid division by $R$:
-\begin{align*}
- (V_2-V_1)/\gamma
- &\ge d\,\E_P[-2a_0\log u-k\log^2u]
-   +2a_0 d y l\,\E_2[\log(1+x/L)/q]=B_0,\\
- 0\le R(V_3-V_2)/\gamma^2
- &\le 2d\Lambda y T\Var_2 X=B_1 .
-\end{align*}
-Indeed $z/\gamma\ge l\log(1+x/L)$ and
-$R(V_3-V_2)=T\Cov_2(z,J^2+2a_0J)$.
-The derivative of the log score in $z$ is
-$2dy(a_0+d\log q)/q$. The maximum of the last quotient
-on $q\ge1$ is $\Lambda=a_0$ if $a_0\ge d$, and
-$\Lambda=d\exp(a_0/d-1)$ otherwise, by differentiation.
-Apply the independent-copy covariance identity.
-Check $B_0>0$, $U=R(U_3-U_2)/\gamma>0$ by the integrated
-rows, and $UB_0+\min(0,U_1-U_2)B_1>0$.
-Use the upper $L$ in the numerator log of $B_0$ and
-center $X$ by its value at the midparameters and $x=1$.
-Start with $[0,12]\times[0,52/1024]\times[5/8,5/4]
-\times[0,2]$ in $L,\gamma,l,y$, intersect $l$ with
-$L^\gamma$ and discard empty, infeasible or strictly
-low-$\chi$ cells. Bisect by widths with factors
-$1/(1+L_-),12,2,1$. This takes 404 and 930 leaves.
-
-The positive test follows on multiplying $f$ by $R/\gamma^2$:
-the negative part of $U_1-U_2$ needs the upper covariance
-bound, whereas its positive part may be discarded.
-For both of these charts use $-940\le i\le60$, $N=10$,
-error $10^{-9}$ per bracket and necessary derivative.
-Here are bounds for reproducing the Laplace remainder.
-On $|\Im\log x|\le1.4$ write $a=|x|$, $H=10+|\log a|$,
-$S=\max(1,a^\gamma)$. Use $|L+x|\ge\max(L,a)$,
-$|z|,|x(L+x)^{\gamma-1}|\le S$,
-$\Re z\ge0$, $|q|\le9S$ ($65S$ for projection alone).
-On the reciprocal axis $|q|\ge a^\gamma$ and only values
-are needed. Thus the direct shifted logs cost at most $10H$.
-
-For $m=x(L+x)^{\gamma-1}$,
-$|m_l|\le|L/(L+x)|^{1-\gamma}/\gamma$.
-On the zero-end rectangles this is bounded by
-$a^{-1/4}L^{1/4}/\gamma\le 3a^{-1/4}$ (maximize at
-$5/8,52/1024$); $|z_l|\le2$. On the cap use
-$|X|\le 4SH$ by integration in the exponent; the auxiliary
-$\log(1+x/L_+)$ costs at most $10H$ since depth is at most
-96. Combining the factors gives the common majorant
-\[
- 10^{10}(1+a)^5 H^3(1+a^{-.335})
-\]
-before the exponential weight. 
-Here only two powers of $q$ occur in the projection; use
-$10^9H^3a^{-.335}$ below one.
-The strip integral against $e^{-.16a}\pId a$ is below
-$10^{26}$ by splitting at one and using
-$\log a\le3a^{1/4}$ above it.
-Periodization costs at most $2\cdot10^{26}/(e^{28\pi}-1)$.
-The omitted left sum is below
-$10^9\cdot105^3 e^{-.665\cdot94}/(10(1-e^{-.06}))$
-by consecutive ratios; above $e^{6.1}$ absorb polynomial
-and Jacobian in $e^{a/2}$. The combined error is below
-$10^{-10}$. All cells, including clipped joins, terminate
-with no unresolved boxes.
-
-\textit{The moving logarithmic chart.}
-For $2\le d\le5$ use actual radii $w(t/L)^\gamma$ and
-$w-l+t^\gamma$ before and after the join, and $J=d\log r$.
-$M=(t-a)^2-A$, $N=(1+J-b_0)^2-1-B$.
-Let $P,Q$ denote the prefix probability laws proportional
-to $e^{-Lu}u^k,e^{-Lu}u^{k-1}$ with unnormalized masses
-$p_0,q_0$. If $\E_P M>0$, put $m=\E_P N/\E_P M$,
-$D_1=N-mM$ and
-\[
- I(S)=\int_L^\infty e^{-t}r^{d-1}
-  \frac{t^{-\eta}-1}{\eta}S(t)\pId t .
-\]
-Then $f$ has the sign of
-$F=k w^d q_0 \E_Q D_1+k\eta I(D_1)$.
-Indeed integration of the translation identity of
-the one-dimensional calculation with weight $e^{-t}r^d$ gives
-$F=-k\int_L^\infty e^{-t}r^{d-1}D_1\pId t$.
-The zero full and prefix means give
-$yR f=-Z(\E_PM)\E_2 D_1$. The axis follows by continuity.
-
-This identity applies down to arbitrarily small positive $\eta$:
-$K_\eta=-\log t+\mathcal E$ with
-$0\le\mathcal E\le\eta\log^2t\exp(\eta|\log t|)/2$ by Taylor.
-Thus $t^\gamma=t(1-\eta\log t+\eta\mathcal E)$, an integrable
-weighted remainder, not a uniform expansion in $\log t$.
-For $d=2,3$ use the following rectangles.
-Here is the first part of the finite test. Enclose $\eta$ by
-$[0,171/512]$; the lower rounding to zero is harmless in
-the divided formulas. Use $T=1/\log(1/w)$ through
-$T=3/4,185/128$ respectively. Complete the cover with
-$w\in[1/4,1/2],[1/2,1]$ respectively, setting $T=1$ on
-these last rectangles. The overlaps follow by exponentiation.
-Always put $\theta=l/w$, $c=w-l$, $b=l^{p-1}$, $L=lb$.
-Use $P,Q,p_0,q_0,I,M,N$ just defined;
-in particular $p_0,q_0$ include $e^{-Lu}$.
-Take $G=T(1-b_0+d\log w)$ and $j=k\log u$.
-With $\Delta$ meaning $Q$ minus $P$, form
-\begin{align*}
- M_P&=a^2-A-2aL\E_Pu+L^2\E_Pu^2,\\
- \mu&=(G^2+2GT\E_Pj+T^2(\E_P j^2-1-B))/M_P,\\
- C&=kq_0\{2G\Delta j+T\Delta(j^2)
-       -\mu(L/T)(L\Delta(u^2)-2a\Delta u)\},\\
- R_0&=k\{\mu I(M)-T^2 I(N)\}.
-\end{align*}
-Check $M_P>0$. The sign is that of $w^dTC-\eta R_0$,
-by translation and subtraction of the zero prefix mean.
-All positive factors are smooth in the interior.
-
-Let $(\alpha,\lambda)=(1,0)$ on the axis and $(1/8,1)$
-otherwise. A star denotes $w$ times the directional derivative
-with $T$ frozen, even in the logarithmic chart.
-Thus $L^*=w\lambda b/\gamma$, $G^*=T(d\alpha-b_0^*)$.
-For $a,A,b_0,B$ integrate $t-a,M,g,N$, respectively,
-$g=1+J-b_0$, against the signed mass divided by full mass.
-The signed prefix mass is
-$d w^d(\alpha L-w\lambda b)p_0$ with law $P$; the signed
-tail is $dw(\alpha-\lambda)e^{-t}r^{d-1}\pId t$ where
-$d$ is the dimension. This follows by differentiating
-$r^d$, with cancellation of boundary values. For the
-solid use either this direct test for $A^*$ or its sign
-after translation:
-\[
- w^d\{(\alpha\theta-1)b p_0M_P+(1-\alpha)q_0 M_Q\}
- +(1-\alpha)\eta I(M)>0 .
-\]
-Indeed $\int e^{-t}r^d J'M\pId t=0$ by parts; divide
-by $k$ and isolate the tail. This rearrangement keeps the
-constant term that is lost by direct subtraction.
-
-For $S=M,N$ write
-\[
- I_*(S)=I(S^*+(d-1)w(\alpha-\lambda)S/r),
-\qquad M^*=-2a^*(t-a)-A^*,
-\]
-\[
- N^*=2g(dw(\alpha-\lambda)/r-b_0^*)-B^* .
-\]
-At a possible zero test
-\begin{align*}
- &d\alpha C+C^*+
- \rho k\{T^2 I_*(N)-\mu^* I(M)-\mu I_*(M)\}\\
- &\hspace{18mm}{}-de^{-L}\lambda(1-b)
- \{ -2G\E_P j-T\E_P j^2
- -\mu(L/T)[L(1-\E_Pu^2)-2a(1-\E_Pu)]\}>0 .
-\end{align*}
-Use $\rho=\eta/(w^dT)$ or $C/R_0$ when defined; a negative
-ratio excludes a zero. This is the derivative of the sign
-expression divided by $w^dT$ at a zero, in starred units.
-The braces on the last line equal $T(N-\mu M/T^2)$ at
-the join by the prefix equation. The factor follows from
-$\eta k K_\eta(L)\lambda b/\gamma=d\lambda(1-b)$.
-In particular one must keep both the moving lower limit
-and the radial derivative of the integrand. Only the sign
-and necessary implications are tested; there is no strictly
-positive uniform lower bound on the unscaled determinant.
-The enclosing algorithm and counts are given below.
-
-\textit{Error control and subdivision at this seam.}
-For $d=2,3$ without floor and $d=4,5$ on $[1/8,1/2]$
-use the following rules. Write $b=l^{p-1}$.
-For the derivative in $l$ use $L_l=b/\gamma$,
-$z_l=b(L+x)^{\gamma-1}-1$; the derivative of
-$x(L+x)^{\gamma-1}$ is
-$(\gamma-1)x b(L+x)^{\gamma-2}/\gamma$.
-For $d\le3,l\le1/4$ we also allow the following test.
-Keep $L$ enclosed as before, but substitute each endpoint
-of the interval for $b$ in the derivative only. At a fixed
-point these derivatives are affine in that argument, including
-after division of the rows. Thus success at both endpoints
-suffices. This avoids asking a wide interval for $l^{p-1}$
-to preserve cancellations between its separate occurrences.
-Use index 32 on the inner charts, and 26, 46, 98 for outer
-$L_+\le1,4,13$ respectively, using just the constant term
-on the axis. The absolute allowance $10^{-12}$ per sum
-and required derivative follows from the bound
-$10^{12}L_+^{i+1}/(i+1)!$ with the corresponding integral
-endpoint $1,4,13$ substituted for $L_+$ as in
-the intermediate calculation. Here $k\le3$, inner $k>1$,
-$|L_l|<200$ on feasible outer boxes with $L_+\le13$;
-a larger interval for the derivative need not enter the
-truncation estimate.
-
-For brackets use the rule of the high-power calculation, and
-independently the spacing $1/11$ on the same logarithmic
-range $[-94,6]$. Verify node and weight relative conversion
-error below $3\cdot10^{-16}$ by 300-place intervals.
-For the inner tail use $t=L+x$, including $e^{-L}$.
-Take powers $r^d$ with $1,J,J^2$ and $r^{d-1}$ with
-$1,t,t^2,J,J^2$, the latter also with $K_\eta$ and
-$K_\eta w/r$. Evaluate the time moments by the two parts
-identities of Lemma~\ref{p1:rows12}. Use $10^{-9}$ per raw
-entry and per needed outer partial. Here are additional
-checks on the strip argument of the high-power calculation.
-For $a=|x|$, $H=10+|\log a|$, the inner radius satisfies
-$|r|\le3(1+a)$ and $|r|\ge|L+x|^\gamma$ on the sector;
-$|J|\le6H$, $|K_\eta|\le2H(1+a^{-.335})$ by integration
-in the exponent. The apparent inverse radius cancels since
-$d\ge2$. In the outer rows $(d+1)\gamma\le4$,
-$d\gamma\le3$, and only the projection uses $y>8$
-on the direct face. There $d\le5,\gamma\le1/2$.
-An independent endpoint substitution for $b$ costs at
-most $1+a^{-.335}$, only in dimensions two and three.
-Thus the same common majorant
-$10^{10}(1+a)^5H^3(1+a^{-.335})$ applies, with
-$10^9 H^3 a^{-.335}$ below one (on the projection use
-$|q|\le65$ and $|z_l|\le2$). The strip and truncation
-estimates there apply also at the finer spacing.
-
-Use padded binary64 without contraction or fast arithmetic
-as in the first mesh. To retain correlations represent a
-quantity by a center, three linear coefficients in shared
-variables of absolute value at most one, and a symmetric
-error radius. Write $s$ for the sum of the four absolute
-coefficients and the error, $r$ for the same sum omitting
-the center. Add errors in sums. In a product retain the
-constant and linear terms and charge $r_1r_2$ plus the two
-absolute center times error products. Add $2\cdot10^{-14}$
-times the sum of sizes in addition and $3\cdot10^{-14}$
-times their product in multiplication, plus $10^{-160}$.
-These dominate the at most thirty elementary roundings
-by summing absolute product errors, with unit roundoff
-$2^{-53}$. For $a/b$ take a scalar $m$ near the central
-quotient and compute $m+(a-mb)/b_c$; charge in addition
-the residual size times $(r_b/b_-+10^{-14})/b_c$,
-rounded outwards, requiring $b_->0$. This identity does
-not require $m$ to be exact. Intersect or replace by direct
-range bounds when advantageous.
-
-At a positive center use the linear log expansion with
-error $v^2/(2(1-v))$ for relative radius $v\le.75$.
-For the exponential use relative-to-center error
-$r^2(.5+.22r)$ through $.8$ (sum the positive series
-at $.8$). Otherwise use the interval endpoints. For
-$(e^x-1)/x$ near zero use degree twelve on $|x|\le.91$
-with error $5\cdot10^{-11}$ or the endpoint rule of
-the inner orientation test. Enclose $w,w/T$ as there, retaining
-the maximum $e^{-1}$ for the latter at $T=1$.
-These rules apply to each component of first-order
-differentiation. No sign of a midpoint is used to accept
-a cell.
-
-Start the inner charts with $\theta\in[0,1]$ or zero on
-the axis. Split the $T$ ranges initially at $.5$ and $1$
-when interior; on the direct $w$ rectangles split $\eta$
-at multiples of $3/32$. Bisect by widths weighted by
-$1.5,1,6$ in chart coordinate, $\theta,\eta$. For the outer
-charts split $\gamma$ at $22/32,24/32,\ldots,30/32$ above
-$341/512$ for $d=2,3$, at multiples of $1/16$ otherwise.
-Use initial $l$ upper bounds $12,4$ respectively and
-$2/Y$ on the projection. Bisect by widths weighted by
-$1$ for $l_+\le1$ or $1/\gamma_-$ otherwise,
-$1/(1+y_-),3$. Discard only strictly infeasible cells or
-those with $L\ge12$; use the deficit floor only when
-specified. If no test succeeds, subdivide. In the second
-calculation also split at $T=1/4$, use steps $2/32$
-on the direct $\eta$ rows and halve the outer power steps.
-In order, the terminal counts are
-\[
-\begin{array}{c|rrrrrr}
- &2\text{ inner}&2\text{ outer}&3\text{ inner}&3\text{ outer}&4&5\\\midrule
- 1/10 & 9468 & 30788 & 113017 & 68594 & 49510 & 57578\\
- 1/11 & 8725 & 31071 & 100736 & 68794 & 49932 & 57841
-\end{array}
-\]
-Both covers have zero unresolved cells. They use common
-formulas, not two independent arithmetic libraries.
-
-\textit{Remaining rows in dimensions four through seven.}
-Here row numbers refer to the six rows below the rule in the
-floor table. Use the same orientation tests without a floor
-as above when $\gamma\ge11/16$ for $d=4,5$.
-For the first two rows use the cap test on
-$[0,12]\times[0,1/8]\times[.75,1.5]\times[0,1.5]$
-in $L,\gamma,l,y$, intersecting $l$ with $L^\gamma$;
-$12^{1/8}<1.5$ and $1/l\le4/3$.
-Use the actual $q^{d-1},q^{d-2}$ in all rows and the
-new floors. On the direct part through $l=.75$, use
-the small-parameter evaluation of the high-power calculation
-only in the slab touching $\gamma=0$. There
-$\gamma\le1/64$, $L\le.75^{64}<.001$,
-$k\le5/64$. Thus $L/\gamma^i$ through $i=2$ and
-$L/(l\gamma^2)$ have the same upper endpoint bounds,
-and the small-$y$ test there applies unchanged. In the
-other slabs use the seam calculation literally, with the
-powers and limits above. Start the projection at
-$0\le l\le2/Y$ and the smaller-$y$ solid at $0\le l\le18$
-(five for $d=6,7$), replacing both ceilings by $.75$
-in the first two rows. The other starting rectangles
-are those of the seam calculation. Discard only by strict
-infeasibility, the stated truncation or the strict floor
-test. For $\gamma\ge1/2$, $l_+\le1/4$, permit the
-two endpoint substitutions for $b=l^{p-1}$ in either
-solid derivative. In the divided test also allow these
-two substitutions on boxes touching $\theta=0$, only in
-starred quantities and the boundary coefficient, retaining
-$L,l^{p-1}$ and $L/T$ unchanged in values. For the
-translated variance formula use the same substituted $b$
-in its prefix term. Both variance tests decrease in this
-argument since $M_P>0$ and $\alpha\theta<1$; success of
-either at the upper endpoint suffices, even if different
-tests succeed at the two ends. For the orientation use the
-direct starred moments only. At fixed values every such derivative is
-affine in this argument. Equivalently interpolate the
-finite derivative sums with their additive error intervals
-held fixed, so only the actual derivative requires a
-quadrature bound. At the axis the derivative is in its
-axis variable only.
-
-Use the seam calculation's affine rounding with the same
-paddings. For the positive beta series allow $L_+\le19$,
-splitting above that, with index $128$ above thirteen
-and the same earlier indices otherwise. The extra test
-$10^{12}19^{129}/129!<10^{-12}$ suffices since
-$k\le5$, $|L_l|\le200$ on these feasible boxes.
-The edge uses index $98$; the divided formulas use $32$.
-In the extra $w$ interval $1\le w\le2$ we have
-$L\le2^{32/29}<2.2$, $b\le2^{3/29}<2$ and
-$10^{12}(2.2)^{33}/33!<10^{-12}$.
-For clarity the two meshes use
-$x=\exp(i/N)$, $-106N\le i\le6N$, weights
-$xe^{-x}/N$, for $N=12,13$. Check the conversions to
-relative error below $3\cdot10^{-16}$ using $320$-place
-intervals. Keep $10^{-9}$ per bracket and required
-partial. To verify this, use the sector of
-the high-power calculation with $a=|x|$, $H=10+|\log a|$.
-Common bounds before the exponential weight are
-\[
- 10^{13}(1+a)^7 H^3(1+a^{-.32}),\qquad
- 10^{12}H^3a^{-.32}\quad(a<1).
-\]
-Indeed the largest projection at $64$ has $d\le5$,
-at $16$ has $d\le7$ and requires no log row.
-Use $|q|\le(1+Q)\max(1,a^\gamma)$, and $|z_l|\le2$
-for actual derivatives; in log rows use nine instead
-of $1+Q$, $(d+1)\gamma\le6$, $|J|\le14H$ including
-the shift. The derivative of $x(L+x)^{\gamma-1}$ costs
-at most $1/\gamma\le128$ off the zero slab; on that
-slab use
-$|(L/(L+x))^{1-\gamma}|/\gamma
-\le a^{-1/4}L^{1/4}/\gamma\le 2a^{-1/4}$
-(the finer mesh may use $1/128$ as upper endpoint).
-On the divided charts $|r|\le5(1+a)$, $|J|\le10H$,
-$|K_\eta|\le2H(1+a^{-5/16})$, and the inverse radial
-factor cancels as before. On the edge
-$|X|\le4H\max(1,a^\gamma)$ as in the cap test.
-Integrating the first bound against $e^{-.16a}$ gives
-less than $10^{33}$ by splitting at one and using
-$\log a\le3a^{1/4}$ above one. Periodization costs
-at most $2\cdot10^{33}/(e^{33.6\pi}-1)$; the left
-omission costs at most
-$10^{12}117^3e^{-.68\cdot106}/(12(1-e^{-.048}))$
-by consecutive ratios, and the right one is negligible
-by absorption in $e^{a/2}$ beyond $e^6$.
-
-In the two runs respectively take direct slabs of widths
-$2,1$ in units $1/128$ in the first two rows,
-$6,4$ in the next two, $8,4$ in the last two, and $4,2$
-on the no-floor direct face. Use the bisection priorities
-of the seam calculation with power weight twelve in the
-zero slab. On the divided charts take $0\le\eta\le5/16$,
-$0\le\theta\le1$ (zero on the axis), $0\le T\le.75$,
-split initially at $.5$, also $.25$ in the replay;
-$e^{-4/3}>.25$. Use direct $w$ intervals of width $.25$
-from $.25$ to one with $\eta$ steps $4/64,2/64$
-respectively. For $\gamma\ge\gamma_c$ extend to $1\le w\le2$
-with widths $1/4,1/8$ and $\eta$ steps $1/32,1/64$,
-respectively, keeping $T=1$ on every direct $w$ interval.
-This moves the join off a region of small time differences
-in the direct $y$ calculation. Use the edge subdivision
-priorities of the cap test. The two covers have the following
-terminal counts, including exclusions:
-\[
-\begin{array}{c|rr}
- &N=12&N=13\\\midrule
-cap 4&2231&2231\\
-cap 5&4100&4100\\
-direct 4&503788&506876\\
-direct 5&1912448&1922899\\
-direct 6&179715&179935\\
-direct 7&249589&249826\\
-divided 4&237599&237580\\
-divided 5&1614962&1614978\\
-\end{array}
-\]
-There are zero unresolved cells in both runs. These are
-different quadratures and starting partitions sharing the
-same arithmetic and predicates. No point samples are used
-to accept boxes.
-
-The totals are $4{,}704{,}432$ and $4{,}718{,}425$.
-In the first two rows the cap argument is unchanged:
-$-\log(.75)>2/64$ justifies the same continuous upper
-enclosures for the zero slab. The other charts touching zero
-also use closed extensions: $w=e^{-1/T}$ and $w/T$ tend
-to zero, since $Te^{1/T}\to\infty$, and $T\log w=-1$.
-Hence, in particular, the ranges $1<p\le1+\exp(-B_d)$
-and $p\ge B_d$, $B_d=(d+10)^{45(d+10)}$, in dimensions
-two through five need no extrapolation beyond an interval grid.
-Neither limiting power is a member of the theorem.
-
-\textit{Analytic localization on the two extreme axis strips.}
-For clarity we give independent axis estimates in dimensions
-two through five. In this paragraph $L=l=0$. For
-$\gamma\le 10^{-402}$ use the transformed axis abscissa $x=d\log(1+y)$ (time is $t$), $b=1-e^{-x/d}$,
-$r=1-b+bt^\gamma$. After subtracting $x$ from log volume
-the weights of the two tails and the full law are proportional
-to $r^{d-1},t^\gamma r^{d-1},r^d$ against $e^{-t}\pId t$.
-Put $u_i=(U_i-U_2)/\gamma$, $v_i=V_i-V_2$,
-$F=u_1v_3-u_3v_1$. Integrate the time moments by parts:
-for any weight $W$ the unnormalized moment of $t^2-2at$
-equals the integral of $((2-2a)tW+t^2W')e^{-t}$.
-For the two tails $tW'/\gamma$ equals respectively
-\[
- (d-1)bt^\gamma r^{d-2},\qquad
- (1-b+dbt^\gamma)t^\gamma r^{d-2}.
-\]
-Also $(a-1)/\gamma$ tends to $db$ by the same calculation.
-Consequently at zero the differences are
-$u_1=(d+1)b$, $u_3=1$, $v_1=x^2-2x$, $v_3=0$:
-the prefix log tends to $-x$ and both tail logs to zero.
-
-In fact $|F-x(2-x)|+|F_x-2+2x|\le 10^{400}\gamma(1+x)^2$.
-For $\gamma\le.01$ put $S=\max(t,1/t)^{.01}$. Then
-$S^{-1}\le r\le S$ and $r,r_x,r_\gamma,r_{x\gamma}$ are
-bounded by $2S(1+|\log t|)$. Using
-$(\log r)_{x\gamma}=r_{x\gamma}/r-r_xr_\gamma/r^2$,
-bound all raw moments above through second order, with up to
-one derivative in each variable, by integrating
-$10^{10}S^{20}(1+t^2)(1+|\log t|^6)e^{-t}$, less than
-$10^{20}$ by splitting at one. Each mass exceeds $1/20$ on
-$[1,2]$. The prefix moments before shifting are
-$-k/(1+k),2k^2/(1+k)^2$. After cancellation of squared centers
-each determinant term needs at most four moments and four inverse
-masses; two derivatives add at most two of each. Even twelve of
-each and coefficient sum $10^{20}$ fit the bound, leaving the
-explicit $x$ powers outside. Integrate in $\gamma$. Thus $F$
-increases from $2k(1+\gamma)/(1+k)^2$ through $x=1/2$,
-is positive through $3/2$, decreases on $[3/2,5/2]$ and is
-negative beyond, since $x(2-x)+.01(1+x)^2<0$ there.
-In particular $y_*\to e^{2/d}-1$. The cap test above is essential:
-this axis argument alone would miss $l$ approaching one.
-
-At the other end take $0<\eta\le e^{-B_d}$ and $D_*=10^{400}$.
-For $y\le e^{D_*}$ first evaluate at $\gamma=1$. Translation of
-the plateau gives $\Delta^2-B-m(a^2-A)=0$: integrate the
-derivative of $e^{-t}r^d((J-b_0)^2-B-mM)$; the tail residual
-integral vanishes by the intercept equation. Hence
-$-H\ge 2d/(1+d)^2$. At $y=0$ take limits.
-For $m_{n,j}=\sum_i\binom ni(i+j)!y^i$ let
-$T,R,S,V=m_{d-1,j}$ in order for $0\le j\le3$.
-Then $TRZ(U_3-U_2)=(VT-SR)m_{d,0}-2(ST-R^2)m_{d,1}$
-has ascending coefficients
-\[
-\begin{array}{c|l}
-2&2,12,12\\
-3&2,24,108,192,144\\
-4&2,36,288,1248,3024,4320,2880\\
-5&2,48,552,3840,17280,51840,106560,138240,86400 .
-\end{array}
-\]
-The masses are below $10^4(1+y)^5$, so $f>10^{-14}(1+y)^{-15}$.
-Its change is below $10^{300}(1+y)^{100}\eta$. Indeed
-$q\le(1+y)(1+t)$, $|\partial_\gamma\log q|\le|\log t|$,
-$\log q\le\log(1+y)+t$ and $\log^2(1+y)\le2(1+y)$.
-Bound each raw moment and first partial by $10^{20}(1+y)^6$
-using $10^6(2+t)^{10}(1+|\log t|^3)e^{-t}$ after extracting
-that power. Masses exceed $1/10$; differentiating the expanded
-four-factor products adds at most one factor and one inverse
-mass. For $2\le d\le5$, $\log(1+y)\le D_*+\log 2$ and
-\[
- 314\log 10+115(D_*+\log 2)<10^{580}<B_d .
-\]
-Thus $10^{300}(1+y)^{100}\eta<10^{-14}(1+y)^{-15}$ and
-positivity persists. This comparison is not used in dimension one.
-
-For $0<w\le e^{-D_*}$ use $T=1/\log(1/w)$, $r=w+t^\gamma$.
-Substitution of the prefix moments in the translated sign gives
-$C-\rho R_0$, where $\rho=\eta/(Tw^d)$ and
-\[
- C=\frac{2(d+Tb_0)}{1+k}+\frac{2Tk}{(1+k)^2},\quad
- \mu=\frac{(d+Tb_0)^2-T^2B-TC}{a^2-A},\quad
- R_0=k(\mu I(M)-T^2 I(N)).
-\]
-At $w=\eta=0$, $a=A=1+d$ and
-$I(M)=\Gamma(d)$ by differentiating the gamma recurrence
-in the three terms of $M$. Thus
-\[
-\begin{aligned}
- &|C-2d/(1+d)|+|\mu-d/(1+d)|+|R_0-d^2\Gamma(d)/(1+d)|\\
- &\hspace{25mm}{}+|wC_w|+|w(R_0)_w|\le10^{300}(T+\eta).
-\end{aligned}
-\]
-Indeed the raw integrals of $r^d$ and $r^{d-1}K_\eta$ against
-the five time and log monomials, with either first partial,
-are below $10^{20}$: use $t^\gamma\le r\le2+t$,
-$|\log r|\le2+|\log t|$, $|\partial_\eta r|\le r|\log t|$.
-One $w$ derivative costs at most a radial power; integrate
-$10^6(2+t)^7(1+|\log t|^4)(1+t^{-1/4})e^{-t}$ using the
-integral form of $K_\eta$ and splitting at one. The change
-of $a^2-A$ is below $10^{80}(w+\eta)$ by the quotient rule,
-so its inverse costs at most one. Expand the centered integrals;
-even twelve raw factors, twelve inverse masses and coefficient
-sum $10^{15}$ suffice in the bound. Use $w\le T$, $wT_w=T^2$.
-At a zero $\rho=C/R_0<2$ and the derivative times $w$ is
-$wC_w+(d+T)C-\rho w(R_0)_w>0$. The sign is negative for
-$w$ sufficiently small at fixed positive $\eta$. This localizes
-the unique crossing. In particular $\rho\to2/(d\Gamma(d))$;
-taking logarithms gives
-$\eta\log(1/\eta)/w^d\to2/\Gamma(d)$.
 
 \textit{Why the tests prove non-reentry.}
 On these higher-dimensional rows at $l=y=0$ the determinant is $2k\gamma(1+\gamma)/(1+k)^2>0$.
@@ -2698,6 +1055,11 @@ plateau monotonicity. This excludes all genuine minima through
 the crossing and proves the proposition.
 \end{proof}
 \section{Negative powers, ordered levels and dimension selection}\label{p1:heavy}
+The contact count in Lemma~\ref{p1:pieces} uses the root chart.
+For negative powers we instead expose a point by a supporting
+line and control all competitors by a suffix comparison. The
+optimizer below shows why a search through broken lines alone
+would miss the answer.
 \subsection{An exposed profile from five real integrals}
 We now fix $b>d\ge1$, $\lambda=d/b$, $\beta=1-\lambda$,
 $s=b(e^{t/b}-1)$, $w=e^{J-t}/Z$. The constraint on the density
@@ -3556,73 +1918,8 @@ There is exactly one pair $(x,e)$ such that for $J=0$ on $[0,L)$
 and $J=\Delta-1+\sqrt{1-e+m(t-a)^2}$ on $[L,\infty)$,
 the law proportional to $e^{J-t}$ has $\E T=a$, $\E J=\Delta$.
 \end{pIthm}
-\begin{proof}
-Put $\tau=1-L/(e^L-1)$ and $c=(k-2\Delta)/(2(e^L-1))$.
-The two equations reduce to $R=S=0$, where
-\[
-\begin{aligned}
- R&=2m(a-1)-2\Delta+(2m(v+1)+2\Delta-k)e^{-L},\\
- S&=e^{a-\Delta}(1-a)-e^{-v-\Delta}(1+v)
- +\int_g^\infty\frac{r}{m}e^{r-1-\sqrt{(e-1+r^2)/m}}\pId r .
-\end{aligned}
-\]
-Indeed $S$ is the shifted time integral by substitution of the
-radical; the log integral minus $m$ times the time integral reduces
-on the tail by using
-$(G e^{G-1-s})'=(ms+ms/G-G)e^{G-1-s}$
-with $G=\sqrt{1-e+ms^2}$. In particular
-$[(G-1)e^{G-1-s}]'=(ms-G+1)e^{G-1-s}$.
-The boundary contribution uses $k=2e^y(1-g)$, also when $y=0$.
-The isolated point $g=0$ is handled by taking right limits.
-
-The parameter $\Delta$ increases strictly: on the jump side
-$h=y^2/[2(e^y-1-y)]$ decreases, with $-1/2<h'<0$,
-by expanding $e^y$ in the numerator of each inequality.
-Thus $0\le dg/d\Delta<1$ there, while the flat side has derivative
-$-1$. We have $2\Delta\le k\le1+\Delta^2$:
-the first inequality follows from $g\le|\Delta-1|$ on the jump
-side, i.e. $2h\ge 2-y$, by the exponential series.
-Direct differentiation gives
-\[
- \pId R=2(1-e^{-L})(m\tau\,\pId a-\pId\Delta+c\,\pId L).
-\]
-Consequently $R_e>0$. At $v=0$, $a=\sqrt{k/m}$ and $R<0$:
-$R=0$ would require
-\[
- a=A(L):=\Delta/(m\tau)+1-L^2/[2(e^L-1-L)].
-\]
-In fact $R=2m(1-(1+L)e^{-L})(a-A(L))$.
-For $\Delta\ge1$, $A(L)>\Delta/m+5/6$, by
-$e^L-1-L>3L(L-2)$ (use the fourth Taylor polynomial).
-This exceeds $\sqrt{(1+\Delta^2)/m}$.
-For $\Delta\le1$, at $v=0$ the prefix quadratic is
-$-m(L-t)^2$ and has negative average.
-Since $R\to\infty$ as $e\to\infty$, a unique $e$ follows.
-
-On this root curve $e$ increases strictly with $\Delta$. Indeed
-at fixed $e$ the sign of $R_\Delta$ is the sign of
-$\tau\Delta/a-1+c(\Delta/a+g g_\Delta/v)/m$.
-For $\Delta\le1$ use $c=0$. Otherwise
-$a>\Delta/m+5/6$, $e>85/36$, $v>7/6$, $L>\Delta+2$.
-Using $g g_\Delta\le\Delta$ it suffices that
-$cL\Delta<mv(a-\tau\Delta)$. The right side exceeds $35/36$.
-For the left use $2cL\Delta\le (L-3)^2L^2/(e^L-1)<6/5$;
-the last bound follows by maximizing $(L-3)^2L^2e^{-L}$
-at $L=6$ and using $1-e^{-L}>.95$.
-Continuity across the join follows by bracketing $R$.
-
-At fixed $\Delta$, $S_e<0$: the prefix contributes
-$(-e^{a-\Delta}+e^{-v-\Delta})/(2m)$ and the integrand decreases.
-At fixed $e$, $S_\Delta=e^{a-\Delta}R/(2m)$ by the endpoint
-derivative and the identity for $k$. Hence $S$ decreases strictly
-along $R=0$. At $\Delta\downarrow0$ the root tends to $e=0$
-by the sign of $R$ at any fixed positive $e$; $S$ tends to the
-positive tail integral. At infinity the first term tends to minus
-infinity, while the tail is uniformly bounded using
-$\sqrt{(e-1+r^2)/m}\ge(r-1)/\sqrt m$ for $r\ge1$.
-This proves existence and uniqueness, independently of how the
-family was selected.
-\end{proof}
+The proof is in Appendix~\ref{p1:meansproof}. This all-slope
+statement is independent of the intercept calculation.
 
 The separation in Theorem~\ref{p1:ratios} now has a direct
 consequence. An unrestricted law attaining $m_{\rm f}$ cannot
@@ -3632,7 +1929,7 @@ Theorem~\ref{p1:free} singles out the two-mean candidate at that
 slope within its stated family; it cannot turn that candidate
 into an admissible power-concave optimizer.
 
-\subsection{What is needed for global exposure}
+\subsection{Conditional outlook: continuation and global exposure}
 Local uniqueness of a moment solution is weaker than uniqueness
 at all slopes. We record the continuation criterion in a form
 which separates this issue from dimension selection. In a
@@ -3644,6 +1941,11 @@ shooting equations are
  D(L)=0,\quad \int_0^L wD(1,f)=0,\qquad
                     \int_0^\infty wv=0.
 \]
+In this criterion require matching to the positive square-root
+branch at $L$, with $J$ continuous across the join, piecewise
+absolutely continuous and with integrable differentiated products
+and vanishing boundary terms at infinity. Thus $wD$ and $wg$ are
+continuous at the join: integration by parts creates no jump term.
 One useful check of a branch is to omit the last row and write
 $F=\int wv/\int w$. Since $z$ on the prefix is affine in $f$,
 the first three equations give $\int wD=\int wzD=0$.
@@ -3663,9 +1965,13 @@ is invertible at every zero in one open chart and the zero set over
 each compact slope subinterval is compact there. Projection to the
 slope is then a proper local homeomorphism on each component of
 the solution manifold (components are open and closed). Hence
-one solution at a single slope gives one at every slope. If all
-normalized minimizers exist and are represented there, each solution
-determining one profile, the exposed constrained minima are unique:
+each component supplies exactly one sheet. Assume in addition that
+the entire normalized solution fiber at one slope contains exactly one point.
+There is then just one component and one solution at each slope.
+Require existence of support minimizers at every slope, representation
+of all minimizers after normalization in this chart, and a single
+profile determined by each solution. Then the exposed constrained
+minima are unique:
 any competing minimum has the same support value. Two slopes
 satisfy $(m_2-m_1)(A_2-A_1)\ge0$ by comparison; equality at
 distinct slopes would expose one profile twice, impossible since
@@ -3676,7 +1982,8 @@ control of boundary exits as well as nonsingularity. The small-box
 calculation at the exposed example alone does not supply either
 uniform assertion.
 
-\subsection{The critical support chart}
+
+\subsection{Conditional outlook: the global support chart remains open}
 Use $\zeta=1/d$, $P_0=[0,1]$, $P=(0,1]$, $S=(0,1)$,
 $R=[19/64,5/8]$, $R^\circ=(19/64,5/8)$. The face $\zeta=0$
 is a limit, unrelated to the large potential power of
@@ -3792,8 +2099,7 @@ prefix slope pair to zero by the second row. Thus
 \]
 In particular $K_m=X_\zeta$ follows by differentiation of $\ell_m=A$.
 The derivative of $tZ_t-j$ at fixed $z,t$ is
-$t^2Z_t(1-Z_t)-j_\zeta$. Omitting the last term changes even the
-sign of a curvature test. A useful check on the high-slope side is
+$t^2Z_t(1-Z_t)-j_\zeta$. A useful check on the high-slope side is
 $\ell\ge m/(1-m)$ from $j=mt$; together with $\ell_\zeta\ge0$ this
 gives $K>0$ from $5/8$ on. With the three additional small-$q$
 hypotheses in the preceding remark, substituting the
@@ -3818,15 +2124,1987 @@ such a chart remains open.
 
 \appendix
 
+\clearpage
+\section{Computational Proof Supplement: the switch certificate}\label{p1:computational}
+\subsection{Common integration and arithmetic rules}
+This supplement proves the sign obligations in the proof of
+Proposition~\ref{p1:all15}. Retain its notation, in particular
+$R=R_3$, $Z=LP+T+yR$ and $h=k-j$. The line uses a separate
+projection; for $d\ge2$ the domain table in that proof specifies
+which solid, projection strip or reciprocal chart must be tested.
+The verification inventory is in Appendix~\ref{p1:registry}.
+
+\textit{Imported theorem (Trefethen--Weideman, 2014,
+\cite[Thm.~5.1]{p1:tw}).} For an analytic integrand decaying
+uniformly at both ends of $|\Im s|<a$ with horizontal $L^1$
+norms at most $M$, infinite trapezoids of spacing $1/N$
+err by at most $2M/(\exp(2\pi aN)-1)$.
+
+Use $a=1.4$, $x=\exp s$; the Jacobian and $e^{-x}$ give uniform
+decay since $\Re x\ge.16|x|$. Nodes $x=\exp(i/N)$ have weights
+$xe^{-x}/N$. For the prefix use the following beta recurrence.
+For both beta laws with exponent $a-1$ use the positive
+series for $e^{L(1-u)}$ and multiply the mass by $e^{-L}$
+when required. The initial term is $1/a$, the next ratio
+$L/(a+i+1)$ from index $i$. The moments of $u,u^2$ multiply
+the term by $a/(a+i+1)$ and then additionally
+$(a+1)/(a+i+2)$; the log factors are
+$-k S_1,k^2(S_1^2+S_2)$ with $S_j=\sum_{r=0}^i(a+r)^{-j}$.
+
+Tests use closed boxes, strict signs and bisection on failure,
+including uncertain denominators. A centered test uses midpoint
+value plus interval gradient on the whole box times displacements.
+Ties in splitting go to the first coordinate. Decimal floors are
+nearest binary64; coarsen nodes and weights within $3\cdot10^{-16}$
+relative by interval evaluation at 320 decimal digits, then pad.
+Assume IEEE binary64 with gradual underflow and round-to-nearest. In the interval kernel widen
+the endpoints of every elementary interval operation outwards by
+$2^{-50}$ times the maximum absolute computed endpoint plus
+$10^{-190}$, rounding to nearest, no contraction. This dominates
+both operation and padding roundoff. For logs reduce to $[1,2)$
+and split at the preceding multiple of $1/128$. Tabulate its log
+by twice the odd series in $(x-1)/(x+1)$ through degree 33
+with error $2\cdot10^{-17}$. Bound $\log 2$ between
+$.6931471805599452$ and $.6931471805599455$.
+For the remaining ratio use degree seven and $10^{-16}$
+allowance (argument at most $1/256$). For exponentials truncate
+the argument toward zero to a multiple of $1/32$, use degree
+21 after division by 256 with $4\cdot10^{-21}$ error then square
+eight times. Use degree eight on the remainder with $10^{-14}$
+allowance. The two short remainder polynomials can use ordinary
+nearest operations: in the log the numerator subtraction is exact
+and even 30 relative units of $2^{-53}$ times $.008$ suffice;
+for the exponential use 30 such units times two, in addition to
+the Taylor tail. Below $-200$ enclose the exponential by
+$[0,10^{-86}]$.
+
+
+\subsection{The line: projection and displaced projection}\label{p1:lineproof}
+Now $k=\gamma$, $T=1$, $h=k(1-ly)/Z$ and
+$\chi=h(1-k+h+L)/k$. Write $g_0=1-\E J$, $U=U_1-U_2$,
+$D_3=R(U_3-U_2)$, $C=R+l$, $W=\E_2[z(x-1)]$,
+$X_3=\E_2[zx(x-2)]$.
+The seven tail primitives are the expectations under law two
+of $z,J,J^2,zJ,zJ^2,z(x-1),zx(x-2)$.
+Expansion gives $D_3=X_3+2(L-j)W$. For small $k$ use
+$j_0=j/k$, $\lambda=L/k$ and $G_1,H_1$ the unnormalized
+prefix moments of $1-u,(1-u)^2$:
+\[
+ U/k=2(j_0-\lambda)+\lambda[2(1+j-L)G_1+LH_1]/P,\quad
+ D_3/k=C+(k+L-2j)(C-\lambda R).
+\]
+On the axis these are $2j_0$ and $R(1+k-2j)$. Form
+$f/k=(U/k)(V_3-V_2)-(D_3/(kR))(V_1-V_2)$.
+Use Lemma~\ref{p1:rows12}. We divide $f$ by $k$ \emph{before}
+enclosing it. On the axis at fixed $y$, the limit of this quotient is
+$b(2-b)$, $b=\log(1+y)$: the two tail log variables tend to
+the same constant and the prefix log tends to zero. This follows
+also uniformly on compact $y$ intervals by dominated convergence
+and the explicit axis formulas. For $l<1$ fixed the limit replaces
+$b$ by $\log(1+y(1-l))$. This chart misses knots for which
+$l\to1$ even as $L$ stays positive. We treat these analytically.
+
+
+\textit{Flat face.}
+If $0<k\le1/16$, $0\le L\le8$ and $ly\le1$, then $f>0$
+in either of the following regions:
+\[
+ l\ge1/2,\qquad\text{or}\qquad l\le1/2,\quad 0\le y\le1/8 .
+\]
+Here and below $y\ge0$.
+Write $C=R+l$, $W=\E_2[z(x-1)]$, $x=t-L$ on the tail.
+Let $D_3=R(U_3-U_2)$, $U=U_1-U_2$ and
+$V(J)=J^2+2g_0J$. Integrating $xz'$ and $x^2z'$ under
+the exponential law, with $(L+x)z'=k(z+l)$, gives
+\[
+ 0\le W=kC-LR\le kC,\qquad
+ D_3=kC+(k+L-2j)W\ge(1-k)kC,\qquad D_3\ge (1+L-k)W .
+\]
+Truncated gamma recursion on the prefix gives
+\[
+ U=k(1+k-2j)+2Lj-(k-2j)/P-L(L+1/P)\ge-L(L+1/P).
+\]
+Indeed $1/P\le1+k$ and $0\le j\le k$; split at $2j=k$.
+The sign in question is that of
+\[
+ R f=U\Cov_2(z,V(J))+D_3(V_2-V_1).
+\]
+
+Put $A_0=\E_1[-\log u]$, $B_0=\E_1[\log^2u]$. Then
+\[
+ A_0\ge A_*:=\frac1{1+k}+\frac L{(2+k)(2+k+L)},\qquad
+ B_0\le 2A_0(1+.4L).
+\]
+For the first inequality the positive series weights of
+the prefix recurrence put mass at least $L/(2+k+L)$ on $n\ge1$.
+For the second, $S_2\le S_1\le1+n/2$ in that series and
+the mean of $n S_1$ is at most $L(A_0+1/2)$ by shifting
+one index. Use $A_0\ge16/17$.
+
+Suppose first $l\ge1/2$. Set $a=ly$ and
+\[
+ G=1-\min\{k\log(1+2/L),\log 2+k\log(L+2)\},\qquad
+ b_*=\max\{1/(L+2),-1-\log L\}.
+\]
+Then $g_0\ge G>0$. Indeed $J\le k\log(1+x/L)$ on the tail
+and $\E_3 x=1+W/R\le2$ since $xz'\le z$.
+Also $\E_2 J\ge ak b_*$ by concavity of log in $a$.
+For the last bound use $\log(1+x/L)\ge x/(L+x)$ and
+Cauchy with $\E x^2=2$; alternatively $\E\log x\ge-1$.
+Writing $m=\max(1,g_0)$ we have
+\begin{align*}
+ 0\le\Cov_2(z,V(J))&\le 2my\Var_2 z\le 2makW/L,\\
+ (V_2-V_1)/(2mk)&\ge [G-k(1+.4L)]A_*+Ga b_* .
+\end{align*}
+Indeed the derivative of $V$ in $z$ is between zero and $2my$.
+The other covariance bound follows by pairing independent copies:
+the slope of $z$ in $x$ is at most $kl/L$. These bounds
+do not divide by a small tail moment.
+
+The bracket is positive and
+\[
+ [G-k(1+.4L)]A_*+G b_*>1+\frac{2k}{1+L-k}.
+\]
+For a short reproducible check take $k=1/16$, which worsens
+each bound, and use 8000 consecutive closed intervals of length
+$.001$ in $L$. Use the lower ends of the maxima defining $G,b_*$
+(i.e., maximize the individual lower bounds), dropping $1-k\log(1+2/L)$ on the first cell
+but using $-1-\log L_+$ there, then ordinary interval arithmetic.
+Use 190-place logarithms and subtract $10^{-160}$ for roundoff
+(all nonzero divisors are at least $.001$ and intermediate
+magnitudes below $10^4$). The difference exceeds $.03$.
+Affine interpolation in $a$ thus makes the second line above
+strictly greater than $a(1/P+L)/(1+L-k)$. This outweighs the
+largest possible negative first term in $Rf$.
+
+In the second region $L\le 2^{-1/k}\le k^2/256$ by
+logarithmic differentiation. As $z\le x^k$, its first two
+moments are at most one by Jensen. Hence
+$.8<g_0<2$ using $J\le yz$ and the prefix mean bound
+$A_0\le 1+L/2$ from the same series. Now $V_2-V_1>k$,
+the covariance lies in $[0,1]$, and $C\ge\E x^k\ge1-e^{-1}$
+by integrating $\min(x,1)$. Thus $Rf>k^2/2-2L>0$.
+
+
+\textit{Projection bands.} Use the following closed tests;
+in row two take the complement of the interior of the first
+in $[0,171/256]$. The cutoff is for $k\chi$ in row one and
+$\chi$ otherwise.
+\[
+\begin{array}{c|c|ccc|ccc}
+ k&\text{axis breaks }(a,b,c)& l_{\max}& L_{\max}&\text{cutoff}
+ &\multicolumn{3}{c}{\text{axis leaves}}\\\midrule
+ {}[3/8,5/8]&(4,8,1024)&4&8&.024&144&9098&591\\
+ \text{complement}&(4,8,1024)&33/8&8&.035&261&12301&774\\
+ {}[171,205]/256&(6,10,16384)&6&9&9/512&109&9245&600
+\end{array}
+\]
+On the axis check positivity to $a$, negative $y$ derivative
+at all possible zeros to $b$, and negativity through $c$.
+On $[0,l_{\max}]\times[0,b]$ the successive solid counts for
+infeasibility $ly>1$, cutoff, direct and centered positivity,
+positive $l$ derivative all the way back to zero, and negative
+axis projection, are
+\[
+\begin{array}{rrrrrr}
+157&12100&11130&16851&1084&5875\\
+298&31569&58841&61212&2104&13832\\
+375&10704&8575&51037&10047&18612
+\end{array}
+\]
+The last two alternatives require $y\ge a$; use the derivative
+on $[0,l_+]$, never at an isolated endpoint. Start each row
+with clipped slabs $[i,i+1]/32$, respectively $12\!:\!19$,
+$0\!:\!11,20,21$, $21\!:\!25$. In the flat slabs through
+$1/16$ start at $y=1/8$, stop at $l=.5$ by the flat estimate.
+Use widths in $l,y,k$ weighted by $5$ if $l_-<.2$ else one,
+$1/(1+y_-)$, four. Split if the surviving $L$ upper bound
+exceeds the time cutoff plus one. Use the segment test also
+before centering when $l_-=0$ and after projection for
+$0<l_-\le l_+\le1/8$. Infeasibility and strict deficit
+exclusions are tested before signs. For the cutoff one can use
+$\chi\le(1+L)/(1+LP)$.
+
+Here are the error bounds for these tests. Start with the first
+row, using prefix index 70 throughout.
+For $L\le9$ allow $10^{-12}$ for each value and first partial:
+$|L_l|,|L_k|<60$, and integrating $1+|\log u|^3$ and summing
+the exponential remainder costs less than $10^6\,9^{70}/70!$.
+Use $L_k=-L\log L/k$, continuously at zero. With $x$ the exponential
+variable and $r=L/(L+x)$ use
+\[
+ z=(L+x)^k-l,\quad z_l=r^{1-k}-1,\qquad
+ z_k=(L+x)^k\{\log(L+x)-L\log L/(L+x)\}.
+\]
+In particular the derivative at fixed $l$ does not differentiate
+a fixed-$L$ integral. Intersect $z$ with the nonnegative half-line
+and $r$ with $[0,1]$ on the real nodes.
+
+For each tail integral use $x=\exp(j/5)$, weight $xe^{-x}/5$,
+$-160\le j\le25$. Allow $10^{-8}$ for each value and each
+first partial separately. We justify this rule. For $x=\exp(s)$,
+$|\Im s|\le1.4$, $\Re x\ge.16|x|$, $\Re z\ge0$
+(the real part of the power increases with absolute imaginary
+part at fixed real part). Thus the logarithm in $J$ is analytic,
+$|1+yz|\ge\max(1,y|z|)$. With $a=|x|$ one has
+\[
+ |z|\le a^k,\quad |z_l|\le2,\quad |z_k|\le 50(1+a),
+ \quad |J|\le10+\log(1+a).
+\]
+For the first integrate the power derivative along the segment;
+for the third use $|L+x|\ge\max(L,a)$ and $b^k|\log b|$
+on $b\le1$ or $1\le b\le9+a$. All bounds include $L=0$.
+For clarity, on $a\ge1$ use $|J|\le10+a$ and
+$|J_i|\le1024|z_i|$ for $i=l,k$, $|J_y|\le|z|$.
+In products use $|zJ_i|\le |z_i|$ for $i=l,k$.
+Consequently each integrand before the exponential density is
+bounded by
+\[
+ 50(1+a)\{2048(11+a)+(11+a)^2+2(11+a)+a^2+2a+1\}
+     +2(1+a)^2(11+a)
+\]
+also for $a<1$. Integration against $e^{-.16a}\pId a$ costs
+less than $10^{10}$. On the real left tail $a<e^{-32}$ one
+can use $10^5$: there $|z_l|\le1$, $|J|\le1024a^k<.01$
+and $|z_k|\le 6$ (use the formula for $z_k$ with cancellation,
+or split at $L=a$ and use $\log(1+a/L)\le a/L$ for $L>a$).
+The right tail $a>e^5$ is bounded by $10^8 e^{-a/2}$ including
+the Jacobian. The two omitted sums together cost less than
+$3\cdot10^{-9}$ by geometric series. 
+The imported strip bound is $2\cdot10^{10}/(\exp(14\pi)-1)$.
+For the second row use the divided formula through $1/16$,
+and $D_3=X_3+2(L-j)W$ above.
+For $k\le1/16$ retain only $l\le.5$, $y\ge1/8$ by
+the flat estimate. Enclose $L,L_l,L_k$ by intervals from
+zero to $2^{-16},.0005,.003$ and $\lambda,\lambda_l,\lambda_k$
+similarly by $2^{-12},.008,.05$. These follow directly by
+maximizing $l^{1/k}$ times the respective powers of $1/k$
+and log factors, with maxima at $l=1/2,k=1/16$.
+On the axis the six quantities vanish. The extension to
+$k=0$ is by limits. Intersect $\log(L+x)-L\log L/(L+x)$
+with $(1-r)\log(L+x)-r\log r$, $r=L/(L+x)$, using zero
+for $0\log0$. Bound $L+x$ below by $x$. On all boxes with
+$L\le9$, $|L_l|,|L_k|<1000$ (for the second use
+$L|\log L|/k$). Use the prefix through 70 with $10^{-12}$
+allowance as before; $10^8\,9^{70}/70!$ suffices for its tails.
+
+For the seven tail primitives and first partials use
+$x=\exp(i/6)$ with weights $xe^{-x}/6$, $-288\le i\le31$,
+and absolute allowance $10^{-8}$ each. To check uniformity on
+the new face, on the strip of the first mesh, $a=|x|$,
+use $|z|\le1+a$, $|z_l|\le2$ and
+$|z_k|\le 10(1+a)(5+|\log a|)$.
+Indeed $\max(L,a)\le |L+x|\le9+a$ and
+$|r\log r|\le 1/e+\pi/2$.
+The integrands before the exponential factor are bounded by
+$10^6(1+a)^3(5+|\log a|)$ by the product rule, using
+$|J|\le10+\log(1+a)$ and the same log derivative bounds.
+Its integral against $e^{-.16a}\pId a$ is below $10^{13}$
+(split at one and use $\log a\le a$ above one).
+The strip error is below $2\cdot10^{13}/(\exp(16.8\pi)-1)$.
+The omitted real sums cost less than $10^{-9}$:
+on the left sum $10^7(5+|i|/6)e^{i/6}/6$; on the right
+use $10^{10}e^{-a/2}$ including the Jacobian and sum
+geometrically from $a=e^{32/6}$.
+
+For the third row use the second mesh with the following allowances.
+Use $L$ up to ten in the
+enclosures, discarding boxes above the cutoff and splitting
+when ten is exceeded on a surviving box. The degree 70 prefix
+allowance $10^{-12}$ still suffices: $|L_l|,|L_k|<60$ and
+the exponential tail with one derivative and up to three
+log factors is bounded by $10^8\,10^{70}/70!$.
+
+Use the same $320$ exponential nodes of spacing $1/6$ in
+log coordinates. On $|\Im\log x|\le1.4$ set $a=|x|$.
+The sector argument of the first mesh gives
+$|z|\le1+a$, $|z_l|\le2$, $|z_k|\le10(1+a)(5+|\log a|)$
+and $|J|\le12+\log(1+a)$. For $i=l,k$ use
+$|J_i|\le16384|z_i|$, $|zJ_i|\le|z_i|$ and use
+$|J_y|\le|z|$. Thus each of
+\[
+ z,\ J,\ J^2,\ zJ,\ zJ^2,\ z(x-1),\ zx(x-2)
+\]
+and its three first partials is bounded by
+$10^8(1+a)^3(5+|\log a|)$. Its integral with weight
+$e^{-.16a}$ is less than $10^{14}$ by splitting at one.
+With $r=e^{-1/6}$ the strip and two omitted sums together
+cost at most
+\[
+ \frac{2\cdot10^{14}}{\exp(16.8\pi)-1}
+ +\frac{10^8 e^{-48}}6
+ \left(\frac{54r}{1-r}+\frac{r}{6(1-r)^2}\right)
+ +2\cdot10^{11}\exp(-e^{32/6}/2)<10^{-8}.
+\]
+Indeed on the right absorb the Jacobian and polynomial into
+$10^{11}e^{a/2}$ for $a\ge e^{32/6}$ and sum geometrically.
+Use $10^{-8}$ per entry and derivative, or $10^{-7}$ if
+the upper $y$ endpoint exceeds $1024$.
+
+
+\textit{Why projection suffices.}
+For $y\ge1024$ put $b=\E J$ on the axis. Under laws 2 and 3
+the variances of $J$ are at most $2k^2$, by contraction in
+$\log x$ and the gamma log variance
+$\sum_{n\ge0}(n+a)^{-2}<2$ for shape $a\ge1$.
+Their mean difference is between zero and $\sqrt2 k$, by
+Cauchy since the coefficient of variation of $x^k$ is at most
+one (the gamma moment ratio increases to two at $k=1$ by
+log-convexity). Thus $\E_i(J-b)^2\le4k^2$ for $i=2,3$.
+Also $b\ge\log y-k>6$ by integrating the negative part of
+$\log x$ under law 2. Hence
+\[
+ V_1-V_2\ge b^2-2b-1/2-4k^2,\qquad
+ V_3-V_2\le4k^2+2\sqrt2 k .
+\]
+These follow by completing the squares and using $\E_2J\le b$.
+
+At $k=171/256$, $b=\log(1024)-k$, and at $k=205/256$,
+$b=\log(16384)-k$, respectively, the first lower bound exceeds
+$2/(1-k)$ times the second upper bound. This persists for
+smaller $k$, larger $b$; $2j/(U_3-U_2)\le2/(1-k)$.
+Thus the remote sign is strictly negative and the descending
+axis zero is unique.
+
+Through this zero $\chi\ge(1-k)/(1+b)$, now with $b$ the
+second axis break, since $\Gamma(1+k)\le1$. This clears all
+three cutoffs. At the time cutoff and above use
+$LP=e^L L^{-k}\int_0^L t^ke^{-t}\pId t$; the integral is
+at least $1/((1+k)(2+k))+e^{-1}-e^{-3}$ using $1-t$ to one
+and integrating to three thereafter. Since $(1+L)L^ke^{-L}$
+decreases there, $\chi\le(1+L)/(1+LP)$ contradicts the cutoff
+(use $8^{5/8}<4$, $8^{171/256}<33/8$, $9^{205/256}<6$).
+For $y\ge a$ feasibility gives $l\le1/a$. Since
+$R\ge\Gamma(1+k)-l$ and $\Gamma(1+k)\ge1-e^{-1}>1/2$,
+\[
+ \frac{h(l,y)}{h(0,y)}\le\frac{1-ly}{1-2l},\qquad
+ \frac L{1-k}\le(a-2)l
+\]
+by $a^{1-1/k}\le(a-2)(1-k)$ at the largest $k$ of each band.
+Hence $h^2$ and $h(1-k+L)$ are no larger than on the axis.
+This forces $y\le y_*$ and $f(0,y)\ge0$. The solid tests
+therefore give $f(l,y)>0$ at every surviving positive knot.
+
+\textit{The displaced projection, $205/256\le k<1$.}
+Let $205/256\le k=1/p<1$, $l=L^k$, $w=c+l=1/y$,
+$\theta=l/w$, $0\le\theta\le1$. A minimizing genuine knot
+has $L<10$. For $w\le1/6$, putting $s=w-l/5$,
+\[
+ \chi(l,1/w)\le\chi(0,1/s)\le\chi(0,1/w).
+\]
+For $L\ge10$ normalize at one. Then $J=k\log t$ before the
+join, $0\le J\le k\log t$ afterwards. By Jensen and $a\le2$,
+$g(L)\ge1+k\log(L/2)>1+1.6k$. The layer stochastically
+dominates an exponential by the increasing density ratio. Thus
+$B\le k^2(2+8/e^2)<3.1 k^2$, integrating the negative log
+part against the exponential and using $(\log t)_+^2\le4t/e^2$.
+Consequently $g^2-1-B>kg$ at the join (check the concave
+quadratic at $k=.8,1$). As in Lemma~\ref{p1:normal}, $D(L)\le0$
+implies $m(L-a)>gJ'$ on the right. The decrease of $g/(t-a)$
+and of $J'$ propagates strict negativity of $D'$ along the
+tail, contradicting \eqref{p1:tailzero}.
+
+Write $G=\Gamma(1+k)$, $h_0=kw/(G+w)$. By Lemma~\ref{p1:rows12},
+$R\ge G-l$, and $1\ge G\ge1-e^{-1}>.63$. Hence
+\[
+ h/h_0\le(1-\theta)/(1-.21\theta)\le1-.79\theta,\qquad
+ L/h_0\le(7/6)\theta .
+\]
+For the second use $w^{1/k-1}\le k$ by $\log(1/w)>1$.
+Now $(1-.79\theta)(1-.79\theta+7\theta/6)
+\le(1-\theta/5)^2$ and $ks/(G+s)\ge h_0(1-\theta/5)$.
+Compare separately $\eta h$ and $h(h+L)$.
+
+
+\textit{Dividing the translation.}
+Let $0<w\le1/32$, $0\le l\le w$ and use the same band.
+Use the actual radius with tail $c+t^k$, prefix $w(t/L)^k$,
+and put
+\[
+ M=(t-a)^2-A,\quad N=(1+\log r-b_0)^2-1-B,\quad
+ m_1=\E_1 N/\E_1 M,\qquad D_1=N-m_1M .
+\]
+Use the limiting prefix law at zero. Then $\E_1 M>0$ and
+the sign of $f$ is the sign of
+\begin{equation*}
+ F=wk\int_0^1 u^{k-1}e^{-Lu}D_1(Lu)\pId u
+    +k\eta\int_L^\infty e^{-t}K_\eta(t)D_1(t)\pId t,\qquad
+ K_\eta(t)=\frac{t^{-\eta}-1}{\eta}.
+\end{equation*}
+At zero use $\log r(Lu)=\log w+k\log u$ in the first integral.
+Indeed $h\le kw/(G-l)<.054$, $a=1+k-h$, $A\le2$ and
+$L\le1/32$, giving positivity. Integration of the derivative of
+$e^{-t}r((\log r-b_0)^2-B-m_1 M)$ gives
+$\int e^{-t}r'D_1=0$ for $L>0$: the time derivative term
+integrates to zero by centering. Thus $F=-ke^{-L}\E_2D_1$.
+At $L=0$ the first integral including its factor $wk$ equals
+$w((b_0-\log w)^2-B-m_1(a^2-A))$, precisely the boundary
+term required by the same integration. Alternatively take the
+limit. The zero full and prefix means give
+$\E_2D_1+yR\E_3D_1=0$. Elimination in Lemma~\ref{p1:rows12}
+now gives $yR f=-Z(\E_1 M)\E_2D_1$ with its mixture normalizer.
+
+Here is the rescaling. Write
+\begin{gather*}
+ b=\log(1/\eta),\quad Y=\eta b/w,\quad c=(1-\theta)w,\\
+ d_0=\log(1/w),\quad T=1/d_0,\quad \rho=\eta d_0/w=Y d_0/b .
+\end{gather*}
+The deformed logarithm $(x^h-1)/h$ at $h=0$ is $\log x$;
+$K_\eta$ is its negative at $h=-\eta$. After terms through
+$h^{j-1}$ its absolute remainder is at most
+$|h|^j|\log x|^{j+1}e^{|h\log x|}/(j+1)!$, by the exponential
+series. No unscaled reciprocal intercept is needed at this end.
+Use $P,Q$ for the normalized laws proportional to
+$u^k e^{-Lu}$ and $u^{k-1}e^{-Lu}$ on $(0,1)$, respectively;
+let $q_0$ be the latter normalizing integral before division.
+For either law take moments of $u,u^2,j=k\log u,j^2$.
+Use $\Delta$ for the difference of these moments, $Q$ minus $P$.
+Set $G=T(1-b_0)-1$, $\mu=T^2m_1$, and write
+$I(V)=\int_L^\infty e^{-t}K_\eta(t)V(t)\pId t$.
+Then
+\begin{align*}
+ C&=kq_0\{2G\Delta j+T\Delta(j^2)
+ -\mu Ld_0(L\Delta(u^2)-2a\Delta u)\},\\
+ R_0&=k\{\mu I(M)-T^2I(N)\},\qquad F/(wd_0)=C-\rho R_0 .
+\end{align*}
+This subtracts the zero $P$ mean \emph{before} evaluation.
+Products $wd_0$ extend by zero, $Ld_0=\theta wd_0\,l^{p-1}$.
+At fixed positive $Y$ as $\eta\downarrow0$, uniformly in
+$\theta$, $C\to1$, $\mu\to1/2$, $I(M)\to1$, $I(N)=O(1)$.
+Indeed $a,A\to2$, the prefix moments have their elementary
+beta limits, and the last integral bounds follow from
+$|K_\eta|\le(1+t^{-1/5})|\log t|$, $r\ge t^k$ on the tail,
+and dominated convergence. For $I(M)$ integrate
+$-e^{-t}(t^2-4t+2)\log t$ by the gamma recurrence.
+As $d_0=b-\log b+\log Y$, the continuous limiting test is
+$1-Y/2$, locally uniformly for $0<Y<\infty$. It vanishes at
+two; the limit does not give a positive constant gap there.
+
+
+\textit{End orientation.}
+For $0<w\le1/32$ the axis sign is negative when $\rho\ge8$.
+Every axis zero has $F_w>0$. At any zero with $\rho\le8$,
+including an axis zero, the derivative in the direction
+$(\dot w,\dot l)=(1/5,1)$ is positive. At $l=0$ use a
+right derivative. For $0<\eta\le2^{-110}$, the axis has
+opposite signs, positive then negative, at $Y=1,5$.
+We specify the enclosing calculations. First, an independent
+analytic band at $p_{\rm low}=1/(1-2^{-110})$ and below.
+On the axis take $0\le T\le1/64$, $0\le w\le e^{-64}$,
+$0\le\eta\le2^{-110}$ as independent intervals. At $250$
+decimal interval digits use
+\[
+ C=\frac{2(1+Tb_0)}{1+k}+\frac{2Tk}{(1+k)^2},\qquad
+ \mu=\frac{(1+Tb_0)^2-T^2B-TC}{a^2-A}.
+\]
+Compute mass, first and second log moments with $r=w+t^k$
+and use the exact $h$ formulas. In the five integrals $I$
+of $1,t,t^2,\log r,\log^2r$, replace $K_\eta$ at each node
+by $-\log t+[0,\eta\log^2t\,e^{\eta|\log t|}/2]$.
+With the inner rule below, direct substitution gives
+$.95<C<1.06$, $.42<R_0<.58$.
+For $b\ge110\log2>76$ the two indicated $w$ lie below
+$e^{-64}$, and $1-\log b/b>.9$. Thus $\rho\le1$ at the
+first point and $\rho>4.5$ at the second. The same calculation
+bounds the entire face, not just a sequence of small powers.
+
+For the orientation over the full band use a dot for either
+$(\alpha,\lambda)=(1,0)$ on the axis or $(1/5,1)$ in the solid.
+A star denotes $w$ times this derivative with the normalizing
+$d_0,T$ held at their base values; the actual $\log w$ in
+the score still varies, so $G^*=T(\alpha-b_0^*)$.
+Use $b_l=l^{p-1}\in[0,1]$, $\dot L=\lambda b_l/k$,
+$\dot c=\alpha-\lambda$. For $g=1+\log r-b_0$ form the tails
+\[
+ M^*=-2a^*(t-a)-A^*,\qquad
+ N^*=2g(w\dot c/r-b_0^*)-B^*.
+\]
+For clarity, the four starred moments $a,A,b_0,B$ are
+integrals of $t-a,M,g,N$ respectively against the signed
+measure $e^{-t}w\dot r\,\pId t$ divided by the actual full mass.
+On the prefix its mass before division is
+$w(\alpha L-w\lambda b_l)\int_0^1u^k e^{-Lu}\pId u$, with
+conditional law $P$; the tail uses $w\dot c$. The endpoint
+terms cancel by continuity. Compute $C^*,\mu^*$ by the product
+and quotient rules on the prefix formulas using $L^*=w\dot L$.
+The test at a possible zero is
+\begin{align*}
+ \dot F/d_0={}&\alpha C+C^*
+ +\rho k\{T^2 I(N^*)-\mu^*I(M)-\mu I(M^*)\}\\
+ &-e^{-L}(\lambda-k\dot L)E,\\
+ E={}&-2G\E_P j-T\E_P j^2\\
+ &-\mu Ld_0\{L(1-\E_P u^2)-2a(1-\E_P u)\}.
+\end{align*}
+Here $E=T D_1(L)$ by the prefix zero.
+In particular $\eta kK_\eta(L)\dot L=\lambda-k\dot L$:
+dropping this lower endpoint term would not be uniform near
+the axis. These derivatives at zero follow also by integrating
+the continuous right limits for fixed $w>0$, $k<1$.
+
+Here and in the outer test we use the outward arithmetic
+of the first mesh. For each inner integral on the tail
+take $t=L+x$, $x=\exp(i/8)$, $-576\le i\le47$, weights
+$xe^{-x-L}/8$. Allow $10^{-10}$ per primitive. In addition
+to the eight entries above use the unweighted five without
+$K_\eta$, and $I(w/r),I(w\log r/r)$. Evaluate $K_\eta$
+by $-\log t$ times the increasing function $(e^z-1)/z$ at
+$z=-\eta\log t$, using the series through degree twelve
+with error $10^{-20}$ for $|z|\le1/16$. On the real nodes
+intersect $r$ with $[\max(w,\min(1,x)),1000]$ and $w/r$
+with $[0,1]$. For $T<1/128$ both $w$ and $wd_0$ lie in
+$[0,10^{-52}]$; otherwise use their monotone endpoint values.
+
+To check the rule, on the strip $|\Im\log x|\le1.4$ put
+$z=|x|$. We have $|t|\ge\max(L,z)$,
+$|r|\ge\max(c,|t|^k)$, $|w/r|\le2$. Log moduli are bounded
+by $5+|\log z|$ and the integral form of $K_\eta$ costs at
+most an additional factor $1+z^{-1/5}$. Hence the envelope
+before the exponential density is
+\[
+ 100(1+z)^3(5+|\log z|)^3(1+z^{-1/5}).
+\]
+Its integral against $e^{-.16z}$ is below $10^{14}$
+(split at one, bound $\log z$ by $z$ on the right).
+The periodization argument of the first mesh gives error
+at most $2\cdot10^{14}/(e^{22.4\pi}-1)$, plus
+\[
+ 1600(77)^3 e^{-.8\cdot72}/(8(1-e^{-.75/8}))
+ +10^{12}\exp(-e^6/2)
+\]
+for omitted tails, by geometric summation. For both prefix
+laws use the beta recurrence with initial
+parameter $k+1$ or $k$, through index 18, and restore
+$e^{-L}$. Before normalization allow $10^{-18}$ per entry
+and starred derivative: $L<1/30$, and
+$10^6/(30^{18}18!)$ suffices, integrating up to two log
+powers against $u^{-1/5}$.
+
+Start at the ten intervals $[i,i+1]/32$ in $T$ clipped at
+$37/128>1/\log32$. Use $\theta=0$, $\eta\in[0,51/256]$
+on the axis, and $[0,1]$, $[0,5/64]$ respectively in the
+solid, intersecting the latter with $\eta\le8wT$.
+On the axis accept strict negativity by $\eta R_0>wTC$,
+or strict positivity by the reverse comparison with
+$\eta<8wT$. Otherwise require $C,R_0>0$, $C/R_0<8$ and
+a positive derivative using $\rho=C/R_0$ at a zero.
+In the solid exclude zeros by $C>0\ge R_0$ or by disjointness
+of $C/R_0$ from $[0,8]$ when $R_0>0$. Otherwise require the
+positive derivative using $[0,8]$ intersected with the ratio
+when available. Bisect the largest weighted width in
+$T,\theta,\eta$ with weights $(6,.5,8)$ or $(6,.5,32)$,
+respectively, breaking ties in that order. Split before
+division if prefix positivity is undecided. These tests
+terminate on both closed domains: 45 axis leaves and 63 solid leaves,
+including two empty intersections. The derivative test uses
+only values at zeros and does not assert global monotonicity.
+
+
+\textit{Outer zeros on the same band.}
+For $205/256\le k<1$, $f(0,y)>0$ up to six, and $f_y(0,y)<0$
+at every axis zero on $[6,32]$. On the feasible solid
+$0\le l\le10$, $L<10$, $0\le y\le32$, $ly\le1$, one has
+$f>0$ below six, and $f_l>0$ at every zero for $y\ge6$.
+Use the nonflat determinant divided by $k$ in
+the projection calculation, and the rule of the third projection band,
+with the following changes. Include $k=1$ in interval
+enclosures, taking $[0,1]$ for ambiguous powers of zero with
+exponent containing zero and base at most one. For surviving
+boxes enclose $L$ up to eleven, splitting if necessary. Use
+prefix index 82 instead of 70; $10^9\,11^{82}/82!<10^{-12}$
+covers the differentiated remainder. The strip bounds for
+$z,z_k$ continue to hold: $L\le11$, $k\ge.8$ and
+$|\arg(L+x)|\le1.4$. For example in the second formula use
+\[
+ (L+x)^k\{(1-r)\log(L+x)-r\log r\},\qquad r=L/(L+x),
+\]
+with the continuous convention and $|r|\le1$.
+The seven values and partials use the same $10^{-8}$
+allowance. Both finite rules use $320$ decimal interval digits
+to generate nodes and weights, converted with relative error
+below $3\cdot10^{-16}$ before padding; no floating contraction
+or fast arithmetic reassociation is used.
+
+A useful refinement concerns the common power $\beta=l^{1/k-1}$.
+If the direct derivative does not settle the test at $l\le1/4$,
+use
+\[
+ L_l=\beta/k,\qquad z_l=\beta(L+x)^{k-1}-1 .
+\]
+At fixed undifferentiated entries the entire derivative is
+affine in $\beta$. Test both endpoints of its box enclosure
+using the same endpoint throughout each evaluation. This
+interpolates derivatives, not values of $f$ at different knots.
+Even for these independent endpoints the strip error suffices.
+On $a=|x|<1$ use $|z_l|\le1+1.01a^{-1/5}$,
+$|J_l|\le32|z_l|$, $|zJ_l|\le|z_l|$,
+$|J|\le6$. Thus an extra $10^4 a^{-1/5}$ covers the
+small-$a$ entries; its strip integral is below $10^6$
+and its omitted left sum below
+$10^4 e^{-.8\cdot48}/(6(1-e^{-.8/6}))$.
+For $a\ge1$ the existing envelope has ample room.
+
+Use slabs $[i,i+1]/32$, $25\le i\le31$, clipped to the
+band. Use axis intervals $[0,6],[6,32]$ and solid rectangle
+$[0,10]\times[0,32]$. Exclude strictly infeasible products
+and lower $L$ endpoints at least ten. Test value signs by
+direct intervals or the centered rule of the first mesh.
+On the second axis interval either strict sign or a negative
+$y$ partial suffices. In the solid accept positivity everywhere;
+only on boxes with lower $y$ endpoint at least six also accept
+negativity or a positive $l$ partial. Use the same split priority
+as in the first mesh. The combined leaf count is $220310$
+($139+5722$ axis and $214449$ solid). All faces are included. No projection
+is needed during subdivision.
+
+The inner and outer tests agree at $w=1/32$ by translation.
+Since $\rho\to\infty$ at fixed $\eta>0$, the axis has one
+descending zero; positive derivative at a zero forces an upward
+crossing in $w$, precluding a second one. The limiting test at
+$Y=2\pm\epsilon$ gives $\eta\log(1/\eta)y_*\to2$.
+Consider a genuine minimizing knot matched through the switch.
+Its deficit is at least the axis deficit at the zero.
+If $6\le y\le32$, projection to $w$ by the displaced comparison
+gives $f(0,y)\ge0$. Hold $w$ fixed and increase the knot
+from zero. Every zero would cross upwards, so $f(l,y)>0$.
+Below six use the outer test directly. For $w\le1/32$
+project instead to $s=w-l/5$. The axis sign at $s$ is
+nonnegative, so $\eta\log(1/s)/s<8$. Along
+$(s+u/5,u)$, $0\le u\le l$, feasibility persists and
+$\rho$ only decreases. The inner orientation test therefore gives
+$F>0$ at the knot by the same crossing argument. This
+contradicts Lemma~\ref{p1:rows12} in all cases. Apply
+Lemma~\ref{p1:pieces} and strict origin loss from
+Lemma~\ref{p1:rootfirst} on the other side.
+
+\subsection{Dimensions two through seven: direct tests}\label{p1:multicert}
+The calculations below use two charts. At the logarithmic end
+we translate the contact equation before differentiating it;
+at the high-power end we divide the time differences before
+enclosing the moments. Both operations are necessary off the axis.
+
+\textit{Direct evaluation.} Brackets integrate against $e^{-x}\pId x$.
+Use prefix integrals $P,G,H_2,B_1,C_1$ with factors
+$1,1-u,(1-u)^2,-k\log u,k^2\log^2u$.
+Use a fixed shift $o$ in each box, for example the midpoint
+log value at $x=1$. Set $J_c=d\log q-o$ on the tail.
+Take bracket means with factors
+\[
+ q^{d-1}(1,z,x,J_c,J_c^2,zJ_c,zJ_c^2)
+\]
+called $T,R,X_2,F,O,V,W$ in order. Also take the means
+$H_0',H_1'$ and their first moments $K_0',K_1'$ with factors
+\[
+ x(L+x)^{\gamma-1}q^{d-2}\big((d-1)y,1+dyz\big).
+\]
+With $b=(yV+F-L(B_1+Po))/Z$, $a_0=1-b$, evaluate
+\begin{align*}
+ u_2&=\gamma(K_0'+2(L-j)H_0')/T,\\
+ U_3-U_2&=\gamma(K_1'+2(L-j)H_1')/R-u_2,\\
+ U_1-U_2&=L(2(1+j-L)G+LH_2)/P+2(j-L)-u_2,\\
+ v_2&=(O+2a_0 F)/T,\qquad V_3-V_2=(W+2a_0V)/R-v_2,\\
+ V_1-V_2&=(C_1-2(a_0-o)B_1)/P+o(o-2a_0)-v_2 .
+\end{align*}
+The first two rows integrate by parts against $x e^{-x}$
+and $x^2e^{-x}$. The shift adds a common constant to all
+three log scores and cancels. Use interval differentiation
+in $l,y,\gamma$. In particular with $r=L/(L+x)$,
+\[
+ z_l=r^{1-\gamma}-1,\qquad
+ z_\gamma=(L+x)^\gamma((1-r)\log(L+x)-r\log r).
+\]
+Use $L_\gamma=-L\log L/\gamma$ and extend $r\log r$ by zero.
+For the projection check alone only $P,T,R,X_2$ are needed.
+
+On the final axis face use $w=1/y\in[0,1/8]$,
+$q=w+z$, $o=0$, $Z=wT+R$, $h=kwT/Z$, $b=(wF+V)/Z$.
+The two derivative factors in parentheses become
+$d-1,w+dz$. Check $U_3-U_2>0$. In the prefix replace
+$-o$ by $r_0=d\log w$; use its upper endpoint in
+$C_1/P+r_0^2-2r_0 B_1/P+2a_0(r_0-B_1/P)$ for a lower
+bound, checking $r_0-B_1/P+a_0<0$ there. This does not
+evaluate a logarithm at zero.
+
+Except on the intermediate $[51,683]/1024$ rows divide both
+time differences by $\gamma$ analytically: replace $j/\gamma$
+by $d(1-h/k)$, retain both terms in $2(j-L)/\gamma$,
+and use $L/\gamma$ as a single quantity.
+This preserves the sign and all required orientations.
+
+\subsection{The intermediate strip and its truncation errors}
+\textit{Intermediate rows in dimensions two and three.}
+Here require both $\chi_l<0<f_l$ when $f\le0$ up to $Y$.
+Use prefix index 88; through $L=13$ the errors including first partials
+are below $10^{-12}$ by $10^{10}13^{89}/89!$:
+differentiate $e^{L(1-u)}$ termwise, using $|L_l|,|L_\gamma|<800$,
+$k<2.002$, and integrate the first three absolute log powers.
+For the brackets use the periodization of the first mesh,
+$x=\exp(i/7)$, $-360\le i\le39$, weight $xe^{-x}/7$,
+allowance $10^{-9}$ per entry and needed partial derivative.
+Here are details for checking this margin. On the strip
+$|\Im\log x|\le1.4$ put $a=|x|$, $C=\max(1,a^{.668})$,
+$H=6+|\log a|$. The sector gives $|z|\le C$ by integrating
+along the segment, $|L+x|\ge\max(L,a)$, $\Re z\ge0$.
+For $m=x(L+x)^{\gamma-1}$ use
+\[
+ |m|\le C,\quad |m_l|\le21,\quad |m_\gamma|\le 50CH,\quad
+ |z_l|\le2,\quad |z_\gamma|\le12CH .
+\]
+Indeed $|\log(L+x)|\le H$ since $\max(L,a)\le |L+x|\le13+a$
+and $|\arg(L+x)|\le1.4$. Also $|L\log L/(L+x)|\le H$ by splitting
+at $L=a,1$ (use $u|\log u|\le1/e$ on $0<u\le1$).
+Thus $|z_\gamma|\le2H(14^{.668})C$ by the difference of the
+two logarithmic terms. For $m_l$ use
+$(\gamma-1)(x/(L+x))r^{1-\gamma}/\gamma$; for $m_\gamma$
+use $m[\log(L+x)+(1-\gamma)L\log L/(\gamma(L+x))]$.
+Both $y$ derivatives vanish. These estimates extend at zero by
+limits. In particular $1/\gamma\le1024/51$ suffices.
+
+\paragraph{Degree and constant ledger.}
+Write $\partial$ for any one of the three first partials with
+the shift frozen. For $y\le8$, $1\le |q|\le9C$ and
+$|\partial q|\le96CH$ from $(yz_l,z,yz_\gamma)$.
+The midpoint shift has modulus below $12$ (use $L\le13$ at
+$x=1$). Hence $|J_c|\le6H$ by the principal logarithm in the
+right half-plane and $|\partial J_c|\le300CH$.
+The two factors multiplying $m q^{d-2}$ are bounded respectively
+by $16,25C$ and their partials by $2,288CH$.
+For $d=2$ dropping a power of $q$ only reduces these bounds.
+The table records multipliers of $C^4H^3$ for the ordinary
+rows (except $X_2$, as specified below) and $C^3H$ for the two derivative factors; the explicit
+$a$ is additional. All entries are before the exponential weight.
+{\small\[
+\begin{array}{c|rrrrrrr|rr}
+ &T&R&X_2&F&O&V&W&H'_0&H'_1\\\midrule
+ \text{value}&81&81&81a&486&2916&486&2916&144&225\\
+ \partial&1728&2700&1728a&34668&353808&40500&388800&8754&16242
+\end{array}
+\]}
+For $X_2$ use only $C^2H$ before the factor $a$.
+The $K'_i$ rows multiply both entries for $H'_i$ by $a$.
+In detail the two largest products, including differentiation
+of the log and of the last parenthesis, cost at most
+\[
+\begin{aligned}
+ |\partial(q^2zJ_c^2)|&\le
+ [2(9)(96)(36)+81(12)(36)+81(2)(6)(300)]C^4H^3\\
+ &=388800 C^4 H^3,\\
+ |x\partial(mq(1+3yz))|&\le
+ [50(9)(25)+96(25)+9(288)]aC^3H\\
+ &=16242 a C^3 H .
+\end{aligned}
+\]
+For projection only, $|q|\le65C$, $|\partial q|\le768CH$.
+In order $T,R,X_2$ have value bounds $4225(C^2,C^3,aC^2)$
+and partial bounds
+\[
+ H(99840 C^2,\ (2\cdot65\cdot768+65^2\cdot12)C^3,\ 99840a C^2).
+\]
+No log or derivative-factor rows enter that test. On the reciprocal
+axis $L=0$, $a^\gamma\le|w+z|\le2C$, $o=0$, so
+$|J_c|\le6H$ also there. Only values are used, with factors
+$d-1,w+dz$ bounded by $2,4C$; the same value columns suffice.
+
+Since $4(.668)<4$ and $1+3(.668)<4$, both $C^4$ and $aC^3$
+are at most $(1+a)^4$. Thus a common majorant is
+$10^6(1+a)^4 (6+|\log a|)^3$. For example the extra $x$ in
+$K'_1$ is essential: at $d=3$, $\gamma=683/1024$, $l=0,y=1$,
+the real integrand grows at least as $3a^{3+1/1024}$.
+With $M_i=i!(25/4)^{i+1}$, split at one, discard the weight
+below one and use $H^3\le9^3a$ above one by
+$\log a\le3a^{1/4}$. The integral bound against
+$e^{-.16a}\pId a$ is
+\[
+10^6\left[16\sum_{j=0}^3\binom3j6^{3-j}j!
+ +9^3\sum_{i=0}^4\binom4i M_{i+1}\right]
+ =47385096681984375/8<10^{17}.
+\]
+For $b=e^{-361/7}$, $H_b=6+361/7$, the left majorant including
+the Jacobian but omitting $e^{-a}$ has consecutive ratio at most
+$r_-=e^{-1/7}(1+1/(7H_b))^3<.874$. Its sum is bounded by
+$10^6 b(1+b)^4H_b^3/[7(1-r_-)]<9.11\cdot10^{-12}$.
+From $A_+=e^{40/7}$ onwards,
+$10^6\cdot16\cdot9^3a^6\le e^{a/2}$ by the endpoint and logarithmic
+derivative. Thus with $r_+=\exp[-A_+(e^{1/7}-1)/2]$ the right
+sum is at most $e^{-A_+/2}/[7(1-r_+)]<2.11\cdot10^{-67}$.
+Including periodization, the total is less than
+\[
+ \frac{2\cdot10^{17}}{\exp(19.6\pi)-1}
+ +9.11\cdot10^{-12}+2.11\cdot10^{-67}
+ <3.72\cdot10^{-10}<10^{-9}.
+\]
+
+Generate nodes and weights at 320 decimal interval digits;
+each stored value has relative error below $3\cdot10^{-16}$.
+Use the padded binary64 operations of the first mesh
+without contraction. Start with the 21 successive intervals
+of width $1/32$ meeting $[51/1024,683/1024]$ in positive
+length, clipped to it. For each start the axis at $[0,8]$,
+the face at $Y$, the reciprocal interval above, and the
+two $(l,y)$ rectangles
+$[0,1/Y]\times[Y,64]$, $[0,6]\times[0,Y]$.
+Discard only $ly>1$ or $L\ge12$ on the solids.
+Split if $L_+>13$ or a denominator cannot be bounded away
+from zero. Otherwise test the stated disjunctions directly,
+also allowing the value enclosure at the midpoint plus
+the interval gradient times displacements on the whole box
+for $\chi,f$ except on the reciprocal face. A derivative test
+uses the full box. Bisect the largest of the three widths
+weighted respectively by
+\[
+ (2\ \text{if }l_+\le1,\ 2/\gamma_-\ \text{otherwise}),
+ \quad 1/(1+y_-),\quad
+ (7\ \text{if }\gamma_-<.16,\ 3\ \text{otherwise}).
+\]
+The terminal counts in dimensions two and three respectively
+are 397227 and 1821899, with no unresolved boxes.
+
+
+\subsection{High-power localization and cap}
+\textit{High-power localization, including the off-axis cap.}
+For $d=2,3$ take the same five starting faces with both $l$
+ceilings $5/8$, seven consecutive $1/128$ slabs clipped at
+$52/1024$, power weight ten, other weights unchanged.
+Use index 98 and the spacing $1/10$ specified below. The two
+totals are $17041,56964$ with zero unresolved boxes.
+On these rows use no $\gamma$ partial or centered
+test. Bound $L/\gamma^i$ for $i=0,1,2$ by zero and the
+upper endpoints, and $L/(l\gamma^2)$ similarly; these powers
+increase in both arguments there. Use $L_l=L/(l\gamma)$.
+For $y\le1/16$ a useful additional direct test uses no log
+shift. Write $a_0=1-\E J$ and $u_i=(U_i-U_2)/\gamma$.
+If $a_0>0$ and $V_1<0$, bound
+\[
+ V_2\ge y\,2a_0d\E_2(z/q)=yB_0,\qquad
+ 0\le V_3-V_2\le y\,d\max(1,a_0)\E_3[z(2+dyz)]=yB_1 .
+\]
+Use the elementary log bounds and covariance of increasing
+functions. For $a_0>.6,L<.001$, the prefix sign follows
+also from $\E_P j^2/(-\E_P j)\le2ke^L/(1+k)<1.2$
+with $j=k\log u$. Test $u_3>0$ and
+$u_3B_0+\min(0,u_1)B_1>0$; strictness includes $y=0$.
+
+These are bounds on real intervals, not loops over representable
+powers. Indeed $L=l^{1/\gamma}$ and $L/(l\gamma^2)$ have
+nonnegative partials here by $-\log l>2\gamma$, and extend
+by zero at $\gamma=0$, uniformly on the stated rectangle.
+Use $L_l/\gamma=L/(l\gamma^2)$ directly. Below exponent
+$-200$ the enclosing exponential has positive upper endpoint
+$10^{-86}$, even if the exact value is subnormal. No operation
+on a zero slab requires a floating reciprocal of its left end.
+In particular $0<\gamma\le10^{-402}$ is included; a binary64
+loop starting at that positive number would give no proof.
+
+For the cap $l\ge5/8$ the preceding uniform limit fails.
+Use $a_0=1-\E J$, $j=k\log u$ on the prefix.
+Put $X=((L+x)^\gamma-1)/\gamma$, using the logarithm
+at zero parameter. Check $a_0>0$. With $T,R$ the two
+tail masses, the following bounds avoid division by $R$:
+\begin{align*}
+ (V_2-V_1)/\gamma
+ &\ge d\,\E_P[-2a_0\log u-k\log^2u]
+   +2a_0 d y l\,\E_2[\log(1+x/L)/q]=B_0,\\
+ 0\le R(V_3-V_2)/\gamma^2
+ &\le 2d\Lambda y T\Var_2 X=B_1 .
+\end{align*}
+Indeed $z/\gamma\ge l\log(1+x/L)$ and
+$R(V_3-V_2)=T\Cov_2(z,J^2+2a_0J)$.
+The derivative of the log score in $z$ is
+$2dy(a_0+d\log q)/q$. The maximum of the last quotient
+on $q\ge1$ is $\Lambda=a_0$ if $a_0\ge d$, and
+$\Lambda=d\exp(a_0/d-1)$ otherwise, by differentiation.
+Apply the independent-copy covariance identity.
+Check $B_0>0$, $U=R(U_3-U_2)/\gamma>0$ by the integrated
+rows, and $UB_0+\min(0,U_1-U_2)B_1>0$.
+Use the upper $L$ in the numerator log of $B_0$ and
+center $X$ by its value at the midparameters and $x=1$.
+Start with $[0,12]\times[0,52/1024]\times[5/8,5/4]
+\times[0,2]$ in $L,\gamma,l,y$, intersect $l$ with
+$L^\gamma$ and discard empty, infeasible or strictly
+low-$\chi$ cells. Bisect by widths with factors
+$1/(1+L_-),12,2,1$. This takes 404 and 930 leaves.
+
+The positive test follows on multiplying $f$ by $R/\gamma^2$:
+the negative part of $U_1-U_2$ needs the upper covariance
+bound, whereas its positive part may be discarded.
+For both of these charts use $-940\le i\le60$, $N=10$,
+error $10^{-9}$ per bracket and necessary derivative.
+Here are bounds for reproducing the Laplace remainder.
+On $|\Im\log x|\le1.4$ write $a=|x|$, $H=10+|\log a|$,
+$S=\max(1,a^\gamma)$. Use $|L+x|\ge\max(L,a)$,
+$|z|,|x(L+x)^{\gamma-1}|\le S$,
+$\Re z\ge0$, $|q|\le9S$ ($65S$ for projection alone).
+On the reciprocal axis $|q|\ge a^\gamma$ and only values
+are needed. Thus the direct shifted logs cost at most $10H$.
+
+For $m=x(L+x)^{\gamma-1}$,
+$|m_l|\le|L/(L+x)|^{1-\gamma}/\gamma$.
+On the zero-end rectangles this is bounded by
+$a^{-1/4}L^{1/4}/\gamma\le 3a^{-1/4}$ (maximize at
+$5/8,52/1024$); $|z_l|\le2$. On the cap use
+$|X|\le 4SH$ by integration in the exponent; the auxiliary
+$\log(1+x/L_+)$ costs at most $10H$ since depth is at most
+96. Combining the factors gives the common majorant
+\[
+ 10^{10}(1+a)^5 H^3(1+a^{-.335})
+\]
+before the exponential weight. 
+Here only two powers of $q$ occur in the projection; use
+$10^9H^3a^{-.335}$ below one.
+The strip integral against $e^{-.16a}\pId a$ is below
+$10^{26}$ by splitting at one and using
+$\log a\le3a^{1/4}$ above it.
+Periodization costs at most $2\cdot10^{26}/(e^{28\pi}-1)$.
+The omitted left sum is below
+$10^9\cdot105^3 e^{-.665\cdot94}/(10(1-e^{-.06}))$
+by consecutive ratios; above $e^{6.1}$ absorb polynomial
+and Jacobian in $e^{a/2}$. The combined error is below
+$10^{-10}$. All cells, including clipped joins, terminate
+with no unresolved boxes.
+
+
+\subsection{The translated contact equation}
+\textit{The moving logarithmic chart.}
+For $2\le d\le5$ use actual radii $w(t/L)^\gamma$ and
+$w-l+t^\gamma$ before and after the join, and $J=d\log r$.
+$M=(t-a)^2-A$, $N=(1+J-b_0)^2-1-B$.
+Let $P,Q$ denote the prefix probability laws proportional
+to $e^{-Lu}u^k,e^{-Lu}u^{k-1}$ with unnormalized masses
+$p_0,q_0$. If $\E_P M>0$, put $m=\E_P N/\E_P M$,
+$D_1=N-mM$ and
+\[
+ I(S)=\int_L^\infty e^{-t}r^{d-1}
+  \frac{t^{-\eta}-1}{\eta}S(t)\pId t .
+\]
+Then $f$ has the sign of
+$F=k w^d q_0 \E_Q D_1+k\eta I(D_1)$.
+Indeed integration of the translation identity of
+the one-dimensional calculation with weight $e^{-t}r^d$ gives
+$F=-k\int_L^\infty e^{-t}r^{d-1}D_1\pId t$.
+The zero full and prefix means give
+$yR f=-Z(\E_PM)\E_2 D_1$. The axis follows by continuity.
+
+This identity applies down to arbitrarily small positive $\eta$:
+$K_\eta=-\log t+\mathcal E$ with
+$0\le\mathcal E\le\eta\log^2t\exp(\eta|\log t|)/2$ by Taylor.
+Thus $t^\gamma=t(1-\eta\log t+\eta\mathcal E)$, an integrable
+weighted remainder, not a uniform expansion in $\log t$.
+For $d=2,3$ use the following rectangles.
+Here is the first part of the finite test. Enclose $\eta$ by
+$[0,171/512]$; the lower rounding to zero is harmless in
+the divided formulas. Use $T=1/\log(1/w)$ through
+$T=3/4,185/128$ respectively. Complete the cover with
+$w\in[1/4,1/2],[1/2,1]$ respectively, setting $T=1$ on
+these last rectangles. The overlaps follow by exponentiation.
+Always put $\theta=l/w$, $c=w-l$, $b=l^{p-1}$, $L=lb$.
+Use $P,Q,p_0,q_0,I,M,N$ just defined;
+in particular $p_0,q_0$ include $e^{-Lu}$.
+Take $G=T(1-b_0+d\log w)$ and $j=k\log u$.
+With $\Delta$ meaning $Q$ minus $P$, form
+\begin{align*}
+ M_P&=a^2-A-2aL\E_Pu+L^2\E_Pu^2,\\
+ \mu&=(G^2+2GT\E_Pj+T^2(\E_P j^2-1-B))/M_P,\\
+ C&=kq_0\{2G\Delta j+T\Delta(j^2)
+       -\mu(L/T)(L\Delta(u^2)-2a\Delta u)\},\\
+ R_0&=k\{\mu I(M)-T^2 I(N)\}.
+\end{align*}
+Check $M_P>0$. The sign is that of $w^dTC-\eta R_0$,
+by translation and subtraction of the zero prefix mean.
+All positive factors are smooth in the interior.
+
+Let $(\alpha,\lambda)=(1,0)$ on the axis and $(1/8,1)$
+otherwise. A star denotes $w$ times the directional derivative
+with $T$ frozen, even in the logarithmic chart.
+Thus $L^*=w\lambda b/\gamma$, $G^*=T(d\alpha-b_0^*)$.
+For $a,A,b_0,B$ integrate $t-a,M,g,N$, respectively,
+$g=1+J-b_0$, against the signed mass divided by full mass.
+The signed prefix mass is
+$d w^d(\alpha L-w\lambda b)p_0$ with law $P$; the signed
+tail is $dw(\alpha-\lambda)e^{-t}r^{d-1}\pId t$ where
+$d$ is the dimension. This follows by differentiating
+$r^d$, with cancellation of boundary values. For the
+solid use either this direct test for $A^*$ or its sign
+after translation:
+\[
+ w^d\{(\alpha\theta-1)b p_0M_P+(1-\alpha)q_0 M_Q\}
+ +(1-\alpha)\eta I(M)>0 .
+\]
+Indeed $\int e^{-t}r^d J'M\pId t=0$ by parts; divide
+by $k$ and isolate the tail. This rearrangement keeps the
+constant term that is lost by direct subtraction.
+
+For $S=M,N$ write
+\[
+ I_*(S)=I(S^*+(d-1)w(\alpha-\lambda)S/r),
+\qquad M^*=-2a^*(t-a)-A^*,
+\]
+\[
+ N^*=2g(dw(\alpha-\lambda)/r-b_0^*)-B^* .
+\]
+At a possible zero test
+\begin{align*}
+ &d\alpha C+C^*+
+ \rho k\{T^2 I_*(N)-\mu^* I(M)-\mu I_*(M)\}\\
+ &\hspace{18mm}{}-de^{-L}\lambda(1-b)
+ \{ -2G\E_P j-T\E_P j^2
+ -\mu(L/T)[L(1-\E_Pu^2)-2a(1-\E_Pu)]\}>0 .
+\end{align*}
+Use $\rho=\eta/(w^dT)$ or $C/R_0$ when defined; a negative
+ratio excludes a zero. This is the derivative of the sign
+expression divided by $w^dT$ at a zero, in starred units.
+The braces on the last line equal $T(N-\mu M/T^2)$ at
+the join by the prefix equation. The factor follows from
+$\eta k K_\eta(L)\lambda b/\gamma=d\lambda(1-b)$.
+In particular one must keep both the moving lower limit
+and the radial derivative of the integrand. Only the sign
+and necessary implications are tested; there is no strictly
+positive uniform lower bound on the unscaled determinant.
+The enclosing algorithm and counts are given below.
+
+
+\subsection{Seam error and subdivision}
+\textit{Error control and subdivision at this seam.}
+For $d=2,3$ without floor and $d=4,5$ on $[1/8,1/2]$
+use the following rules. Write $b=l^{p-1}$.
+For the derivative in $l$ use $L_l=b/\gamma$,
+$z_l=b(L+x)^{\gamma-1}-1$; the derivative of
+$x(L+x)^{\gamma-1}$ is
+$(\gamma-1)x b(L+x)^{\gamma-2}/\gamma$.
+For $d\le3,l\le1/4$ we also allow the following test.
+Keep $L$ enclosed as before, but substitute each endpoint
+of the interval for $b$ in the derivative only. At a fixed
+point these derivatives are affine in that argument, including
+after division of the rows. Thus success at both endpoints
+suffices. This avoids asking a wide interval for $l^{p-1}$
+to preserve cancellations between its separate occurrences.
+Use index 32 on the inner charts, and 26, 46, 98 for outer
+$L_+\le1,4,13$ respectively, using just the constant term
+on the axis. The absolute allowance $10^{-12}$ per sum
+and required derivative follows from the bound
+$10^{12}L_+^{i+1}/(i+1)!$ with the corresponding integral
+endpoint $1,4,13$ substituted for $L_+$ as in
+the intermediate calculation. Here $k\le3$, inner $k>1$,
+$|L_l|<200$ on feasible outer boxes with $L_+\le13$;
+a larger interval for the derivative need not enter the
+truncation estimate.
+
+For brackets use the rule of the high-power calculation, and
+independently the spacing $1/11$ on the same logarithmic
+range $[-94,6]$. Verify node and weight relative conversion
+error below $3\cdot10^{-16}$ by 300-place intervals.
+For the inner tail use $t=L+x$, including $e^{-L}$.
+Take powers $r^d$ with $1,J,J^2$ and $r^{d-1}$ with
+$1,t,t^2,J,J^2$, the latter also with $K_\eta$ and
+$K_\eta w/r$. Evaluate the time moments by the two parts
+identities of Lemma~\ref{p1:rows12}. Use $10^{-9}$ per raw
+entry and per needed outer partial. Here are additional
+checks on the strip argument of the high-power calculation.
+For $a=|x|$, $H=10+|\log a|$, the inner radius satisfies
+$|r|\le3(1+a)$ and $|r|\ge|L+x|^\gamma$ on the sector;
+$|J|\le6H$, $|K_\eta|\le2H(1+a^{-.335})$ by integration
+in the exponent. The apparent inverse radius cancels since
+$d\ge2$. In the outer rows $(d+1)\gamma\le4$,
+$d\gamma\le3$, and only the projection uses $y>8$
+on the direct face. There $d\le5,\gamma\le1/2$.
+An independent endpoint substitution for $b$ costs at
+most $1+a^{-.335}$, only in dimensions two and three.
+Thus the same common majorant
+$10^{10}(1+a)^5H^3(1+a^{-.335})$ applies, with
+$10^9 H^3 a^{-.335}$ below one (on the projection use
+$|q|\le65$ and $|z_l|\le2$). The strip and truncation
+estimates there apply also at the finer spacing.
+
+Use padded binary64 without contraction or fast arithmetic
+as in the first mesh. To retain correlations represent a
+quantity by a center, three linear coefficients in shared
+variables of absolute value at most one, and a symmetric
+error radius. Write $s$ for the sum of the four absolute
+coefficients and the error, $r$ for the same sum omitting
+the center. Add errors in sums. In a product retain the
+constant and linear terms and charge $r_1r_2$ plus the two
+absolute center times error products. Add $2\cdot10^{-14}$
+times the sum of sizes in addition and $3\cdot10^{-14}$
+times their product in multiplication, plus $10^{-160}$.
+These dominate the at most thirty elementary roundings
+by summing absolute product errors, with unit roundoff
+$2^{-53}$. For $a/b$ take a scalar $m$ near the central
+quotient and compute $m+(a-mb)/b_c$; charge in addition
+the residual size times $(r_b/b_-+10^{-14})/b_c$,
+rounded outwards, requiring $b_->0$. This identity does
+not require $m$ to be exact. Intersect or replace by direct
+range bounds when advantageous.
+
+At a positive center use the linear log expansion with
+error $v^2/(2(1-v))$ for relative radius $v\le.75$.
+For the exponential use relative-to-center error
+$r^2(.5+.22r)$ through $.8$ (sum the positive series
+at $.8$). Otherwise use the interval endpoints. For
+$(e^x-1)/x$ near zero use degree twelve on $|x|\le.91$
+with error $5\cdot10^{-11}$ or the endpoint rule of
+the inner orientation test. Enclose $w,w/T$ as there, retaining
+the maximum $e^{-1}$ for the latter at $T=1$.
+These rules apply to each component of first-order
+differentiation. No sign of a midpoint is used to accept
+a cell.
+
+Start the inner charts with $\theta\in[0,1]$ or zero on
+the axis. Split the $T$ ranges initially at $.5$ and $1$
+when interior; on the direct $w$ rectangles split $\eta$
+at multiples of $3/32$. Bisect by widths weighted by
+$1.5,1,6$ in chart coordinate, $\theta,\eta$. For the outer
+charts split $\gamma$ at $22/32,24/32,\ldots,30/32$ above
+$341/512$ for $d=2,3$, at multiples of $1/16$ otherwise.
+Use initial $l$ upper bounds $12,4$ respectively and
+$2/Y$ on the projection. Bisect by widths weighted by
+$1$ for $l_+\le1$ or $1/\gamma_-$ otherwise,
+$1/(1+y_-),3$. Discard only strictly infeasible cells or
+those with $L\ge12$; use the deficit floor only when
+specified. If no test succeeds, subdivide. In the second
+calculation also split at $T=1/4$, use steps $2/32$
+on the direct $\eta$ rows and halve the outer power steps.
+In order, the terminal counts are
+\[
+\begin{array}{c|rrrrrr}
+ &2\text{ inner}&2\text{ outer}&3\text{ inner}&3\text{ outer}&4&5\\\midrule
+ 1/10 & 9468 & 30788 & 113017 & 68594 & 49510 & 57578\\
+ 1/11 & 8725 & 31071 & 100736 & 68794 & 49932 & 57841
+\end{array}
+\]
+Both covers have zero unresolved cells. They use common
+formulas, not two independent arithmetic libraries.
+
+
+\subsection{The remaining direct and divided tests}
+\textit{Remaining rows in dimensions four through seven.}
+Here row numbers refer to the six rows below the rule in the
+floor table. Use the same orientation tests without a floor
+as above when $\gamma\ge11/16$ for $d=4,5$.
+For the first two rows use the cap test on
+$[0,12]\times[0,1/8]\times[.75,1.5]\times[0,1.5]$
+in $L,\gamma,l,y$, intersecting $l$ with $L^\gamma$;
+$12^{1/8}<1.5$ and $1/l\le4/3$.
+Use the actual $q^{d-1},q^{d-2}$ in all rows and the
+new floors. On the direct part through $l=.75$, use
+the small-parameter evaluation of the high-power calculation
+only in the slab touching $\gamma=0$. There
+$\gamma\le1/64$, $L\le.75^{64}<.001$,
+$k\le5/64$. Thus $L/\gamma^i$ through $i=2$ and
+$L/(l\gamma^2)$ have the same upper endpoint bounds,
+and the small-$y$ test there applies unchanged. In the
+other slabs use the seam calculation literally, with the
+powers and limits above. Start the projection at
+$0\le l\le2/Y$ and the smaller-$y$ solid at $0\le l\le18$
+(five for $d=6,7$), replacing both ceilings by $.75$
+in the first two rows. The other starting rectangles
+are those of the seam calculation. Discard only by strict
+infeasibility, the stated truncation or the strict floor
+test. For $\gamma\ge1/2$, $l_+\le1/4$, permit the
+two endpoint substitutions for $b=l^{p-1}$ in either
+solid derivative. In the divided test also allow these
+two substitutions on boxes touching $\theta=0$, only in
+starred quantities and the boundary coefficient, retaining
+$L,l^{p-1}$ and $L/T$ unchanged in values. For the
+translated variance formula use the same substituted $b$
+in its prefix term. Both variance tests decrease in this
+argument since $M_P>0$ and $\alpha\theta<1$; success of
+either at the upper endpoint suffices, even if different
+tests succeed at the two ends. For the orientation use the
+direct starred moments only. At fixed values every such derivative is
+affine in this argument. Equivalently interpolate the
+finite derivative sums with their additive error intervals
+held fixed, so only the actual derivative requires a
+quadrature bound. At the axis the derivative is in its
+axis variable only.
+
+Use the seam calculation's affine rounding with the same
+paddings. For the positive beta series allow $L_+\le19$,
+splitting above that, with index $128$ above thirteen
+and the same earlier indices otherwise. The extra test
+$10^{12}19^{129}/129!<10^{-12}$ suffices since
+$k\le5$, $|L_l|\le200$ on these feasible boxes.
+The edge uses index $98$; the divided formulas use $32$.
+In the extra $w$ interval $1\le w\le2$ we have
+$L\le2^{32/29}<2.2$, $b\le2^{3/29}<2$ and
+$10^{12}(2.2)^{33}/33!<10^{-12}$.
+For clarity the two meshes use
+$x=\exp(i/N)$, $-106N\le i\le6N$, weights
+$xe^{-x}/N$, for $N=12,13$. Check the conversions to
+relative error below $3\cdot10^{-16}$ using $320$-place
+intervals. Keep $10^{-9}$ per bracket and required
+partial. To verify this, use the sector of
+the high-power calculation with $a=|x|$, $H=10+|\log a|$.
+Common bounds before the exponential weight are
+\[
+ 10^{13}(1+a)^7 H^3(1+a^{-.32}),\qquad
+ 10^{12}H^3a^{-.32}\quad(a<1).
+\]
+Indeed the largest projection at $64$ has $d\le5$,
+at $16$ has $d\le7$ and requires no log row.
+Use $|q|\le(1+Q)\max(1,a^\gamma)$, and $|z_l|\le2$
+for actual derivatives; in log rows use nine instead
+of $1+Q$, $(d+1)\gamma\le6$, $|J|\le14H$ including
+the shift. The derivative of $x(L+x)^{\gamma-1}$ costs
+at most $1/\gamma\le128$ off the zero slab; on that
+slab use
+$|(L/(L+x))^{1-\gamma}|/\gamma
+\le a^{-1/4}L^{1/4}/\gamma\le 2a^{-1/4}$
+(the finer mesh may use $1/128$ as upper endpoint).
+On the divided charts $|r|\le5(1+a)$, $|J|\le10H$,
+$|K_\eta|\le2H(1+a^{-5/16})$, and the inverse radial
+factor cancels as before. On the edge
+$|X|\le4H\max(1,a^\gamma)$ as in the cap test.
+Integrating the first bound against $e^{-.16a}$ gives
+less than $10^{33}$ by splitting at one and using
+$\log a\le3a^{1/4}$ above one. Periodization costs
+at most $2\cdot10^{33}/(e^{33.6\pi}-1)$; the left
+omission costs at most
+$10^{12}117^3e^{-.68\cdot106}/(12(1-e^{-.048}))$
+by consecutive ratios, and the right one is negligible
+by absorption in $e^{a/2}$ beyond $e^6$.
+
+In the two runs respectively take direct slabs of widths
+$2,1$ in units $1/128$ in the first two rows,
+$6,4$ in the next two, $8,4$ in the last two, and $4,2$
+on the no-floor direct face. Use the bisection priorities
+of the seam calculation with power weight twelve in the
+zero slab. On the divided charts take $0\le\eta\le5/16$,
+$0\le\theta\le1$ (zero on the axis), $0\le T\le.75$,
+split initially at $.5$, also $.25$ in the replay;
+$e^{-4/3}>.25$. Use direct $w$ intervals of width $.25$
+from $.25$ to one with $\eta$ steps $4/64,2/64$
+respectively. For $\gamma\ge\gamma_c$ extend to $1\le w\le2$
+with widths $1/4,1/8$ and $\eta$ steps $1/32,1/64$,
+respectively, keeping $T=1$ on every direct $w$ interval.
+This moves the join off a region of small time differences
+in the direct $y$ calculation. Use the edge subdivision
+priorities of the cap test. The two covers have the following
+terminal counts, including exclusions:
+\[
+\begin{array}{c|rr}
+ &N=12&N=13\\\midrule
+cap 4&2231&2231\\
+cap 5&4100&4100\\
+direct 4&503788&506876\\
+direct 5&1912448&1922899\\
+direct 6&179715&179935\\
+direct 7&249589&249826\\
+divided 4&237599&237580\\
+divided 5&1614962&1614978\\
+\end{array}
+\]
+There are zero unresolved cells in both runs. These are
+different quadratures and starting partitions sharing the
+same arithmetic and predicates. No point samples are used
+to accept boxes.
+
+The totals are $4{,}704{,}432$ and $4{,}718{,}425$.
+In the first two rows the cap argument is unchanged:
+$-\log(.75)>2/64$ justifies the same continuous upper
+enclosures for the zero slab. The other charts touching zero
+also use closed extensions: $w=e^{-1/T}$ and $w/T$ tend
+to zero, since $Te^{1/T}\to\infty$, and $T\log w=-1$.
+Hence, in particular, the ranges $1<p\le1+\exp(-B_d)$
+and $p\ge B_d$, $B_d=(d+10)^{45(d+10)}$, in dimensions
+two through five need no extrapolation beyond an interval grid.
+Neither limiting power is a member of the theorem.
+
+\subsection{Extreme axis strips}
+\textit{Analytic localization on the two extreme axis strips.}
+For clarity we give independent axis estimates in dimensions
+two through five. In this paragraph $L=l=0$. For
+$\gamma\le 10^{-402}$ use the transformed axis abscissa $x=d\log(1+y)$ (time is $t$), $b=1-e^{-x/d}$,
+$r=1-b+bt^\gamma$. After subtracting $x$ from log volume
+the weights of the two tails and the full law are proportional
+to $r^{d-1},t^\gamma r^{d-1},r^d$ against $e^{-t}\pId t$.
+Put $u_i=(U_i-U_2)/\gamma$, $v_i=V_i-V_2$,
+$F=u_1v_3-u_3v_1$. Integrate the time moments by parts:
+for any weight $W$ the unnormalized moment of $t^2-2at$
+equals the integral of $((2-2a)tW+t^2W')e^{-t}$.
+For the two tails $tW'/\gamma$ equals respectively
+\[
+ (d-1)bt^\gamma r^{d-2},\qquad
+ (1-b+dbt^\gamma)t^\gamma r^{d-2}.
+\]
+Also $(a-1)/\gamma$ tends to $db$ by the same calculation.
+Consequently at zero the differences are
+$u_1=(d+1)b$, $u_3=1$, $v_1=x^2-2x$, $v_3=0$:
+the prefix log tends to $-x$ and both tail logs to zero.
+
+In fact $|F-x(2-x)|+|F_x-2+2x|\le 10^{400}\gamma(1+x)^2$.
+For $\gamma\le.01$ put $S=\max(t,1/t)^{.01}$. Then
+$S^{-1}\le r\le S$ and $r,r_x,r_\gamma,r_{x\gamma}$ are
+bounded by $2S(1+|\log t|)$. Using
+$(\log r)_{x\gamma}=r_{x\gamma}/r-r_xr_\gamma/r^2$,
+bound all raw moments above through second order, with up to
+one derivative in each variable, by integrating
+$10^{10}S^{20}(1+t^2)(1+|\log t|^6)e^{-t}$, less than
+$10^{20}$ by splitting at one. Each mass exceeds $1/20$ on
+$[1,2]$. The prefix moments before shifting are
+$-k/(1+k),2k^2/(1+k)^2$. After cancellation of squared centers
+each determinant term needs at most four moments and four inverse
+masses; two derivatives add at most two of each. Even twelve of
+each and coefficient sum $10^{20}$ fit the bound, leaving the
+explicit $x$ powers outside. Integrate in $\gamma$. Thus $F$
+increases from $2k(1+\gamma)/(1+k)^2$ through $x=1/2$,
+is positive through $3/2$, decreases on $[3/2,5/2]$ and is
+negative beyond, since $x(2-x)+.01(1+x)^2<0$ there.
+In particular $y_*\to e^{2/d}-1$. The cap test above is essential:
+this axis argument alone would miss $l$ approaching one.
+
+At the other end take $0<\eta\le e^{-B_d}$ and $D_*=10^{400}$.
+For $y\le e^{D_*}$ first evaluate at $\gamma=1$. Translation of
+the plateau gives $\Delta^2-B-m(a^2-A)=0$: integrate the
+derivative of $e^{-t}r^d((J-b_0)^2-B-mM)$; the tail residual
+integral vanishes by the intercept equation. Hence
+$-H\ge 2d/(1+d)^2$. At $y=0$ take limits.
+For $m_{n,j}=\sum_i\binom ni(i+j)!y^i$ let
+$T,R,S,V=m_{d-1,j}$ in order for $0\le j\le3$.
+Then $TRZ(U_3-U_2)=(VT-SR)m_{d,0}-2(ST-R^2)m_{d,1}$
+has ascending coefficients
+\[
+\begin{array}{c|l}
+2&2,12,12\\
+3&2,24,108,192,144\\
+4&2,36,288,1248,3024,4320,2880\\
+5&2,48,552,3840,17280,51840,106560,138240,86400 .
+\end{array}
+\]
+The masses are below $10^4(1+y)^5$, so $f>10^{-14}(1+y)^{-15}$.
+Its change is below $10^{300}(1+y)^{100}\eta$. Indeed
+$q\le(1+y)(1+t)$, $|\partial_\gamma\log q|\le|\log t|$,
+$\log q\le\log(1+y)+t$ and $\log^2(1+y)\le2(1+y)$.
+Bound each raw moment and first partial by $10^{20}(1+y)^6$
+using $10^6(2+t)^{10}(1+|\log t|^3)e^{-t}$ after extracting
+that power. Masses exceed $1/10$; differentiating the expanded
+four-factor products adds at most one factor and one inverse
+mass. For $2\le d\le5$, $\log(1+y)\le D_*+\log 2$ and
+\[
+ 314\log 10+115(D_*+\log 2)<10^{580}<B_d .
+\]
+Thus $10^{300}(1+y)^{100}\eta<10^{-14}(1+y)^{-15}$ and
+positivity persists. This comparison is not used in dimension one.
+
+For $0<w\le e^{-D_*}$ use $T=1/\log(1/w)$, $r=w+t^\gamma$.
+Substitution of the prefix moments in the translated sign gives
+$C-\rho R_0$, where $\rho=\eta/(Tw^d)$ and
+\[
+ C=\frac{2(d+Tb_0)}{1+k}+\frac{2Tk}{(1+k)^2},\quad
+ \mu=\frac{(d+Tb_0)^2-T^2B-TC}{a^2-A},\quad
+ R_0=k(\mu I(M)-T^2 I(N)).
+\]
+At $w=\eta=0$, $a=A=1+d$ and
+$I(M)=\Gamma(d)$ by differentiating the gamma recurrence
+in the three terms of $M$. Thus
+\[
+\begin{aligned}
+ &|C-2d/(1+d)|+|\mu-d/(1+d)|+|R_0-d^2\Gamma(d)/(1+d)|\\
+ &\hspace{25mm}{}+|wC_w|+|w(R_0)_w|\le10^{300}(T+\eta).
+\end{aligned}
+\]
+Indeed the raw integrals of $r^d$ and $r^{d-1}K_\eta$ against
+the five time and log monomials, with either first partial,
+are below $10^{20}$: use $t^\gamma\le r\le2+t$,
+$|\log r|\le2+|\log t|$, $|\partial_\eta r|\le r|\log t|$.
+One $w$ derivative costs at most a radial power; integrate
+$10^6(2+t)^7(1+|\log t|^4)(1+t^{-1/4})e^{-t}$ using the
+integral form of $K_\eta$ and splitting at one. The change
+of $a^2-A$ is below $10^{80}(w+\eta)$ by the quotient rule,
+so its inverse costs at most one. Expand the centered integrals;
+even twelve raw factors, twelve inverse masses and coefficient
+sum $10^{15}$ suffice in the bound. Use $w\le T$, $wT_w=T^2$.
+At a zero $\rho=C/R_0<2$ and the derivative times $w$ is
+$wC_w+(d+T)C-\rho w(R_0)_w>0$. The sign is negative for
+$w$ sufficiently small at fixed positive $\eta$. This localizes
+the unique crossing. In particular $\rho\to2/(d\Gamma(d))$;
+taking logarithms gives
+$\eta\log(1/\eta)/w^d\to2/\Gamma(d)$.
+
+
+\clearpage
+\section{Quantitative stability companion: pricing the crossing}\label{p1:companion}
+We prove Proposition~\ref{p1:stability}. Use its balanced path,
+two triangles and common means throughout. The refinements below
+serve only to price the two distances; none is a hypothesis of
+Proposition~\ref{p1:all15}.
+
+For the profiles and path just specified put $s_\xi=1-\xi$ and use $s=s_\xi$ in this refinement.
+Use the following prices. Write $z=v/\xi$, $b(z)=1/(1+z)$,
+$O(z)=(1+z)(1-z+z\log(2z/(1+z)))$. Let $f(v)$ be the minimum
+of $(1-v)^{-2}$ and the steps $2.6,2.75,3,3.5,4.8,8$ on successive
+right-closed intervals ending at $.5,.6,.7,.8,.9,1$. Set
+\[
+\begin{aligned}
+ D(v,\xi)&=f(v)(1-O(z)/2)
+ -\frac{\int_0^z a f(\xi a)b(a)\pId a}{2z^2 b(z)},\\
+ \varphi(s)&=\begin{cases}2.186-.4s&s<.5,\\
+ \min(1,.993+.07(s-.7)_+)/s&s\ge.5.\end{cases}
+\end{aligned}
+\]
+At $z=0$ use right limits $O(0)=1$, incoming term $1/4$,
+$D(0+,\xi)=1/4$. For the relative prices take the bracket of
+$100q_1(\xi)/s$ with left end $m$ in the table below, assigning
+shared endpoints to the right and including $100$ in the last.
+Use the exact positive numbers $E_m,\Lambda_m$ specified below;
+$\Lambda_m$ is the late tangent minorant.
+
+The following estimates hold, (iii)--(iv) in the range
+$\lambda:=1+q'_{1,+}(\xi)<.42$:
+\begin{equation}\label{p1:prices}
+\begin{aligned}
+ \text{(i)}\quad\mathcal J_-&\ge\int_{I_-}D(v,\xi)r(v)^2\pId v,
+ &\text{(ii)}\quad\mathcal J_+&\ge\frac{\varphi(s)}s
+                     \left(\int_{I_+}r\right)^2,\\
+ \text{(iii)}\quad\mathcal J_-&\ge E_m^{-1}\left(\int_{I_-}P\right)^2,
+ &\text{(iv)}\quad\mathcal J_+&\ge\Lambda_m\left(\int_{I_+}P\right)^2 .
+\end{aligned}
+\end{equation}
+For all separator slopes, including the two fallback ranges,
+\eqref{p1:prices} and the estimates below give
+\[
+ \|q_1-q_2\|_1^2\le1.005208\,\delta,\qquad
+ \mathfrak d(q_1,q_2)^2\le7.145055062\,\delta .
+\]
+
+\paragraph{Exact relative prices.}
+For $m$ in the following table use the integer $g_m$ in its row:
+\[
+\begin{array}{r|r@{\qquad}r|r}
+m&g_m&m&g_m\\\hline
+0&246259661363&85&255091922352\\
+60&252175804022&88&256353371819\\
+70&253242923214&91&258369868564\\
+75&252900126362&94&261283288608\\
+80&252805846666&97&264523645622
+\end{array}
+\]
+Let $\mathcal A_m$ consist of the pairs
+$(5/2,1/(.60\cdot.245))$, $(10^{12}/330741221507,1/(.60\cdot.275))$
+and $(10^{12}/g_j,j^+/25)$ for all listed $j\le m$, where $j^+$
+is the next endpoint. Here $97^+=100$. With $n=4000$, $t_i=i/n$,
+$R(a)=10^{-12}(1+\lfloor10^{12}a\rfloor)$, put
+\[
+ E_m=\sum_{i=1}^n\frac{2i-1}{n^2}
+ R\left(\max_{(a,b)\in\mathcal A_m}
+    \{a+b t_i(1-t_i+t_i^2/3)\}\right).
+\]
+For the second price put $h=\min(.42,1-m/100)$, $v_i=i/1000$,
+$b_i=\min(h,\max(0,\lfloor(1540-2667v_i)/(1+v_i)\rfloor/1000))$.
+Write $\bar b$ for their mean over $0\le i<1000$ and take
+\[
+ \Lambda_m=\tfrac12+\bar b^2/4+
+ \operatorname{avg}_i\left[-(1+v_i)b_i^2/4+
+ h\min\{0,\tfrac23(2v_i-1)+((1+v_i)b_i-\bar b)/2\}\right].
+\]
+For example $\Lambda_0=.44456155742825$.
+
+\begin{proof}
+\textit{Common kernel.} At a fixed own fraction $t=\tau$ (write
+$\mathsf t$ for quantile time) suppress both path subscripts. Write
+$Z=1+q'$, $W=K(u)(-\mathcal R'(v))/q(u)^2$. On the active side
+$q=Q-tr$, so $Z\ge-tr'$ a.e. and
+\[
+ (1-v)Z(v)\ge1-v-q(v)\ge tr(v),\qquad
+ Z(v)\ge1-q(v)/(1-v)\ge tP(v).
+\]
+These use decreasing $Z$ and $Q\le1-v$. Define
+$A_v=\int_0^v x/q(x)\pId x$, $T_v=\int_v^1(1-x)/q(x)\pId x$,
+$s=s_v=1-v$ locally in the proof. Only at the separator does $s_v=s_\xi$. Integrating $\mathsf t'=1/q$ and using the tent below $q$
+through $v$ gives
+\[
+ -s\log s\le K(v)=sA_v+vT_v\le vs/q(v),\qquad T_v\ge s.
+\]
+Put $h=b-j(v)$, $e_0=a-\mathsf t(v)$ with the full means of
+Lemma~\ref{p1:kernel}. We claim
+\[
+ -K^2\mathcal R'\ge Z
+ \begin{cases}
+ K,& e_0\ge0,\ Z\le1,\\
+ K/\max(1,-\log q),&e_0\ge0,\ Z>1,\\
+ T_v,&e_0<0 .
+ \end{cases}
+\]
+Indeed $-K^2\mathcal R'=Z(1-h)K+e_0N$.
+Before the mean, $h\le0$ suffices by $N\ge0$. If $h>0$,
+$h\le Ze_0$, $N\ge(v+q)h+ZA_v$ by the supporting line for $j$
+as a function of time, and $K=ve_0+A_v$. This gives
+$Z[K-(h-e_0)A_v]+e_0h(v+q-vZ)$; the last term is nonnegative
+by $vq'\le q$. For $Z>1$, $h-e_0\le e_0q/v$ and $A_v\le v^2/q$,
+so the bracket is at least $A_v$. Also
+$h-e_0=\int\log q-\log q(v)\le-1-\log q(v)$.
+Taking the better bound proves the claim (the retained factor
+is at least $\min(1,\mathrm e q)$): if $c=-\log q>1$,
+then $\max(A_v,K-(c-1)A_v)\ge K/c$ and $1/c\ge e^{1-c}$.
+After the mean, $N=\int_v^1 Z(x)(1+j(x)-b)\pId x$ is bounded
+above by $Z(v)[s(1-h)+Z(v)T_v]$ by concavity and positivity.
+Insert $K=T_v-se_0$ and $1-h+Ze_0\ge1$.
+
+\textit{Early layer.} We show $W\ge f(u)(u/v)Z(v)$.
+Before the mean use $K(u)/K(v)\ge u/v$; if $Z(v)>1$, then
+$q(v)\ge q(u)$, and the cap times $1-u$ is below $\mathrm e$.
+After the mean the tent through $u$ gives
+$K(v)q(u)\le sT$, $T=u+(1-u)w$, $w=\log((1-u)/s)$
+by integrating on $[0,u],[u,v],[v,1]$. Using the lower bound on
+$K(u)$ or its chord gives respectively the factors
+\[
+ \frac{-\log(1-u)}u\frac{u+\exp w-1}{T^2},
+ \qquad \frac1{(1-u)T}.
+\]
+For $u\le.1$ the first is at least $1.25$: Cauchy gives
+$T^2/(u+\exp w-1)\le u+.8(1-u)^2\le.8$ using
+$w^2\le.8(\exp w-1)$ (expand through the cubic).
+For $w\ge7$ use $(\exp w-1)/w^2>8$ and $T\le w$. On the six remaining
+rectangles, split at the cap breaks and start at $.1$; bisect
+$u$ when four times its width exceeds the $w$ width, else $w$.
+With $T_+=u_++(1-u_-)w_+$ and the row cap clipped at
+$(1-u_+)^{-2}$ accept if
+\[
+ \sum_{i=0}^{31}\frac{u_-^i}{i+1}(u_-+\exp w_--1)> f_+ T_+^2
+ \quad\text{or}\quad f_+(1-u_-)T_+<1 .
+\]
+Use the degree-36 lower Taylor sum at $w_-$ for the
+exponential; the subdivision ends with 2232 accepted rectangles.
+
+More generally, on any terminal early part $[a_0,\xi]$ with
+nonnegative bounded weight $F(u)$ in place of $f$, integrate
+$Z(v)\ge-tr'(v)$ against $\int_{a_0}^v uF(u)r(u)\pId u/v$.
+After parts the lower bound in units of $t$ is
+\[
+ \int F r^2-\int_{a_0<u<v<\xi}\frac{uF(u)}{v^2}r(u)r(v)\pId u\pId v .
+\]
+The boundary is zero by $r(\xi)=0$ and vanishing primitive
+($O(v^2)$ at zero). Concave profiles are absolutely continuous
+up to their limiting endpoints. For $F=f$, $a_0=0$, split twice
+the product by the squares with weights $b(v/\xi)/b(u/\xi)$
+on $r(u)^2$ and its inverse on $r(v)^2$. The incoming half is
+the subtraction in $D$; the outgoing integral before halving,
+divided by $f(v)$, is $\int_1^{1/z}(1+z)/(1+az)\pId a/a^2=O(z)$.
+Integration against $2t\pId t$ proves (i).
+
+\textit{Late layer.} Now $v\le u$, $K(u)/q(u)\ge K(v)/s$ by
+concavity. For $Z(v)\le1$, $q(u)\le q(v)$ and
+$sW\ge Z(v)/\max(s,v)$: before the mean retain $1/q(u)$,
+after it use $T_v\ge s$ and $q(u)K(v)\le vs$.
+For $Z(v)>1$ after the mean use $vq(u)\le uq(v)$ to get
+$sW\ge1$. Before it use
+$q(u)\le\min(1-u,q(v)+(Z(v)-1)u)\le(q(v)+Z(v)-1)/Z(v)$.
+Thus $sW\ge G(q(v))$ where
+$G(x)=\min(1,4(1-x)/(-\log x))$: for $q(v)<1/\mathrm e$ the
+unclipped second bound follows by squaring $Z(v)-2(1-q(v))$,
+and otherwise $sW\ge1$.
+
+With $s=1-v$ still varying, set $H=\int_v^1r$, $U=sr(v)/H$, $A_*=\max(1,U/2)$ where
+$r(v)>0$. The graph of $r(v+x)$ lies above
+$r(v)-xZ(v)/t$ by decreasing $Z$; the positive triangle fits
+since $r(1)=0$. Hence $Z(v)\ge tr(v)A_*/s$.
+Clip $sW/r(v)$ at $m=3-2s$ for $s\le.5$, $m=1/s$ otherwise.
+As $ms\le1$, $G(x)/x$ decreases and $q(v)\ge(1-t)r(v)$,
+the high-slope lower bound is at least $G(s(1-t))/s$.
+Since $G(x)\ge\min(1,50x)$, the doubled loss from $m$ is
+at most $m^2/50$; alternatively at most $2m\epsilon/s$,
+$\epsilon=.00345$, by the left sum of $1-G$ to $.02$ in
+steps $10^{-5}$. The low-slope loss is at most
+$m^2s\max(s,1-s)/A_*$ by integrating the positive part of
+$m-tA_*/(s\max(s,1-s))$. Subtracting both losses, even on
+overlapping intervals, gives after integrating in $u$ the density
+in units $H^2/s^2$
+\[
+ CU-m^2s\max(s,1-s)\min(U,2),\quad
+ C=2m-\min(m^2/50,2m\epsilon/s).
+\]
+For $s\le.7$ this dominates $2\varphi U-(\varphi-s\varphi')$:
+check zero, the final slope $2\varphi\le C$, and the corner
+$4\varphi-2C+2m^2s\max(s,1-s)\le\varphi-s\varphi'$.
+Through $.5$ take cells of width $.001$; use left $\varphi,m,1-s$
+in positive terms, right $s$ and lower $C$ (right $m$, left $s$,
+omit the reciprocal at zero). On $[.495,.5]$ use
+$\varphi\le m(1-\epsilon/.495)$ by affinity. From $.5$ to $.7$
+use $.993\le1-\epsilon/s$ and the corner by substitution.
+
+For $s\ge.7$ we need the lost part back. Here $v$ precedes the
+mean: $K'=T_v-A_v>0$ by $A_v\le v^2/q(v)$ and
+$T_v\ge v(-\log v-1+v)/q(v)$ from $q(x)/x\le q(v)/v$ for $x\ge v$.
+Write $r=r(v)$ temporarily, $Z_*=s^2W/r$.
+In the low case $Z_*\ge tA_*/q(v)\ge tA_*/s+t^2r/s^2$
+by $q(v)\le s-tr$. In the high case $Z_*\ge sG(q(v))/r$.
+Since $G(x)\ge\min(1,\sqrt{50x})$ (differentiate the quotient
+by $\sqrt x$ up to $.02$), the loss against $\min(1,tA_*/s)$
+is at most $r/(150s^2)$ before doubling, integrating
+$(1-\sqrt{50s^2(1-t)/r})_+$. If $U\le3$, on $[.1,.35]$
+the comparison is at most $.75$ and the high case gives at
+least one. Both cases gain $t^2r/s^2\le.25$, whose integral
+covers the loss. If $U\ge3$, on $[.76,.86]$ the low case
+gives at least $1.14$; in the high case $q(v)\ge1/\mathrm e$
+implies $1.1r\le s$, and otherwise the unclipped bound gives
+$Z_*\ge4(1-.14s)/(-\log(.14s))>1.1$ by $q(v)\ge.14r$.
+The gain $.01$ again suffices. Thus $2\int Z_*\pId t\ge2-s/A_*$,
+so use $C=2/s$; for $k=s\varphi$ the tests are $k\le1$,
+$2k/s-k'\ge2$, true on both linear pieces. Restoring the units
+we have bounded $-(\varphi(s)H^2/s)'$ in $v$ from above by
+the cost density. This holds also at $r=0$ since
+$\varphi-s\varphi'\ge0$. The trace is continuous and vanishes
+at one by $H\le s^2/2$. At the other end $v=\xi$, so the boundary term uses $s_\xi$, proving (ii).
+
+\textit{Relative costs: the high pieces.}
+For a piece of length $b_*$ write $h_*=\int P$ on it and
+$D_t=1-t+t^2/3$. If the inner integral of $Wq(u)$ at scaled
+rank $x$ dominates $b_*F(x)$ for a nonnegative concave $F$
+of area $N_*$, its cost dominates $N_*h_*^2/D_t$.
+Indeed a set of relative length $a$ has $F$-integral at least
+$a^2N_*$: moving mass to the lowest levels fills two ends;
+if their lengths are $ac,a(1-c)$, contract the two intervals
+separated by $c$ towards their outside ends by $a$.
+Apply this to $\{P>v\}$, integrate with $(1-tv)^{-2}\pId v$
+to recover $P/(1-tP)=r/q$, and use Cauchy with reciprocal
+weight. Cross rectangles between pieces can always be dropped:
+$r,W\ge0$ independently of the complementary parameter.
+
+On an initial early piece with $Z\ge\alpha$ we can take
+$N_*=\alpha\cdot.245$. In fact before the mean
+$Wq(u)\ge (u/v)Z(v)\min(2,1/(1-u))$;
+after it the last factor may be replaced by $1/T$ by the tent.
+When $u=b_*x,v=b_*y$ the latter denominator increases with
+$b_*$: the derivative of its logarithmic term is
+$(y-x)/(1-b_*y)-x\log((1-b_*x)/(1-b_*y))\ge0$.
+Through length $.5$, $T\le\log 2$ by maximizing first in
+$v$, then in length, then at $u=0$. Thus use $-\alpha x\log x$,
+or divide this by $1-.23x$ if $b_*\ge.23$.
+The latter is concave (its second derivative times
+$x(1-.23x)^3/\alpha$ is
+$-(1-.23x)^2+.46x(-\log x-1+.23x)<0$) and has area at least
+$\alpha(1/4+.23/9)$. Beyond length $.5$ use
+$\alpha(1-x)$ times the average over $0<\sigma<1$ of
+\[
+ \frac{x}{x+(1-x)\sigma}\,
+ \frac1{\max(1-x/2,x-(1-x)\log(1-\sigma))}.
+\]
+After dividing by $\alpha$ a concave minorant with endpoint
+heights zero has heights
+\[
+ .14,\ .22,\ .316,\ .36,\ .37,\ .35,\ .308,\ .248,\ .178,\ .0925
+\]
+at $.05,.1,.2,\ldots,.9$; its area is $.24575$.
+Check by $1000$ rank cells and $2048$ right rectangles in
+$\sigma$ (omit the last): lower $x$ in the ratio, maximum
+over both ends in the denominator, and compare to the polygon
+divided by $1-x$ at the right, using the limiting slope at one.
+Through $.025$ integrate only to scaled rank $.5$ to get
+$x\log(.5/x)$. 
+
+For a late piece with $Z>1$ use
+$Wq(u)\ge(1-u)/(1-v)\min(1,2.5v/u)$:
+before the mean use $q(v)/q(u)\ge v/u$, after it
+$K(v)q(u)\le us$. For $v=a+b_*y,u=a+b_*x$, $0<y<x<1$, we have
+$v/u\ge y/x$ and $(1-u)/(1-v)\ge(1-x)/(1-y)$.
+Both resulting factors increase in $y$, and
+$\int_0^x\min(1,2.5y/x)\pId y=.8x$. Nonnegative covariance
+therefore gives at least
+$-.8(1-x)\log(1-x)$, of area $.2$.
+
+\textit{Relative costs: ordered late mass.}
+On the late triangle with $Z(v)\le1$ put $a_u=1-tP(u)$,
+$m_v=q(v)/s\le a_v$. Since $q(x)\le\min(q(v),1-x)$ for $x\ge v$,
+\[
+ T_v\ge(s^2+q(v)^2)/(2q(v)),\qquad
+ \frac{T_v}{sK(v)}\ge
+ \frac{1+m_v^2}{2v^2+sv(1+m_v^2)}\ge(1+m_v^2)/2 .
+\]
+Before the mean $Wq(u)\ge Z(v)/s$; afterwards retain
+$Z(v)T_v/(sK(v))$. Since $(1-m)(1+m^2)$ decreases, we obtain
+\[
+ r(u)W\ge tP(u)P(v)\frac{1+a_v^2}{2a_u}.
+\]
+First, a universal price $.4$ in units $th_*^2$ follows by
+dividing into 32 equal $P$-mass cells. The fraction is at least
+$1/2$ on diagonal triangles. For $i<j$ take $A,B$ from entries
+$i,j$ of the vector
+\[
+ \begin{gathered}
+ (0,227,296,350,397,440,480,520,559,598,636,676,716,757,\\
+ 799,842,887,934,984,\underbrace{1000,\ldots,1000}_{13})/1000 .
+ \end{gathered}
+\]
+Use the tangent $1/B+Aa_v/B-(1+A^2)a_u/(2B^2)$:
+the remainder times $2a_uB^2$ is $(B-a_u)^2+(Ba_v-Aa_u)^2$.
+Starting at $S=8$, $c_i=0$, add $1/B,A/B,-(1+A^2)/(2B^2)$
+to $S,c_i,c_j$ respectively. Then
+$(S+\sum\min(0,c_i))/32^2>.4019$, using cell averages in $[0,1]$.
+
+This settles both fallback ranges. The crossing gives
+$1+q'_{2,+}(\xi)\le\lambda$. On the early side $Z\ge t\lambda$,
+so the integrated price is at least $.245\lambda\cdot2.14$
+by the 2000-cell left sum of $2t/D_t$. For $\lambda\le1$
+the late price is at least $.4$. Otherwise split late at $Z=1$:
+Cauchy on the two masses at fixed $t$, then Jensen under
+$2t\pId t$, give reciprocal cost at most
+$2.5+.3/.2=4$, since $\int_0^1 2t^2D_t\pId t=.3$.
+The combined costs $1/(.42\cdot.245\cdot2.14)+2.5$ and
+$1/(.245\cdot2.14)+4$ are below $7.05$.
+
+For $\lambda<.42$, put $M=q_1(\xi)/s_\xi$ with $s_\xi=1-\xi$ fixed.
+Both late profiles are at least $\max(M,.58)(1-v)$ by
+the chord and integrated slope, so $0\le P\le h$ with the cap
+of the table. In the last fraction use
+\[
+ (1+a_v^2)/(2a_u)\ge1+a_v-a_u+
+ ((1-a_u)^2+(a_v-a_u)^2)/2
+\]
+by replacing $2a_u$ in the exact remainder by two.
+In unit cumulative late $P$-mass coordinates write $X(r)$
+for $P$ at the generalized inverse rank. Integrating under
+$2t\pId t$ (moments $2/3,1/2$), the ordered square difference
+gives the variance, the second-point square weight $r$.
+After division by squared mass the result is at least
+\[
+ \tfrac12+\int_0^1\!\left[\tfrac23(2r-1)X(r)
+ +\tfrac{1+r}4X(r)^2\right]\pId r-\tfrac14(\int X)^2 .
+\]
+Replace $r$ by left endpoints, decreasing both terms, then
+take the tangent at $b_i$. The remainder is nonnegative by
+$\int (X-b)^2\ge(\int(X-b))^2$. Minimizing each linear term
+on $[0,h]$ gives exactly $\Lambda_m$, proving (iv).
+
+\textit{Relative costs: early remainder.}
+The peak of every path profile is at most $M$, by the chord
+to rank one before $\xi$ and the negative slope after it.
+Put $a=.23$, $\beta=.40$. If the initial interval $Z\ge.60$
+has length at least $a$, split there (long); otherwise split at
+the end of $Z\ge1$ (short). Truncate at $\xi$.
+On short rows bracket the actual peak $\sup q$ of this path
+member (not the fixed separator ratio) by $[p_0,p_1]=[j,j^+]/100$,
+$j\le m$. The high part precedes the mean by the argument
+for $v\le.3$, so use $N_*=.25/\max(.5,p_1)$ by retaining
+$\min(2,1/q(u))$. For long rows use $(p_0,p_1)=(0,1)$ and
+$N_*=.60\cdot.275$ for lengths in $[a,.5]$, otherwise
+$.60\cdot.245$. An exhausted early interval needs no other price.
+
+On the remainder $q$ is nonincreasing and $q'\le-\beta$
+from $\max(a,u)$ onwards. Set $H(u)=\int_u^\xi P$ extending
+$P$ by zero to the left of this remainder. We give two bounds
+at each outer rank. First the cost dominates $t h_1(u)P(u)H(u)$
+per unit rank, where $h_1$ integrates over $0<\sigma<1$,
+$v=u+(1-u)\sigma$, the expression
+\[
+ \frac{u}{v}
+ \frac{1+c(u)(v-u)}{\max\{\min(1-u,p_1),
+                  u-(1-u)\log(1-\sigma)-J(u)\}} .
+\]
+Here $c(u)=\min(1,\max(p_0,\beta\one_{u\ge a})(1/2+u/3+u^2/4))$,
+$J=(u^2-a^2)_+/2$ on short rows and zero otherwise.
+Indeed $-(K(x)/x)'=A_x/x^2\ge1/2+x/3+x^2/4$ and
+$K(v)/v\le(1-v)/q(v)$, with $q(v)/(1-v)$ at least
+$\max(p_0,\beta\one_{u\ge a})$ by the peak chord and slope.
+Thus $K(u)/K(v)$ gains the numerator correction over $u/v$.
+Before the mean use $q(u)\le\min(1-u,p_1)$; afterwards use
+$K(v)q(u)\le s(T-J)$, saving $sJ$ in the tent bound by
+$A_u q(u)\le(a^2+u^2)/2$ for short rows with $u>a$
+(chord to $a$, then monotonicity). The displayed kernel decreases
+in $v$ since $uc(u)\le1$. Its average to $\xi$ thus dominates
+the full average, and its covariance with $Z(v)$ is nonnegative.
+Use $Z\ge tP$, $r/q\ge P$.
+
+Second, $W\ge(u/v)Z(v)B(v)/q(u)^2$ with
+$B(v)=\min(1,(1-v)/(v(1+v)))$ by the retained $T_v/K(v)$
+and $A_v\le v^2/q(v)$. For short rows and $v>a$ increase $B$
+to the maximum with both reciprocals below, capped at one,
+where $b=\max(.4,p_0)$:
+\[
+ \left(v+\frac{-\log(1-v)-v+a/(1-a)+\log(1-a)}b\right)^{-1},
+ \quad
+ \left(v+\frac{v^2+a^2}{(1-v)(1+b^2)}\right)^{-1}.
+\]
+For the first, integrate the chord to $a$ then $q(x)\ge b(1-x)$
+to bound $A_v$, using $T_v\ge s$; for the second combine
+$A_v q(v)\le(v^2+a^2)/2$ with the late bound for $T_v$.
+These choices decrease, since the original is one through $a$.
+By the same covariance comparison under $\pId v/v$, replace
+$B$ inside the inner integral by $C(u)=\int_u^1B(v)\pId v/v\,/(-\log u)$.
+In particular $C(u)\ge(1-u)/4$ by averaging $(1-v)/2$.
+
+Allocate fraction $\lambda_u=F(u)/C(u)$ to this second bound,
+$F(u)=\min(.8C(u),w((1-u)/(1-cu))^2)$, with $(100w,100c)$
+in long then increasing short order
+\[
+ (9,67),(30,65),(38,65),(42,65),(44,65),(46,63),
+ (49,62),(52,56),(57,43),(60,37),(63,32).
+\]
+Before parts decrease $F/q^2$ to its nondecreasing minorant
+$\inf_{v\ge u}F(v)/q(v)^2$ (permitted by $Z\ge0$).
+In the early quadratic form use the Young split with weight
+$u^{-1/3}(1-.7u)$; increase the subtracted incoming weight
+to its value at the outer rank and extend outgoing integration
+to one. The two row integrals give the surviving coefficient
+\[
+ e(u)=1-\frac{3/5-.7u(3/8)+(3/4)(1-u^{4/3})
+                     -2.1u(1-u^{1/3})}{2(1-.7u)} .
+\]
+Truncate the minorant first and pass upwards; the row integrals
+are bounded and $e>0$ by the cell test below. Since
+$q(u)/q(v)\ge R_u(v)/(1-v)$, where
+$R_u(v)=\max(1-v+\beta(v-\max(a,u))_+,p_0(1-u))$,
+by slope and peak chord, the total bound in units of $t$ is
+$\int(A P^2+B_* PH)$ with
+\[
+ A=e(u)\inf_{v\ge u}F(v)R_u(v)^2/(1-v)^2,\qquad
+ B_*=(1-\lambda_u)h_1(u).
+\]
+If $4Ag'\ge(2g-B_*)_+^2$, completing the square bounds the
+integrand below by $-(gH^2)'$.
+
+Here are the full downward sums (mesh $10^{-12}$, logarithms
+enclosed at 300 decimal places). On cell $i$ of $n=1200$,
+counting from zero, use the lower $u$ in $u/v,c,J$ and upper
+in the positive displacement $(1-u)\sigma$. In the denominator
+maximize the two branches at endpoints before subtracting the
+lower $J$ in the second. Use $1024$ right rectangles, dropping
+the nonnegative last one. For $C_i$ use the right sum of $B(v)/v$
+on mesh $1/(20n)$ from the right rank endpoint, also retaining
+$(1-u)/4$ there. Bound $\lambda_u$ above by the rational branch
+at the left divided by $C_i$, capped at $.8$; on the final cell
+use $4w/(n(1-c)^2)$ with the same cap. In $e$ use left ranks
+in the numerator except the last cube root (upper right), right
+denominator, enclosing cube roots by integer cubing.
+Set $R=R_{(i+1)/n}$. For cells $j\ge i$ with ends $x,y$
+use the minimum of
+$\lfloor .8C_j\rfloor_{12}R(x)^2/(1-x)^2$ and
+$wR(y)^2/(1-cx)^2$ since $R$ decreases and $R/(1-v)$ increases.
+On the final cell use $\min(n/5,w/(1-cx)^2)R(1)^2$.
+Multiply the rounded-down minimum by the lower $e$ to get $A_i$.
+With $B_i$ the resulting lower $B_*$, take $g=.35$ on the
+last three percent where $B_i\ge.70$; work backwards by
+\[
+ g_i=\left\lfloor g_{i+1}-(2g_{i+1}-B_i)_+^2/(4nA_i)\right\rfloor_{12}.
+\]
+Linear interpolation therefore passes the square test throughout.
+The outputs at index 276 on long rows and zero otherwise are
+$330741221507/10^{12}$ and $g_j/10^{12}$ respectively.
+For long splits beyond $.5$, take $g=.4$ by the first average
+alone ($h_1\ge.8$ there). This proves the remainder prices by
+integration, extending by zero before the split when necessary.
+Cauchy at fixed $t$ adds $1/g+tD_t/N_*$ in units of $t$.
+Maximize before applying Jensen under $2t\pId t$:
+$tD_t$ increases, hence the upper sum is $E_m$ even when the
+split and peak change. This proves (iii).
+
+\textit{Combining the prices.} Use $N=4000$ crossing and $n=2000$ scaled spatial cells.
+In crossing cell $j$ let $x_-,x_+$ be the ends; in spatial
+cell $i$ write $z_-,z_+$ similarly. Use the inside limits
+of $f$ at $x_-z_-,x_+z_+$ for its lower and upper values
+$f_i^-,f_i^+$. In the incoming term at $z_+$ take
+\[
+ \frac{1+i/n}{4i^2}\sum_{a=1}^i
+            (2a-1)f_a^+ b((a-1)/n).
+\]
+Round the products inside the sum, the incoming term and
+$O(z_-)$ upwards, and the positive part
+$f_i^-(1-O(z_-)/2)$ downwards. Subtract to obtain $D_i>0$.
+With upward reciprocal rounding the maximum over $j$ of
+\[
+ \frac{x_+}{n}\sum_{i=1}^n\frac1{D_i}
+      +\frac{1-x_-}{\varphi(1-x_-)}
+\]
+is attained as an upper sum at cell 265 and equals
+\[1608332391864938029/1600000000000000000.\]
+All scalar sums use the mesh $10^{-12}$ with outward rounding.
+
+Here $x$ denotes the crossing coordinate $\xi$, not a variance; $s=s_\xi$ and indices start
+at one. The incoming term is increasing after rescaling to $[0,1]$
+since both $f$ and $b(zu)/b(z)$ increase with $z$ for $0<u<1$;
+$O(z)=\int_1^{1/z}(1+z)/(1+az)\pId a/a^2$ decreases.
+For example in the first cell $O(0)=1$ and the first incoming
+upper term is $(1+1/n)f_1^+/4$ before mesh rounding. The last
+summand bounds $s/\varphi(s)$ by monotonicity.
+Thus the displayed sum bounds $\int_{I_-}1/D+s/\varphi(s)$.
+For the relative prices, integer evaluation gives
+\[
+ \max_m(E_m+1/\Lambda_m)=
+ \frac{203290675594433296143396550310753}
+ {28451939675408000000000000000000}<7.145055062 .
+\]
+Apply weighted Cauchy--Schwarz to the two sides with their
+respective prices. Together with the fallback bounds this proves both estimates, including the
+trivial coincident case. Under \eqref{p1:overlap} the second
+conclusion also bounds squared optimized rearrangement distance.
+In normalized ordinates $\delta=d(y_1-y_2)$ by \eqref{p1:AB}.
+\end{proof}
+
+\section{Two means in the unrestricted family}\label{p1:meansproof}
+\begin{proof}[Proof of Theorem~\ref{p1:free}]
+Put $\tau=1-L/(e^L-1)$ and $c=(k-2\Delta)/(2(e^L-1))$.
+The two equations reduce to $R=S=0$, where
+\[
+\begin{aligned}
+ R&=2m(a-1)-2\Delta+(2m(v+1)+2\Delta-k)e^{-L},\\
+ S&=e^{a-\Delta}(1-a)-e^{-v-\Delta}(1+v)
+ +\int_g^\infty\frac{r}{m}e^{r-1-\sqrt{(e-1+r^2)/m}}\pId r .
+\end{aligned}
+\]
+Indeed $S$ is the shifted time integral by substitution of the
+radical; the log integral minus $m$ times the time integral reduces
+on the tail by using
+$(G e^{G-1-s})'=(ms+ms/G-G)e^{G-1-s}$
+with $G=\sqrt{1-e+ms^2}$. In particular
+$[(G-1)e^{G-1-s}]'=(ms-G+1)e^{G-1-s}$.
+The boundary contribution uses $k=2e^y(1-g)$, also when $y=0$.
+The isolated point $g=0$ is handled by taking right limits.
+
+The parameter $\Delta$ increases strictly: on the jump side
+$h=y^2/[2(e^y-1-y)]$ decreases, with $-1/2<h'<0$,
+by expanding $e^y$ in the numerator of each inequality.
+Thus $0\le dg/d\Delta<1$ there, while the flat side has derivative
+$-1$. We have $2\Delta\le k\le1+\Delta^2$:
+the first inequality follows from $g\le|\Delta-1|$ on the jump
+side, i.e. $2h\ge 2-y$, by the exponential series.
+Direct differentiation gives
+\[
+ \pId R=2(1-e^{-L})(m\tau\,\pId a-\pId\Delta+c\,\pId L).
+\]
+Consequently $R_e>0$. At $v=0$, $a=\sqrt{k/m}$ and $R<0$:
+$R=0$ would require
+\[
+ a=A(L):=\Delta/(m\tau)+1-L^2/[2(e^L-1-L)].
+\]
+In fact $R=2m(1-(1+L)e^{-L})(a-A(L))$.
+For $\Delta\ge1$, $A(L)>\Delta/m+5/6$, by
+$e^L-1-L>3L(L-2)$ (use the fourth Taylor polynomial).
+This exceeds $\sqrt{(1+\Delta^2)/m}$.
+For $\Delta\le1$, at $v=0$ the prefix quadratic is
+$-m(L-t)^2$ and has negative average.
+Since $R\to\infty$ as $e\to\infty$, a unique $e$ follows.
+
+On this root curve $e$ increases strictly with $\Delta$. Indeed
+at fixed $e$ the sign of $R_\Delta$ is the sign of
+$\tau\Delta/a-1+c(\Delta/a+g g_\Delta/v)/m$.
+For $\Delta\le1$ use $c=0$. Otherwise
+$a>\Delta/m+5/6$, $e>85/36$, $v>7/6$, $L>\Delta+2$.
+Using $g g_\Delta\le\Delta$ it suffices that
+$cL\Delta<mv(a-\tau\Delta)$. The right side exceeds $35/36$.
+For the left use $2cL\Delta\le (L-3)^2L^2/(e^L-1)<6/5$;
+the last bound follows by maximizing $(L-3)^2L^2e^{-L}$
+at $L=6$ and using $1-e^{-L}>.95$.
+Continuity across the join follows by bracketing $R$.
+
+At fixed $\Delta$, $S_e<0$: the prefix contributes
+$(-e^{a-\Delta}+e^{-v-\Delta})/(2m)$ and the integrand decreases.
+At fixed $e$, $S_\Delta=e^{a-\Delta}R/(2m)$ by the endpoint
+derivative and the identity for $k$. Hence $S$ decreases strictly
+along $R=0$. At $\Delta\downarrow0$ the root tends to $e=0$
+by the sign of $R$ at any fixed positive $e$; $S$ tends to the
+positive tail integral. At infinity the first term tends to minus
+infinity, while the tail is uniformly bounded using
+$\sqrt{(e-1+r^2)/m}\ge(r-1)/\sqrt m$ for $r\ge1$.
+This proves existence and uniqueness, independently of how the
+family was selected.
+\end{proof}
+
 \section{Dependencies and reproducible checks}\label{p1:registry}
 \subsection{Finite calculations}
 Run \texttt{python3 -B verify\_paper1.py} as described in the
 companion README. The SHA-256 of \texttt{inputs.sha256} is
 \par\noindent{\footnotesize\ttfamily
-7374cb7cd8ed01e194219e74aae5d0a2c78a751834ae81e128820cad4e3e61b9}\par
+9789a1e8d0166702777dd71f98c813bf231aefcb803652e30ce3332e7e654ed7}\par
 It pins the bundled sources, replay driver, price checker and
-kernel transcript. The companion \texttt{certificates/} kit (\texttt{zenodo\_paper1\_\allowbreak certificates.zip}, 821\,KB) is included in the arXiv ancillary directory (\texttt{anc/}) and archived publicly at
-\href{https://github.com/yoyo-wu98/mathematical-monographs/tree/main/papers/01_volume_rank_profiles}{\texttt{github.com/\allowbreak yoyo-wu98/\allowbreak mathematical-monographs}}.
+kernel transcript. The \texttt{certificates/} kit is packaged
+for permanent archival deposit upon journal submission; no deposit
+identifier has been assigned.
 \begin{itemize}
 \item For Proposition~\ref{p1:stability}, recompute the diagonal
 sums and ten relative prices, including the late tangents, and
@@ -3844,7 +4122,11 @@ to the seam calculation. The log \texttt{replay\_all\_covers.txt}
 records the commands, hashes and terminal counts. The verifier
 checks the pinned log against the job list and counts (513 jobs,
 $12{,}931{,}320$ leaves, none unresolved) without rerunning the
-predicates. The shared IEEE binary64 padding and affine arithmetic are described in
+predicates. The sealed transcript records the historical driver;
+the current driver requires a new output file and compares plans,
+mesh hashes, terminal vectors and shard coverage against that seal.
+The external release manifest binds both the source and the paired
+build outputs. The shared IEEE binary64 padding and affine arithmetic are described in
 the proof; a second mesh is not an independent arithmetic library.
 The strip integrals are bounded by exact rational moments:
 below one use $j!/(1-b)^{j+1}$ for $a^{-b}|\log a|^j$;
@@ -3891,6 +4173,49 @@ Source & Role\\\midrule
 \bottomrule
 \end{tabular}
 \end{center}
+\paragraph{Declaration-to-hypothesis table.}
+The quantifiers are part of each certificate. The table separates
+the kernel conclusions from the additional analytic arguments.
+\par\smallskip
+\begingroup\footnotesize
+\begin{center}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.25\linewidth}>{\raggedright\arraybackslash}p{.31\linewidth}>{\raggedright\arraybackslash}p{.36\linewidth}@{}}
+\toprule
+Declaration & Required input & Checked conclusion and limit\\\midrule
+\texttt{sample} & No root assumed; fixed sample parameters
+ & Existence and uniqueness in \texttt{Five}, not the larger
+ box in Proposition~\ref{p1:identifyfive}.\\[4pt]
+\texttt{five\_to\_global} & Five rows, \texttt{SampleBox} and
+ competitors as below
+ & Support and TV price $17791703/10^8$; the sharper $\kappa$
+ in Theorem~\ref{p1:suffix} is analytic.\\[4pt]
+\texttt{fixed\_x} & Admissibility, fixed $x$; \texttt{LateLines}
+ for strict loss
+ & Unique radius up to scale. The late-line premise requires
+ intervals arbitrarily far out.\\[4pt]
+\texttt{score\_root}, \texttt{free\_moments}
+ & $0<m<1$ and the specified family
+ & Unique mean solution, not global optimization at every slope.\\[4pt]
+\texttt{crossing}, \texttt{real\_dimension}, \texttt{active\_wins},
+ \texttt{integer\_min}
+ & Supplied chart; active mark where required
+ & Conditional selection, not existence of that chart.\\
+\bottomrule
+\end{tabular}
+\end{center}
+\endgroup
+The formal \texttt{SampleBox} takes $q\ge0$, $.039\le c\le.0394$,
+$L\ge9$ and
+\[
+\begin{aligned}
+5611280559640315&\le10^{16}q^2\le5611280559640316,\\
+207759337304484&\le10^{14}a\le207759337304485,\\
+67888915163714&\le10^{14}\Delta\le67888915163715.
+\end{aligned}
+\]
+The comparison on the wider
+$m\in[.56,.57]$ box uses the separate analytic proof.
+
 \paragraph{Fixed variance.}
 The declaration \texttt{LocalBox.sample} asserts
 existence and uniqueness of the boxed five-row parameters and
@@ -3938,7 +4263,12 @@ for $0<\zeta'<\zeta\le1$. The declaration \texttt{real\_dimension} gives a uniqu
 \texttt{integer\_min} characterizes a positive integer winner by
 equality with the smaller of the two neighboring prices.
 No construction of the chart or small-$q$ estimate follows.
+% === END_BODY ===
 \begin{thebibliography}{99}
+% === BEGIN_BIB ===
+\bibitem{p1:fowlie} A. Fowlie, Q. Li, H. Lv, Y. Sun, J. Zhang and L. Zheng,
+Nested sampling statistical errors (2022), \arx{2211.03258},
+Appendix E, Eqs.~(E3)--(E11).
 \bibitem{p1:tw} L. N. Trefethen and J. A. C. Weideman,
 The exponentially convergent trapezoidal rule, SIAM Rev. 56 (2014),
 385--458, \href{https://doi.org/10.1137/130932132}{Thm.~5.1}.
@@ -3969,5 +4299,6 @@ copula process, J. Statist. Plann. Inference 139 (2009), 3921--3927.
 \bibitem{p1:mm} A. Marsiglietti and J. Melbourne, Concentration inequalities for log-concave sequences, \arx{2205.08293}, Thm.~2.6 in the PDF.
 \bibitem{p1:ng} V. H. Nguyen, Dimensional variance inequalities of Brascamp--Lieb type and a local approach to dimensional Pr\'ekopa's theorem, \arx{1302.4589}, v3.
 \bibitem{p1:sturm} K.-T. Sturm, On the geometry of metric measure spaces. II, Acta Math. 196 (2006), 133--177.
+% === END_BIB ===
 \end{thebibliography}
 \end{document}

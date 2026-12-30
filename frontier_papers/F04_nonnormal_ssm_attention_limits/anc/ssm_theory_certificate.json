@@ -1,0 +1,427 @@
+{
+  "scope": "symbolic identities, exhaustive finite instances and float64 witnesses; not a formal proof of universal statements",
+  "script_sha256": "7d73d1dffc1c30b95248067c3a7f9f60faab1eb7453e9f88543a714553a93a20",
+  "python": "3.13.5 | packaged by Anaconda, Inc. | (main, Jun 12 2025, 11:23:37) [Clang 14.0.6 ]",
+  "numpy": "2.5.5",
+  "sympy": "1.14.0",
+  "tol": 1e-12,
+  "seed": 5701,
+  "radial_bound_float64": {
+    "(16, 16)": 0.03308984920905169,
+    "(64, 32)": 0.031383676335789354
+  },
+  "noncommuting_beta_one": {
+    "3": 12,
+    "5": 12,
+    "16": 12,
+    "32": 12
+  },
+  "addendum_sha256": "037c6849581be8b94f6ad95761f80c69d212939488258d8476e41ed18ee25645",
+  "known_mask": {
+    "rows": 50,
+    "training_grids": 1200,
+    "test_episodes": 3200,
+    "independent_dense_max_abs": {
+      "retune_grid": 2.220446049250313e-16,
+      "retune_gains": 1.6653345369377348e-15,
+      "all_gain": 3.3306690738754696e-16,
+      "selected_gain": 1.4432899320127035e-15,
+      "episode": 3.3306690738754696e-16,
+      "mse": 1.1102230246251565e-16,
+      "integrated": 2.220446049250313e-16,
+      "suffix_bound": 5.384581669432009e-14
+    },
+    "atol": 1e-10,
+    "rtol": 1e-09
+  },
+  "evaluation": {
+    "status": "PASS",
+    "group_checkpoints": 30,
+    "paired_checkpoints": 40,
+    "pairs": 10,
+    "recall_designs": 190,
+    "switch_pairs": 10,
+    "scope": "checkpoint and selected-grid replay; independent permutation labels"
+  },
+  "training_provenance": {
+    "status": "PASS",
+    "method": "deterministic same-code replay",
+    "development_runs": 12,
+    "final_runs": 70,
+    "train_episodes": 6080,
+    "grid_scores_and_gains": 45600,
+    "miss_gains": 3870,
+    "negative_tests": {
+      "signed_ce": "REJECTED: CE trace mismatch",
+      "same_argmin_grid": "REJECTED: train grid mismatch"
+    }
+  },
+  "Z5_dev_only": {
+    "rates": [
+      0.0175,
+      0.035,
+      0.0525,
+      0.07,
+      0.0875
+    ],
+    "arms": [
+      "GLA",
+      "GLA-Signed",
+      "CayleyDeltaNet",
+      "GatedDeltaNet",
+      "DeltaProduct-2",
+      "DeltaProduct-3",
+      "Gated-SkewDelta-HC",
+      "Gated-SkewDelta-CH",
+      "CKDA",
+      "HC-unit",
+      "HC-shift",
+      "Cayley-Tied"
+    ],
+    "seeds": [
+      701,
+      702
+    ],
+    "ce": [
+      [
+        [
+          1.6094379124340998,
+          1.6094379124340998,
+          0.03009927465482988,
+          1.6094379124340197,
+          0.08463269377146479,
+          0.06879982416072322,
+          0.029409457469431584,
+          0.030329035727035325,
+          0.03491059630558027,
+          0.029998291434743047,
+          0.030247404826535852,
+          0.037790397371158815
+        ],
+        [
+          1.6094379124340998,
+          1.6094379124340998,
+          0.029402667102483557,
+          1.6094379124340894,
+          0.052424074998494885,
+          0.08051344745156483,
+          0.03430661608222274,
+          0.029879559497947298,
+          0.03681945694668491,
+          0.0311433684703167,
+          0.030370970503237407,
+          0.030584439572750647
+        ]
+      ],
+      [
+        [
+          1.6094379124340998,
+          1.6094379124340998,
+          0.01031936546376801,
+          1.6094379124340998,
+          0.0210879300723391,
+          0.04535319172603403,
+          0.009954441054001468,
+          0.012518679801227974,
+          0.01137075782451492,
+          0.010555903932481217,
+          0.010430975700833229,
+          0.012881162199192258
+        ],
+        [
+          1.6094379124340998,
+          1.6094379124340998,
+          0.011269445863511578,
+          1.6094379124340998,
+          0.028688351833879265,
+          0.03129678799924865,
+          0.012052760897262312,
+          0.010928970311382203,
+          0.011746395150679451,
+          0.011820530206037913,
+          0.011519843582426036,
+          0.010292299447320094
+        ]
+      ],
+      [
+        [
+          1.6094379124340998,
+          1.6094379124340998,
+          0.005846775247036343,
+          1.6094379124340998,
+          0.032520448683684956,
+          0.07283388966219627,
+          0.006541812725585544,
+          0.005681332801952493,
+          0.006718104869741122,
+          0.005928387297239756,
+          0.006369899465745444,
+          0.006855006452703868
+        ],
+        [
+          1.6094379124340998,
+          1.6094379124340998,
+          0.005795386219112865,
+          1.6094379124340998,
+          0.11562319463288635,
+          0.017187289282470097,
+          0.005801378751755074,
+          0.006757450069286693,
+          0.006113045974304732,
+          0.005767474889951609,
+          0.007252170449417906,
+          0.005319053421263157
+        ]
+      ],
+      [
+        [
+          1.6094379124340998,
+          1.6094379124340998,
+          0.0056086588494537026,
+          1.6094379124340998,
+          0.008469274786766314,
+          0.010236360421095684,
+          0.0035620855852638335,
+          0.0036459452425306946,
+          0.00433455337753165,
+          0.004129660776721323,
+          0.0038576170046112183,
+          0.004377937650525479
+        ],
+        [
+          1.6094379124340998,
+          1.6094379124340998,
+          0.004177224980909347,
+          1.6094379124340998,
+          0.29020868177022563,
+          0.07141030738300856,
+          0.004040408366701009,
+          0.0037888320620116725,
+          0.0050898670584243015,
+          0.004975508991575629,
+          0.004206162226436404,
+          0.0035825126620986567
+        ]
+      ],
+      [
+        [
+          1.6094379124340998,
+          1.6094379124340998,
+          0.0034166692752491783,
+          1.6094379124340998,
+          1.9417101113490576,
+          0.03954767864514806,
+          0.003221685560127474,
+          0.0026679889254416465,
+          0.0033212872017155254,
+          0.0033678264887386476,
+          0.3727294466799521,
+          0.0030995537791128278
+        ],
+        [
+          1.6094379124340998,
+          1.6094379124340998,
+          0.0041682230585640065,
+          1.6094379124340998,
+          0.08650815919735202,
+          0.02911163530906908,
+          0.003426431295015138,
+          0.0036089729086510314,
+          1.6094379124340998,
+          0.0034459613111399133,
+          0.0031867529053415944,
+          0.0026450852626167254
+        ]
+      ]
+    ],
+    "use": "sensitivity only; no reselection or test fits"
+  },
+  "protocol_sha256": "1662b787221cba8e079edd5eaa2bbe105a96784e57511d06dc2ff255dd71c11e",
+  "benchmark_sha256": "3b1a977ef950d8ce70cdcfb87e1042ce3f30665d108933ad658bbcf2a2417678",
+  "finite_and_symbolic": {
+    "incompatible_last_eraser": [
+      "1",
+      "15/14"
+    ],
+    "routing_8b": {
+      "signed_difference": "-57582/390625 in units of variance/M",
+      "two_key_better_gain": "1025/1106",
+      "profiled_two_key_floor": "9/34",
+      "gram_graph_cases": 325,
+      "fourth_moment_masks": 112,
+      "paths_per_mask": 256
+    },
+    "shear": {
+      "rho": "9/10",
+      "K": "13/5",
+      "JSR_squared": "sqrt(106)/10 + 131/100",
+      "JSR": 1.5295630140987
+    },
+    "quarter_turn_E_L": {
+      "HC": [
+        0,
+        1
+      ],
+      "CH": [
+        1,
+        0
+      ]
+    },
+    "erase_vs_overwrite": {
+      "desired": 2,
+      "read_at_key": 1,
+      "old_key_row_annihilated": true
+    },
+    "delta_independent_keys": {
+      "targets": [
+        1,
+        0
+      ],
+      "after_two_writes": [
+        "16/25",
+        0
+      ]
+    },
+    "symbolic_pass": [
+      "power induction",
+      "resolvent",
+      "Kreiss stationary point",
+      "Cayley",
+      "singular values",
+      "noncommuting Frobenius adjoint",
+      "two-factor defect"
+    ],
+    "orthogonal_SIR_d2": [
+      {
+        "T": 2,
+        "paths": 16,
+        "energy": 2,
+        "sir": "2"
+      },
+      {
+        "T": 3,
+        "paths": 64,
+        "energy": 3,
+        "sir": "1"
+      },
+      {
+        "T": 4,
+        "paths": 256,
+        "energy": 4,
+        "sir": "2/3"
+      },
+      {
+        "T": 5,
+        "paths": 1024,
+        "energy": 5,
+        "sir": "1/2"
+      },
+      {
+        "T": 6,
+        "paths": 4096,
+        "energy": 6,
+        "sir": "2/5"
+      }
+    ],
+    "spherical_even_moments_checked": 100,
+    "rank_and_hybrid_d2": [
+      {
+        "unrouted": 1,
+        "subsets": 5,
+        "sign_vectors": 2,
+        "risk_per_unrouted": "0",
+        "risk_per_all_5": "0"
+      },
+      {
+        "unrouted": 2,
+        "subsets": 10,
+        "sign_vectors": 4,
+        "risk_per_unrouted": "0",
+        "risk_per_all_5": "0"
+      },
+      {
+        "unrouted": 3,
+        "subsets": 10,
+        "sign_vectors": 8,
+        "risk_per_unrouted": "1/3",
+        "risk_per_all_5": "1/5"
+      },
+      {
+        "unrouted": 4,
+        "subsets": 5,
+        "sign_vectors": 16,
+        "risk_per_unrouted": "1/2",
+        "risk_per_all_5": "2/5"
+      },
+      {
+        "unrouted": 5,
+        "subsets": 1,
+        "sign_vectors": 32,
+        "risk_per_unrouted": "3/5",
+        "risk_per_all_5": "3/5"
+      }
+    ],
+    "one_bit_state_three_bits": {
+      "encoders": 256,
+      "optimal_bit_error": "1/4"
+    },
+    "router_quantile_cases": 6144,
+    "random_coverage_subsets": 32,
+    "S5_natural_action_counts": {
+      "coordinate": 11,
+      "general": 81,
+      "DP2": 46,
+      "DP3": 96,
+      "DP4": 120
+    },
+    "marginal_routing_risk": {
+      "(-1, -1)": 0.25,
+      "(-1, 1)": 0.1,
+      "(1, -1)": 0.25,
+      "(1, 1)": 0.1
+    },
+    "nonlinear_correct": 24,
+    "frozen_uniform_4_2_2": "1/4",
+    "robust_union_cases": 40
+  },
+  "max_abs_or_labeled_relative": {
+    "fourth_moment_law": 4.440892098500626e-16,
+    "Z3": 8.509929993417815e-16,
+    "S3_single_step": 7.216449660063518e-16,
+    "S3_table": 8.509929993417815e-16,
+    "Z5": 5.551115123125783e-16,
+    "fast_rotation": 3.1086244689504383e-15,
+    "Cayley_orthogonal": 1.9984014443252818e-15,
+    "HC_defect": 1.915134717478395e-15,
+    "HC_tight_norm": 8.881784197001252e-16,
+    "HC_old": 1.7763568394002505e-15,
+    "HC_read": 1.1657341758564144e-15,
+    "resolvent_upper_violation": 0.0,
+    "CH_defect": 2.0539125955565396e-15,
+    "CH_tight_norm": 7.771561172376096e-16,
+    "CH_old": 1.7763568394002505e-15,
+    "CH_read": 1.3322676295501878e-15,
+    "perp_defect": 1.8596235662471372e-15,
+    "perp_tight_norm": 8.881784197001252e-16,
+    "perp_old": 2.1094237467877974e-15,
+    "perp_read": 2.7755575615628914e-15,
+    "commuting": 1.1657341758564144e-15,
+    "cross": 5.551115123125783e-16,
+    "erased": 3.608224830031759e-16,
+    "immediate": 1.8318679906315083e-15,
+    "HC_window": 3.1086244689504383e-15,
+    "BPTT": 1.3600232051658168e-15,
+    "pairing": 3.1086244689504383e-15,
+    "sharp_adjoint": 2.220446049250313e-16,
+    "CH_window": 2.55351295663786e-15,
+    "perp_window": 2.55351295663786e-15,
+    "switch_relative": 9.658940314238862e-14,
+    "commuting_intervention": 2.7755575615628914e-17,
+    "zero_intervention": 0.0,
+    "trained_nonexpansive_violation": 4.440892098500626e-16,
+    "raw": 0.0,
+    "curve": 0.0
+  },
+  "largest_residual": 9.658940314238862e-14,
+  "status": "PASS"
+}

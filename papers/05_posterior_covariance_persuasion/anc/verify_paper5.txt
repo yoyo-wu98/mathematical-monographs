@@ -1,0 +1,33 @@
+Paper 05 R6 | RELEASE INTEGRITY
+6/6 omnibus markers PASS; pV macros; p5: keys; 28 labels, 31 bibitems; unused labels=0; unused bibitems=0; duplicate/undefined keys=0
+4 formal imports (residual, blackinput, rockinput, cyclic); 14 proofs; p5:price restricted to odd h>=3 PASS
+Fresh deterministic CPU build: 25 pages; warnings=0 errors=0 bad boxes=0; ZERO_LOCAL_REFS PASS
+TeX and rendered statement digests PASS: residual, blackinput, joint, range, cost, rockinput, design, fibre, face, contract, width, four, cross, cyclic, flag, price, bits, box
+Tools: {"pdfinfo": "pdfinfo version 26.08.0", "pdftotext": "pdftotext version 26.08.0", "python": "3.13.5", "tectonic": "Tectonic 0.16.9"}
+SHA-256 paper5_five_crown_foundations.tex 77513 9551374e021e0643c457d71638175658fb989b60e51f50d0ff6e4c2d74f09aa8
+SHA-256 verify_paper5.py 49283 af5c9d9c9cddaab823f2e517003bfd023cc1d322a6e87aa7c645b64108ee3a4e
+SHA-256 paper5_five_crown_foundations.pdf 226218 37c4960f911b4c1b8a5cccd2e3a837fe56a7c72f387e72b58759e7d71bfa0621
+SHA-256 paper5_five_crown_foundations.log 10877 3773b73247fda54ef10e632c82db703fc0d19fac1bb479bed58cdf3fe2761050
+negative source p5:cost n+c(W)-1 -> n+c(W)-2: exit 17 (required rejection)
+negative source p5:price h-1 -> h+1: exit 17 (required rejection)
+negative source p5:flag h-1 -> h+1: exit 17 (required rejection)
+negative source p5:face X-PXP -> X+PXP: exit 17 (required rejection)
+negative source p5:four [0,3/20] -> [0,3/10]: exit 17 (required rejection)
+negative source p5:cross M-PMP -> (I-P)M(I-P): exit 17 (required rejection)
+negative rendered statements p5:cost, p5:price and p5:cross rejected
+FINITE REGRESSIONS | exact rational arithmetic
+p5:joint / p5:range: 2 supports x 4 readings; equal spans, R+B; identity ranks (2,1) -> (2,3); bit needs 3 atoms for both images PASS
+p5:cost: star n=2..9; barycentres, indispensable spokes and leaves; 2n-2 atoms PASS
+p5:design: n=3..9; eigenbasis, PSD trace-one dual, all contact slacks, tight support, primal=dual=p0/(2(n-1)), atom bound PASS
+p5:flag: n=3..6, odd signs including h=1; one-failure repair TV; 75 binary channel/odd-count combinations x 13 priors; h=1 gives t PASS
+p5:cyclic/flag: all complete words, primal capacities and dual covers; 180 ternary flags (including null cells), 480 positive cells, 270 zero-CF extensions; simultaneous triple TV PASS
+p5:box: 875 marginal/conditional-rate cases; public coupled 1/2 > independent upper endpoint 1/4 PASS
+p5:price: C={0,1/3,2/3,1}, (t,r)=(1/2,1/6); endpoints [0,1/4]; weights (1/4,0,3/4,0), (0,3/4,0,1/4) PASS
+p5:price: C={0,3/5,4/5,1}; pointwise identity gives t-5r/2, at (1/2,1/6) {1/12}; both budgets and r=0 checked PASS
+p5:cross: noncommuting D-/D+, cap 1/4, F=0; ranks 4->4 vs 3->4; (I-P)M(I-P) rejected; 12 boundary laws, forecast risk, pooling PASS
+p5:width: u=2/3; exact product-edge sections vs two price certificates, 5 tolerances PASS
+p5:width: u=4/5; exact product-edge sections vs two price certificates, 5 tolerances PASS
+p5:fibre/face/contract/four: exact LP bases; 54 floor slices, 30 optimal fibres, 25 block slices; full/projected ranks, tight vs attainable, thresholds, dual prices PASS
+Four states: lambda=1/5; [0,3/10] -> [0,3/20]; both endpoints at diag(J,J)/10; equal B PASS
+REFEREE JUDGMENT | not assessed; finite regressions do not prove general theorems or priority.
+PASS

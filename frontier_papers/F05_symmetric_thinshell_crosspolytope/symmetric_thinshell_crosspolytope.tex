@@ -1,0 +1,1120 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1.04in]{geometry}
+\usepackage{amsmath,amsthm,amssymb,booktabs,array}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\newtheorem*{conjecture}{Conjecture}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\GL}{\operatorname{GL}}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\cp}{B_1^d}
+\newcommand{\cu}{B_\infty^d}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\sg}{\sigma}
+\DeclareMathOperator{\diag}{diag}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\title{Symmetric thin-shell variance:\\
+quadratic stability of the cross-polytope\\
+and linear stability of the cube}
+\author{Shuang (Yoyo) Wu\\[2pt]\small Bank of China\\
+\small\texttt{wushuang.nji@gmail.com}}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+We study variance of the squared radius after whitening, divided by
+dimension. Among centrally symmetric bodies in dimension $d\ge2$,
+the cross-polytope and the cube are strict local maxima modulo
+linear equivalence. For the cross-polytope in dimension $d\ge3$,
+independent motions of opposite facet pairs can cost only quadratically
+in relative symmetric difference. We prove the sharp quadratic lower
+bound, the linear upper bound and the sharp sandwich power $d$.
+For the cube both volume bounds are linear in every dimension $d\ge2$.
+Without symmetry both bodies are saddles for every $d\ge2$.
+The proof uses positive
+second-derivative tests on faces and a second-order estimate along
+ridges that survives arbitrary convex approximation. Globally we
+prove closure of the proposed sharp bound under mixed norm sums and
+give further classes of unconditional polytopes. The unrestricted
+centrally symmetric upper bound remains conjectural for $d\ge3$.
+\end{abstract}
+
+\section{Results and previous work}
+For $Y$ uniform on a convex body in $\R^d$ let
+$X=\Cov(Y)^{-1/2}(Y-\E Y)$, and put
+\[
+ S_2(K)=\Var(|X|^2)/d=\E|X|^4/d-d,\qquad
+ C_d=\frac{d^2+5d+10}{(d+3)(d+4)}.
+\]
+The whitened laws before and after any nonsingular affine change
+are orthogonally equivalent. Write $P=\cp$ or $P=\cu$ and center
+symmetric bodies at zero. For such bodies set
+\[
+ \delta_P(K)=\inf_{L\in\GL(d)}\frac{|K\triangle LP|}{|K|},
+ \quad h_P(K)=\inf\{\lambda-1:\lambda\ge1,\ L\in\GL(d),\ LP\subset K\subset\lambda LP\}.
+\]
+These are relative symmetric difference modulo linear maps and
+multiplicative sandwich error. Constants implicit in comparisons
+depend only on $d$. All local statements hold for $h_P$ small enough.
+
+\begin{conjecture}
+For every centrally symmetric convex body in dimension $d\ge3$,
+$S_2(K)\le C_d$, with equality only for linear images of $\cp$
+after centering.
+\end{conjecture}
+
+\begin{theorem}[Cross-polytope]\label{th:cross}
+For $P=\cp$, $d\ge2$ and $K=-K$ locally,
+\[
+ \max\{\delta_P(K)^2,h_P(K)^d\}\ \lesssim_d\
+ C_d-S_2(K)\ \lesssim_d\ \delta_P(K).
+\]
+The lower volume exponent is two for $d\ge3$ and improves to one
+for $d=2$. The linear comparison also holds near $P$ for bodies
+unconditional in the given coordinates and close to $P$ in Hausdorff
+distance. In the symmetric class all stated optimal volume exponents
+and the sandwich exponent are sharp. In particular for $d\ge3$ the
+family
+\begin{equation}\label{shift}
+ P_t=\{x:\sg\cdot x\le1+t\sg_1\sg_2\ \text{for every }\sg\in\{-1,1\}^d\}
+\end{equation}
+has $\delta_P(P_t)\asymp_d |t|$ and
+\[
+ C_d-S_2(P_t)=\frac{2(d-2)(d+C_d)}{d}\,t^2+O_d(|t|^3).
+\]
+\end{theorem}
+
+\begin{theorem}[Cube]\label{th:cube}
+For $P=\cu$, $d\ge2$ and $K=-K$ locally,
+\[
+ h_P(K)^d\ \lesssim_d\ \delta_P(K)\ \asymp_d\ 4/5-S_2(K)
+\]
+with sharp powers. Without central symmetry both $B_\infty^d$ and
+$B_1^d$ are saddles, even among polytopes.
+\end{theorem}
+
+\begin{theorem}[Global classes]\label{th:global}
+The bound $S_2(K)\le C_{\dim K}$ for centrally symmetric bodies
+is preserved by finite $\ell_p$ direct sums, $1\le p\le\infty$.
+Generate a class by taking linear images under invertible maps
+and iterating these sums, allowing different powers at different
+stages. Start with segments and the following roofs:
+\begin{equation}\label{roof}
+ \sum_{i=1}^{d-1}|z_i|\le1,\qquad
+ |u|\le 1-\sum_{i=1}^{d-1}(1-c_i)|z_i|,\qquad 0\le c_i\le1.
+\end{equation}
+Here we allow arbitrary coefficients for $d\le6$; in all dimensions
+we allow at most one distinct value strictly between zero and one.
+In this class the bound holds, with equality exactly for linear
+images of cross-polytopes. The class contains $B_p^d$ for $1\le p\le\infty$,
+$\ell_1$-sums of ellipsoids, iterated symmetric bipyramids over
+generated bases, and the entire path \eqref{shift} for $|t|<1$.
+\end{theorem}
+
+The proof uses no global planar theorem. Enlarging the initial
+class to all centrally symmetric planar bodies requires a separate
+input, stated in Corollary~\ref{planar} below.
+
+\subsection*{Comparison with previous work}
+\noindent\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.24\linewidth}
+>{\raggedright\arraybackslash}p{.35\linewidth}
+>{\raggedright\arraybackslash}p{.35\linewidth}@{}}
+\toprule
+Source & Previous result or method & Distinction here\\
+\midrule
+Klartag--Lehec \cite{KL} & Dimension-free thin-shell bound for isotropic
+log-concave laws. & Fixed-dimensional constants and local deficits.\\[4pt]
+Chen--Klartag \cite[Cor.~1.3]{CK} & $S_2\le8$ for log-concave laws;
+$S_2\le4(d+1)^2/((d+3)(d+4))$ for bodies, with simplex attainment.
+& No deduction of the conjecture from this general estimate.\\[4pt]
+Wu 06 \cite{six} & For $d>1$, $S_2(B_p^d)$ strictly decreases in
+$p$ on $[1,2]$ and strictly increases on $[2,\infty]$. &
+We compare adjacent block dimensions at fixed $p$ and allow
+mixed sums and roofs.\\[4pt]
+Wu 08 \cite{eight} & Simplex stability (Thm.~4.1), orthant test
+(Lemma~4.2) and cube asymptotics (Thm.~6.1). &
+A modified diagonal, a lower-face remainder and a ridge cost
+for flat directions beyond linear maps.\\[4pt]
+Kipp \cite{Kipp} & Classification of realizable first-order
+polytope contrasts. & A quantitative second-order remainder
+after subtracting moving planes.\\
+\bottomrule
+\end{tabular}
+\normalsize\par\medskip
+These comparisons concern specific results, not priority.
+The power-ball comparison uses the proof of \cite[Thm.~4.1]{six};
+our Lemma~\ref{gamma} rederives the kernel it uses. We construct
+the necessary face limits directly, without a contrast classification.
+No statistical test supplies a sign for an infinite class.
+
+\section{Moments, signs and the full facet tests}
+Use the ordinary, unscaled models $P$. In the cross-polytope put
+\[
+ A=(d+1)(d+2)/2,\quad D=(d+3)(d+4),\quad b=d+C_d=2A(d+5)/D.
+\]
+Write $\Delta_{m-1}=\{y\ge0:\sum y_i=1\}$ in $m$ coordinates,
+with probability volume (point mass for $m=1$), and $q(y)=\sum y_i^2$.
+With $(a)_k=a(a+1)\cdots(a+k-1)$, integration gives
+\[
+ \E\prod y_i^{j_i}=\frac{\prod j_i!}{(m)_{\sum j_i}},\qquad
+ \E q=\frac2{m+1},\qquad
+ \E q^2=\frac{4(m+5)}{(m+1)(m+2)(m+3)}.
+\]
+Indeed integrate the monomial against $\exp(-\sum x_i)$ on the
+positive orthant, first separately and then by $x=ly$, $l=\sum x_i$.
+The solid orthant simplex adds one slack coordinate. Thus $\Cov(Y)=I/A$
+and $\E|X|^4=A^2d(24+4(d-1))/((d+1)(d+2)D)=db$.
+For the cube the standardized coordinates are independent uniforms
+on $[-\sqrt3,\sqrt3]$ of fourth moment $9/5$. In particular
+\[
+ C_d-4/5=\frac{(d-1)(d-2)}{5D},\qquad
+ C_d-C_{d-1}=\frac{2(d-2)}{(d+2)D}.
+\]
+So $C_1=C_2=4/5$ and $C_d$ increases strictly from $d=2$ to limit one.
+
+Let $z$ be squared radius in the fixed whitened coordinates, namely
+$A|x|^2$ or $3|x|^2$. For either model use $b_P=d+S_2(P)$ and set
+\[
+ H_P(z)=z^2-2b_Pz+db_P.
+\]
+This is the influence polynomial. For common support in a ball of dimensionally bounded radius and
+$\tau=|K\triangle P|/|P|\to0$ one has
+\begin{equation}\label{influence}
+ d(S_2(K)-S_2(P))=\frac1{|P|}\int(\one_K-\one_P)H_P(z)\dd x+O_d(\tau^2).
+\end{equation}
+Indeed $\E[zX]=0$ and $\E[zXX^\top]=b_P I$ by signed permutations.
+The normalized fourth moment gives $z^2-db_P$, inverse covariance
+adds $-2b_P(z-d)$, and the center derivative vanishes. Taylor expansion
+of this smooth function of raw moments through order four gives the
+error. In particular the formula holds for nonsymmetric changes.
+
+\subsection{Explicit tests on the cross-polytope}
+Write $H=H_{\cp}$. At a facet center and a cube facet center respectively
+the tests are
+\[
+ H(A/d)=\frac{(d-1)(d+1)(d+2)(d^3-d^2-34d-24)}{4d^2D},
+ \qquad H_{\cu}(3)=\frac{(d-1)(5d-21)}5 .
+\]
+The first cubic is negative at integers $2$ through $6$, equals $32$
+at seven and then increases; the second test becomes positive at five.
+On a face with $1\le m\le d$ vertices the two moments above give
+\begin{align}
+ \E H(Aq)&=\frac{2A(d-m)P(d,m)}{D(m+1)(m+2)(m+3)},\label{fmean}\\
+ P(d,m)&=d^2m(d-m)+5d(d^2-m^2)+5d^2m+38d^2\notag\\
+ &\hspace{1.65cm}+4dm+85d+20m+76.\notag
+\end{align}
+This is positive for $m<d$ and zero for $m=d$.
+
+For $y\in\Delta_{d-1}$ let $f_y(x)=\min_{i:y_i>0}x_i/y_i$.
+Its superlevel sets are $ty+(1-t)\Delta_{d-1}$. Thus $\E f_y=1/d$
+and weighting by the normalized tent gives $X'=(1-T)U+Ty$, with
+$U$ uniform on the simplex and $T$ independent of density $d(1-t)^{d-1}$.
+Put $Y_2=q(y)$. Expansion using $\E(U\cdot y)^2=(1+Y_2)/(d)_2$
+and $\E[q(U)(U\cdot y)]=2(d+2)/(d)_3$ yields
+\begin{align*}
+ 2A\,\E q(X')&=2d+2+2Y_2,\\
+ 2AD\,\E q(X')^2&=4d(d+5)+8(d+2)+8dY_2+8(1+Y_2)+24Y_2+24Y_2^2.
+\end{align*}
+In particular there is no independent cubic power sum of $y$.
+Substitution gives
+\[
+ \frac{\E[f_y H(Aq)]}{\E f_y}
+ =-\frac{4A}{D}(1-Y_2)(2+3Y_2),
+\]
+strictly negative except at vertices. We need a sign far beyond tents.
+
+\begin{lemma}[Orthant certificate]\label{orth}
+Let $1\le m\le d$ be an integer. Suppose $f$ is integrable on
+the relative interior of $\Delta_{m-1}$
+and $F(x)=l^{d+1-m}f(x/l)$ is convex on the open positive orthant,
+$l=\sum x_i$. Then
+\[
+ \E[fH(Aq)]\ \ge\ \frac{8A(d-m)}{D}\,\E f .
+\]
+Equality holds exactly when $F$ is affine. For $m<d$ this means
+$F\equiv0$, by homogeneity of degree $d+1-m\ge2$. In particular on
+a facet every integrable concave roof $h$, of either sign, has
+$\E[hH(Aq)]\le0$, with equality exactly for interior affine roofs.
+\end{lemma}
+\begin{proof}
+Start with $x_i^2x_j^2+4\one_{i=j}x_i^3$ from the proof of
+\cite[Lemma~4.2]{eight}. Add $8x_i^2$ to each diagonal entry
+to obtain the lower-face remainder for the present influence.
+For $Q=\sum x_i^2$ put
+\[
+ P_{ij}=x_i^2x_j^2+\one_{i=j}(4x_i^3+8x_i^2).
+\]
+It is positive definite inside. The rank-one term alone gives
+$(Q-2l)^2-4\sum x_i^3+8Q$ under the weighted double divergence.
+Adding the diagonal gives
+\[
+ e^l\sum_{ij}\partial_{ij}(e^{-l}P_{ij})
+   =Q^2-4lQ+4l^2-8Q-8l+16m.
+\]
+Integrate against $e^{-l}F$. Two integrations by parts give the
+nonnegative pairing of $e^{-l}P$ with the distributional Hessian of
+$F$. To justify this, multiply the matrix by a product of smooth
+cutoffs on the coordinates, one on $[2\eps,R]$, zero off
+$[\eps,2R]$, with derivatives of orders $j=1,2$ bounded by
+$C x_i^{-j}$. The powers of each differentiated coordinate cancel
+all singular factors. A polynomial in $l$ times $e^{-l}|F|$ dominates,
+integrably by homogeneity. Nested cutoffs exhaust the positive Hessian
+pairing, which vanishes only for zero interior Hessian.
+The radial density including $F$ has power $l^d$. Dividing by
+$\Gamma(d+5)/(m-1)!$ leaves the polynomial
+\[
+ q^2-\frac{4q}{d+4}+\frac{4-8q}{D}
+ -\frac8{(d+2)D}+\frac{16m}{2AD}
+ =\frac{H(Aq)}{A^2}-\frac{16(d-m)}{2AD}.
+\]
+For a facet use the convex perspective of $-h$.
+\end{proof}
+Thus a continuous nonzero nonnegative roof zero on the boundary
+has strict sign. If boundary discontinuities are allowed, interior
+affinity alone governs equality. No generation by tents is required.
+
+\subsection{The cube}
+\begin{lemma}\label{box}
+On any face of codimension $k\ge1$ in the cube, with uniform
+probability, integrable convex $f$ satisfies
+\[
+ \E[f H_{\cu}(z)]\ge 4k(k-1)\E f .
+\]
+Equality holds precisely for affine $f$ on the relative interior.
+\end{lemma}
+\begin{proof}
+In free coordinates let $w_i=3x_i^2-1$, $v_i=x_i(1-x_i^2)$, so
+$z=d+2k+\sum w_i$. Here $\E w_i=0$, $\E w_i^2=4/5$.
+The constant mean of $H_{\cu}$ is $4k(k-1)$. Subtracting it leaves
+the double divergence of
+\[
+ vv^\top+\diag\big[(1-x_i^2)^2(k-1+\tfrac7{10}(1-x_i^2))\big].
+\]
+Indeed $v_i'=-w_i$ and the diagonal entries have second derivative
+$w_i^2-4/5+(4k-8/5)w_i$. This matrix is positive definite inside.
+The cutoff proof of Lemma~\ref{orth} applies using distance to the
+two endpoints of each interval: the diagonal vanishes to order two,
+each off-diagonal to order one in each relevant variable. A vertex
+is immediate.
+\end{proof}
+
+\subsection{Cuts and caps}
+Cut a cross-polytope by $\sum_{i=1}^m x_i\le1-\eta$ and its opposite.
+The lost volume fraction is
+\[
+ 2^{1-m}\binom d{m-1}\eta^{d+1-m}+O_d(\eta^{d+2-m}).
+\]
+In the orthants with the specified $m$ signs positive, use the
+$\operatorname{Beta}(m,d+1-m)$ tail of their sum, with proportions
+uniform and independent of the sum. Each wrong sign costs at least
+one extra power, by bounding with the sum over the remaining positive
+signs. The normalized removed mass tends to the uniform face pair.
+For the cube cut by $\sum_{i=1}^k x_i\le k-\eta$ and its opposite,
+the exact fraction for small $\eta$ is $2^{1-k}\eta^k/k!$ by the
+simplex of coordinate deficits. In both cases the leading loss in
+$S_2$ for codimension at least two is this fraction times the face
+mean of $H_P$ divided by $d$, by \eqref{influence}; see
+\eqref{fmean} for the cross-polytope. This covers
+edges of codimension at least two and vertices. A parallel facet
+motion has zero first derivative. Opposite cube facet shifts simply
+rescale a coordinate. Cross-polytope shifts are treated below.
+Adding an apex at small outward normal height over a relative
+interior facet point exposes just that facet, adding a pyramid.
+Its normal height profile is a non-affine concave tent. The two
+lemmas and \eqref{influence} give strict first-order loss, also for
+an opposite pair. This explains why positive center values alone
+are misleading.
+
+\section{A gauge chart that keeps boundary concentrations}
+Use the Minkowski functional $G=G_K$ of a nearby body containing
+zero in its interior. Let $y$ range over facets of $P$, uniformly
+first among facets and then within a facet. Write $\langle\cdot\rangle$
+for this average; it is cone probability since the facet cones have
+equal volume. Along the ray the boundary of $K$ is $y/G(y)$.
+On each facet the restriction of $G$ is convex. Choose a supporting
+linear form $L$ of the full gauge at the facet center and write
+\begin{equation}\label{gauge}
+ G(y)=1-a(y)+R(y),\qquad L(y)=1-a(y),\quad R\ge0,\quad R(y_{\rm center})=0.
+\end{equation}
+Use opposite supports for centrally symmetric bodies. The function
+$a$ is affine on each facet, with no assumption of agreement at edges.
+Keep $\tau=|K\triangle P|/|P|$ and put $M=\langle R\rangle$.
+
+\begin{lemma}[Normalization]\label{norm}
+As $K\to P$ in Hausdorff distance,
+\[
+ \tau=\langle |G^{-d}-1|\rangle\asymp_d\langle |G-1|\rangle,\qquad
+ \|a\|_\infty+M=O_d(\tau),\qquad \|R\|_\infty^d\lesssim_d M.
+\]
+When proving local estimates modulo $\GL(d)$, one may arrange
+$\tau\asymp_d\delta_P(K)$ with $|K\triangle P|$ at most twice the
+infimal difference. In this chart no subsequential $L^1$ limit
+of $(1-G)/\tau$ for $\tau>0$ can be an infinitesimal linear image of $P$.
+\end{lemma}
+\begin{proof}
+Ray integration proves the first assertion. The gauges converge
+uniformly on the boundary and are uniformly Lipschitz by inner ball
+containment and subadditivity. On a smaller interior patch the
+supremum of the absolute value of a convex function is controlled by
+its $L^1$ norm on the facet: the upper bound follows by ball averages,
+and a large negative value propagates to a ball of half radius using
+the upper bound on a slightly larger patch and convexity. Difference
+quotients then bound subgradients at the center. Apply this to $G-1$.
+This bounds $a$, hence $M$. Lipschitz continuity of $R$ on each closed
+facet gives a patch of relative measure at least $c_d\|R\|_\infty^{d-1}$
+where it is at least half its maximum, proving the last bound.
+
+First use the sandwich to make $K\to P$. Choose linear approximants
+within a factor two of the infimum. They converge to $P$: small
+volume difference from $P$ forces each fixed inner contraction by
+separation and a cap of positive volume; a common inner ball and
+bounded volume bound outer radii by coning. Any subsequential
+Hausdorff limit must agree with $P$ up to null sets, hence everywhere.
+The same argument for a fixed $K$ shows that zero infimum implies
+linear equivalence, since the maps and inverses stay bounded. The
+linear automorphisms of either model are signed permutations
+(by vertices, or by polarity). In the initial sandwich coordinates,
+uniformly over all factor-two approximants $LP$,
+\[
+ \min_{U\in\operatorname{Aut}(P)}\|L-U\|\longrightarrow0
+ \qquad\text{as } h_P(K)\longrightarrow0 .
+\]
+Indeed, a violating sequence has a convergent subsequence of maps
+with invertible limit preserving $P$, a contradiction. Choose a
+minimizer $U$ in this finite group for each $L$. Then $LU^{-1}$
+tends to identity without extracting a subsequence. Applying its
+inverse scales all volume differences by the same factor. In the
+resulting chart $|K|/|P|\to1$ and
+$\delta_P(K)\le \tau |P|/|K|\le2\delta_P(K)$.
+
+For a facet written $n_F\cdot y=1$, the gauge of $(I+\tau B)P$ has
+$(1-G_{(I+\tau B)P})/\tau\to n_F\cdot By$ on its relative interior, with
+a uniform bound, by the finite maximum of the defining linear forms.
+Convergence in $L^1$ to that same list would give
+$|K\triangle(I+\tau B)P|=o(\tau)$ by ray integration, contradicting the
+factor-two choice. We also record the converse rate fact:
+near identity, $|LP\triangle P|\gtrsim_d\|L-I\|$. Otherwise take a
+convergent subsequence of normalized differences and apply the same
+derivative. Vanishing on each open facet forces $n_F^\top B=0$,
+thus $B=0$, impossible for a unit matrix.
+\end{proof}
+
+\begin{lemma}[Positive residuals]\label{mass}
+For either model, uniformly in \eqref{gauge},
+$\langle R H_P\rangle\gtrsim_d M$, with $H_P$ evaluated on the facet.
+More generally any weak limit of the nonnegative measures
+$R\dd\sg_F/\alpha$ for positive scales $\alpha$ and bounded normalized
+mass, with $\sg_F$ facet probability, has nonnegative pairing with
+$H_P$ on each relatively open face of the facet. The pairing is
+strict on each such face carrying positive mass.
+\end{lemma}
+\begin{proof}
+On the open facet, local bounds as in Lemma~\ref{norm} give locally
+uniform subsequential convergence to a convex nonnegative density
+zero at the center. If affine, it must be zero. On a cube subface
+the limiting density is again convex: integrate $R/\alpha$ in the
+missing coordinates against continuous nonnegative cutoffs shrinking
+to the prescribed endpoints. For each fixed cutoff these marginals
+are convex functions of the remaining coordinates with bounded local
+$L^1$ norms. Passing first to the weak limit and then shrinking the
+cutoffs to the endpoint indicators preserves convex densities on
+interior compact sets, by the same local compactness. This gives the
+claim by Lemma~\ref{box}.
+
+For a simplex facet use absolute coordinates and lift its residual
+to the orthant by $R(x)=l R(x/l)$, a convex function. The lifted
+measures $R(x)\dd x/\alpha$ have radial disintegration
+\[
+ \frac{l^d\dd l}{(d-1)!}\,\frac{R(y)}{\alpha}\dd\sg_F(y).
+\]
+They therefore converge locally on the closed orthant, with this
+same radial factor. On the stratum of $m$ positive coordinates,
+integrate against shrinking cutoffs of the other coordinates at zero
+as above. The limit has convex density with respect to $m$-dimensional
+Lebesgue measure there. By dilation this density is homogeneous of
+degree $d+1-m$ (the measure scales by power $d+1$); continuity gives
+the identity everywhere inside. Its restriction to sum one is the
+angular density up to a positive constant, as is also seen by the
+same disintegration in $m$ coordinates. Lemma~\ref{orth} now applies,
+with a strictly positive residual constant if $m<d$. There is no mass
+at the origin in the lift. Finally normalize by $\alpha=M$ if $M>0$.
+A sequence with pairing tending to zero would have a weak limit with
+total averaged mass one on the finitely many closed facets, in
+contradiction with strictness.
+\end{proof}
+
+\subsection{First-order consequences}
+Let $\mathcal H=H_P(z)$ and $W=(d+1)\mathcal H/2+zH_P'(z)$ on a
+facet. Every affine facet function integrates to zero against
+$\mathcal H$ by the zero mean and facet symmetries. Hence
+\begin{equation}\label{first}
+ S_2(K)-S_2(P)=-\langle R\mathcal H\rangle+O_d(\tau^2+M\|R\|_\infty).
+\end{equation}
+Indeed the integral in \eqref{influence} divided by $d$ is the
+average of $\int_1^{1/G(y)}H_P(r^2z)r^{d-1}\dd r$; its first two
+terms are $(a-R)\mathcal H+(a-R)^2 W$.
+
+This also describes arbitrary first-order perturbations without
+symmetry: a positive gain of order $\tau$ is impossible. If the change
+is $o(\tau)$ then $M=o(\tau)$ by Lemma~\ref{mass}; on a subsequence the
+normalized change of gauge is therefore an affine list in $L^1$.
+Conversely $M=o(\tau)$ suffices for zero first-order change.
+
+For the cube every opposite-compatible affine list is a linear
+tangent: on $y_i=1$ take the coefficients of the $i$th row of $B$,
+using the diagonal entry for the constant. For the planar cross-polytope
+use linear equivalence. In these cases $M\gtrsim_d \tau$ in the chart
+of Lemma~\ref{norm}; otherwise a subsequence of $a/\tau$ converges
+to an affine list while $R/\tau$ tends to zero in $L^1$, a contradiction.
+This proves the linear estimates by \eqref{first} and Lemma~\ref{mass}.
+For a coordinate-unconditional body close to $\cp$, instead choose
+supports equivariantly under sign changes. The forms are
+$\sum_i \lambda_i\sg_i x_i$ with $\lambda_i$ close to one. Their
+maximum is a diagonal cross-polytope gauge, so $\delta_P\lesssim_d M$.
+To avoid any error from pure rescaling, compare $K$ directly to this
+diagonal model: the first-order loss is
+$\langle R\mathcal H\rangle+o(M)$ by the ray formula and
+\eqref{influence} after diagonal normalization (the base radii and
+standardized squared radii are uniformly $1+o(1)$ times the old ones).
+This proves the stronger lower bound. The linear upper estimate in
+all cases follows from \eqref{influence} in the near-best chart.
+
+\section{The ridge correction and the full cross-polytope Hessian}
+For $\cp$ index facets by $\sg\in\{-1,1\}^d$ and use $y\in\Delta_{d-1}$
+as unsigned coordinates. Write $a_\sg(y)=\sum_i c_{\sg i}y_i$.
+The linear forms $L_\sg$ in \eqref{gauge} have coefficients
+$\sg_i(1-c_{\sg i})$. Use $\sg^j$ for the sign flip at $j$ and
+$\E_j$ for uniform averaging on $y_j=0$. Define
+\begin{equation}\label{ridge}
+ J(a)=\frac{d-1}{8}\E_\sg\sum_j
+ \E_j\big[(a_\sg-a_{\sg^j})^2 H(Aq)\big].
+\end{equation}
+
+\begin{lemma}[Forced ridge loss]\label{forced}
+If $M=O(\tau^2)$ in the gauge chart, then
+$\langle R\mathcal H\rangle\ge J(a)+o(\tau^2)$.
+For the polytope with gauge $\max_\sg L_\sg$ and coefficients of
+size at most $\eps$, its residual relative to these same forms has
+mass $O_d(\eps^2)$ and pairing $J(a)+O_d(\eps^3)$.
+\end{lemma}
+\begin{proof}
+Take a subsequence with $a/\tau$ convergent and lifted measures as in
+Lemma~\ref{mass} at scale $\tau^2$. It suffices to bound the combined
+mass against $H$ at each open ridge, because all other strata give
+nonnegative contributions. Fix the signs of the remaining $d-1$
+coordinates $y>0$ in the orthant lift. Denote the missing signed
+coordinate by $u$ and the two forms by $L_+,L_-$. On the full line
+the combined residual is the sum of
+\[
+ E(y,u)=G(y,u)-\max(L_+,L_-),\qquad
+ B(y,u)=\max(L_+,L_-)-L_{\operatorname{sign}u}.
+\]
+Both terms are nonnegative. Let $s=2+O(\tau)>0$ be the difference in
+$u$-slopes. The crossing $u_0(y)$ is linear in $y$, of size
+$O(\tau)|y|$. The area under the triangle $B$ on this line is exactly
+\[
+ \int_\R B(y,u)\dd u=
+ \frac{(L_+(y,0)-L_-(y,0))^2}{2s}.
+\]
+After division by $\tau^2$ this gives a measure supported in the limit
+at $u=0$ with the indicated limiting density. The excess $E$ has
+a convex ridge density: shear $u=u_0(y)+v$. On each fixed half-line
+in $v$ the subtracted maximum is now a single linear form. Integrals
+of the sheared excess against shrinking nonnegative cutoffs in $v$
+are convex in $y$. The shear has determinant one and tends locally
+uniformly to identity, hence preserves the weak limit by local mass
+bounds. The cutoff argument of Lemma~\ref{mass} gives a convex
+nonnegative density homogeneous of degree two on the open ridge.
+Its pairing with $H$ is nonnegative by Lemma~\ref{orth}. This step
+is needed because $H$ need not be pointwise positive.
+
+Returning from lifted volume to angular probability multiplies the
+triangle density by $(d-1)!/(d-2)!=d-1$. The limiting factor $1/(2s)$
+is $1/4$ and averaging over all signs counts each pair twice, giving
+\eqref{ridge}. This proves the liminf assertion for every subsequence.
+For the maximum of the forms themselves, a competing sign must differ
+only where $y_j=O_d(\eps)$. Intersections of two such strips have
+probability $O_d(\eps^2)$ (empty for small $\eps$ if $d=2$), and
+residual $O_d(\eps)$. Elsewhere only one flip can compete. Writing
+$y_j=v$, the other coordinates $(1-v)y'$, the probability factor
+is $(d-1)(1-v)^{d-2}\dd v\dd\sg_j(y')$. The difference of the forms
+there has slope of magnitude $2+O_d(\eps)$ in $v$ and intercept
+the ridge difference. Integrating its positive part on the losing
+side gives the same triangle, with errors $O_d(\eps^3)$ including
+variation of the density and of $H$. This gives the second assertion.
+\end{proof}
+
+\subsection{Quadratic expansion and removal of affine motions}
+There is a quadratic form $\mathcal L(a)$ from the second derivative
+of the moment functional such that when $M=O(\tau^2)$,
+\begin{equation}\label{exp}
+ S_2(K)-C_d=-\langle R\mathcal H\rangle+
+             \langle W a^2\rangle+\mathcal L(a)+o(\tau^2).
+\end{equation}
+Indeed each raw moment through degree four changes to first order by
+its facet integral against $d\,a$ in base probability units, up to
+$O_d(\tau^2)$ by ray integration. The Taylor quadratic in these first
+changes gives $\mathcal L$. In the linear functional integrate to
+second order as in \eqref{first}; terms involving $R$ beyond the
+linear one cost $O_d((\tau+\|R\|_\infty)M)=o(\tau^2)$. For a finite maximum
+of perturbed forms the same proof and Lemma~\ref{forced} give
+\[
+ S_2(\{ \max L_\sg\le1\})-C_d
+ =\mathcal Q(a)+O_d(\|a\|_\infty^3),\qquad
+ \mathcal Q(a)=\langle W a^2\rangle-J(a)+\mathcal L(a).
+\]
+Here and below a quadratic coefficient is half the second derivative
+along a straight parameter when that derivative exists.
+
+In particular a general (not necessarily polytopal) perturbation with $M=O(\tau^2)$
+has gain at most $\mathcal Q(a)+o(\tau^2)$, including without symmetry.
+If $M/\tau^2$ diverges, its loss dominates $\tau^2$ by \eqref{first}.
+These are subsequential statements and require no differentiability
+of the path of bodies.
+
+The quadratic form is unchanged by adding an infinitesimal affine
+motion to $a$. Indeed apply an affine change $x\mapsto (I+\eps B)x+
+\eps v$ to the polytope with data $\eps a$. Renormalizing the
+inequalities to right side one gives data
+$\eps(a+n_F\cdot(By+v))+O(\eps^2)$ in signed spatial coordinates.
+Since there is no linear term, invariance and the expansion prove
+the assertion. When the first variations of mass, first moment and
+raw second moments are zero, $\mathcal L=0$: the fourth moments enter
+linearly for fixed lower moments. We now choose just such a representative.
+
+Use the Walsh characters $\chi_I(\sg)=\prod_{i\in I}\sg_i$ and decompose
+$a_\sg(y)=\sum_I\chi_I(\sg)c_I\cdot y$. Opposite compatibility keeps
+exactly the even cardinalities. For a single block abbreviate
+$c=c_I$, $k=|I|$, $U=\sum_{i\in I}c_i$, $T=\sum_{i\notin I}c_i$,
+$V=\sum_{i\in I}c_i^2$, $O=\sum_{i\notin I}c_i^2$.
+Diagonal linear maps remove the empty block. Off-diagonal entries
+in a matrix give arbitrary coefficients on the two indices of
+a pair block. Translations give constant lists within singleton
+blocks. For $k=2$ set both inside coefficients to $-T/4$.
+For $k=1$ use a translation to make the inside coefficient $-T/2$
+(with $T$ computed after translation). These conditions are solvable
+since a constant shift changes $2U+T$ by a nonzero multiple.
+The sign average eliminates all first moments except singleton
+blocks, and all off-diagonal second moments except pair blocks.
+Weighting the uniform simplex by $y_i$ or $y_i y_j$ doubles the
+Dirichlet parameters on those indices from one to two. Thus $2U+T=0$
+kills the remaining changes; mass and diagonal changes are already zero.
+
+Set $\beta=2A/(dD)$. Orthogonality eliminates cross terms since a flip
+acts diagonally on characters. The entries of the two moment matrices
+are
+\[
+\begin{array}{c|cc}
+ &i=l&i\ne l\\ \hline
+ \E[y_i y_l W]&24\beta&4\beta\\
+ (d-1)\E_j[y_i y_l H]/2,\quad i,l\ne j&20\beta&3\beta .
+\end{array}
+\]
+For verification, in $m=d$ or $d-1$ coordinates multiply by
+$(1+\one_{i=l})/(m(m+1))$ and use parameters
+$\alpha=\one+e_i+e_l$. With $p=\sum_{h=1}^m(\alpha_h)_2$ and
+$r=\sum_{h=1}^m[(\alpha_h)_4-(\alpha_h)_2^2]$, the biased moments
+of $q,q^2$ are $p/(m+2)_2,(p^2+r)/(m+2)_4$. Substitution gives the table.
+
+A flip contributes only on $j\in I$, with squared multiplier four.
+Consequently the block contribution divided by $\beta$ is
+\begin{align}
+ Q_I&=20(V+O)+4(U+T)^2-17[(k-1)V+kO]\notag\\
+ &\hspace{1cm}-3[k(U+T)^2-2U(U+T)+V].\label{walsh}
+\end{align}
+For $k=1$ in the chosen representative \eqref{walsh} gives $3O+3T^2$.
+For $k=2$ it is $-14O-2T^2$. For three indices it equals
+\[
+ -17V-31O+\tfrac95 U^2-5(T+2U/5)^2<0\quad(c\ne0)
+\]
+by $U^2\le3V$. Each further index subtracts another nonnegative
+ridge form from the same bulk form for fixed $c$, so negativity
+holds for all $k\ge3$. This proves strict negative definiteness in
+the even quotient, including all independent paired tilts and shifts.
+For a parallel shift list $a_\sg$ independent of $y$ one simply uses
+its scalar Walsh coefficients on all coordinates before normalization.
+In \eqref{shift} the first list is $\chi_{\{1,2\}}$, hence
+$O=T=d-2$ after normalization. This gives Theorem~\ref{th:cross}'s
+coefficient. Without symmetry the singleton perturbation
+$a_\sg=\sg_1 y_1$ has positive coefficient: it is realized by giving
+the two first vertices lengths $1\pm t$ and keeping the others fixed,
+since reciprocals of the lengths define the inequalities. In fact the
+translation subtracts $2/(d+1)$ from every coefficient in that
+singleton block, giving the positive gain coefficient
+$12\beta d(d-1)/(d+1)^2$. Together with cuts this
+proves the cross-polytope saddle assertion.
+
+\subsection{Coercivity and optimal powers}
+For the cross-polytope in the near-best chart the symmetric loss
+is comparable to $\tau^2+M$.
+The upper bound follows from \eqref{first}. For the lower bound
+suppose a sequence with $\tau\to0$ has limiting upper ratio at most
+zero. If $M/\tau^2$ tends to infinity, \eqref{first} and
+Lemma~\ref{mass} contradict this. Otherwise pass to a subsequence
+with $M=O(\tau^2)$ and $a/\tau$ converging. Lemma~\ref{forced} and
+\eqref{exp} bound the limiting upper gain divided by $\tau^2$ by
+$\mathcal Q(\lim a/\tau)$. The limit is not a linear tangent by
+Lemma~\ref{norm}, since $M/\tau\to0$. It is even, hence this expression
+is strictly negative, a contradiction. Also
+$h_P(K)\lesssim_d\|G-1\|_\infty\lesssim_d \tau+M^{1/d}$, proving the
+sandwich bound since $\tau^d\le \tau^2$ for small $\tau$.
+For the cube the same gauge bound and $M=O_d(\tau)$ give
+$h_P(K)^d\lesssim_d\tau$.
+
+For the path $P_t$ in \eqref{shift}, the first list has nonzero
+outside coefficients
+in its pair block for $d\ge3$, so cannot be a linear tangent.
+If the distance were $o(|t|)$ on a subsequence, the approximating
+maps after automorphisms would be $I+O(|t|)$ by the rate fact in
+Lemma~\ref{norm}. Taking first variations in $L^1$ would give exactly
+such a tangent. This proves the stated linear distance. The paired
+apex constructions have loss of order their height and volume
+distance at most this order, proving sharpness of the linear upper
+power. Finally the paired vertex cuts of depth $\eta$ have loss
+of order $\eta^d$ and sandwich error of order $\eta$. Indeed they
+contain a $1-O_d(\eta)$ contraction; if the error were $o(\eta)$,
+an approximating inner linear image would differ in volume from $P$
+by $O_d(\eta^d)+o(\eta)=o(\eta)$, hence be $I+o(\eta)$ up to
+automorphisms. This contradicts the support gap in the cut direction.
+This completes the symmetric local claims.
+
+\subsection{Cube tilts without symmetry}
+For completeness the flat first variations at the cube also admit a
+full plane-motion calculation. Linear maps remove every even affine
+list as above, and translations remove the odd constants on paired
+facets. The remaining odd lists can be represented by
+\[
+ |x_i|\le1+tL_i(x),\qquad L_i(x)=\sum_{j\ne i}b_{ij}x_j.
+\]
+Put $s_j=\sum_{i\ne j}b_{ij}$. The coefficient of $t^2$ in
+$d(S_2(K_t)-4/5)$ is
+\begin{equation}\label{cubeh}
+ \frac{304}{175}\sum_{i\ne j}b_{ij}^2+\frac{208}{525}\sum_j s_j^2 .
+\end{equation}
+Here are details. For a smooth test integrate the product of the
+interval indicators, expanding each as base indicator plus signed
+change. Three changed strips have volume $O_d(|t|^3)$ for fixed
+coefficients, since the relevant bodies and partially relaxed
+systems are bounded by the maximum-coordinate inequality. One strip
+gives the endpoint average times $t L_i$ and half the averaged
+outward derivative times $t^2 L_i^2$. Two give the average over
+both endpoint signs times $t^2L_i L_l$: freezing the two widths at
+the endpoints changes each width by $O(t^2)$ over a strip of width
+$O(|t|)$. This also proves existence of a second-order expansion for
+general moving planes written as small affine graphs, with zero
+linear variation of $S_2$, justifying the affine reduction as before.
+
+In fixed whitened coordinates the first mass and second moment
+changes vanish, the mean coefficient is $\mu_j=s_j/\sqrt3$, and
+the coefficient of $\E[zX]$ is $(b_P+2)\mu$. Indeed on one facet
+$\E z=d+2$ and weighting by $x_j^2$ for $j\ne i$ adds $4/5$.
+Thus centering and rewhitening add
+\[
+ [-4(b_P+2)+2d+4+2b_P]|\mu|^2=-28|\mu|^2/5
+\]
+to the linear influence integral at second order. The terms come
+respectively from the linear shift of the fourth moment, its squared
+shift, and the subtraction of $\mu\mu^\top$ from covariance.
+The single strips for $H_P$ give $4\sum b_{ij}^2$, since half the
+outward derivative is $6(z-b_P)$ and
+$\E[x_j^2(z-b_P)]=2/3$. At a two-coordinate ridge only equal free
+indices survive the sign average; for such $j$,
+\[
+ \E[x_j^2 H_P]=\E[x_j^2(8+w_j^2-4/5+(32/5)w_j)]=792/175 .
+\]
+Adding the resulting $(792/175)\sum_{i<l,j} b_{ij} b_{lj}$
+(with zero diagonal) gives \eqref{cubeh}. Even a single trapezoid
+factor $|x_1|\le1+t x_2$ therefore increases the functional.
+Together with the negative directions already exhibited this finishes
+Theorem~\ref{th:cube}.
+
+\section{Global comparisons}
+\subsection{Mixed block sums}
+For symmetric $K_i$ of dimensions $n_i$ let the sum be defined by
+$\sum_i G_{K_i}(x_i)^p\le1$, with maximum gauge for $p=\infty$.
+Put $d=\sum n_i$, $t=1/p$, and write
+\[
+ B_j(t)=\frac{\Gamma(1+(j+2)t)^2}{\Gamma(1+jt)\Gamma(1+(j+4)t)},
+ \qquad F_j(t)=\frac{j+C_j}{B_j(t)}-j.
+\]
+For a body $K$ of dimension $j$ write $F_K(t)$ with $S_2(K)$
+in place of $C_j$. Then for the sum $L$,
+\begin{equation}\label{sum}
+ F_L(t)=\sum_i(n_i/d) F_{K_i}(t).
+\end{equation}
+Indeed the density proportional to $\exp(-G_K^p)$ is a mixture of
+uniform laws on $rK$, where $r^p$ has gamma shape $1+jt$ and unit
+rate, by layer cake. The whitened fourth moment is therefore
+$j(j+S_2(K))/B_j(t)$: the ratio $\E r^4/(\E r^2)^2$ equals
+$1/B_j(t)$ by gamma integration. The exponential law of the sum factors across
+blocks, so whitened squared-radius variances add. For $t=0$ use
+uniform volume directly.
+
+\begin{lemma}\label{gamma}
+$F_{j+1}(t)>F_j(t)$ for $0<t<1$, $j\ge1$.
+At zero the only adjacent tie is $j=1$; at one all values are five.
+\end{lemma}
+\begin{proof}
+At $t=0$, $B_j=1$ and $F_j=C_j$. At $t=1$ gamma recurrence
+gives $B_j=(j+1)(j+2)/((j+3)(j+4))$, hence $F_j=5$.
+We reuse the logarithmic derivative kernel and likelihood-ratio
+argument of \cite[proof of Thm.~4.1]{six}, but compare
+$H_{j+1}/H_j$ rather than $H_1/H_d$. Set $H_j=-(\log B_j)'$.
+For clarity, Euler's limit
+$\Gamma(1+z)=\lim_{N\to\infty}N^z\prod_{n=1}^N n/(n+z)$
+for $z\ge0$ follows by integrating $x^z(1-x/N)^{N-1}$ on
+$[0,N]$ by parts and taking the limit (dominate by $x^z e^{-x/2}$
+for $N\ge2$). Taking the logarithmic derivative of the quotient gives
+\[
+ H_j(t)=t^{-2}\int_0^\infty
+ \frac{e^{-jx}(1-e^{-2x})^2}{4\sinh^2(x/(2t))}\dd x>0.
+\]
+Indeed the $n$th derivative summand is $n/t$ times the second
+difference of $1/(n+jt)$ in $j$ with step two. It is $O(n^{-2})$
+locally uniformly in $t>0$, justifying differentiation. Insert
+$1/(n+jt)=t^{-1}\int_0^\infty e^{-nx/t-jx}\dd x$ and sum the
+nonnegative integrands using $\sum_{n\ge1}n e^{-nx/t}=1/(4\sinh^2(x/(2t)))$. Thus $H_{j+1}<H_j$ and
+$H_{j+1}/H_j$ is the mean of $e^{-x}$ under the normalized
+integrand for $j$. As $t$ increases from $t_1$ to $t_2$ the likelihood
+ratio is proportional to
+$[\sinh(x/(2t_1))/\sinh(x/(2t_2))]^2$, strictly increasing in $x$
+because $u\coth u$ increases for $u>0$ (differentiate and use
+$\sinh(2u)>2u$). The mean strictly decreases by
+negative covariance of oppositely monotone functions. Now
+\[
+ \frac{F_{j+1}'}{F_j'}=
+ \frac{j+1+C_{j+1}}{j+C_j}\frac{B_j}{B_{j+1}}\frac{H_{j+1}}{H_j}
+\]
+strictly decreases since $B_j/B_{j+1}$ also decreases. Hence the
+difference has no interior minimum and is strictly above the smaller
+endpoint throughout the interior: its derivative can only change
+from positive to negative, since $F_j'=(j+C_j)H_j/B_j>0$.
+\end{proof}
+For any sum with at least two positive-dimensional blocks,
+\eqref{sum} gives the exact decomposition
+\[
+ \frac{C_d-S_2(L)}{B_d(t)}
+ =\sum_i\frac{n_i}{d}\left(
+ F_d(t)-F_{n_i}(t)+\frac{C_{n_i}-S_2(K_i)}{B_{n_i}(t)}
+ \right).
+\]
+Both terms in each parenthesis are nonnegative for admissible inputs.
+At $p=1$ equality holds precisely when every input attains its bound.
+At $1<p<\infty$ the first term is strictly positive. At $p=\infty$
+it vanishes for all blocks only for two segments, whose product is
+linearly equivalent to $B_1^2$: the map
+$(x,y)\mapsto((x+y)/2,(x-y)/2)$ sends the square to the diamond.
+
+A segment attains $C_1=4/5$ by the uniform fourth moment. An
+$\ell_1$-sum of linear cross-polytopes is again such a body by
+a block diagonal change of variables. Thus induction gives the
+bound and rigidity from segments, and from any additional seeds
+for which both assertions hold. Conversely every linear cross-polytope
+attains the bound by the moments in Section~2. Sums of segments at
+fixed $p$ give power balls, including Euclidean balls, hence also
+ellipsoids up to linear maps. Attaching a segment at $p=1$ gives a
+symmetric bipyramid (shear opposite apices onto the axis). The
+decomposition shows that it satisfies the bound exactly when its
+base does. This implication alone makes no claim for unknown bases.
+
+\subsection{A family outside the block calculation}
+We give the integer polynomial certificate for \eqref{roof}.
+It is finite even when the dimension is a parameter. Drop any
+$c_i=0$ using an $\ell_1$ segment factor: the gauge is
+\[
+ \max\{\sum|z_i|,\ |u|+\sum(1-c_i)|z_i|\}.
+\]
+Work in the reduced dimension, still called $d$. An empty base
+gives a segment. If all remaining $c_i=1$, the body is a product
+of a segment and a cross-polytope, strict for reduced $d>2$.
+Returning to the original dimension, the all-zero list gives $B_1^d$.
+There is also equality when exactly one $c_i=1$ and every other
+$c_j=0$: the body is
+$B_\infty^2\oplus_1 B_1^{d-2}\cong B_1^d$ (omit the second factor
+in dimension two), by the square-to-diamond map above.
+For the remaining cases return to the reduced dimension. Put $c_0=1$,
+allowing a common positive scaling of all weights by rescaling $u$.
+Let $M=\sum_{i=0}^{d-1}c_i$ and $h_j$ be the
+complete homogeneous symmetric polynomial of degree $j$ in these
+$d$ weights, defined by $\prod_i(1-c_i z)^{-1}=\sum h_j z^j$.
+
+By \eqref{sum}'s mixture calculation at $p=1$, it suffices to bound
+the whitened variance for the exponential gauge law by $5d$.
+In the positive orthant let $X_0,\ldots,X_{d-1}$ be independent
+unit exponentials, and $L=\sum c_i X_i$. Bias their law by $L/M$.
+Then take $|z_i|=X_i$ for $i>0$ and $|u|$ conditionally uniform
+on $[0,L]$, with independent uniform signs. Indeed in layer cake at
+radius $r$ take $X_0=r-\sum |z_i|$; the available width is $L$.
+Before biasing, $\E L^j=j!h_j$ by the multinomial formula.
+
+Write $a_i=2c_i/(M+2c_i)$ for $i>0$ and
+\[
+ g=6h_3,\quad R(x)=M(6h_2+9xM+12x^2)-g .
+\]
+Each base coordinate has second moment $2(1+2c_i/M)$ and fourth
+moment $24(1+4c_i/M)$, since biasing selects a single gamma shape
+increment with probabilities $c_i/M$. Its standardized fourth moment
+is $6(1-a_i^2)$ and the covariance between two different standardized
+squares is $-a_i a_j$. For $u$ the standardized fourth moment is
+$6M h_5/h_3^2$ by integrating its uniform law. The covariance of its
+standardized square with that of $z_i$ is $a_iR(c_i)/g$: inserting
+$X_i^2$ into $\E L^3$ multiplies the generating function by
+$2(1-c_i z)^{-2}$, replacing $h_3$ by
+$2(h_3+2c_i h_2+3c_i^2M+4c_i^3)$.
+It follows that the variance deficit from $5d$ is
+\[
+ 6(1-Mh_5/h_3^2)+5\sum a_i^2+(\sum a_i)^2
+       -2\sum a_iR(c_i)/g .
+\]
+
+Here are explicit reproducible details of the finite sign check.
+Take $D_0=\prod_{i>0}(M+2c_i)$ and $A_i=D_0a_i$.
+For repeated weights the product need use just one factor per group.
+Multiply the deficit by $5g^2D_0^2$ to get the polynomial
+\begin{align}
+ P_*={}&(30g^2-1080M h_5)D_0^2
+ +5\big[5\sum A_i^2+(\sum A_i)^2\big]g^2\notag\\
+ &\quad -10gD_0\sum A_iR(c_i).\label{certificate}
+\end{align}
+Sort $c_0\ge c_1\ge\cdots\ge c_{d-1}$ and write
+$c_i=\sum_{j=0}^{d-1-i} x_j$ with all $x_j\ge0$.
+For dimensions two to six the nonzero coefficient counts of
+\eqref{certificate} are respectively
+$6,61,448,3051,20338$; the minimum is $3600$ in each case.
+To see strictness in $d\ge3$ after dropping zeros, $x_0>0$ and
+the pure power $x_0^{2d+4}$ has positive coefficient. In order
+$d=3,4,5,6$ the coefficients are
+$675000$, $358318080$, $176402910600$, $97409858273280$.
+This also follows by setting all other variables to zero in the
+homogeneous polynomial: the resulting product is strict by
+Lemma~\ref{gamma}. For $d=2$ the monomial $x_0^2 x_1^6$
+has coefficient $3600$, giving strictness when $0<c_1<c_0$.
+
+For unbounded dimension with two weights, use $k+1$ copies of
+$X=1+s$ including the slack, and $n$ copies of $Y=s$, $s>0$.
+Here $k\ge0,n\ge1$: divide by the gap between the larger
+and smaller positive weights so that the smaller becomes $s$.
+Take $D_0=(M+2X)(M+2Y)$, even if $k=0$.
+The sums in \eqref{certificate} count $k,n$ respectively. Use
+\[
+ j!h_j=\sum_{i=0}^j\binom ji(k+1)_i(n)_{j-i}X^iY^{j-i}.
+\]
+For $n=1+N$, the coefficient checks are
+\[
+\begin{array}{c|rrr}
+ &\#\text{ nonzero}&\min\text{ nonzero}&[N^0K^0s^2]P_*\\ \hline
+ k=0&62&1&32400\\
+ k=1+K&503&1&737280
+\end{array}
+\]
+where $K$ is omitted in the first row. Both are strictly positive
+for $s>0$.
+
+For $P_t$ in \eqref{shift}, $|t|<1$, set $r=\sum_{i>2}|x_i|$.
+Maximizing over signs after the first two gives intervals in
+$x_1+x_2,x_1-x_2$ of half-widths $1\pm |t|-r$ up to interchange.
+Divide the coordinates after the first two by $1-|t|$ and each
+interval coordinate by its maximal half-width. The shorter interval
+belongs to the base; the longer gives the vertical coordinate in
+\eqref{roof} with one base coefficient one and the others
+$2|t|/(1+|t|)$. Thus equality holds for $t=0$ and also
+for every $t$ in dimension two; otherwise the inequality is strict.
+
+For independent replication the following is the full expansion
+procedure; use finite integer coefficient arrays with absent entries
+zero. Addition is pointwise, multiplication is
+$(AB)_r=\sum_{s\le r}A_s B_{r-s}$ on multi-indices. Thus the check
+is integer arithmetic, with no tuning or numerical sign decision.
+\begin{quote}\small\ttfamily
+For each d = 2,...,6 initialize h[0..5] = (1,0,0,0,0,0).\\
+For each cumulative weight c in the list including slack:\\
+\hspace*{1em}For j = 1,...,5 in increasing order:
+h[j] += c h[j-1].\\
+Use one factor per base index in D0; form A[i] by omitting\\
+its factor and multiplying by 2c[i]. Evaluate the polynomial.\\
+For each of k = 0, 1+K set n = 1+N. Use the rising-factorial\\
+sum for j = 2,3,5, products of consecutive linear factors.\\
+Use A[X] = 2X(M+2Y), A[Y] = 2Y(M+2X) with counts k,n.\\
+Evaluate the polynomial, count nonzeros and take their minimum.\\
+Read the displayed witness coefficients in each case.
+\end{quote}
+Here the polynomial is \eqref{certificate},
+using $6h_2=3(2!h_2)$ and $1080h_5=9(5!h_5)$ for grouped weights.
+The recurrence in the first loop multiplies the generating series
+by one geometric series at a time. The accompanying verifier performs
+these operations in integer polynomial rings. This verifies the
+remaining seeds; applying the induction above proves
+Theorem~\ref{th:global}.
+
+\subsection{Conditional extension to arbitrary planar bases}
+\begin{corollary}[Planar input]\label{planar}
+Assume the following planar statement: for every centrally symmetric
+planar convex body of positive area, with $Y$ uniform and
+$X=\Cov(Y)^{-1/2}(Y-\E Y)$,
+\[
+ \Var(|X|^2)/2\le4/5,\qquad
+ \text{with equality if and only if the body is a parallelogram.}
+\]
+Then the bound and equality assertion of Theorem~\ref{th:global}
+extend to the class obtained by adjoining all such planar bodies as
+seeds. In particular this includes all symmetric three-dimensional
+bipyramids and prisms over these bases.
+\end{corollary}
+\begin{proof}
+The hypothesis has exactly our normalization, since $C_2=4/5$;
+after centering, parallelograms are precisely the linear images
+of $B_1^2$. Both inputs to the induction are therefore available.
+In dimension three the bipyramid is an $\ell_1$-sum with a segment,
+so equality is equivalent to a parallelogram base. The prism is an
+$\ell_\infty$-sum up to shear and is always strict.
+\end{proof}
+The planar hypothesis is the statement of
+\cite[Sec.~2.3, Thm.~2.2]{six}, with normalization as in its
+equation~(1.1). Only this corollary uses that input. The bound alone
+would not give the rigidity assertion at $p=1$.
+
+\section{Falsification protocol and limitations}
+The finite checks are separate from the analytic arguments. The seed
+is $170042$ (PCG64); numerical maxima include possible linear copies,
+for instance when a new vertex pair makes an old pair redundant.
+\[
+\begin{array}{c|rrrrrr}
+ d&3&4&5&7&10&20\\\hline
+ \text{floating polytope cases}&1684&1055&636&422&356&351\\
+ \text{exact rational cases}&9&9&9&9&9&9\\
+ \text{largest radial batch mean, rounded}&.7772&.7945&.8044&.8341&.8729&.9060
+\end{array}
+\]
+No exact excess or floating polytope excess above $10^{-8}$ was
+found. The last row reports the maximum, over nine parameter choices,
+of the mean of six batch estimates per choice. These estimates are
+neither certified bounds nor tests of all radii. Individual batches
+did cross the benchmark for the hull at $r=1.05/\sqrt d$: the
+largest estimates were $0.8852775$ in dimension ten and $0.9338760$
+in dimension twenty. We retained those ranges. With fresh seeds and
+the exact-base correction below, none of sixteen batches per dimension
+exceeded the benchmark; their means were $0.858973524$ and
+$0.907378664$, respectively. This resolves no inequality by itself.
+
+\paragraph{Finite polytopes.}
+Through dimension ten triangulate the hull boundary of signed vertex
+pairs, including extra skew pairs, independent weights between pairs,
+and nearly split vertices. Cone to the origin; absolute determinants
+give relative volumes and Dirichlet moments give the full covariance
+and rewhitened fourth moment. Equivalently for a simplex with vertex
+rows $V$ and zero, put $G=VHV^\top$, $r=G\one$, $a=\diag G$ (diagonal
+vector). The numerator of the second moment of the quadratic form
+with matrix $H$ is
+\[
+ (\one^\top r+\one^\top a)^2+4r^\top r+2\tr(G^2)+8a^\top r+6a^\top a
+\]
+over $(d+1)_4$. This follows by expanding with independent unit
+exponentials and dividing by the radial fourth moment. Ordered
+absolute-coordinate norms use one symmetry chamber with vertices
+$(1,\ldots,1,0,\ldots,0)$ divided by the corresponding prefix sums
+of the decreasing weights. For zonotopes generated by $d+2$ segments,
+a generic extra height exposes upper parallelotope tiles: each
+basis solves for the normal slopes and the signs of reduced heights
+fix the other endpoints. The upper graph projects one-to-one off
+tile boundaries. Integrate each tile as a translated linear image
+of independent uniforms. Both latter screens include dimension twenty.
+
+\paragraph{Exact cross-checks.}
+Six rational shifts in \eqref{shift} use the two interval widths
+above and density proportional to $r^{d-3}$ times their product.
+For the central section $\sum x_i=0$ of $B_1^{d+1}$ take $k$ positive
+and $l=d+1-k$ negative coordinates. At fixed positive sum the two
+proportion vectors are independent uniform simplices; the weights
+are proportional to $\binom{d+1}k/((k-1)!(l-1)!)$ by slicing.
+Covariance on the hyperplane is scalar by permutations. Finally
+take intersection bodies of star bodies with radial power
+$\rho^{d-1}=1+e u_1^2$ on the sphere, $e=\pm1/5$. The normalized
+central section volumes give radial function
+$1+e(1-u_1^2)/(d-1)$ by equatorial averaging. These are convex:
+along any great circle the absolute second derivative of the
+radial function is at most $2|e|/(d-1)$, less than its minimum;
+the planar curvature numerator $\rho^2+2(\rho')^2-\rho\rho''$
+is positive. Beta moments of $u_1^2$ compute both covariance
+eigenvalues and the fourth moment exactly.
+
+\paragraph{Radial exploration.}
+For the hull of $B_1^d$ and $rB_2^d$, compute the reciprocal radius
+by maximizing the directional dot product under
+$\|w\|_\infty\le1$, $\|w\|_2\le1/r$. Sort absolute coordinates,
+saturate a prefix, and take the remaining coordinates proportional
+to the direction, by the multiplier rule. Other probes use intersections
+with balls and the Orlicz sublevel $\sum(|x_i|+a x_i^2)\le1$.
+With proposal cone law of radius $\rho_0$ the importance weight for
+radius $\rho$ is $(\rho/\rho_0)^d$. The estimator uses the weighted
+second and fourth powers, with $8192$ directions per batch. Ratios
+can be biased, especially for concentrated weights.
+
+For the retest let $y$ be uniform on the positive simplex facet,
+$q=|y|^2$ and $s$ the hull radius divided by the cross-polytope
+radius in that direction. For $j=0,1,2$ use
+\[
+ m_{2j}=\E q^j+\operatorname{avg}\big[(s^{d+2j}-1)q^j\big].
+\]
+The first term uses the exact simplex moments, leaving only the
+added shell to sample. Symmetry makes covariance scalar, so the
+score estimate is $(d+2)^2m_4m_0/((d+4)m_2^2)-d$.
+For a geometric cross-check in dimensions three through five
+the verifier also constructs the intersection of the half-spaces
+in \eqref{shift} at $t=1/10,1/3$ and recomputes moments by triangulation.
+
+\paragraph{Scope of the algebra checks.}
+The cut tests evaluate face means, not removed volumes, wrong-sign
+errors or convergence of the removed measures. The cap tests
+integrate particular tent and flat-top profiles. The odd vertex
+coefficient is a substitution into the singleton formula; the
+exact secant at $10^{-12}$ tests the \emph{even} pair shift.
+Five negative controls perturb individual identities, not entire
+algorithms. Power-weighted means, finite Walsh spectra and a
+65-digit gamma grid are further checks, not general proofs. These
+tests do not classify all unconditional bodies or all symmetric
+three-dimensional polytopes.
+
+\paragraph{Replay.}
+The reference CPU run used one thread, Python 3.13.5, NumPy 2.5.5,
+SciPy 1.18.1, SymPy 1.14.0 and mpmath 1.3.0. The verifier's
+\texttt{--check} compares every byte, including version metadata.
+The separate \texttt{--check-portable} requires exact algebra,
+rationals, counts, flags, inputs and source digest; it reports
+version changes and applies absolute tolerances to diagnostics.
+Changed maximizers must tie within $2\cdot10^{-10}$ on replay.
+The endpoint minimum steps are exactly zero by recurrence; roundoff
+is recorded separately.
+
+\small
+\begin{thebibliography}{9}
+\raggedright
+\bibitem{KL} B. Klartag and J. Lehec,
+\emph{Thin-shell bounds via parallel coupling},
+\href{https://arxiv.org/abs/2507.15495}{arXiv:2507.15495}, 2025,
+revised 2026.
+\bibitem{CK} Y. Chen and B. Klartag,
+\emph{Digesting the proof of the sharp thin-shell inequality},
+\href{https://arxiv.org/abs/2607.23307}{arXiv:2607.23307}, 2026.
+\bibitem{Kipp} C. Kipp, Small perturbations of polytopes,
+\emph{J. Funct. Anal.} \textbf{287} (2024), 110644.
+\href{https://arxiv.org/abs/2303.18033}{arXiv:2303.18033}.
+\bibitem{six} S. (Yoyo) Wu, \emph{Thin-shell variance in affine position:
+polygonal minima and simplex face cuts}, Paper 06,
+\href{https://github.com/yoyo-wu98/mathematical-monographs/releases/tag/v2.0.0}{GitHub Release v2.0.0},
+Sec.~2.3 (Theorem~2.2) and Sec.~4 (Theorem~4.1 and its proof).
+\bibitem{eight} S. (Yoyo) Wu, \emph{A high-dimensional switch for
+volume ranks and local stability of the simplex}, Paper 08,
+\href{https://github.com/yoyo-wu98/mathematical-monographs/releases/tag/v2.0.0}{GitHub Release v2.0.0},
+Sec.~4 (Theorem~4.1 and proof of Lemma~4.2) and Sec.~6 (Theorem~6.1).
+\end{thebibliography}
+\end{document}

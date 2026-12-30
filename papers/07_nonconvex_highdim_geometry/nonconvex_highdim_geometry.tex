@@ -1,1195 +1,879 @@
 \ifx\XeTeXversion\undefined\pdfoutput=1\fi
 \documentclass[11pt]{article}
-\usepackage[T1]{fontenc}
-\usepackage{lmodern}
-\usepackage[margin=26mm,a4paper,headheight=15pt]{geometry}
-\usepackage{amsmath,amssymb,amsthm,booktabs,array,tabularx,xcolor}
-\usepackage[hidelinks,unicode]{hyperref}
-\definecolor{ink}{RGB}{18,60,78}
-\definecolor{accent}{RGB}{0,102,97}
+\usepackage[a4paper,margin=25mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
 \newtheorem{theorem}{Theorem}[section]
-\newtheorem{fact}[theorem]{Cited background}
+\newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{prop}[theorem]{Proposition}
 \newtheorem{cor}[theorem]{Corollary}
 \newcommand{\E}{\mathbb E}
-\newcommand{\R}{\mathbb R}
 \newcommand{\Prob}{\mathbb P}
+\newcommand{\R}{\mathbb R}
 \newcommand{\Var}{\operatorname{Var}}
-\newcommand{\Cov}{\operatorname{Cov}}
-\newcommand{\sd}{\operatorname{sd}}
+\newcommand{\PD}{\mathrm{PD}}
+\newcommand{\TV}{\mathrm{TV}}
 \newcommand{\dd}{\,\mathrm d}
-\newcommand{\is}{\mathbf 1}
+\newcommand{\ind}{\mathbf 1}
 \newcommand{\ar}[1]{\texttt{arXiv:#1}}
-\newcommand{\capline}[1]{\par\medskip\noindent{\color{accent}\bfseries #1}\par\smallskip}
-\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\op}{o_{\Prob}}
+\newcommand{\Op}{O_{\Prob}}
+\newcommand{\law}{\Rightarrow}
 \setlength{\emergencystretch}{2em}
-\renewcommand{\arraystretch}{1.22}
-\pagestyle{myheadings}
-\markright{\small\color{ink} S. Wu \qquad Freezing and volume ranks}
 \raggedbottom
 \begin{document}
-\thispagestyle{plain}
-\noindent{\small\color{accent}\bfseries HIGH-DIMENSIONAL GEOMETRY}
-\par\medskip
-\noindent{\fontsize{21}{25}\selectfont\color{ink}\bfseries
-Freezing in shrinking-power balls\\
-and the local geometry of volume ranks\par}
-\medskip
-\noindent Shuang (Yoyo) Wu \quad / \quad Bank of China \quad / \quad \href{mailto:wushuang.nji@gmail.com}{\texttt{wushuang.nji@gmail.com}}
-\par\medskip\hrule\medskip
-\noindent\textbf{Abstract.}
-For isotropic uniform volume on $B_{p_d}^d$, let $a=1/p_d\to\infty$,
-$Q=|X|^2/d$ and $\gamma_d=(\log d)/a$. While $S=d\Var Q$ always diverges,
-relative mean-square concentration and typical radius change at distinct
-values $c=\log(5^5/3^6)$ and $h=2-\log3$ of $\gamma_d$, on widths
-$a^{-1}$ and $a^{-1/2}$. The respective profiles are exponential and
-Gaussian. For $\gamma_d\to\gamma\in(0,h)$, $Q$ vanishes in probability
-but ranked energy shares converge in $\ell^1$ in law to
-$\mathrm{PD}((r-1)/2,0)$, $r-1-\log r=\gamma$, $r>1$.
-A single share takes all the energy in probability exactly when $\gamma_d\to0$.
+\begin{center}
+{\LARGE\bfseries Freezing and two concentration windows\\[3pt]
+in shrinking-power $\ell_{p_d}^d$ balls}\\[7pt]
+{\large Poisson--Dirichlet fragmentation, surface area\\
+and stretched-exponential ensembles}\\[10pt]
+\textsc{Shuang (Yoyo) Wu} \quad \textnormal{Bank of China}
+\end{center}
+\begin{abstract}
+As $p\downarrow0$ and $d\to\infty$ at any relative speed, the total
+variation distance between surface area and cone probability on the
+$\ell_p^d$ sphere tends to one. Yet isotropic squared lengths have
+the same stable limits and sharp upper tails in two critical windows.
+An exceptional minimum separates the measures; a two-sided comparison
+transfers rare upper events with vanishing relative error. We find an
+exponential variance profile, a wider Gaussian profile for typical
+length and the samples carrying the variance. Below the typical
+threshold, random grouping of frozen energy shares realizes a
+Poisson--Dirichlet refinement. We also treat volume and modulated
+stretched-exponential products.
+\end{abstract}
 
-For negative Borell powers we determine both local rank-variance edges
-at vanishing varentropy by projections. The shifted ray misses the lower
-edge, with a fractional-power correction near integrability. Finite lists
-give a density theorem, not an efficient solver: their log size is
-asymptotic to $2n^4\log n$ for error modulus of order
-$n^{-\min(1,m-d)}\log^2 n$ at fixed finite $m$. A geometric supplement gives sharp angular
-examples and opposite signs for active polar Steiner motion on polygons.
+\section{Which coordinates carry the length?}
+Write $p=p_d$, $a=1/p$, $\gamma_d=(\log d)/a$ and let $a,d\to\infty$.
+Sample $Z$ by uniform volume on $B_p^d=\{z:\sum |z_i|^p\le1\}$,
+by radial projection of that volume to the boundary (cone probability),
+or by normalized Euclidean Hausdorff area on the boundary. In each case
+use its own isotropic scale. Set
+\[
+ X=Z/(\E Z_1^2)^{1/2},\qquad q_i=X_i^2/d,\quad Q=\sum q_i,\qquad
+ P_i=q_{(i)}/Q,
+\]
+where parentheses mean decreasing rearrangement. Unless indicated
+otherwise, limits of random quantities in the table are in probability. In particular
+$\E Q=1$. Put $h=2-\log3$, $c=5\log5-6\log3$ and let $\Phi,\phi$
+be the standard normal distribution function and density.
 
-\capline{Four regimes of the same random point}
-\noindent For $a,d\to\infty$ and $\gamma_d\to\gamma$, let
-$P_1=\max_i X_i^2/|X|^2$. Entries for random quantities denote
-probability limits except where marked as laws.
-\par\smallskip
-\noindent\begin{tabularx}{\linewidth}{@{}lcccY@{}}
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
 \toprule
-Limit & $\Var Q$ & $Q$ & $P_1$ & Interpretation \\ \midrule
-$c<\gamma\le\infty$ & $0$ & $1$ & $0$ & Relative $L^2$ concentration\\
-$h<\gamma<c$ & $\infty$ & $1$ & $0$ & Typical concentration only\\
-$0<\gamma<h$ & $\infty$ & $0$ & PD maximum (law) & Several persistent shares\\
-$\gamma=0$ & $\infty$ & $0$ & $1$ & Single spike\\
+$\gamma=\lim\gamma_d$ & $\Var Q$ & typical $Q$ & ranked energy\\
+\midrule
+$c<\gamma\le\infty$ & $0$ & $1$ & $P_1\to0$\\
+$h<\gamma<c$ & $\infty$ & $1$ & $P_1\to0$\\
+$0<\gamma<h$ & $\infty$ & $0$ & $\PD(\alpha,0)$ in law\\
+$\gamma=0$ & $\infty$ & $0$ & $P_1\to1$\\
 \bottomrule
-\end{tabularx}
-\smallskip
+\end{tabular}
+\end{center}
 
-\noindent At $\gamma=c$, if $ca-\log d\to b$, the variance tends to
-$3e^b/\sqrt5$ and $Q\to1$. At $\gamma=h$, if
-$(\log d-ha)/(2\sqrt{a/3})\to z$, then $Q\to\Phi(z)$ and the variance
-diverges. Both windows include infinite offsets; $P_1\to0$ throughout
-both. The limiting value of $\gamma_d$ alone does not fix the critical
-output. Typical radius refers to the root-mean-square scale.
+The transitions cannot be read off from the limiting speed alone.
+Put $u=ca-\log d$ and $z=(\log d-ha)/(2\sqrt{a/3})$.
+For bounded $u$ the variance is $(3/\sqrt5)e^u(1+O(a^{-1}))$.
+For bounded $z$ the typical value is $\Phi(z)$, with a logarithmic
+centering correction on the fluctuation scale. In particular the word
+Gaussian describes a profile, not the noise.
 
-\capline{What is being compared}
-\noindent Sections 1--2 ask when normalization hides energy in rare samples.
-Sections 3--5 instead fix information variance and ask what randomized
-volume rank can still detect. Sections 6--7 separate cone probability from
-angular volume and from affine normalization. The three arguments are
-independent. The prior-art table in Section 8 distinguishes inputs from
-the deductions here. We take $d\ge2$ unless stated, natural logarithms
-and Euclidean lengths. Isotropic means mean zero and covariance $I_d$.
+\subsection{A common statement}
+Include also independent coordinates with common density proportional to
+\begin{equation}\label{ensemble}
+ |x|^{k-1}\exp(-s|x|^{1/a})\,w(s|x|^{1/a}/a),\qquad x\in\R .
+\end{equation}
+Here $k>0$ is fixed, $s>0$ can vary, and $w$ is positive, bounded
+above and away from zero, with two continuous bounded derivatives on
+$[0,\infty)$. This includes a power prefactor and nonconstant
+modulation; for example $w(v)=1+\epsilon e^{-v}$, $|\epsilon|<1$.
+The scale $s$ cancels. In the three geometric models use $k=1,w=1$
+in all the scalar definitions below. Use natural logarithms and write
+\[
+ I(v)=v-k-k\log(v/k),\qquad
+ K(t)=(k+2t)\log(k+2t)-k\log k-2t,\quad t\ge0 .
+\]
+With $l=k+2$, $n=k+4$, set
+\[
+ h=I(l),\quad c=K(2)-2K(1),\quad g=I(n),\qquad
+ \sigma=2/\sqrt l,\quad u=ca-\log d,\quad z=\frac{\log d-ha}{\sigma\sqrt a}.
+\]
+In particular $h=K'(1)-K(1)<c<K'(2)-K(1)<g$ by strict convexity.
+For finite $\gamma>0$ define $r>k$ by $I(r)=\gamma$ and
+$\alpha=(r-k)/2$. Thus $\alpha=1$ at $h$ and $\alpha=2$ at $g$.
+The variance threshold $c$ is strictly inside the stable range.
 
-\newpage
-\section{NC1: radial mean and the two normalizers}
-Let $Z$ have uniform volume on $B_p^d=\{z:\sum |z_i|^p\le1\}$, $a=1/p$;
-$a=0$ denotes the cube. Put $M(b)=\E\prod_i|Z_i|^{b_i}$, $m_2=M(2e_1)$,
-$X=Z/\sqrt{m_2}$ by symmetry. Then $S=\Var(|X|^2)/d$.
+\begin{theorem}[Two windows and four regimes]\label{main}
+The table holds for all four models with the indicated constants.
+At arbitrary joint speeds,
+\[
+ Q-\Phi(z)\longrightarrow0\ \text{in probability},\qquad
+ \Var(|X|)/d=1-\Phi(z)+o(1),\qquad d\Var Q\longrightarrow\infty .
+\]
+If $a=O(\log d)$, then
+\begin{equation}\label{variance}
+ \Var Q=C e^u(1+O(a^{-1})),\qquad
+ C=\frac{l}{\sqrt{kn}}\frac{w(k)w(n)}{w(l)^2}.
+\end{equation}
+In the geometric models the factor in parentheses is
+$1+2/(45a)+O(a^{-2})$. At arbitrary speeds the variance has a limit
+in $[0,\infty]$ exactly when $u$ has an extended limit, with the
+corresponding exponential rule.
 
-\capline{Cited preliminaries: volume law and Paper 06}
-\noindent Use the direction representation [SZ, Lemma 1] with volume slack
-[BGMN, Theorem 1]. For $a>0$, $|Z_i|^p=Y_i/T$ with independent
-$Y_i\sim\Gamma(a,1)$, $T=\sum_iY_i+E$ and independent $E\sim{\rm Exp}(1)$.
-The Dirichlet parameters including the slack are $(a,\ldots,a,1)$.
-For $\Re b_i>-1$, $b_+=\sum b_i$, the standard integral gives
-\[
- M(b)=\frac{\Gamma(1+da)}{\Gamma(1+(d+b_+)a)}
- \prod_i\frac{\Gamma((1+b_i)a)}{\Gamma(a)},\qquad
- M_0(b)=\prod_i(1+b_i)^{-1}.
-\]
-With $G_k=\Gamma(1+ka)\Gamma(1+(k+4)a)/\Gamma(1+(k+2)a)^2$ and
-$D=9G_1/5$, Paper 06 [P6, Theorem 4.1 and its power-ball proof] gives
-for every $0<p<\infty$, including $p<1$,
-\[
- S+d=(D+d-1)/G_d,\quad
- S=C(p)+\frac{2+8a+8a^2-4a(D-1)}{d}+O_p(d^{-2}),
- \quad C(p)=D-1-4a .
-\]
-The expansion is for fixed $p$ only. The cube gives $4/5$ exactly.
-The strict decrease then increase of $S$ in $p$ across $2$, by the
-Laplace kernel and $v\coth v$, is also [P6]; no radial-variance sign is implied.
-For a direct stationarity check set $F_k=(\log G_k)'$ in $a$. At $a=1/2$
-write $u=1+k/2$. Then $k\psi(u)+(k+4)\psi(u+2)-2(k+2)\psi(u+1)
-=-k/u+(k+4)/(u+1)=4/(k+2)$. Since $D(1/2)=3$,
-\[
- \frac{S'(a)}{(S+d)F_1}=\frac{D}{D+d-1}-\frac{F_d}{F_1}=0
- \quad(a=1/2).
-\]
-Separate $s=\sum |Z_i|^p$ from the independent proportions
-$(|Z_i|^p/s)_i$. Then $s^a\sim{\rm Beta}(d,1)$, and by gamma recurrence
-\[
- G_d^{-1}=\underbrace{\frac{(d+2)^2}{d(d+4)}}_{\text{independent radius}}\,
- \underbrace{\frac{\Gamma((d+2)a)^2}{\Gamma(da)\Gamma((d+4)a)}}_{\text{simplex proportions}}.
-\]
-The first factor is $1+O(d^{-2})$, the second $1-4a/d+O_a(d^{-2})$
-at fixed $a>0$ by [P6]. Thus the subtraction $-4/p$ comes from the proportions.
-
-\begin{theorem}[Radial mean]
-Define $\mathcal H=\E|Z|$. Then $\Var|X|=d-\mathcal H^2/m_2$ and
-\[
- \mathcal H=\frac1{\sqrt\pi}
- \sum_{j=1}^d\int_{\Re s_i=1/(2d)}
- M(2e_j-2s)\prod_{i=1}^d\Gamma(s_i)
- \prod_{i<d}\frac{\dd s_i}{2\pi\mathrm i},
- \qquad s_d=\tfrac12-\sum_{i<d}s_i .
-\]
-Equivalently, for $B=\max(1,d^{1-2a})$ and $c_n=4^{-n}\binom{2n}n$,
-\[
- \frac{\mathcal H}{\sqrt B}=1-\sum_{n\ge1}
- \frac{c_n}{2n-1}\sum_{k=0}^n\binom nk(-B)^{-k}
- \sum_{|\eta|=k}\binom k\eta M(2\eta).
-\]
-Truncating after $N$ overestimates the normalized mean by at most
-$c_N\E(1-|Z|^2/B)^N\le c_N$; multiply by $\sqrt B$ for the mean.
-\end{theorem}
-\begin{proof}
-Write $|Z|=\sum_j Z_j^2/(\sum Z_i^2)^{1/2}$. Use the gamma integral
-for the inverse square root and Mellin inversion for $e^{-tZ_i^2}$,
-$i<d$. Before expectation the absolute $t$ integral contributes
-$\Gamma(1/(2d))|Z_d|^{-1/d}$. Each resulting real coordinate exponent
-is at least $-1/d>-1$; vertical gamma decay in the free coordinates
-justifies Fubini. Integrating the last exponential yields $\Gamma(s_d)$.
-For the series, $|Z|^2\le B$ by simplex power sums or the cube bound.
-Expand the square root in $1-|Z|^2/B$ using the multinomial formula.
-The subtracted coefficients are $c_{n-1}-c_n$; monotone convergence
-and telescoping prove the endpoint and tail assertions.
-\end{proof}
-
-\section{NC1: relative variance, typical radius and shares}
-Set
-\[
- c=\log(5^5/3^6),\qquad h=2-\log3,\qquad
- D_k^*=k\log k+(k+4)\log(k+4)-2(k+2)\log(k+2).
-\]
-Then $D_1^*=c>h>0$ (equivalently $5^5/3^5>e^2$).
-Write $U_i=Y_i^{2a}/\E Y_i^{2a}$. Directly from Section 1,
-\[
- Q=\frac{|X|^2}d=\overline U\,\frac{\Gamma(1+da+2a)}{\Gamma(1+da)T^{2a}} .
-\]
-For orientation, at fixed $a>0$, $\Var|X|\to C(p)/4$, consistent
-with [KPT II, Theorem A]. Here is the needed moment check:
-$Q-1=F(\overline U-1)+(F-1)$ with $F$ the gamma multiplier.
-On $T\ge da/2$ it is bounded and differs from one by
-$O_a(d^{-1}+|T/(da)-1|)$. The sample deviations each have fourth
-moment $O_a(d^{-2})$ by independence across samples, not between
-numerator and denominator. On the complement use $\E e^{-T}=2^{-1-da}$
-and the polynomial bound $Q\le B/(dm_2)$. Thus $\E(Q-1)^4=O_a(d^{-2})$;
-$\sqrt Q-1-(Q-1)/2=-(\sqrt Q-1)^2/2$ gives the limit by [P6].
-The cube follows by bounded independent summands.
-
-\begin{theorem}[Moving second moments]
-For fixed $d$ and $a\to\infty$,
-\[
- S\sim\frac3{\sqrt5}\frac{d+2}{\sqrt{d(d+4)}}
- \exp\{(c-D_d^*)a\}.
-\]
-If $a,d\to\infty$ at arbitrary relative speeds then
-\[
- S\sim D/G_d\to\infty,\quad D\sim (3/\sqrt5)e^{ca},\quad
- \Var Q=S/d .
-\]
-Along such sequences, $\Var Q$ tends to zero, to $(3/\sqrt5)e^b$,
-or to infinity as $ca-\log d$ tends to $-\infty$, $b\in\R$, or $+\infty$,
-respectively. These criteria are also necessary for the indicated limits.
-\end{theorem}
-\begin{proof}
-A double integral of the trigamma function gives
-\[
- \log G_d=\int_0^{2a}\int_0^{2a}\psi_1(1+da+u+v)\dd u\dd v
- \le 4a/d
-\]
-since $\sum_{j\ge1}(x+j)^{-2}\le1/x$ for $x>0$. Stirling gives $G_k\sim\sqrt{k(k+4)}\,e^{aD_k^*}/(k+2)$ for fixed $k$.
-The second difference $D_k^*$ decreases strictly by integrating $1/x$
-twice. This proves the fixed-dimensional formula. In the joint limit,
-$d(G_d-1)\le4a e^{4a/d}=o(D)$ and $D/G_d\to\infty$. When $a=O(\log d)$
-one has $G_d\to1$; when $a/\log d\to\infty$, $ca-4a/d-\log d\to\infty$.
-Extract on any subsequence a further limit of $a/\log d$ and of
-$ca-\log d$ in the extended half-line and extended line respectively.
-The output rule is an injective extended exponential, proving
-necessity too. In particular $C(p)\sim(3/\sqrt5)e^{c/p}$;
-the growth is exponential in $1/p$.
-\end{proof}
-
-\begin{theorem}[Typical radius]
-Let $d,a\to\infty$. With $\Phi$ the standard normal distribution function,
-\[
- Q-\Phi\left(\frac{\log d-ha}{2\sqrt{a/3}}\right)
- \ \longrightarrow\ 0\quad\text{in probability}.
-\]
-When the displayed normal probability tends to $\ell$, $\Var|X|/d\to1-\ell$.
-Then also $|X|/\sqrt d\to\sqrt\ell$ in probability.
-\end{theorem}
-\begin{proof}
-First take $a=O(\log d)$. In the formula for $Q$ the factor after
-$\overline U$ is $1+o_{\Prob}(1)$ by Stirling (logarithmic deterministic
-error $O((1+a)/d)$ after dividing the gamma ratio by $(da)^{2a}$)
-and $a\log(T/(da))=O_{\Prob}(\sqrt{a/d})$. The averages are tight
-by Markov. Under size bias $\dd\Prob_* = U_1\dd\Prob$, $Y_1\sim\Gamma(3a)$.
-Hence with $W=\log U_1$,
-\[
- (W-ha)/(2\sqrt{a/3})\ \Rightarrow\ N(0,1)
- \qquad\text{under }\Prob_* .
-\]
-Indeed the gamma CLT follows by expanding its moment generating function;
-Taylor expansion of $2a\log Y_1$ at $3a$ has tight remainder and
-$2a\log(3a)-\log(\Gamma(3a)/\Gamma(a))=ha+O(1)$.
-The CLT is uniform in the distribution-function argument by continuity of
-the limit. Thus the largest probability of any interval of fixed length
-goes to zero. With $b=\log d$ this implies
-\[
- d\Prob(W>b)=\E_*[e^{b-W}\is_{W>b}]=o(1),\quad
- d^{-1}\E[U_1^2\is_{W\le b}]=\E_*[e^{W-b}\is_{W\le b}]=o(1).
-\]
-Split at distance $M$ from $b$ and then let $M\to\infty$.
-The truncated average has vanishing variance and mean $\Prob_*(W\le b)$;
-with high probability nothing was truncated.
-
-For $a/\log d\to\infty$, $\E\sqrt Q\le\sqrt d\, M(e_1)/\sqrt{m_2}$.
-Stirling gives
-\[
- \log(M(e_1)/\sqrt{m_2})=
- -a(3\log3-4\log2)/2+O(1+a/d).
-\]
-The dimension-dependent error is at most $a/(2d)$ by the same trigamma
-bound with step $a$. This gives collapse. Subsequences cover mixed rates.
-Since $\E Q=1$, $\sqrt Q$ is uniformly integrable, proving the radial claim.
-
-\end{proof}
-
-\noindent\textit{Likelihood interpretation.}
-$U_1$ is the likelihood ratio of $\Gamma(3a,1)$ to $\Gamma(a,1)$.
-The relative entropy is $2a\psi(3a)-\log\Gamma(3a)+\log\Gamma(a)
-=ha+O(1)$ and the order-two R\'enyi divergence is $\log\E U_1^2
-=\log D=ca+O(1)$. Compare [CD, BFMS]: the iid consistency criterion
-$U_1/d\to0$ under the tilt corresponds to $(\log d-ha)/(2\sqrt{a/3})\to+\infty$.
-Theorem 2.2 keeps the entire window and the dependent ball normalization.
-Neither $c$ nor the tilted CLT above asserts a fluctuation CLT for $Q$.
-
-\begin{theorem}[Single spike if and only if]
-In descending order let $M_{(i)}$ be the ordered $Y_i$ and $P_i$ the
-ordered energy shares $P_i=X_{(i)}^2/|X|^2$ (descending absolute coordinates). For $d\to\infty$ and $a\ge1$,
-\[
- P_i=\frac{M_{(i)}^{2a}}{\sum_j Y_j^{2a}},\qquad
- P_1\longrightarrow1\text{ in probability}\quad\Longleftrightarrow\quad
- \gamma_d=p_d\log d\longrightarrow0 .
-\]
-\end{theorem}
-\begin{proof}
-The simplex denominator cancels. Write $f,F,\bar F$ for gamma density,
-cdf and survival. If $\log d=o(a)$, $M_*=M_{(1)}$ satisfies
-$M_*/a\to1$ in probability by the gamma Chernoff bound
-$\Prob(Y_1>a(1+\epsilon))\le e^{-a(\epsilon-\log(1+\epsilon))}$
-and the one-coordinate law of large numbers. Given the maximum $z$
-and its label the others are independent draws truncated at $z$. For $z<3a$,
-\[
- \E[P_1^{-1}-1\mid M_*=z]
- =\frac{(d-1)zf(z)}{F(z)}\int_0^1 u^{3a-1}e^{z(1-u)}\dd u
- \le\frac{(d-1)zf(z)}{F(z)(3a-z)}
-\]
-by $1-u\le-\log u$. For deterministic $z/a\to1$ the hazard
-$f(z)/\bar F(z)\to0$: integrate $f(z+t)/f(z)\to1$ on arbitrarily
-long fixed intervals. The subsequence principle transfers this to
-$M_*$: each subsequence has a further one on which $M_*/a\to1$
-almost surely. Since $d\bar F(M_*)$ is tight by uniform order statistics,
-the bound vanishes in probability. Apply conditional Markov capped at one,
-using one also on the exceptional event.
-
-Conversely take a subsequence with $\log d\ge\delta a$ for some
-$\delta>0$. Choose $r_0>1$ with $I_0(r_0)=r_0-1-\log r_0<\delta$.
-Integrating on $[r_0a,r_0a+1]$ and using Stirling gives
-$\bar F(r_0a)\gtrsim_{r_0}a^{-1/2}e^{-a I_0(r_0)}$, uniformly for
-$a\ge1$ by continuity. The expected exceedance count diverges, so
-$M_{(2)}\ge r_0a$ with high probability by the binomial variance bound.
-Above $r_0a$, $(\log f)'\le-\lambda_0$, $\lambda_0=1-1/r_0$,
-so integration gives hazard at least $\lambda_0$.
-The $-\log\bar F(Y_i)$ are independent unit exponentials;
-their top gap is exactly unit exponential by memorylessness conditional
-on the second largest and the top label. Thus with probability at least
-$1-e^{-1}-o(1)$ the gamma gap is at most $1/\lambda_0$, and
-\[
- P_2/P_1=(M_{(2)}/M_{(1)})^{2a}\ge e^{-2/(r_0-1)} .
-\]
-On this event $P_1\le(1+e^{-2/(r_0-1)})^{-1}<1$.
-\end{proof}
-
-\begin{theorem}[Freezing and its upper boundary]
-Let $d,a\to\infty$ and $\gamma_d\to\gamma\in(0,\infty)$.
-There is a unique $r>1$ with $I_0(r)=\gamma$; set $\alpha=(r-1)/2$.
-For $E_1\sim{\rm Exp}(1)$,
-\[
- \left(M_{(2)}/M_{(1)}\right)^{2a}
- \ \Rightarrow\ e^{-2E_1/(r-1)} .
-\]
-If $0<\gamma<h$, then $1<r<3$, $0<\alpha<1$, and the zero-padded
-ranked shares converge in distribution in $\ell^1$ to
-$\mathrm{PD}(\alpha,0)$, the ranked normalized jumps of a positive
-$\alpha$-stable subordinator [PY]. If $\gamma\ge h$ then $P_1\to0$
-in probability, also when $\gamma_d\to\infty$.
-\end{theorem}
-\begin{proof}
-$I_0$ increases from zero to infinity on $(1,\infty)$, with $I_0(3)=h$.
-Use $f,F,\bar F$ as in the preceding proof.
-Define $b_d$ by $d\bar F(b_d)=1$. The lower estimate in Theorem 2.3
-and the Chernoff upper bound $e^{-a I_0(u)}$ at $au$, $u>1$,
-give $b_d/a\to r$. For $y/a\to r$,
-$f(y+t)/f(y)\to e^{-\lambda t}$, $\lambda=1-1/r$.
-For $t\ge0$ this ratio is eventually bounded by $e^{-\lambda t/2}$
-by the log derivative. Hence $\bar F(y)/f(y)\to1/\lambda$ and
-$d\bar F(b_d+t)\to e^{-\lambda t}$ for any fixed $t$, also by squeezing
-for converging shifts.
-
-Put $W_i=(Y_i/b_d)^{2a}$. For $x>0$,
-$b_d(x^{1/(2a)}-1)\to(r/2)\log x$, so
-$d\Prob(W_i>x)\to x^{-\alpha}$. Counts on finitely many disjoint
-intervals away from zero converge jointly to independent Poisson counts
-by the multinomial generating function. Thus we have a Poisson limit
-with intensity $\alpha x^{-1-\alpha}\dd x$, including convergence of
-each fixed number of top points: there are no ties, escape to infinity
-has limiting upper probability at most $R^{-\alpha}$ above $R$, and
-arbitrarily many points appear as the lower cutoff falls. Ordered points
-are $J_i=\Gamma_i^{-1/\alpha}$ where $\Gamma_i$ are the arrival times
-of a rate-one Poisson process. Since $\Gamma_1/\Gamma_2$ is uniform,
-$J_2/J_1$ gives the asserted ratio.
-
-Suppose $r<3$. For fixed $0<\eta<1$ take $y=b_d\eta^{1/(2a)}$.
-The same power integral used for Theorem 2.3 yields
-\[
- \E\sum_i W_i\is_{W_i\le\eta}
- \le d\eta\,\frac{yf(y)}{3a-y}
- \longrightarrow\frac{r-1}{3-r}\eta^{1-\alpha}
-\]
-where the arrow applies to the bound. This tends to zero with $\eta$.
-The limiting small jumps have mean sum $\alpha\eta^{1-\alpha}/(1-\alpha)$
-and the large jumps are finite in number. Truncation, then Markov's
-inequality, gives convergence of ranked unnormalized sequences in $\ell^1$
-(the distance to truncation is the omitted sum). Their limiting sum is
-finite and strictly positive; its Laplace transform is
-$\exp\{-\Gamma(1-\alpha)t^\alpha\}$ by integration of the Poisson
-intensity. Division by the sum is continuous there. This proves the
-Poisson--Dirichlet assertion, with a largest share strictly between zero
-and one almost surely.
-
-For $\alpha\ge1$, $\sum J_i=\infty$ almost surely since $\Gamma_i/i\to1$.
-Bound $P_1$ above by the ratio to the first $k$ terms, pass to the
-finite-dimensional limit, then let $k\to\infty$. This covers even
-$\gamma=h$ with drifting offsets. For $\gamma_d\to\infty$ the truncation
-proof of Theorem 2.2 gives $\max U_i/d\to0$ in probability (replace
-$\log d$ by $\log d+\log\eta$ for each fixed $\eta>0$), while
-$\overline U\to1$.
-\end{proof}
-
-\noindent The endpoint laws fit together. In the same arrival-time coupling,
-$\sum_{i>1}(\Gamma_1/\Gamma_i)^{1/\alpha}$ tends to zero as
-$\alpha\downarrow0$ by domination by the summable squared ratios, and
-to infinity as $\alpha\uparrow1$ by monotone convergence. The latter is
-loss of every macroscopic share, not convergence to zero in $\ell^1$.
-Unlike the fixed underlying law of [BBM], both the gamma shape and the
-power move here. The stable-jump mechanism is classical; its index and
-the small-jump estimate above are specific to these powered coordinates.
-
-\section{NC2: information and randomized volume rank}
-Reference volume is Lebesgue measure. With $X\sim f$ and independent uniform
-$\Theta$ on $(0,1)$, set
-\[
- R=|\{f>f(X)\}|+\Theta|\{f=f(X)\}|,\qquad
- V_I=\Var(-\log f(X)),\qquad V_R=\Var\log R .
-\]
-Write $I=\log(M/f(X))$ when $M=\operatorname{ess\,sup}f<\infty$,
-otherwise $I=-\log f(X)$. This translation leaves $V_I$ unchanged.
-Uniform densities give $V_R=1$, not the zero obtained with deterministic
-weak rank. For Borell measure parameter $\kappa=-1/\beta$,
-$\beta>0$, put $m=d+\beta$, density power $s=\kappa/(1-d\kappa)=-1/m$
-[Bo, FLM]. Use $x=x_m(t)=m(e^{t/m}-1)$, with $x_\infty(t)=t$
-in the log-concave case.
-
-\capline{Notation bridge to Paper 01}
-\noindent\begin{tabularx}{\linewidth}{@{}p{.32\linewidth}Y@{}}
-\toprule
-Paper 01 [P1] & This note \\ \midrule
-$U,Y,\rho$ in (1) & $R,\log R,R^{1/d}$; $\Var\log\rho=V_R/d^2$\\
-$I,V$ & Raw $-\log f(X)$, translated $I$ at a finite peak\\
-$(x,y)$, equation (5) & $(V_I/d,V_R/d)$; $x_m$ is instead a level coordinate\\
-$A_{\rm P1},B_{\rm P1}$ & $\Var T=V_I+1,\quad \Var J(T)=V_R-1$\\
-$b,\beta_{\rm P1}$ in Section 3.1 & $m,\beta/m$; their support slope $m$ is not our power\\
-$s(t)$ in (4) and Section 3.1 & $x_m(t)/m$ in the negative row, $x_m(t)$ in the heavy chart\\
-\bottomrule
-\end{tabularx}
-
-\begin{fact}[Profile and layers; P1, Lemma 2.1, (1)--(2), (4)--(5), Theorem 2.3, Section 3.1]
-Use the upper semicontinuous power-concave representative of a
-full-dimensional Borell density. The possible sublevel volume radii
-$|\{f\ge Me^{-t}\}|^{1/d}$ up to scale are precisely $r(x_m(t))$ for
-nonnegative nondecreasing concave $r$, right-continuous at zero, $r(1)=1$.
-In particular
-\[
- \min(1,x)\le r(x)\le\max(1,x). \tag{1}
-\]
-Writing $H(t)=d\log r(x_m(t))$ (the $J$ of [P1] up to translation),
-$T$ has density $q(t)=e^{H(t)-t}/Z$ on $t>0$, $Z$ the normalizer.
-In law $T=I+{\rm Exp}(1)$ and $\log R=H(T)-{\rm Exp}(1)$ up to
-a constant in the latter. Independence holds separately within each
-sum. Both log variances are finite for every $\beta>0$.
-\end{fact}
-\noindent The class-wide spatial second-moment guarantee requires
-$\beta>2$ [FGP]; the radial density proportional to $(1+|z|/m)^{-m}$
-shows sharpness, while bounded support can suffice at any $\beta$.
-The logarithmic conclusions do not require whitening.
-
-\begin{prop}[No fixed-information explosion]
-For every density of finite information variance, with randomized ties,
-\[
- 1\le V_R\le(1+\sqrt5\sqrt{V_I})^2,\qquad V_R=1\ \Longleftrightarrow\ V_I=0 .
- \tag{2}
-\]
-\end{prop}
-\begin{proof}
-The floor and its equality case are [P1, Theorem 2.2]. Let $i(u)$ be
-the information quantile in increasing rank order and $j=i-\E I$.
-By [P1, Lemma 2.1] probability per unit rank is proportional to
-$e^{-i(u)}$, including on ties. Integrate its reciprocal: the
-log-rank quantile up to translation is
-\[
- \log u+K_j(u),\qquad K_j(u)=\log\left(u^{-1}\int_0^u e^{j(v)}\dd v\right).
-\]
-These integrals are finite at $u<1$ by monotonicity, even at infinite
-peak. Jensen and monotonicity give $\mathcal Aj\le K_j\le j$, with
-$\mathcal Aj(u)=\int_0^1 j(su)\dd s$. Minkowski gives
-$\|\mathcal Aj\|_2\le2\|j\|_2$, so $K_j^2\le(\mathcal Aj)^2+j^2$
-gives $\|K_j\|_2\le\sqrt5\|j\|_2$. Use $\sd(\log u)=1$.
-\end{proof}
-
-Outside every finite Borell class there is no automatic finiteness. A
-decreasing rearrangement proportional to $1/[v(\log v)^3]$ for volume
-$v\ge e$, constant on $(0,e)$ with matching value, gives infinite second
-moments of both logarithms and finite means. Realize it with concentric
-balls. For any bounded-support example a mixture of two disjoint,
-equally weighted translates shifts $\log R$ by $\log 2$ and preserves
-$V_I,V_R$. In particular multimodality alone cannot decide the pair.
-
-\begin{prop}[Removing the profile constraint]
-For arbitrary densities of finite information variance $v>0$, including
-radially decreasing densities without any power concavity assumption,
-the following limits give the exact infimum and supremum of $V_R$.
-For $n\ge2$ list nonconstant nondecreasing vectors of length $2^n$ with
-entries in $2^{-n}\mathbb Z\cap[-n,n]$. Regard them as equal-probability
-step functions, center and rescale them to variance $v$, and call the
-resulting list $\mathcal J_n(v)$. Take respectively the minimum and
-maximum over that list of
-\[
- \Var_{u\in(0,1)}\left(\log\int_0^u e^{j(s)}\dd s\right).
-\]
-The two limits as $n\to\infty$ are unchanged even if restricted to finite
-mixtures of uniform balls. These are limiting formulas, without a claimed
-finite stopping rate for this unrestricted class.
-\end{prop}
-\begin{proof}
-Use the centered quantile of $-\log f(X)$ in (2); the inverse-density
-argument did not require a finite maximum. Conversely, for a listed $j$,
-let $z(u)=\int_0^u e^{j(s)}\dd s$. In volume coordinate $z(u)$ put density
-$e^{-j(u)}$ and set it to zero beyond $z(1)$. This is normalized by
-substitution, and is a nonnegative combination of nested ball indicators
-by telescoping its downward jumps. Thus the formula is exact on each
-list. Explicit integration needs only primitives of $\log z$ and
-$\log^2 z$, namely $z(\log z-1)$ and $z((\log z)^2-2\log z+2)$.
-
-The lists are nested by repetition. Clipping, dyadic averaging and
-rounding down approximate each monotone $L^2$ quantile in $L^2$: averaging
-is a contraction and converges first on continuous functions, then by
-density. Centering and rescaling preserve convergence since $v>0$.
-For a convergent sequence $j_n$ of such quantiles, monotonicity gives
-pointwise convergence at continuity points of $j$ and a common upper
-bound on each $(0,u)$ for $u<1$. Hence $K_{j_n}\to K_j$ pointwise by
-domination. The squares are uniformly integrable, being bounded by the
-sum of the squares of $j_n$ and its Hardy average, both converging in
-$L^2$ before squaring. This proves variance convergence and both formulas.
-
-For an explicit nonconvex witness take two disjoint balls of volumes
-$1$ and $e^{2\sqrt v}$ with probability $1/2$ each, uniform within each.
-Their superlevel sets need not be convex, $V_I=v$, and for $v>d$ this is
-outside the log-concave range. The step construction realizes exactly
-the same pair with concentric superlevels and with any nested homothetic
-star of the prescribed volumes. Duplicating each ball at a distant site
-and halving each copy's mass also preserves the pair.
-\end{proof}
-
-\section{NC2: finite-list approximation at fixed information}
-\begin{fact}[Cited endpoints and variations]
-By [P1, Theorems 2.2--2.4, Lemmas 2.9--2.11 and their proofs],
-the normalized class is compact for local uniform convergence on positive
-$x$, assigning the right limit at zero. Both variances are continuous.
-The range of $V_I$ is $[0,V_{I,*}]$; the endpoints require $r=1,x$
-respectively. At the latter, $x_m(I)/m$ under the observation law
-(not the layer law) is beta prime $(d,\beta)$ for finite $m$, and
-\[
- V_{I,*}=\sum_{j=1}^d(1-j/m)^{-2},\qquad
- V_{R,*}=d^2\{\psi_1(d)+\psi_1(\beta)\}.
-\]
-For $m=\infty$ read $d,d^2\psi_1(d)$. The information bound is also
-[FLM, Corollary 4.4]. At every interior level there are arbitrarily
-nearby profiles strictly on either side in $V_I$: use the tent variations
-in the proof of [P1, Lemma 2.11], with its cap and plateau arguments
-(Lemmas 2.9--2.10). Equivalently, capping below saturation lowers the
-level and absence of interior local maxima gives the other direction.
-For finite $m$ the shifted affine profiles $b+x$ have strictly decreasing
-$V_I$ in $b>0$, including through $b=m$ [P1, Lemma 2.11, proof].
-For the log chart the same cap and no-local-maximum argument uses
-$s(t)=t$ and [P1, Theorem 2.4, proof] for affine monotonicity.
-The entire log-concave range with unique shifted and capped extrema
-is [P1, Theorem 2.4]. For negative powers [P1, Theorem 3.1] proves
-global failure of finite affine splines at one exposed point, not a
-classification over all parameters.
-\end{fact}
-\noindent The normalization $r(1)=1$ changes only the representative
-compared with [P1]. We use its curvature decomposition: a probability
-mixture of $1,x,\min(x,z)/\min(1,z)$, $0<z<\infty$, weighting the
-intercept, final slope and slope drops by their generators' values at one.
-
-\begin{theorem}[Finite-list density and limiting boundaries]
-Let $V_{R,-}(v),V_{R,+}(v)$ denote the minimum and maximum $V_R$ at $V_I=v$,
-$0<v<V_{I,*}$. Form $\mathcal P_n$, $n\ge2$, of all mixtures of
-\[
- 1,\ x,\ \min(x,j/n^3)/\min(1,j/n^3),\quad 1\le j\le n^4,
-\]
-with nonnegative weights in multiples of $n^{-6}$ summing to one.
-For each $g$ compute
-\[
- \int_0^\infty e^{-t}g(x)^d(1,t,t^2,d\log g(x),d^2\log^2 g(x))\dd t.
- \tag{3}
-\]
-Normalize by the first entry, take the two variances and apply the shifts
-$-1,+1$. With $\epsilon_n$ below, keep $|V_I(g)-v|\le\epsilon_n$. Then
-\[
- \boxed{\displaystyle
- V_{R,-}(v)=\lim_{n\to\infty}\min_{\rm kept} V_R(g),\qquad
- V_{R,+}(v)=\lim_{n\to\infty}\max_{\rm kept} V_R(g).}
- \tag{4}
-\]
-Both extrema are attained. Every cluster point of respective list optimizers
-is an extremizing profile.
+For $\gamma_d\to\gamma\in(0,\infty]$, $P_1\to0$ in probability if
+$\gamma\ge h$, including arbitrary drift at $h$. For finite positive
+$\gamma$, $P_2/P_1\law U^{1/\alpha}$ with $U$ uniform on $(0,1)$.
+For $0<\gamma<h$ the ranked sequence, padded by zeros, converges in law
+in $\ell^1$ to $\PD(\alpha,0)$. At arbitrary speeds
+$P_1\to1$ in probability if and only if $\gamma_d\to0$.
 \end{theorem}
 
-\begin{proof}
-Use $B=\max(1,x)$, $D=d|\log x|$, $J=1+t^2+D^2$, $z_0=e^{-1}$,
-$C=\int e^{-t}B^d J\dd t$, over $t>0$. For $k\ge2$ and $\eta\ge0$ put
+The norm on partitions matters. Loss of the largest share implies
+coordinatewise disappearance, never convergence to zero in $\ell^1$.
+The iff statement also covers bounded $a\ge1$ in the converse for
+volume, cone and the unmodulated product with $k=1$; see Section~\ref{spike}.
+The two widths in $\gamma_d$ are $a^{-1}$ and $a^{-1/2}$.
+
+\subsection{What fluctuates inside a window?}
+Let $f$ be the density of a gamma variable of shape $ka$ and unit
+rate weighted by $w(y/a)$ and renormalized. Write $Y\sim f$, with
+survival $\bar F$, and define
+\begin{equation}\label{scale}
+ d\bar F(b)=1,\qquad M=\E Y^{2a},\quad B=\frac{b^{2a}}{dM},
+ \quad H=\frac{\E[Y^{2a};Y\le b]}M .
+\end{equation}
+The quantile is exact. Replacing $b$ by $ar$ can even give the wrong
+power of $a$. Take a Poisson process $N$ with intensity
+$\nu_\alpha(\dd x)=\alpha x^{-1-\alpha}\dd x$ on $(0,\infty)$, with
+decreasing points $J_i$. Define
 \[
- \begin{split}
- \Delta(k,\eta)&=2\int_{x\notin[1/k,k]} e^{-t}B^dJ\dd t+4d C\eta,\\
- \omega(k,\eta)&=(1+2C/z_0)(1/z_0+C/z_0^2)\Delta(k,\eta),\qquad
- \epsilon_n=\omega(n,6/n^2).
- \end{split}
+ L_\alpha=\int_{(0,1]}x(N-\nu_\alpha)(\dd x)
+             +\int_{(1,\infty)}xN(\dd x),\qquad 0<\alpha<2 .
 \]
-On $1/k\le x\le k$ measure distance by $\rho_k(g,r)=\sup |g-r|/B$.
-If this is at most $\eta$, all five integrals differ by at most $\Delta$:
-differentiate in $g$ using $|d\log g|\le D$ and $g\le B$.
-The derivative without $e^{-t}$ is bounded by $4dB^{d-1}J$.
-Outside use (1). Normalizations are at least $z_0$ since $x_m(t)\ge t$.
-The quotient and square rules bound both errors by $\omega$.
+The first integral is an $L^2$ limit. This convention specifies the
+location of the stable law, including at index one.
 
-For $x\in[1/n,n]$ replace mixing locations $z<1/n$ by the constant
-generator and $z>n$ by $x$, exactly on this interval. Round other locations
-up on the grid: for $z\le1$, $\min(1,x/z)$ has Lipschitz bound $n$
-in $z$ here; above 1 the bound is 1. Round weights down, assigning the
-remainder to one entry. The normalized error is at most
-$n^{-2}+2(n^4+2)n^{-6}\le6/n^2$. Thus every profile has list approximants
-with both errors at most $\epsilon_n\to0$. Approximating optimizers gives
-one side of (4); compactness gives the converse by subsequences.
-
-For outer bounds take the retained minimum minus $\epsilon_n$ and maximum
-plus $\epsilon_n$. For inner bounds take entries $g,h$ from any lists
-with $V_I(g)<v<V_I(h)$. Some convex combination has $V_I=v$, so
+\begin{theorem}[Joint fluctuations]\label{stable}
+If $\gamma_d\to\gamma\in(0,g)$, then jointly, for every fixed $j$,
 \[
- V_{R,-}(v)\le V_R(g)+\omega(k,\rho_k(g,h)),\qquad
- V_{R,+}(v)\ge V_R(g)-\omega(k,\rho_k(g,h)).
+ \left(\frac{Q-H}{B},\frac{q_{(1)}}B,\ldots,\frac{q_{(j)}}B\right)
+ \law (L_\alpha,J_1,\ldots,J_j).
 \]
-Take running best bounds over lists and integers $k$ up to the current
-stage. These converge: choose $k$ to make the tail small, use Cited background 4.1 at an optimizer and approximate both nearby profiles
-while preserving strict straddling. Distances of piecewise linear profiles
-need only be tested at knots and endpoints, including 1 if present.
-With interval arithmetic retain uncertain outer comparisons, accept only
-certified strict inner ones and let evaluation errors tend to zero.
-For example (3) admits elementary tail bounds from (1), then compact-interval
-quadrature by upper and lower sums. A fixed mesh alone proves no optimum.
-\end{proof}
+For $\gamma<h$ one can instead use $Q/B\law\sum J_i$, jointly with
+the normalized partition. For $h<\gamma<g$ one has
+$(Q-1)/B\law L_\alpha-\alpha/(\alpha-1)$.
 
-Thus the beta-prime \emph{endpoint} survives exactly. The negative-parameter
-classes are nested: a positive power at least one preserves convexity of
-a nonnegative convex potential. The log class is contained by exponentiation.
-At any common feasible $v$ no finite negative parameter makes the upper
-envelope diverge or the lower one vanish. As $m\downarrow d$, both
-endpoint values diverge along the moving endpoint, consistently with (2).
+In the $h$-window, uniformly on bounded $z$,
+\begin{align}
+ B&=\frac{\phi(z)}{\sigma\sqrt a}
+       \left(1+O((\log a)/\sqrt a)\right),\label{Bh}\\
+ H&=\Phi(z)-\frac{\phi(z)\log a}{2\sigma\sqrt a}
+                   +O(a^{-1/2}).\label{Hh}
+\end{align}
+Thus if $z\to z_0\in\R$, $\sqrt a\,P_1\law
+\phi(z_0)J_1/(\sigma\Phi(z_0))$ with index one.
 
-
-\capline{Cost of the approximation}
-\noindent The normalized generators are distinct and the slope jumps recover
-their weights. Stars and bars and Stirling give
+For the $c$-window use $r_d>k$ with $I(r_d)=\gamma_d$,
+$\alpha_d=(r_d-k)/2$, and
 \[
- |\mathcal P_n|=\binom{n^6+n^4+1}{n^4+1},\qquad
- \log|\mathcal P_n|\sim 2n^4\log n .
+ A(v)=\frac{\sqrt k\,w(v)}{\sqrt{2\pi}(v-k)w(k)},\quad
+ m_0=\sqrt{k/l}\,w(l)/w(k),\qquad
+ D(v)=I(v)-2\log v+K(1).
 \]
-For fixed finite $m$, changing variable to $x$ gives
-$e^{-t}\dd t=(1+x/m)^{-m-1}\dd x$. The two omitted integrals are of
-orders $n^{-1}\log^2 n$ near zero and $n^{-\beta}\log^2 n$ at infinity.
-Thus $\epsilon_n\asymp_{d,m} n^{-\min(1,\beta)}\log^2 n$; for $m=\infty$
-only the first order matters. The upper tail alone gives the wrong
-rate for $\beta>1$. The list size grows super-exponentially even in
-$1/\epsilon_n$. At $d=2,m=3$, numerical integration gives
-$\epsilon_{10^{14}}\simeq0.46$, already requiring log list size above
-$10^{57}$. The theorem gives convergence by compactness, not a
-practical interior solver. At $m=\infty$ use [P1, Theorem 2.4] directly.
-
-\section{NC2: sharp local edges and a failed candidate}
-In the following projection only, expectations and norms use
-$\dd P_0=e^{-t}\dd t$ on $t>0$. Write $w(t)=t^2-2t$ and $x=x_m(t)$.
-For finite $m$ fit the least-squares line $a_b x+c_b$ to $w$ on $[0,b]$
-with this weight. Choose a root
-\[
- b>m+1,\qquad w(b)=a_bx_m(b)+c_b
-\]
-as justified below, and set $g_m=a_bx+c_b$ up to $b$, $g_m=w$ thereafter.
-Set $g_\infty=2(t-1)$ and $P_m=\|g_m\|_2$.
-
-\begin{theorem}[Edges at the uniform law]
-For fixed $m>d$, including $m=\infty$, and $v\downarrow0$,
-\[
- V_{R,-}(v)=1+v^2/P_m^2+o(v^2),\qquad
- V_{R,+}(v)=1+\frac{2d\sqrt{d(d+2)}}{(d+1)^2}\sqrt v+o(\sqrt v).
- \tag{5}
-\]
-The capped ray attains the upper leading term. For finite $m$,
-$P_m>2$, and the shifted ray $1+\epsilon x$ is strictly suboptimal on the
-lower edge for all sufficiently small positive $v$. Thus even at the
-\emph{same} information variance there are attainable pairs outside the
-log-concave range.
+Uniformly on bounded $u$,
+\begin{equation}\label{Bc}
+ B=\frac{A(r_d)^{1/\alpha_d}}{m_0}\,
+ a^{-1/(2\alpha_d)}e^{-aD(r_d)}
+ (1+O((\log a)^2/a)).
+\end{equation}
+Here $D(r)>0$. Thus positive limiting variance can accompany
+exponentially small typical fluctuations. In fact at fixed limiting
+speed $c$, the dependence on bounded $u$ in (\ref{Bc}) reduces to
+a factor $\exp((1-1/\alpha)u)$ relative to the expression with
+$r_d,\alpha_d$ replaced by $r,\alpha$, up to relative $o(1)$.
+Indeed $\dd D/\dd I=1-1/\alpha$ at $r$.
 \end{theorem}
 
-\begin{proof}[Projection]
-As a function of $x$, $w$ has derivative $2(t-1)e^{-t/m}$ and second
-derivative with sign $m+1-t$ for finite $m$. On $[0,m+1]$ strict convexity
-forces the regression residual to be positive at the right endpoint:
-orthogonality to $1,x$ requires at least two sign changes. At infinity
-the regression slope tends to a positive number because $m>2$ and
-$\E_0[xw]=2/(1-1/m)^3>0$. Thus the endpoint residual eventually becomes
-negative; the fit depends continuously on $b$. At a root beyond the
-inflection there must be two interior sign changes. There can be no more
-by Rolle's theorem since the derivative first increases then decreases.
-The signs are $+,-,+$ before the terminal zero and the derivative there
-is negative (the two interior critical points already exhaust its zeros).
-Thus $a_b>w'_x(b)>0$ and $g_m$ is nondecreasing and concave in $x$.
-The residual $e=w-g_m$ is orthogonal to $1,g_m$. For any square integrable
-concave function $f$ of $x$, subtract the chord of $f$ through the two
-sign changes: the difference has signs $-,+,-$. Hence $\E_0[ef]\le0$.
-In the log case $e=t^2-4t+2$ gives the same proof on the entire half-line.
-Therefore
+The geometric issue is how to transfer these laws between measures
+that can be distinguished almost perfectly. One small coordinate
+accounts for the separation. The $O(1/a)$ error in Lemma~\ref{delete} can swamp a rare upper tail. In Section~\ref{tails}
+we bound the area weight from both sides before integrating over
+the upper event, obtaining relative precision even at exponentially
+small probabilities. We then identify the samples carrying the variance.
+
+\begin{theorem}[Separation despite common energy laws]\label{sep}
+Volume projects exactly to cone probability, with independent radial
+factor of distribution function $t^d$ on $[0,1]$. Their shares agree
+under this coupling. On the same sphere, for every $a,d\to\infty$,
 \[
- \E_0[wf]\le P_m\|f\|_2,\qquad
- \E_0 g_m=0,\qquad \E_0[wg_m]=P_m^2.
- \tag{6}
+ \|\mathrm{area}-\mathrm{cone}\|_{\TV}\longrightarrow1 ,
+ \qquad \|\mu-\nu\|_{\TV}=\sup_E|\mu(E)-\nu(E)|.
 \]
-All choices of root yield the same function in $L^2$ by equality in
-Cauchy--Schwarz. For finite $m$, $t-1$ is strictly concave in $x$,
-so $\E_0[w(t-1)]=2<P_m$ by the strict chord inequality.
-The centered affine function of $x$ also gives a strictly smaller
-normalized inner product than $P_m$ since $g_m$ has a curved tail.
+The same separation holds for the laws of the entire ranked share
+vector in total variation. Nevertheless all limits in
+Theorems~\ref{main} and \ref{stable} agree. More precisely, writing
+$V_A,V_C,V_V$ for the variances of $Q$ under area, cone and volume,
+\[
+ \frac{V_V}{V_C}\to1,\qquad
+ \log\frac{V_A}{V_C}=-(4+o(1))a/d^2+o(1).
+\]
+Thus even the divergent variances have a further distinction inside
+the single-spike regime. Without projection the ball and either
+sphere are mutually singular for each $d$.
+\end{theorem}
+
+\subsection{Relation to earlier work}
+The gamma representation and volume slack are classical [SZ, Lemma 1;
+BGMN, Theorem 1]. See [Kl] for nonconvex balls and [KPT, II, Theorem A]
+for fixed powers. While [NR] compares measures in the convex range,
+Vyb\'iral [Vy, Lemmas 10 and 11, proof of Theorem 12] gives the
+area/cone density for every $p>0$ and uses the same weighted product
+law with $p$-dependent bounds. Here the exceptional-coordinate
+estimate is uniform in dimension as $p\downarrow0$; it yields
+all-speed separation and leads to the relative comparison above.
+
+For independent exponentials see [BBM]. For random products,
+Theorem 3 of [Ka] gives the nonlattice stable limit with truncated
+centering at criticality; Theorem 5 gives the half limit. For the Gaussian
+random energy model, Bovier, Kurkova and L\"owe [BKL, Theorem 1.5(i),
+(1.23), (3.45)] already obtain a logarithmic displacement from one half and a compensated
+Poisson limit of index one. Growing powers of fixed-law samples
+are treated for Weibull tails in [Bo] and more general domains of
+attraction in [Ja]. Here the gamma shape grows with the power
+(compare [BDM] for maxima); the moving saddle determines even the
+$w'(l)$ term of the bounded-offset centering in (\ref{edge}).
+
+The likelihood $Y^{2a}/M$ changes shape $ka$ to $la$ without changing
+the modulation. Its information and log second moment are $ha+O(1)$
+and $ca+O(1)$; compare [CD, BFMS] for consistency. These costs differ
+from the index-two threshold $g$. Section~\ref{frag} realizes a
+classical fragmentation [PY, Pit] by grouping finite coordinates.
+
+\section{Area selects a lower extreme}\label{area}
+For $k=1,w=1$ let $Y_i$ be independent copies of $Y$ and $T=\sum Y_i$.
+Independent fair signs are implicit. The absolute cone coordinates
+are $(Y_i/T)^a$; for volume replace $T$ by $T+E$ with $E$ independent
+unit exponential. Indeed the change $t_i=|Z_i|^p$ has Jacobian
+$a^d\prod t_i^{a-1}$ on an orthant, so adding a slack coordinate
+gives Dirichlet parameters $(a,\ldots,a,1)$. Separating the sum of
+the first $d$ components gives the radial assertion of
+Theorem~\ref{sep}.
+
+On the smooth part of the boundary, cone volume is proportional to
+$\langle x,\mathbf n(x)\rangle$ times area, by the Jacobian of
+$(t,x)\mapsto tx$. The unit normal is proportional to
+$(\operatorname{sgn}(x_i)|x_i|^{p-1})_i$, and the scalar product
+with the unnormalized normal is one. The omitted coordinate sections
+have zero area by stratification into smooth faces of dimension at
+most $d-2$. Thus the area density relative to cone is proportional to
+$\|((Y_i/T)^{1-a})_i\|_2$. This is integrable by the sum bound and
+the Dirichlet integral. Equivalently weight the independent gamma
+sample by
+\[
+ L=\left(\sum Y_i^{-2(a-1)}\right)^{1/2}
+\]
+and divide by $\E L$. Indeed $L$ is homogeneous of degree $1-a$:
+the new total is independent of the proportions and has gamma shape
+$da-a+1$. Denote this weighted law by $\Prob_A$. In this section
+$a>2$ suffices.
+
+\begin{lemma}[One exceptional coordinate]\label{delete}
+Uniformly in $d\ge2$, the law $\Prob_A$ is within $O(1/a)$ in
+total variation of the following experiment. Choose one index
+uniformly, give it density
+\[
+ \frac{e^{-y}\bar F(y)^{d-1}}{J},\qquad
+ J=\int_0^\infty e^{-y}\bar F(y)^{d-1}\dd y,
+\]
+and fill the other positions with independent ordinary gamma samples.
+For the exceptional value $Y_0$, $dF(Y_0)\to0$ in probability.
+When $\log d=O(a)$ one can replace $Y_0$ by an independent unit
+exponential at additional cost $O(e^{-\delta a})$ for some $\delta>0$.
+\end{lemma}
+\begin{proof}
+Let $R=\min_iY_i$, $L_0=R^{1-a}$ and $S(y)=\bar F(y)^{d-1}$.
+Then $\E L_0=dJ/\Gamma(a)$. Weighting by $L_0$ gives precisely the
+stated minimum density, with the other samples conditioned to exceed
+the minimum. Given $R=y$, use $\sqrt{1+t}-1\le t/2$ and
+\[
+ \int_y^\infty (y/v)^{2(a-1)} f(v)\dd v
+ \le f(y)\int_y^\infty(y/v)^{a-1}\dd v
+ =yf(y)/(a-2).
+\]
+It follows that
+\[
+ \frac{\E(L-L_0)}{\E L_0}\le
+ \frac{\int_0^\infty y e^{-y}(-S'(y))\dd y}{2(a-2)J}
+ \le\frac1{2(a-2)}
+\]
+by integration by parts. This bounds the distance of the two
+normalized tilts by the mixture decomposition.
+
+Removing the conditioning costs at most
+$\E\min(1,(d-1)F(Y_0))$. For $y\le a/2$,
+$F(y)\le yf(y)/(a-y)$ by integrating the density ratio
+$f(yt)/f(y)\le t^{a-1-y}$ on $(0,1)$. Hence the contribution
+there is bounded by $2/a$ using the same integral against $-S'$.
+The remaining probability is at most $e^{-a/2}$ since $S$ decreases.
+This proves both assertions about uniformity, even when $J$ is tiny.
+For $\log d\le Ca$, choose $v<1$ with $v-1-\log v>C$.
+Then $1-J\le e^{-av}+dF(av)$ is exponentially small by Chernoff.
+Conditioning a unit exponential to be smaller than $d-1$ fresh gamma
+samples costs at most $1-J$.
 \end{proof}
 
-\begin{proof}[Lower edge]
-As $V_I\to0$ compactness gives $r\to1$ locally uniformly for positive $x$,
-$Z\to1$, $\E T\to1$ and $\E H(T)\to0$. Put
-$\delta=\sd H(T)>0$, $b_0=\exp(\E H(T)/d)$ and $f=d(r-b_0)/\delta$.
-We justify taking a tangent even for profiles with a vanishing core.
-On any compact $t$ interval inside $(0,\infty)$, monotonicity and the
-positive limiting density on intervals on either side bound
-$(H-\E H(T))/\delta$ uniformly: a deviation at one point persists
-to that side. Hence $f$ is locally bounded and differs from that standardized
-function by $o(1)$ locally uniformly. Along subsequences it converges
-locally uniformly to a concave function $f_0$ of $x$ by concavity.
-Here we extract on increasing compact intervals,
-using interior slope bounds and a diagonal subsequence; the limit
-density is $e^{-t}$. Fatou gives $\|f_0\|_2\le1$.
-
-Exactly,
-\[
- V_I=\frac{\E_0[w(r^d-b_0^d)]}{Z}-(\E T-1)^2 .
-\]
-On $0<t\le1$ where $r\ge1/2$, the quantity $(r^d-b_0^d)/\delta$ has
-bounded $L^2(P_0)$ norm by the mean value theorem and $q\ge c e^{-t}$.
-If the remaining initial interval has length $\tau>0$, then $\tau\to0$
-and $r(x_m(t))$ stays between $1/2$ and $4/5$ on $[\tau,3\tau/2]$
-for sufficiently small $\tau$, by (1)'s chord argument
-$r(y)/r(x)\le y/x$ for $y\ge x>0$. Thus $\tau=O(\delta^2)$ by the
-definition of $\delta$ (the next half-interval has $q$-mass
-at least a constant times $\tau$ and $H$ separated from its mean), and the initial interval contributes $o(1)$
-after division by $\delta$. On the rest of a shrinking neighborhood
-of zero use the preceding $L^2$ bound with Cauchy--Schwarz. At infinity two fixed interior bounds on $f$
-and concavity give $|f|\le C(1+x)$, so the quotient of powers is bounded
-by $C'(1+x)^d$, integrable even after multiplication by $|w|$.
-Consequently $\limsup V_I/\delta\le P_m$ by (6) and subsequences.
-
-For attainment, set $r=1+\epsilon(g_m-g_m(0))$, normalizing at 1 if
-necessary. This is admissible; $g_m$ itself is a tangent, not
-necessarily a nonnegative profile. By dominated convergence, since $g_m$ grows
-at most quadratically in $t$,
-\[
- V_I=d\epsilon P_m^2+o(\epsilon),\qquad
- \delta^2=d^2\epsilon^2 P_m^2+o(\epsilon^2).
-\]
-For the shifted ray the same expansion replaces $P_m^2$ respectively
-by $\E_0[wx]$ and $\Var_0 x$. To see the second expansion even when
-$m\le d+2$, use
-$(1+u)^d\log^2(1+u)\le C_d u^2(1+u)^{d-2}(1+\log^2(1+u))$
-for $u\ge0$, with $u=\epsilon x$. Continuity and the positive first
-derivatives allow every sufficiently small prescribed $v$.
-The strict affine monotonicity in Cited background 4.1 excludes a remote
-branch with the same $v$.
-Together with strictness in (6) this proves the lower claims.
+\begin{proof}[Separation in Theorem~\ref{sep}]
+An observable on the sphere is
+$D_*=dF(da\min_i |Z_i|^p)$. If $a=O(\log d)$, then under either law
+$a|\log(T/(da))|=\Op(\sqrt{a/d}+a/d)=\op(1)$ by the total's gamma
+distribution. Since $yf(y)/F(y)\le a$ by integration from zero,
+replacing $da/T$ by one in the argument costs a multiplicative
+$1+\op(1)$. For cone, $dF(R)$ tends to a unit exponential by uniform
+order statistics. For area it tends to zero by Lemma~\ref{delete}.
+This proves separation by first testing $D_*\le\epsilon$ and then
+sending $\epsilon$ to zero. If $\log d=o(a)$ the cone minimum
+divided by $a$ tends to one by Chernoff, whereas the area minimum
+is tight and $T/(da)\to1$ under either law. Now test
+$d\min_i|Z_i|^p<1/2$. Subsequence extraction covers all speeds.
+Normalizing $(P_i^{1/(2a)})_i$ to sum one recovers the ordered
+proportions on the sphere. Even the area/cone density is thus a
+function of $P$: the event where it exceeds one attains the full
+variation distance using shares alone at every finite $d$.
 \end{proof}
 
-\begin{proof}[Upper edge]
-Let $\alpha=\sqrt{V_I}$ and $j$ be as in (2). Along subsequences $j/\alpha$
-converges almost everywhere and weakly in $L^2(0,1)$ to a nondecreasing
-function $k$ of mean zero and norm at most one. Indeed monotonicity and
-unit norm bound it on compact interior intervals; use monotone selection
-and truncation of test functions. The limit is convex as a function of
-$s=u^{1/d}$. To see this, the normalized volume radius at quantile $u$ is
-proportional to $(\int_0^u e^{j(v)}\dd v)^{1/d}$, tending to $s$
-by monotonicity and pointwise convergence of $j$ to zero in the interior.
-The potential $x_m(i(u))$ is convex in that radius by the inverse profile
-construction (zero on a flat core). Subtract $x_m(\E I)$ and divide by
-$\alpha$. Since $\E I=\E T-1\to0$, the result converges to $k$ at its
-continuity points. Pass the chord inequality on triples of those points;
-the dense-set convex function extends continuously in the interior.
+\subsection{Moments do not follow from total variation}
+Write $M=\Gamma(3a)/\Gamma(a)$ in the geometric setting,
+$D_2=\Gamma(5a)\Gamma(a)/\Gamma(3a)^2$, and
+\[
+ G(t)=\frac{\Gamma(t)\Gamma(t+4a)}{\Gamma(t+2a)^2},\qquad
+ t_C=da,\quad t_V=da+1,\quad t_A=da-a+1 .
+\]
+For a monomial $\prod Y_i^{b_i}$ with nonnegative powers on $j$
+indices, the area expectation equals the ordinary expectation times
+a factor $\theta$ between $1-j/d$ and $1$. Indeed increasing these
+shapes by $b_i$ decreases $L$ in a gamma coupling. Deleting those
+indices decreases it further. The remaining norm is at least $L$
+times the remaining fraction of squared norm, whose weighted
+expectation gives $1-j/d$ by symmetry. This argument also bounds
+the total variation between the original $L$-tilt and the tilt
+using only the undeleted indices by $j/d$ (for $j < d$).
 
-Now $K_j/\alpha$ converges weakly to the Hardy average of $k$:
-it is bounded in $L^2$ by (2)'s argument, and at each fixed interior $u$
-the expansion of the exponential on $[0,u]$ has integrated error
-$O_u(\alpha^2)$ since $0\le e^y-1-y\le e^{\max(M,0)}y^2/2$
-for $y\le M$, and $j$ is uniformly bounded above there.
-The variance of $K_j$ is $O(\alpha^2)$. Expanding the variance
-and using
-$2\int_v^1(\log u+1)\dd u/u=-\log^2 v-2\log v$ in Fubini gives
-\[
- \lim\frac{V_R-1}{\alpha}
- =\int_0^1[-\log^2 u-2\log u]\,k(u)\dd u .
-\]
-The bracket is strictly concave in $s$: its second derivative is
-$2d(\log u+1-d)/s^2$. Subtract its least-squares affine fit in $s$.
-The residual has signs $-,+,-$ and pairs nonpositively with every convex
-$k$ by the same chord argument. The fit has mean zero and positive slope;
-its norm is
-\[
- \frac{\int_0^1(-\log^2 u-2\log u)u^{1/d}\dd u}{\sd(u^{1/d})}
- =\frac{2d\sqrt{d(d+2)}}{(d+1)^2}.
-\]
-For the capped ray at cutoff $t=b\downarrow0$, $I/b$ has density tending
-to $d s^{d-1}$ on $(0,1)$ by conditioning the linear observation
-law on $I\le b$ [P1, Lemma 2.9]: before truncation its density is
-proportional to $x_m(t)^{d-1} e^{-(1-1/m)t}$.
-The standardized quantile therefore tends to standardized $u^{1/d}$,
-giving equality. Strict cap monotonicity [P1, Lemma 2.9] supplies every small $v$.
-\end{proof}
+For $i=C,V,A$ take $\theta_1,\theta_2,\theta_{11}$ for powers
+$2a,4a,(2a,2a)$, respectively, all one except for area. Independence
+of the total and the direction gives the exact formulas
+\begin{align}
+ \E Z_1^2&=M\theta_1\Gamma(t_i)/\Gamma(t_i+2a),\label{mean}\\
+ \E Q^2&=\frac{D_2\theta_2+(d-1)\theta_{11}}
+                  {d\,\theta_1^2 G(t_i)}.\label{second}
+\end{align}
+The two terms in the numerator correspond to equal and distinct
+indices. Since $\psi_1(x)=\sum_{j\ge0}(x+j)^{-2}$,
+$\log G(t_i)$ is its double integral over $t_i+[0,2a]+[0,2a]$
+and is $O(a/d)$. Hence, uniformly at joint speeds,
+\begin{equation}\label{uniform}
+ d\Var Q=\frac{D_2}{G(t_i)}
+ \left(1+O\left(d^{-1}+\frac{1+a e^{O(a/d)}}{D_2}\right)\right).
+\end{equation}
+Indeed $d(G-1)=O(a e^{O(a/d)})$, and the $\theta$ errors on the
+off-diagonal cost $O(1)$ in the numerator. Also
+$(\log G)'(t)=-(4/d^2)(1+o(1))$ throughout the interval of the
+three shapes, by integrating $\psi_1'(x)=-x^{-2}+O(x^{-3})$.
+This proves the variance comparisons in Theorem~\ref{sep} once
+$D_2$ is evaluated. For example $a/d^2\to\tau\in(0,\infty)$ gives
+area-to-cone variance ratio $e^{-4\tau}$, although both laws have
+one dominant share.
 
-\noindent The small-$v$ witnesses have a radial realization. Finite $m$
-also gives a simple global witness: the beta-prime endpoint has $V_{I,*}>d$.
-No assertion that the capped ray is globally optimal at all interior
-$v$ is required by (4); a closed parametric classification there remains
-unresolved in this note.
+\section{The scalar array and the two costs}\label{proof}
+From now on return to general $k,w$. Use independent $Y_i$ of
+density $f$ and put
+\[
+ U_i=Y_i^{2a}/M,\quad W_i=\log U_i,\qquad
+ Q_0=d^{-1}\sum U_i .
+\]
+For (\ref{ensemble}) these give exactly $Q=Q_0$. In the geometric
+models take the joint law prescribed above, using $T_i=T$ for cone
+and area and $T_V=T+E$. Then by (\ref{mean})
+\begin{equation}\label{mult}
+ Q=Q_0 F_i,\qquad
+ F_i=\frac{\Gamma(t_i+2a)}{\Gamma(t_i)T_i^{2a}\theta_1}.
+\end{equation}
+The multiplier cancels from shares. For $a=O(\log d)$,
+$\log F_i=\Op(\sqrt{a/d}+a/d)$ by gamma concentration and integration
+of $\psi(x)=\log x+O(1/x)$. Neither independence of $Q_0,F_i$ nor
+a small multiplier error when $a\gg d$ is assumed.
 
-\begin{theorem}[Shifted-ray crossover and fractional correction]
-For $d=2$, $r=1+\epsilon x_m$ ($\epsilon>0$), set
-$C_\epsilon=(V_R-1)/V_I^2$. For $m>2$ its limit is
-$C_m^{\rm sh}=(1-1/m)^4/[4(1-2/m)]$. There is a unique finite
-$m_{\rm crit}>2$ satisfying $(1-1/m)^4=1-2/m$,
+\subsection{Saddle estimates}
+Let $W(v,a)$ be the mean of $w(G/a)$ for $G\sim\Gamma(va,1)$.
+Taylor's formula gives $W(v,a)=w(v)+O(a^{-1})$ for fixed $v>0$.
+Thus for fixed $t\ge0$,
+\begin{align}
+ \E Y^{2at}
+ &=\frac{\Gamma((k+2t)a)}{\Gamma(ka)}
+   \frac{W(k+2t,a)}{W(k,a)}\notag\\
+ &=a^{2at}e^{aK(t)}\sqrt{\frac{k}{k+2t}}\,
+   \frac{w(k+2t)}{w(k)}(1+O(a^{-1})).\label{mgf}
+\end{align}
+For $w=1$ the relative correction is
+$((k+2t)^{-1}-k^{-1})/(12a)+O(a^{-2})$ by Stirling.
+Consequently $D_2=\E U_1^2=C e^{ca}(1+O(a^{-1}))$ and the
+correction for $k=1,w=1$ is $2/(45a)$. For the product
+$d\Var Q=D_2-1$. Formula (\ref{uniform}) now proves all the variance
+claims: the errors from $G$ are exponentially small if $a=O(\log d)$,
+and otherwise along $\log d=o(a)$ the exponent
+$ca-\log d-O(a/d)$ diverges. Pass to further subsequences with
+convergent $\gamma_d$ and extended $u$; injectivity of the extended
+exponential gives necessity.
+
+Uniformly for $v$ in compact subsets of $(k,\infty)$,
+\begin{equation}\label{tail}
+ \bar F(av)=\frac{A(v)}{\sqrt a}\,e^{-aI(v)}(1+O(a^{-1})).
+\end{equation}
+Indeed Stirling gives $f(av)$ with prefactor
+$\sqrt{k}w(v)/(\sqrt{2\pi a}\,v w(k))$. Integrate the ratio
+$f(av+t)/f(av)$ for $t\ge0$. The unmodulated ratio is bounded by
+$e^{-(1-k/v)t}$; the error from replacing it by that exponential
+is bounded by the same exponential times $O((t+t^2)/a)$ using
+$0\le x-\log(1+x)\le x^2/2$. Modulation costs $O(t/a)$ in the
+ratio. This proves (\ref{tail}). Solving it when $\gamma_d$ stays
+in a compact subinterval of $(0,\infty)$ gives
+\begin{equation}\label{quantile}
+ b=ar_d+\frac{\log A(r_d)-\tfrac12\log a}{1-k/r_d}
+        +O((\log a)^2/a).
+\end{equation}
+First bracket $b/a$ in a compact set by monotonicity, then use
+$I'>0$ there twice. Substitution into (\ref{scale}) gives
+(\ref{Bc}) throughout that range. Notice $D(v)=I(v)-2\log v+K(1)$
+is strictly convex with minimum zero at $l$.
+
+\subsection{Typical length, including unbounded offsets}
+Under the tilt $U_1$, denoted by a star, $Y_1$ has shape $la$
+with the same weight. The density of $W_1$ under this law is
+$y f_*(y)/(2a)$ at $W_1=2a\log y-\log M$. Its supremum is
+$O(a^{-1/2})$ by Stirling at the unmodulated maximum $la$.
+Also
 \[
- 2.191487883953<m_{\rm crit}<2.191487883954 .
+ \sup_x\left|\Prob_*\{W_1\le ha+\sigma\sqrt a\,x\}-\Phi(x)\right|
+       =O(a^{-1/2}).
 \]
-The limit exceeds $1/4$ below this root, equals $1/4$ at it, and is
-smaller above it. It diverges as $m\downarrow2$. In fact throughout
-$2<m<3$, with $B_m=\E_0[wx]=2/(1-1/m)^3$,
+To see this, removing the weight costs $O(a^{-1/2})$ in variation by
+Lipschitz continuity. For an unweighted gamma variable use the
+Berry--Esseen bound on $\lfloor la\rfloor$ equal independent gamma
+summands of shapes in $[1,2]$, with bounded third absolute centered
+moments. Inverting the logarithm using (\ref{mgf}) gives standardized
+cut $x+O((1+x^2)/\sqrt a)$ on $|x|\le a^{1/8}$. Integrate the normal
+density between the two cuts, using its decay for $|x|\ge2$;
+monotonicity handles the rest. The same tilt gives
+$\E_* W_1=ha+O(1)$: the gamma log mean is $\psi(la)$ and the
+modulation changes it by $O(a^{-1})$ by Cauchy--Schwarz with
+$\psi_1(la)=O(a^{-1})$.
+
+At $t=\log d$ both
 \[
- C_\epsilon=C_m^{\rm sh}+K_m\epsilon^{m-2}+o(\epsilon^{m-2}),\qquad
- K_m=\frac{m^{m+1}}{B_m^2}
- \int_0^\infty\frac{(1+u)^2\log^2(1+u)-u^2}{u^{m+1}}\dd u>0 .
- \tag{6a}
+ d\Prob(W_1>t)=\E_*[e^{t-W_1};W_1>t],\qquad
+ d^{-1}\E[U_1^2;W_1\le t]=\E_*[e^{W_1-t};W_1\le t]
 \]
-In particular the correction at the root is from above.
+are $O(a^{-1/2})$ by the density bound. A union bound and Chebyshev
+applied to the truncated sum give, for $0<\epsilon\le1$,
+\[
+ \Prob\{|Q_0-\Phi(z)|>\epsilon+C_0/\sqrt a\}
+ \le C_0/(\epsilon^2\sqrt a)
+\]
+for the independent array and a constant $C_0$. Replacing $t$ by
+$t+\log\epsilon$ in the first bound shows $\max U_i/d=\op(1)$.
+
+To transfer these assertions to area one can couple the experiment
+of Lemma~\ref{delete} to the ordinary array by replacing a single
+coordinate. The exceptional value is stochastically smaller than a
+unit exponential and hence than $\Gamma(a,1)$; the changed summand
+divided by $d$ is $\Op(1/d)$ by Markov. Total variation errors are
+used here only for convergence in probability. This and (\ref{mult})
+suffice when $a=O(\log d)$.
+
+For $\log d=o(a)$ in the geometric models, use instead
+$\E\sqrt Q\le\sqrt d\,\E|Z_1|/\sqrt{\E Z_1^2}$. The monomial
+comparison before (\ref{mean}) applies also at power $a$. By Stirling
+and the trigamma estimate with step $a$, the logarithm of this bound
+is at most
+\[
+ \tfrac12\log d-\tfrac a2(3\log3-4\log2)+O(1+a/d)\longrightarrow-\infty.
+\]
+This proves the typical assertion at all speeds by subsequences.
+Uniform integrability of $\sqrt Q$ follows from $\E Q=1$, which
+gives the radial variance assertion.
+
+\section{Extremes, compensated sums and freezing}
+\subsection{The joint point process}
+Suppose first that $0<\gamma<\infty$. For the ordinary array put
+$V_i=(Y_i/b)^{2a}$. The density of the mean counting measure is
+\begin{equation}\label{envelope}
+ \frac{d\,b f(b)}{2a}\, x^{k/2-1}
+ \exp\{-b(x^{1/(2a)}-1)\}
+ \frac{w(bx^{1/(2a)}/a)}{w(b/a)},\qquad x>0 .
+\end{equation}
+By (\ref{tail}) the prefactor tends to $\alpha$.
+Thus the density tends locally uniformly to $\alpha x^{-1-\alpha}$
+and is bounded by $C_1 x^{-1-\rho_d}$, $\rho_d=(b/a-k)/2\to\alpha$,
+since $e^v-1\ge v$. This single bound controls both tails. The
+multinomial generating function gives independent Poisson counts on
+disjoint intervals away from zero, including unbounded intervals.
+Consequently the ordered points converge in every fixed block to
+$J_i=\Gamma_i^{-1/\alpha}$, where $\Gamma_i$ are unit Poisson
+arrival times: ties have probability zero and the limiting number
+above $\epsilon$ diverges as $\epsilon\downarrow0$. In particular
+$\Gamma_1/\Gamma_2$ is uniform, giving the ratio law.
+
+For $\alpha<2$, on $(0,\eta]$ the variance of the centered sum is
+at most $C_1\eta^{2-\rho_d}/(2-\rho_d)$ for all sufficiently large
+$d$. Thus centering only the jumps at most one and passing first on
+$[\eta,R]$, then sending $R\to\infty,\eta\downarrow0$, proves
+\[
+ \sum V_i-d\E[V_1;V_1\le1]\law L_\alpha
+\]
+jointly with the top points. Indeed the deterministic centering on
+$[\eta,1]$ converges by the same density limit and the upper
+truncation loses points with probability $O(R^{-\rho_d})$.
+Multiplying by $B$ gives exactly the centering $H$. For
+$1<\alpha<2$, dominated convergence on $(1,\infty)$ gives
+$d\E[V_1;V_1>1]\to\alpha/(\alpha-1)$.
+
+For $\alpha<1$ the expected discarded sum at zero is bounded by
+$C_1\eta^{1-\rho_d}/(1-\rho_d)$. As this sum is the $\ell^1$
+distance to truncation of the ranked sequence, we obtain joint
+$\ell^1$ convergence of the unnormalized points and convergence of
+their sum. Its limiting Laplace transform is
+$\exp(-\Gamma(1-\alpha)t^\alpha)$ by the Poisson integral formula.
+Normalization is continuous at positive finite sums, giving exactly
+$\PD(\alpha,0)$ [PY]. For $\alpha\ge1$ the sum of $J_i$ diverges
+almost surely by $\Gamma_i/i\to1$. Bound $P_1$ by the largest
+point divided by the sum of the first $j$ points and send $j$ to
+infinity after the finite-block limit. This includes $\gamma=h$
+without restrictions on the offset. At $\gamma=\infty$ use the
+maximum bound and $Q_0\to1$ from Section~\ref{proof}.
+
+\subsection{Resolving the normalization error}
+For area the deleted ordinary point and its replacement divided by
+$b$ and raised to $2a$ both tend to zero in probability because
+$b/a\to r>k=1$. This suffices even for the compensated sum: the
+centering is the same deterministic number on both sides of the
+coupling. Sorting is contractive in $\ell^1$ by pairwise uncrossing.
+The total variation error in Lemma~\ref{delete} vanishes. Thus the
+statements for the $V_i$ transfer, without changing their centering.
+
+For the ranked values $q_{(j)}/B$ only $F_i\to1$ is required.
+For the sum with $\gamma<h$ use tightness of $Q_0/B$. When
+$h\le\gamma<g$ we need $\sqrt{a/d}=o(B)$. Indeed for $l\le r<n$,
+\[
+ 2D(r)-I(r)=I(r)-4\log r+2K(1)<0 .
+\]
+The right side equals $-h$ at $l$ and decreases to $n$. By continuity
+and (\ref{Bc}) this strict exponential gap suffices even at $h$.
+Use tightness of $Q_0$ and (\ref{mult}). This proves the joint
+convergences of Theorem~\ref{stable}.
+
+\subsection{The logarithmic displacement at the Gaussian window}
+For bounded $z$, expansion of (\ref{quantile}) at $l$ yields
+\[
+ b=la+\sqrt{la}\,z+\Delta+O((\log a)^2/\sqrt a),\qquad
+ \Delta=\frac l2\left(\log A(l)-\tfrac12\log a-\frac{kz^2}{2l}\right).
+\]
+Under the star law this gives
+\begin{equation}\label{edge}
+ H=\Phi(z)+\frac{\phi(z)}{\sqrt{la}}
+ \left(\Delta+\frac{1-z^2}{3}-l\,\frac{w'(l)}{w(l)}\right)
+       +O((\log a)^2/a).
+\end{equation}
+For detail, in the variable $v=(y-la)/\sqrt{la}$ Stirling and
+Taylor expansion of the tilted density give $\phi(v)$ times
+\[
+ 1+\frac{v^3/3-v+l v w'(l)/w(l)}{\sqrt{la}}
+       +O((1+|v|^6)/a)
+\]
+on $|v|\le a^{1/12}$. The remainder follows by expanding the log
+density through the cubic term and using bounded second derivative
+of $w$; outside this interval the integrated tails are exponentially
+small in $a^{1/6}$ by gamma Chernoff and bounded modulation.
+Integration gives (\ref{edge}). In particular the constant term
+inside the parentheses matters at scale $B$. The identity
+$B\,d b f(b)/(2a)=b f_*(b)/(2a)$ and (\ref{tail}) give
+(\ref{Bh}), since $d b f(b)/(2a)=1+O(a^{-1/2})$ here.
+This proves the window expansions and the largest-share limit.
+
+\subsection{The last surviving coordinate}\label{spike}
+Suppose $\log d=o(a)$. For the ordinary array the maximum $m$
+satisfies $m/a\to k$ by gamma Chernoff, the bounded density ratio
+and a one-coordinate lower bound. Given the maximum and its label,
+the remaining values are independent draws truncated there. Hence
+for $m<la$,
+\[
+ \E[P_1^{-1}-1\mid m]\le
+ C_2\frac{(d-1)\bar F(m)}{F(m)}
+       \frac{f(m)}{\bar F(m)}\frac{m}{la-m}.
+\]
+Indeed the ratio integral is bounded by a constant times
+$\int_0^1 t^{la-1}e^{m(1-t)}\dd t\le1/(la-m)$.
+The first factor after $C_2$ is tight by uniform order statistics.
+The hazard tends to zero along every deterministic sequence
+$m/a\to k$: integrate $f(m+t)/f(m)\to1$ on arbitrarily long fixed
+intervals. A subsequence with almost sure convergence transfers the
+bound to the random maximum. Conditional Markov capped at one
+proves domination. For area discard the exceptional coordinate:
+it is tight while the ordinary maximum is of order $a$, so its
+relative contribution vanishes. Conversely, every subsequence with
+$\gamma_d$ bounded away from zero has a further subsequence with
+positive finite or infinite limit. The ratio or maximum laws above
+exclude domination.
+
+For completeness, on a bounded-shape subsequence $1\le a\le A_0$
+with $k=w=1$, the two largest gammas exceed $2A_0$ with high
+probability by a uniform positive tail bound. Above this threshold
+the log density has derivative at most $-1/2$, hence the hazard is
+at least $1/2$. The two largest $-\log\bar F(Y_i)$ have unit
+exponential gap by memorylessness. With probability bounded away
+from zero the gamma gap is at most two, keeping $P_2/P_1$ bounded
+below. This proves the extended converse and finishes
+Theorem~\ref{main}.
+
+\section{Rare observations in both windows}\label{tails}
+A fixed upper excess and a variance-weighted sample see different
+coordinates even at the same speed. We first give a sharp deviation
+equivalent, rather than just a logarithmic rate.
+
+\begin{theorem}[One large coordinate]\label{big}
+In either window ($|u|$ bounded or $|z|$ bounded), put
+\[
+ v_d=(dM)^{1/(2a)}/a,\quad \tau_d=d\bar F(av_d),\qquad
+ \rho=\tfrac12(\lim v_d-k),\qquad
+ m_d=\begin{cases}1&\text{at }c,\\ \Phi(z)&\text{at }h.\end{cases}
+\]
+For every model, locally uniformly for $x>0$,
+\begin{equation}\label{ld}
+ \Prob(Q>m_d+x)\sim x^{-\rho}\tau_d,\qquad
+ \tau_d\sim\frac{A(v_d)}{\sqrt a}
+            \exp\{-a(I(v_d)-\gamma_d)\}.
+\end{equation}
+At $h$, $\rho=1$ and $\tau_d\sim\phi(z)/(\sigma\sqrt a)$.
+At $c$, $v_d\to v_c=\exp((c+K(1))/2)\in(l,n)$,
+$1<\rho<2$, and $I(v_c)-c=D(v_c)>0$.
+If $m_d\to m$, then for fixed $x>0$,
+\[
+ \mathcal L\big((Q-m_d,P_1)\mid Q>m_d+x\big)
+ \ \Longrightarrow\ \mathcal L\big((Y_x,Y_x/(m+Y_x))\big),
+ \qquad \Prob(Y_x>t)=(x/t)^\rho,\quad t\ge x .
+\]
+Here $\mathcal L$ denotes distribution.
 \end{theorem}
 \begin{proof}
-$\Var_0 x=[(1-1/m)^2(1-2/m)]^{-1}$, giving the coefficient by
-the lower-edge expansion. With $y=1/m$, the sign relative to $1/4$
-is that of $y^3-4y^2+6y-2$, strictly increasing from negative to
-positive on $(0,1/2)$ by differentiation. Substitution of the rational
-endpoints gives the bracket.
+Equation (\ref{mgf}) gives the two limits of $v_d$ by the strict
+secant inequalities in Section 1. At $h$,
+$av_d=la+\sqrt{la}\,z+O(1)$; as in (\ref{Bh}) use
+$f_*(av_d)=d f(av_d)$, the local density expansion and the tail
+ratio. The remaining estimates for $\tau_d$ follow from (\ref{tail}).
 
-Let $G(u)=(1+u)^2\log^2(1+u)-u^2$. It is positive for $u>0$ since
-$(1+u)\log(1+u)>u$, is equivalent to $u^3$ at zero, and is
-$O(u^2\log^2 u)$ at infinity. Exactly,
+For independent coordinates put $R_i=Y_i^{2a}/(dM)$. Replace $b$
+by $av_d$ in (\ref{envelope}) and divide by $\tau_d$. The resulting
+density tends to $\rho x^{-1-\rho}$ and is bounded by
+$C_3 x^{-1-\rho'_d}$ with $\rho'_d=(v_d-k)/2$. In particular
+$d\Prob(R_i>x)\sim\tau_d x^{-\rho}$ and
 \[
- \E_0[r^2\log^2 r]-\epsilon^2\E_0 x^2
- =m^{m+1}\epsilon^m\int_0^\infty
- \frac{G(u)}{(u+m\epsilon)^{m+1}}\dd u .
+ \Var\left(\sum R_i\ind_{R_i\le\eta}\right)
+ \le C_4\tau_d\eta^{2-\rho'_d}\qquad(0<\eta<1).
 \]
-The limiting integral is finite and positive by domination for $2<m<3$.
-Also $\E_0[r^2\log r]=\epsilon\E_0 x+O_m(\epsilon^2)$ since
-$|(1+u)^2\log(1+u)-u|\le C u^2(1+\log(1+u))$.
-$Z=1+O_m(\epsilon)$ and the first two unnormalized layer moments of
-$t$ are polynomials of degree at most two, hence
-$V_I=2B_m\epsilon+O_m(\epsilon^2)$. After centering the log and
-normalizing, all these extra errors in $V_R-1$ are $O_m(\epsilon^3)$,
-smaller than $\epsilon^m$. The factors of four cancel, proving (6a).
-As an independent evaluation, three integrations by parts give the
-integral in (6a) as
-\[
- \frac{\mathrm B(3-m,m-2)\{6+4[\psi(1)-\psi(m-2)]\}}
- {m(m-1)(m-2)} .
-\]
-Indeed $G'''(u)=(6+4\log(1+u))/(1+u)$, the boundary terms vanish
-for $2<m<3$, and differentiation of the beta integral gives the log term.
+For fixed $\eta$ this sum has mean $m_d+o(1)$ by the tilted cdf
+estimate with the fixed shift $\log\eta$. The chance of two terms
+above $\eta$ is $O_\eta(\tau_d^2)$. For $0<2\delta<x$ and
+$\eta<x-\delta$, sandwich the event between maximum exceedances
+at $x+\delta$ and $x-\delta$, allowing the two-term event and a
+small-sum error of probability at most
+$4 C_4\tau_d\eta^{2-\rho'_d}/\delta^2$. Divide by $\tau_d$, let
+$\eta\downarrow0$ and then $\delta\downarrow0$. The proof works
+unchanged with $d-1$ samples and the same normalization. Monotonicity
+and continuity give the asserted local uniformity.
 
-A spurious $\log^2(1/\epsilon)$ arises if one bounds $\log r$ by
-a multiple of $t$ on the tail. At $t=m\log(1/\epsilon)+s$, in fact
-$r=1-m\epsilon+me^{s/m}$. The logarithm has no growing shift.
-Consequently the error divided by $\epsilon^{m-2}\log^2(1/\epsilon)$
-tends to zero. For example at $m=2.05$, $K_m\simeq644.464$:
-the error is still about $0.00644$ at $\epsilon=10^{-100}$.
+For area, an absolute variation estimate need not suffice. Write
+$L_1=\sum Y_i^{1-a}$. The tilt by $L_1$ is precisely a uniform
+mixture of one independent exponential and $d-1$ gamma coordinates.
+Moreover $\E L_0/\E L_1=J\to1$ in both windows. Thus $L\le L_1$
+and stochastic domination give the desired upper bound for $Q_0$
+up to $1+o(1)$. For the lower bound use $L\ge L_0$: in each mixture
+component retain only the event that the exponential is below $a v$
+and every gamma exceeds $a v$, with $v$ as at the end of
+Lemma~\ref{delete}. Drop the exponential's energy. The remaining
+exceedance probability conditional on the lower cuts is at least
+the unconditional one by independent coordinatewise domination.
+The retained probability is $1-o(1)$, a relative bound.
+Finally for each fixed $\epsilon>0$,
+$\Prob(|F_i-1|>\epsilon)\le 2\exp(-c_\epsilon d/a)$ for large $d$,
+by gamma Chernoff on relative deviations of order $1/a$ and the
+deterministic estimates following (\ref{mult}). This is $o(\tau_d)$.
+Squeezing with shifted thresholds and then sending $\epsilon$ to
+zero proves (\ref{ld}).
+
+In fact $\Prob(|Q-q_{(1)}-m_d|>\delta)=o(\tau_d)$ for each fixed
+$\delta>0$. For independent terms use the same two-term bound:
+with at most one term above $\eta$, the sum after removing the
+maximum differs from the small sum by at most $\eta$. Apply the
+variance estimate and let $\eta\downarrow0$. For the $L_1$ mixture
+the exceptional term exceeds $\delta/2$ with probability
+$O_\delta(\tau_d/d)$ by stochastic domination; adding it otherwise
+changes the sum after deletion by at most $\delta/2$. The upper
+comparison and the multiplier estimate therefore suffice here.
+Taking tail ratios in (\ref{ld}) and dividing the deleted-sum error
+probability by the conditioning probability proves the joint claim.
 \end{proof}
 
-\capline{One-dimensional continuation of the projection}
-\noindent For $d=1$ and $1<m\le2$, $x_m\notin L^2(P_0)$, but
-the clipped projection still exists. In the prefix regression the centered
-cross moment tends to $B_m>0$ since $x_m,wx_m$ are integrable.
-The centered second integral of $x_m$ is of order $e^{(2/m-1)b}$
-for $m<2$, and of order $b$ at $m=2$ (the centering term is bounded).
-Thus $a_b x_m(b)$ grows as $e^{(1-1/m)b}$ in order, or as
-$e^{b/2}/b$ at two, and $c_b$ stays bounded. The negative endpoint
-residual, sign changes and chord proof of (6) all persist.
-At a join the endpoint residual is zero, so differentiating the two
-prefix normal equations in $b$ gives $a'_b=c'_b=0$ there. The derivative
-of the joining equation is therefore strictly negative by the slope drop.
-The implicit function theorem gives smooth local continuation, also
-through $m=2$. This concerns $g_m$, not an affine $L^2$ tangent or
-the global optimizer. In particular [P1, Theorem 3.1] already excludes
-every finite affine spline at $d=1,m=23/20,V_I=8.817$. A negative
-first variation at an affine candidate can exclude it but cannot determine
-the best coefficient over all tangents. The projection and compactness
-argument in (5) does so for $d\ge2$, with no simultaneous $m\downarrow d$
-claim or solution of the critical support chart of [P1].
-
-\section{NC3: zero rays, normalization and sharp oscillation}
-\capline{Cited background: Paper 06, equations (1.1) and (2.1)}
-\noindent For a centered isotropic convex body [P6, equation (2.1),
-label \texttt{p6:cone}] gives $S=4/(d+4)+\Var(|Y|^2)/(d+4)$,
-$\E|Y|^2=d+2$, for cone probability on the boundary. The same source
-uses this for positive continuous power-ball radii. Here we allow a
-bounded measurable radial set $K=\{s\theta:0\le s\le\rho(\theta)\}$
-of positive volume, including zero rays. A positive continuous star
-body is a special case. Use spherical probability $\omega$,
-$M_j=\int\rho^j\dd\omega$, $\dd\nu=\rho^d\dd\omega/M_d$,
-$B=\rho^2$ and $\mathcal D=M_dM_{d+4}/M_{d+2}^2$.
-
-For uniform $Z$ put $t=\E|Z|^2=\operatorname{tr}\Cov Z+|\E Z|^2$,
-$X_0=\sqrt{d/t}\,Z$, $\rho_0=\sqrt{d/t}\,\rho$ and
-$S_0=d\Var(|Z|^2)/t^2=\Var(|X_0|^2)/d$.
-This is raw scaling; it gives an isotropic $X_0$ and $S_0=S$ for
-centered scalar covariance. Otherwise recentering may lose the star
-property; a linear whitening $A$ requires the new radius
-$\rho_{AK}(\theta)=\rho_K(A^{-1}\theta/|A^{-1}\theta|)/|A^{-1}\theta|$
-and its own cone probability. For example applying
-$\operatorname{diag}(\sqrt{3/2},\sqrt{1/2})$ to the radius-two disk
-keeps $t=2$ but gives $S_0=1$ by the disk fourth moments
-$\E Z_1^4=2,\E Z_1^2 Z_2^2=2/3$ before stretching. Whitening restores
-$S=2/3$. Translating that original disk by $e_1$ keeps covariance
-but gives $t=3$, $S_0=32/27$.
-
-\begin{theorem}[Measurable extension, radial companion and oscillation]
-With raw scaling, whether centered or not,
+\begin{theorem}[Where the variance goes]\label{bias}
+For bounded $u$, sample with density $(Q-1)^2/\Var Q$ relative to
+the model under consideration. Then
 \[
- \begin{aligned}
- S_0&=\frac4{d+4}+\frac{(d+2)^2}{d+4}(\mathcal D-1),&
- \mathcal D-1&=\frac{\Var_\nu B}{(\E_\nu B)^2},\\
- \Var |X_0|&=\frac{d}{(d+1)^2}+\frac{d^2}{(d+1)^2}\Var_\nu\rho_0 .
- \end{aligned}\tag{7}
+ P_1\longrightarrow1\quad\text{in probability},\qquad
+ \frac{\log Q-a[K'(2)-K(1)-\gamma_d]}{2\sqrt{a/n}}
+       \law N(0,1).
 \]
-For positive radii almost everywhere both minima uniquely select the ball
-modulo null sets. For radii allowed to vanish, equality means constant
-radius on the positive directions up to null sets. If $0<l\le\rho\le u$,
-\[
- \mathcal D-1\le \frac{(u^2-l^2)^2}{4l^2u^2}.
- \tag{8}
-\]
-It is sharp for a fixed ratio before free dilation, even as a supremum
-over continuous positive radii with centered scalar covariance. Absolute
-bounds imposed after scaling can preclude the optimal mean.
+In particular a typical variance-weighted sample grows exponentially
+while a typical unweighted sample converges to one.
 \end{theorem}
 \begin{proof}
-The uniform point has law $U^{1/d}\rho(\Theta)\Theta$ with independent
-$\Theta\sim\nu$ and uniform $U$ on $(0,1)$. Thus its $j$th radial
-moment is $d M_{d+j}/((d+j)M_d)$. This disintegration
-ignores zero rays. Apply the cone calculation of [P6] with
-$\E_\nu\rho_0^2=d+2$ to obtain the first line of (7); the second follows
-by subtracting $(d\E_\nu\rho_0/(d+1))^2$ from $d$. Cone and angular
-null sets agree on positive directions, proving precisely the stated
-equalities. For $a=l^2,b=u^2,z=\E_\nu B$, averaging
-$(B-a)(b-B)\ge0$ gives $\Var_\nu B\le(b-z)(z-a)$.
-Divide by $z^2$ and maximize at $z=2ab/(a+b)$, attained by endpoints
-with $\nu(B=b)=a/(a+b)$ when $a<b$. Assign angular fraction
-$l^{d+2}/(l^{d+2}+u^{d+2})$ to $u$. Invariant sets of any such fraction
-exist by quantiles of $\max_i|\theta_i|$, whose levels are null.
-Signed permutations force centering and scalar covariance. Continuous
-invariant ramps near the threshold approximate the moments by dominated
-convergence. Choose the ramp width at each ratio to keep at least half the
-attained positive excess. For $u/l\to\infty$ this proves $S\to\infty$
-already in each fixed dimension. They can be chosen nonconvex: the high
-caps shrink to the axes and the midpoint of two axial tips lies outside
-for sufficiently large ratios.
+Write $D_{\rm diag}=\sum q_i^2$ and $R_*=Q^2-D_{\rm diag}$. Under the original law
+$Q\to1$ in $L^1$ by nonnegativity and its mean. Since
+$D_{\rm diag}\le Q^2P_1$, $R_*\to1$ in probability. By the off-diagonal
+term in (\ref{second}), or independence, $\E R_*\to1$; thus
+$R_*\to1$ in $L^1$. Consequently
+$\E|(Q-1)^2-D_{\rm diag}|\to0$ and $\E D_{\rm diag}\sim\Var Q$, bounded away from
+zero. We may use the diagonal tilt. Symmetry then permits marking
+coordinate one by $q_1^2$ for the two symmetric observables.
+
+For the product, the marked $Y_1$ has shape $na$ with modulation
+and the others are unchanged. For the geometric laws implement
+the directional tilt by multiplying the gamma density by $Y_1^{4a}$
+before normalizing the vector: homogeneity factors off the total,
+now of shape $t_i+4a$. For area we still have weight $L$ on this
+modified independent array. Deleting the marked index from $L$
+changes this law by at most $1/(d-1)$ in variation: the unnormalized
+expectation lost is bounded by $\E L/d$ in the original array
+by the deletion comparison and monotone coupling, and the new
+normalizer is at least $(1-1/d)\E L$. More explicitly, the difference
+of the two norms decreases when the deleted coordinate's inverse
+power decreases. The remaining tilted array is exactly the area
+construction in dimension $d-1$.
+
+Thus the unnormalized contribution from other coordinates on the
+$Q_0$ scale stays tight by Section~\ref{proof}, and the multiplier
+in (\ref{mult}) still tends to one since the shape shift is only
+$4a$. The marked gamma CLT and (\ref{mgf}) yield
+\[
+ \log\frac{Y_1^{2a}}{dM}
+ =a[K'(2)-K(1)-\gamma_d]
+    +\frac2n(Y_1-na)+\Op(1).
+\]
+Its linear drift is positive by strict convexity. This term dominates
+the sum, proving both claims.
 \end{proof}
 
-\noindent A spherical stability consequence under the same lower and
-upper radius bounds is
-\[
- \mathcal D-1\ \ge\
- \frac{4(l/u)^d}{d^2 u^{2d}}\Var_\omega(\rho^d).
-\]
-Indeed $\dd\nu/\dd\omega\ge(l/u)^d$, variance is the best squared
-constant approximation, and $z^{d/2}$ on $[0,u^2]$ is Lipschitz with
-constant $du^{d-2}/2$. Without a lower radius bound, radii $1$ and
-$\epsilon$ on complementary invariant sets of equal measure give gap
-tending to zero and spherical variance tending to $1/4$. Smooth the jumps on sets of vanishing angular measure if desired.
-The limiting sectors also explain the qualification about zero radii.
+\section{A fragmentation of the frozen energy}\label{frag}
+There is no intrinsic time evolution in a single sample. An explicit
+grouping rule gives a genuine refinement, as opposed to just a
+family of marginal partition laws. Let $0<\alpha<\beta<1$.
+Sample at the speed for which $r=k+2\beta$. Independently draw
+frequencies $C\sim\PD(\alpha/\beta,0)$ and label the coordinates
+independently with probabilities $C$. Add energies of equal label,
+rank the groups by total, and within each positive group record its
+ranked fractions of that total.
 
-\begin{prop}[Sets with holes and the isotropic constant]
-Among bounded measurable sets of positive volume with centered identity
-covariance the infima of $S$ and radial variance are zero, neither attained.
-In contrast the isotropic constant
-$(\det\Cov)^{1/(2d)}|K|^{-1/d}$ is still minimized by the ball in
-isotropic position, up to null sets. Before whitening the equality
-class is ellipsoids, as for the convex ball equality in (7).
-\end{prop}
+\begin{cor}[Random grouping and refinement]\label{split}
+At finite $d$, break ties by label and pad totals and rows with zeros;
+each unoccupied rank has the zero sequence in $\ell^1$ as its row.
+The group sums of the $q_i$, divided by $Q$, converge in law in $\ell^1$ to
+$\PD(\alpha,0)$, the share law at speed $I(k+2\alpha)$.
+Jointly, the within-group vectors for any fixed number of leading
+groups converge in $\ell^1$ to independent $\PD(\beta,-\alpha)$
+partitions, independent of the limiting grouped partition.
+Flattening the refinement and ranking gives the original
+$\PD(\beta,0)$ law. These statements hold for all four models.
+\end{cor}
 \begin{proof}
-For $b<|z|\le1$ with $0<b<1$ the radial moments are
-$d(1-b^{d+j})/((d+j)(1-b^d))\to1$. Scale by the square root of $d$
-divided by the original root mean square radius. Both variances vanish
-in the limit; exact equality would concentrate on a null sphere.
-For the constant, a centered ball of the same volume minimizes the
-integral of $|z|^2$: subtract the two indicators and integrate against
-$|z|^2-R^2$ at the ball radius $R$. The product is nonnegative with
-equality only for coincident sets almost everywhere. The isotropic mean
-square $d$ thus bounds volume by that of the radius $\sqrt{d+2}$ ball.
+Conditional on the sorted weights the labels in that order are still
+independent given $C$. Couple the $\ell^1$ convergence of the fine
+weights almost surely, using common independent frequencies and labels.
+The array of labeled masses, sorted within labels, changes by at most
+the $\ell^1$ change before grouping. Group totals therefore converge
+in $\ell^1$. At positive distinct limiting totals the first finitely
+many ranks and their normalized rows are continuous, so the padding
+does not affect the limit.
+
+The limiting coagulation/fragmentation duality is [Pit, Theorem 5.23,
+diagram (5.24)] with parameters $(\beta,\alpha/\beta,0)$ in that order.
+To see the mark law directly, represent $C$ by normalizing
+Poisson points $s_i$ of intensity $\delta s^{-1-\delta}\dd s$,
+$\delta=\alpha/\beta$. Thin the independent fine Poisson process
+of index $\beta$ by these labels. After common scaling by
+$(\sum s_i)^{1/\beta}$ the clusters conditional on $(s_i)$ are
+independent copies of the unit fine process scaled by $s_i^{1/\beta}$.
+If a unit copy has total $T'$ and normalized jumps $P'$, the marked
+process of group totals $y=s_i^{1/\beta}T'$ and partitions has intensity
+\[
+ \alpha y^{-1-\alpha}\dd y\,
+             \E[(T')^\alpha;\ P'\in\dd p].
+\]
+This follows by changing variables in the marking integral. The
+positive moment is finite since $\alpha<\beta$ (integrate
+$1-\E e^{-tT'}$ against $t^{-1-\alpha}$). Totals are diffuse,
+and after normalization give $\PD(\alpha,0)$. The independent mark
+law is the stable total tilted by $(T')^\alpha$, then normalized,
+the polynomial-tilt definition of $\PD(\beta,-\alpha)$ [PY, Pit].
+This proves the joint claim. The labels are extra randomness; no
+independence of a stable total and its own normalized jumps is used.
 \end{proof}
 
-\section{NC3: specify the symmetrization before comparing}
-All comparisons below use isotropic normalization of the output.
-Schwarz rearrangement maps every set to a ball of equal volume. By (7)
-it decreases $S$ weakly for centered isotropic stars; hollow shells show
-the reverse strict direction can occur on general sets.
+The result identifies a coarse law at a different speed, not a
+coupling obtained by changing $p$ with the sample held fixed. It also
+distinguishes the two ends of the frozen interval. Under the common
+arrival-time representation, $\sum_{i>1}(\Gamma_1/\Gamma_i)^{1/\alpha}$
+vanishes as $\alpha\downarrow0$ by domination by the squared ratios
+and diverges as $\alpha\uparrow1$ by monotone convergence. At the
+latter end the compensated integral, rather than normalization of a
+finite limiting total, is what survives.
 
-\begin{prop}[Reflection means have both signs]
-In the plane take reflection $\tau$ in the horizontal axis. Both
-$\widetilde\rho=((\rho^j+(\rho\circ\tau)^j)/2)^{1/j}$, $j=1,2$,
-can increase or decrease $S$ strictly, even for continuous positive
-nonconvex input. The first is radial averaging; the second preserves area.
-\end{prop}
-\begin{proof}
-Ensure quarter-turn symmetry throughout, so only dilation is needed.
-For decrease take $\rho^j=1+\frac12\sin(4\theta)$: the output is constant.
-A valley lies below the chord between the two adjacent peaks since
-$(1/2)^{1/j}<(3/2)^{1/j}/\sqrt2$.
-For increase let four congruent axial arcs, centered on the axes and related by quarter-turns,
-have total fraction $1/100$ and radius 2. On the rest put radii 1 and $1/4$
-according to the sign of $\sin(4\theta)$; reflection swaps them. Before,
-$B$ takes values $4,1,1/16$ with probabilities $1/100,99/200,99/200$
-under $\omega$. Afterwards the latter values coalesce to $25/64$ for
-$j=1$ or $17/32$ for $j=2$. Direct substitution in
-$\mathcal D=\E_\omega B\,\E_\omega B^3/(\E_\omega B^2)^2$ gives
-$\mathcal D<3/2$ before and $\mathcal D>2$ after in both cases.
-Replace the jumps by narrow continuous ramps preserving quarter-turn
-symmetry. Strict gaps persist by dominated convergence, and points in
-the low arcs remain inside the convex hull of the tips but outside the set.
-\end{proof}
-
-\begin{prop}[Active polar Steiner motion]
-Let $H$ be the horizontal axis and $S_H$ center vertical chords.
-On centered convex polygons containing zero in their interior,
-$K\mapsto L=[S_H(K^\circ)]^\circ$ [K, Section 3.1] can strictly decrease
-$S$ and can strictly increase $S$, with $S_H(K^\circ)\ne K^\circ$
-in both cases. Position the input as given, then center and whiten each
-body separately to measure $S$.
-\end{prop}
-\begin{proof}
-Use the rotated square $K_4$ and the polygon $K_5$ obtained by
-subtracting the area centroid from each vertex of $P$:
-\[
- \begin{aligned}
- K_4 &: (3,-1),(1,3),(-3,1),(-1,-3),\\
- P &: (13,2),(-1,9),(-6,9),(-5,-2),(0,-6),\\
- \operatorname{centroid}(P)&=(450/329,1966/987).
- \end{aligned}
-\]
-Consecutive edge cross products are positive and each oriented edge has
-all remaining vertices strictly to its left. Here are rational certificates;
-decimals in parentheses are open rational intervals.
-\[
-\begin{array}{c|ccc|cc}
- &\#K^\circ&\#S_H(K^\circ)&\#L&S(K)&S(L)\\ \hline
- K_4&4&6&6&4/5&86/125\\
- K_5&5&8&8&(.9253822,.9253823)&(.9343716,.9343717)
-\end{array}
-\]
-In particular the second gain lies between $.0089893$ and $.0089895$.
-We give the full finite arithmetic rule to reproduce these inequalities.
-For any consecutive vertices $(x,y),(u,v)$ the polar vertex is
-$(v-y,x-u)/(xv-yu)$. For each distinct abscissa of the polar vertices,
-intersect the vertical line with all edges spanning it, by linear
-interpolation (include both ends of a vertical edge). Replace the
-largest and smallest ordinates by plus and minus half their difference.
-Take the convex hull, removing collinear points, then polarize again.
-This is exact because the bounding graphs are linear between successive
-abscissae. For example the square yields the six output vertices
-$(0,\pm3),(\pm5/2,\pm3/2)$ with independent signs.
-
-For direct verification of the last two columns, on every directed edge
-take $X(t)=x+t(u-x),Y(t)=y+t(v-y)$. For $i+j\le4$ sum
-\[
- \frac{v-y}{i+1}\sum_{k=0}^{i+j+1}
- \frac{[t^k]X(t)^{i+1}Y(t)^j}{k+1}
-\]
-over edges. Green's formula gives the raw integrals. Divide by area,
-subtract the respective means and use centered coordinates $U,V$.
-For $a=\E U^2,b=\E UV,c=\E V^2$, the inverse covariance gives
-$S=\E(cU^2-2bUV+aV^2)^2/[2(ac-b^2)^2]-2$ [P6, Proposition 2.3,
-normalization only]. Substitution gives the table by rational operations;
-the certificate stores the full fractions and vertex lists.
-\end{proof}
-
-\noindent\textit{Convexification is separate.}
-For a star $K$, polarity sees only the closed convex hull. In particular,
-a star inside the axial diamond containing its four tips has square polar,
-already fixed by $S_H$. The map there only fills indentations. In the
-table $(K^\circ)^\circ=K$ and the increased vertex counts certify active
-motion. Both signs persist even for nonconvex inputs: on a short open
-subarc of a side away from vertices indent the radius by a continuous
-positive bump of arbitrarily small amplitude, keeping the vertices.
-The missing chord proves nonconvexity, the polar and output are unchanged,
-and all moments through order four converge by domination, hence also
-the separately centered and whitened statistic. Here polarity is still
-about the original origin; the indented inputs need not be centered.
-
-\section{Prior art and reproducibility}
-\capline{Prior-Art Delta Table}
-{\small
-\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.20\linewidth}YY@{}}
-\toprule
-Source & Input or nearby result & What remains here \\ \midrule
-{}[P6], Theorem 4.1 &
-Exact $S$, strict turning and proof, fixed-$p$ expansion including $p<1$. &
-Mean-radius representations; arbitrary joint rates and both full windows.\\
-{}[SZ, BGMN, NR, Kl] &
-Cone direction, volume slack, surface comparison; [Kl] already treats shells on nonconvex power balls. &
-The powered shares use volume, not uniform surface area. The estimates track a moving power.\\
-{}[KPT, AGPT] &
-KPT I uses $p\ge1$; II, Theorem A allows fixed subunit $p$ and yields Gaussian variance $C(p)/4$ at $q=2$. Projection limits in [AGPT] are in the convex range. &
-Moment control for the fixed-$p$ check; a moving $p$ is not a changing mixing law.\\
-{}[BBM, Ka, BDM, PY] &
-Exponential sums have distinct LLN, CLT and stable regimes. Even a critical half limit occurs for products. Gamma maxima and normalized stable jumps are known. &
-The powered gamma array, exact index, tightness of small shares and the iff criterion. A maximum law alone does not control a share.\\
-{}[CD, BFMS] &
-Likelihood costs and consistency of iid importance weights. &
-The full tilted profile for a dependent quotient, including a separate far-tail bound.\\
-{}[P1], Sections 2--3 &
-Layers, profiles, endpoints and variations; exact log envelopes (2.4); exposed curved optimizer (3.1); ratios (3.7). &
-Fixed-information approximation and both local coefficients for every fixed finite $m>d\ge2$; the shifted-ray crossover.\\
-{}[Bo, BM, FMW, FLM, FGP] &
-Power conversion, information concentration, marginal variance and spatial tails. &
-Joint randomized rank and information, including the unrestricted Hardy estimate.\\
-{}[P6], (2.1), Proposition 2.3; [Lut, BD, K, FMZ] &
-Cone gap, ordinary chord signs, radial moments, bounded variance, dual Steiner and volume product. &
-Measurable extension and radial companion; sharp angular examples; active dual signs for the whitened fourth moment, not a volume product.\\
-{}[GM, KL, CK] &
-Log-concave shell theory and a sharp convex-body upper bound. &
-Nonconvex continuous stars evade the convex bound. The annulus and rearrangement comparisons are elementary.\\
-\bottomrule
-\end{tabularx}}
-
-\medskip
-\noindent These are comparisons with specific results, not a priority
-certificate. The CPU verifier checks formulas, examples and finite-scale
-diagnostics; it neither proves limits by simulation nor exhausts (4).
-For reproducibility the JSON certificate binds the source, PDF and
-script, records the sample seed, and gives rational polygon data.
-The verifier is \texttt{anc/verify\_nonconvex\_geometry.py}.
-The source and compiled PDF are archived at
-\url{https://github.com/yoyo-wu98/mathematical-monographs}.
-
-\capline{References and comparison sources}
+\clearpage
+\section*{References}
 {\small\raggedright
 \begin{description}
-\item[P1] S. Wu, Volume-rank profiles, variance envelopes and changes of
-optimizer, Paper 01, companion release, \texttt{volume\_rank\_profiles.tex}.
-Numbers are those printed in the companion PDF.
-\item[P6] S. Wu, Thin-shell variance in affine position: polygonal minima
-and simplex face cuts, Paper 06, companion release,
-\texttt{affine\_thin\_shell\_variance.tex}.
-\item[AGPT] D. Alonso-Guti\'errez, J. Prochno and C. Th\"ale, Gaussian
-fluctuations for high-dimensional random projections of $\ell_p^n$-balls,
-\ar{1710.10130}, Theorem 1.1; projection deviations, \ar{1608.03863}.
-\item[BD] R. Bhatia and C. Davis, A better bound on the variance,
-Amer. Math. Monthly 107 (2000), 353--357.
-\item[BDM] A. Bose, A. Dasgupta and K. Maulik, Maxima of Dirichlet and
-triangular arrays of gamma variables, \ar{0803.3518}, Theorems 2.1--2.2.
-\item[BFMS] J. Beh, E. Flayac, J. Morio and F. Simatos, Consistency
-considerations for rare-event importance sampling, \ar{2611.10094},
-Theorem 1 (whole-space event).
-\item[CD] S. Chatterjee and P. Diaconis, The sample size required in
-importance sampling, \ar{1511.01437}, Theorem 1.1.
-\item[CK] Y. Chen and B. Klartag, Digesting the proof of the sharp
-thin-shell inequality, \ar{2607.23307}, Corollary 1.3.
-\item[FMZ] M. Fradelizi, M. Meyer and A. Zvavitch, Volume product,
-\ar{2301.06131}.
-\item[Ka] Z. Kabluchko, Limiting distributions for sums of independent
-random products, \ar{0904.4127}, Theorem 5.
-\item[Kl] B. Klartag, Poincar\'e inequalities and moment maps,
-doi:10.5802/afst.1366, Theorem 1.3 and the following example.
-\item[NR] A. Naor and D. Romik, Projecting the surface measure of the
-sphere of $\ell_p^n$, Ann. Inst. H. Poincar\'e Probab. Statist. 39
-(2003), 241--261.
-\item[PY] J. Pitman and M. Yor, The two-parameter Poisson--Dirichlet
-distribution derived from a stable subordinator, Ann. Probab. 25
-(1997), 855--900.
-\item[BBM] G. Ben Arous, L. Bogachev and S. Molchanov,
-Limit theorems for sums of random exponentials, PTRF 132 (2005), 579--612, Theorems 2.1--2.5.
+\setlength{\itemsep}{6pt}\setlength{\parsep}{0pt}
 \item[BGMN] F. Barthe, O. Gu\'edon, S. Mendelson and A. Naor,
 A probabilistic approach to the geometry of the $\ell_p^n$-ball,
 \ar{math/0503650}, Theorem 1.
-\item[BM] S. Bobkov and M. Madiman, Concentration of the information in
-data with log-concave distributions, \ar{1012.5457}.
-\item[Bo] C. Borell, Convex set functions in $d$-space, Period. Math.
-Hungar. 6 (1975), 111--136.
-\item[FGP] M. Fradelizi, O. Gu\'edon and A. Pajor, Thin-shell concentration
-for convex measures, \ar{1306.6794}.
-\item[FLM] M. Fradelizi, J. Li and M. Madiman, Concentration of information
-content for convex measures, Electron. J. Probab. 25 (2020), no. 20, 1--22; \ar{1512.01490v4}, Corollary 4.4.
-\item[FMW] M. Fradelizi, M. Madiman and L. Wang, Optimal concentration of
-information content for log-concave densities, \ar{1508.04093}.
-\item[GM] O. Gu\'edon and E. Milman, Interpolating thin-shell and sharp
-large-deviation estimates for isotropic log-concave measures, \ar{1011.0943}.
-\item[K] B. Klartag and V. Milman, Rapid Steiner symmetrization of most of a convex body and the slicing problem,
-Section 3.1 (polar Steiner convention).
-\item[KL] B. Klartag and J. Lehec, Affirmative resolution of Bourgain's
-slicing problem using Guan's bound, \ar{2412.15044}; Thin-shell bounds
-via parallel coupling, \ar{2507.15495}.
+\item[BFMS] J. Beh, E. Flayac, J. Morio and F. Simatos, Consistency
+considerations for rare-event importance sampling, \ar{2611.10094},
+Theorem 1 (whole-space event).
+\item[BBM] G. Ben Arous, L. Bogachev and S. Molchanov,
+Limit theorems for sums of random exponentials, PTRF 132 (2005), 579--612, Theorems 2.1--2.5.
+\item[Bo] L. Bogachev, Limit laws for norms of IID samples with Weibull
+tails, J. Theoret. Probab. 19 (2006), 849--873, doi:10.1007/s10959-006-0036-z.
+\item[BDM] A. Bose, A. Dasgupta and K. Maulik, Maxima of Dirichlet and
+triangular arrays of gamma variables, \ar{0803.3518}, Theorems 2.1--2.2.
+\item[BKL] A. Bovier, I. Kurkova and M. L\"owe, Fluctuations of the free
+energy in the REM and the $p$-spin SK models, \ar{cond-mat/0007175}.
+\item[CD] S. Chatterjee and P. Diaconis, The sample size required in
+importance sampling, \ar{1511.01437}, Theorem 1.1.
+\item[Ja] A. Jan{\ss}en, Limit laws for power sums and norms of i.i.d.\
+samples, PTRF 146 (2010), 515--533, doi:10.1007/s00440-008-0198-y.
+\item[Ka] Z. Kabluchko, Limiting distributions for sums of independent
+random products, \ar{0904.4127}, Theorems 3 and 5.
 \item[KPT] Z. Kabluchko, J. Prochno and C. Th\"ale, High-dimensional limit
 theorems for random vectors in $\ell_p^n$-balls, Commun. Contemp. Math. 21 (2019), 1750092,
 \ar{1709.09470}, Theorem 1.1; II, ibid. 23 (2021), 1950073,
 \ar{1906.03599}, Theorems A--D.
-\item[Lut] E. Lutwak, Dual mixed volumes, Pacific J. Math. 58 (1975).
+\item[Kl] B. Klartag, Poincar\'e inequalities and moment maps,
+Ann. Fac. Sci. Toulouse Math. (6) 22 (2013), 1--41,
+doi:10.5802/afst.1366, Theorem 1.3 and the following example.
+\item[NR] A. Naor and D. Romik, Projecting the surface measure of the
+sphere of $\ell_p^n$, Ann. Inst. H. Poincar\'e Probab. Statist. 39
+(2003), 241--261.
+\item[Pit] J. Pitman, Combinatorial stochastic processes, Lecture Notes in Math. 1875, Springer, 2006, Chapter 5, Theorem 5.23, (5.24).
+\item[PY] J. Pitman and M. Yor, The two-parameter Poisson--Dirichlet
+distribution derived from a stable subordinator, Ann. Probab. 25
+(1997), 855--900.
 \item[SZ] G. Schechtman and J. Zinn, On the volume of the intersection
 of two $L_p^n$ balls, Proc. Amer. Math. Soc. 110 (1990), 217--224; \ar{math/9201206}, Lemma 1.
+\item[Vy] J. Vyb\'iral, Average best $m$-term approximation,
+\ar{1009.1751}, Lemmas 10 and 11, proof of Theorem 12.
 \end{description}}
 \end{document}

@@ -1,0 +1,787 @@
+{
+  "current": {
+    "counts": {
+      "R10": 18,
+      "R11": 15,
+      "R12": 15,
+      "R5": 403,
+      "R6": 28,
+      "R7": 19,
+      "R8": 22,
+      "R9": 13
+    },
+    "r5_sweeps": {
+      "fisher_unit_shifts": [
+        0,
+        720,
+        8
+      ],
+      "gaussian_twice_rate": [
+        1064,
+        1084
+      ],
+      "implicit_shifts": [
+        0,
+        1,
+        30,
+        60
+      ],
+      "nv_plateaus_per_mode": 13
+    },
+    "tests": {
+      "Engine R10 before_capture": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R10 byte_view_gate": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R10 checkpoint_layouts": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R10 deflation": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R10 fisher_decisions": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R10 fisher_heads": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R10 fisher_load": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R10 fisher_snapshot": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R10 impossible_factors": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R10 narrow_source": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R10 nv_only": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R10 ppl_range": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R10 public_domains": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R10 quantized_subprocess": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R10 sketch_margin": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R10 solution_layouts": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R10 wide_inertia": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R10 zero_diagnostics": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R11 audit_atomic": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R11 audit_domains": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R11 balanced_tx": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R11 core_margin": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R11 layout_routes": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R11 load_core": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R11 norm_and_mp": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R11 pair_residual": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R11 result_records": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R11 source_cast": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R11 source_gate": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R11 source_single": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R11 weight_collapse": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R11 weight_rank": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R11 wide_pair": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R12 cached_menu": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R12 core_preflight": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R12 dense_boundary": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R12 distinct_roots": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R12 formal_residual": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R12 narrow_activation": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R12 narrow_weight": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R12 ratio_fisher": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R12 ratio_standard": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R12 raw_exponents": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R12 reciprocal_fisher": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R12 reciprocal_standard": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R12 shared_layout": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R12 subprocess_path": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R12 wide_preflight": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R5 Fisher units": {
+        "count": 91,
+        "kind": "predicate",
+        "unit": "call"
+      },
+      "Engine R5 Gaussian D": {
+        "count": 105,
+        "kind": "predicate",
+        "unit": "call"
+      },
+      "Engine R5 Gaussian L": {
+        "count": 105,
+        "kind": "predicate",
+        "unit": "call"
+      },
+      "Engine R5 NV max": {
+        "count": 13,
+        "kind": "predicate",
+        "unit": "call"
+      },
+      "Engine R5 NV rms": {
+        "count": 13,
+        "kind": "predicate",
+        "unit": "call"
+      },
+      "Engine R5 audit max": {
+        "count": 13,
+        "kind": "predicate",
+        "unit": "call"
+      },
+      "Engine R5 audit rms": {
+        "count": 13,
+        "kind": "predicate",
+        "unit": "call"
+      },
+      "Engine R5 duplicate": {
+        "count": 4,
+        "kind": "predicate",
+        "unit": "call"
+      },
+      "Engine R5 implicit dlr": {
+        "count": 20,
+        "kind": "predicate",
+        "unit": "call"
+      },
+      "Engine R5 implicit full": {
+        "count": 20,
+        "kind": "predicate",
+        "unit": "call"
+      },
+      "Engine R5 plan": {
+        "count": 2,
+        "kind": "predicate",
+        "unit": "call"
+      },
+      "Engine R5 weighted floor": {
+        "count": 4,
+        "kind": "predicate",
+        "unit": "call"
+      },
+      "Engine R6 cholesky_scale": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 dispatch_frozen": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 fisher_default_units": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 fisher_delivered_trace": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 fisher_range": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 fisher_units": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 fixed_range": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 foreign_calibration": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 frozen_regularization": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 gaussian_overflow": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 large_implicit": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 load_atomic": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 mp_blocks": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 nv_exact_ties": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 nv_overlap": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 nv_tie_sweep": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 nv_two_magnitudes": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 one_sided_rate": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 one_sided_tail": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 plan_layout_preflight": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 precision_contract": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 proxy_overflow": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 radius_scalar": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 reciprocal_trace": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 rms_range": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 scaled_mse": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 shrunk_psd": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R6 unequal_midpoints": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R7 audit_matrix": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R7 ball_witness": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R7 bound_asymmetric": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R7 bound_product": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R7 child_metadata": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R7 direct_precision": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R7 first_prefix": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R7 fisher_sign": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R7 inference_assignment": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R7 inference_destination": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R7 integer_fisher": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R7 l_headroom": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R7 lazy_duals": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R7 predicate_records": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R7 rollback_after_late_copy": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R7 root_congruence": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R7 scalar_contract": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R7 shrink_midpoints": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R7 shrink_source": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R8 auxiliary_inertia": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R8 bind_scalars": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R8 damaged_rollback": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R8 dimensions": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R8 gaussian_ceiling": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R8 inertia_before_rounding": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R8 layout": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R8 measured_integer": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R8 measured_rounding": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R8 mixed_projection": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R8 nonrepresentable_center": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R8 planning_scalars": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R8 proxy_scalars": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R8 reused_assignment": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R8 smoothing": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R8 spectrum": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R8 speed_policy": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R8 spread_precision": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R8 tagged_source": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R8 wire": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R8 write_faults": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R8 zero_shared": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R9 diagnostic_midpoint": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R9 fisher_endpoint": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R9 greedy_subset": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R9 ordered_coefficients": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R9 positional_parsers": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R9 sample_cast": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R9 scalar_domains": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R9 scale_invariants": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R9 star_rank": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R9 star_rejection": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R9 tensor_layouts": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R9 wide_units": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      },
+      "Engine R9 zero_products": {
+        "count": 1,
+        "kind": "predicate",
+        "unit": "function"
+      }
+    }
+  },
+  "scope": "CPU engine only. No historical, Arb, full pytest or mutation credit.",
+  "sources": {
+    "evidence/verify_r12.py": "12f169f66ec462838ed291394b0a77e3663a8bb2c48b76f454f0f5eeb28a78c2",
+    "track_c_engine/SUMMARY_C_V3.md": "87f7a0c96068a30faf0e7e57c00ded464f99e3a4b856b73e2a8f7874445600ae",
+    "track_c_engine/bench_solver_speed.py": "54553c5bb6609a74b97a013564a3879819b17cce9165796376917fddbec0473e",
+    "track_c_engine/bw_precond-3.10.0-py3-none-any.whl": "733c7f8167c0c966c98d179766a0a7fc26f96e7f2628af4b1c06e4a185cd29dc",
+    "track_c_engine/bw_precond-3.10.0.zip": "72e98335b7170b9eeaa6020b40d0d1db93900ab94ee9dd130f897c513b745868",
+    "track_c_engine/bw_precond/__init__.py": "bacccba27da5b05c144d40ff6aae0d4e01c8f80a411fba483aa4d20c53bd70ef",
+    "track_c_engine/bw_precond/_numerics.py": "f953483c0231e0ce913bfba723204597c9a2100062377b52b60a8ffd8fd47b10",
+    "track_c_engine/bw_precond/layers.py": "ff9593ec0baa3d88f7459c98c4ba9cf7196c48fe6bae8b4720883e5c914e42e3",
+    "track_c_engine/bw_precond/predictor.py": "6e4222663de40f0fd95ec43ecaba54c40ce2d91da98f977d60f1ee82e2d9c80e",
+    "track_c_engine/bw_precond/quant.py": "e45b1086a7d8b8eaeba3687750f302ce897e6afc29ddc8317ae6aec1fbf6722d",
+    "track_c_engine/bw_precond/solvers.py": "bcb23c276b0a3408f9c49cda7e07129ffc51b57528d4bea8bc17ce802f470d8b",
+    "track_c_engine/pyproject.toml": "bf8d65c6dec4862a9482eff09739a0eebb09740a67339cf577d63468c3914222",
+    "track_c_engine/tests/mutate_r10.py": "cd786bf9452a8e194f3bc5ca84bacce868b2e0e21a0480ff31ea26ca72a2be1b",
+    "track_c_engine/tests/mutate_r11.py": "6f6b62ef04d093ac16713f9db01f2e913cef779b5ecfe4707bf884a1efb1e0ef",
+    "track_c_engine/tests/mutate_r12.py": "4c630ef934680c81c3fc133917b3dffe4a607cb3b98101aa1494d12a456612c7",
+    "track_c_engine/tests/mutate_r3.py": "20de2170579c7d54e7d85df297f765ff83430c2493e752f70c5cca9d8457fc1a",
+    "track_c_engine/tests/mutate_r4.py": "454689cd1d2d491ae6580439dd729e4007dbee16a7e599429a1b44d5a607f7af",
+    "track_c_engine/tests/mutate_r5.py": "0777b05071f3b18b96e4bc9bb1efc556ece2b62743e62946d9098ecd94a4e9fb",
+    "track_c_engine/tests/mutate_r6.py": "ad620733b6e32b514451b695955946f766011b55d5f6c6df0f2080b1a5b91716",
+    "track_c_engine/tests/mutate_r7.py": "4ebc21038f419069d186c02acd4b7e4b55373b88bceba74e0274d9c9f419dd61",
+    "track_c_engine/tests/mutate_r8.py": "0ae51c0f81056ffb86b305989cd9e59094ffff8a7f8b9100ed9a1c6e8d7d69af",
+    "track_c_engine/tests/mutate_r9.py": "5506bac8f7b98d974e4f2a154c339eb88ce03798f2a9e9252875d868490ac9be",
+    "track_c_engine/tests/ocp_oracle.py": "d65463d14a40d94d282b985e9fa448001838f26e9dca84f3efc4dfd9a32f0878",
+    "track_c_engine/tests/r7_evidence.py": "2eb756f4dbb7ffb2c885a0b3690e97fdc312a66f90afe712a9f3ebc54934fc02",
+    "track_c_engine/tests/test_audit_r10_regressions.py": "6948c7a808c5d9b9255fdbea357842514c13dc21590ab0d9e79ccb22cfc05b01",
+    "track_c_engine/tests/test_audit_r11_regressions.py": "ed1507c7ec9bd52d3c1efaecce120e98c5aa59b6aba4e1a6bff77c961fbb8527",
+    "track_c_engine/tests/test_audit_r12_regressions.py": "aa27487abeea9ee431465ece42b907a8d66973b8f7215607e9fca62f6fe98eac",
+    "track_c_engine/tests/test_audit_r1_regressions.py": "701b0a4c7c590eaccd27225b92ce7e0406ebe3caa4de6a5949177f0bb80595f3",
+    "track_c_engine/tests/test_audit_r2_regressions.py": "e42831b42055f872d5fe2cef85ff70d645a404b17e23610e1a97c1f83cafed0f",
+    "track_c_engine/tests/test_audit_r3_regressions.py": "db8b54603e964ff7231ad9484f2dcfe1b9c09b4ad0c115c8836e0865c72ceab5",
+    "track_c_engine/tests/test_audit_r4_regressions.py": "cf4876d40ffbeb57c9c72d57b8068540d38dfab8d754cf6319166cb3a54b69d3",
+    "track_c_engine/tests/test_audit_r5_regressions.py": "7496d83d79e3224b04dae8f63afcc03b728a3cc3d13f71055a2fb85c862d9276",
+    "track_c_engine/tests/test_audit_r6_regressions.py": "af4d2e093944bdeaf3a3ce33521e9609a15c14324fca96bbb7883280f2d36473",
+    "track_c_engine/tests/test_audit_r7_regressions.py": "5b68e4a6d6720ac01299e66cca958f4a43edb9fe62871517dd9247be22621d5f",
+    "track_c_engine/tests/test_audit_r8_regressions.py": "a25b2ad7252dbbdbade15fc9751b0788af4e47368a471c77178ce5a882ed1a11",
+    "track_c_engine/tests/test_audit_r9_regressions.py": "00fed939c15a9005fd0073e3cc2718b65c26c7674293556903b8ffaf0e608d17",
+    "track_c_engine/tests/test_bw_precond.py": "571a215395e8cf51aefc7aefeb2bcb4217d96f536874eb9ddd46dba35ddf0072",
+    "track_c_engine/tests/test_speed.py": "3817d8b60df351c4ded8b39e1a4edf78dc966418eb2114b9f577b04c6b3169de"
+  },
+  "status": "PASS",
+  "version": "3.10.0"
+}

@@ -1,9 +1,108 @@
 {
-  "revision": "R3",
-  "scope": "finite checks on frozen R2 data, not proof certification",
+  "scope": "finite challenges and simulation summaries, not proof certification",
+  "challenges": {
+    "rank_shape": {
+      "ranks": [
+        0,
+        2,
+        3
+      ],
+      "planar_gaps": 5
+    },
+    "gaussian": {
+      "paths": 192,
+      "horizon": 512,
+      "exits": 2,
+      "ordered_exits": 2,
+      "share_exits": 0,
+      "informative_share_steps": 54439,
+      "small_steps": [
+        394,
+        511
+      ],
+      "max_log_span": 895.3336637965558,
+      "quadratures": 12
+    },
+    "correlated": {
+      "arrays": 64,
+      "d": 0.375,
+      "variance_floor": 0.08333333333333337,
+      "center_gap": 0.034088534605120374,
+      "radial_slope": [
+        -1.375,
+        -2.625
+      ],
+      "steps": 48
+    },
+    "turning": {
+      "rises": [
+        3,
+        3,
+        2
+      ],
+      "critical": [
+        0.5,
+        1.0,
+        -0.8,
+        1.0999999999999999
+      ],
+      "perfect": 0.5
+    },
+    "purity": {
+      "designs": 84,
+      "outcomes": 729,
+      "best": 0.29305899221801757,
+      "crossings": 8
+    },
+    "margin_counts": [
+      [
+        2,
+        39,
+        67,
+        95
+      ],
+      [
+        3,
+        42,
+        121,
+        157
+      ],
+      [
+        6,
+        63,
+        187,
+        267
+      ]
+    ],
+    "clocks": {
+      "directional_coefficients": [
+        [
+          2,
+          -0.4967218434710104,
+          0.9901956204995404
+        ],
+        [
+          3,
+          -0.331871034314934,
+          0.6622896753118764
+        ],
+        [
+          6,
+          -0.1662997428658397,
+          0.33223415553562996
+        ]
+      ],
+      "brackets": 45,
+      "active": [
+        3
+      ],
+      "stream_products": 2,
+      "threshold_tails": 15
+    }
+  },
   "descriptive_only": {
-    "R1.median_log_condition": "sanity bound only; terminal factors absent",
-    "retention.volume_residual": "nonzero range check only; row volumes absent"
+    "slopes.median_log_condition": "sanity bound only; terminal factors absent",
+    "retention.volume_residual": "range check only; row volumes absent"
   },
   "protocol_columns": [
     "AND",
@@ -13,11 +112,10 @@
     "first_pass"
   ],
   "sources": {
-    "anc/sim_rsi_phase_transitions.py": "06a3b16e1d80fe0550abf9937673932d88780c2bbd2809605e0ab7ee50db6d7c",
-    "anc/verify_rsi_limits.py": "e82c4a4dba85379a5a47a3a794f6375ab9ab88b6a3c477dced004195f4c5ca68",
-    "anc/rsi_sim_results.json": "7ce10b5978bb9d95e139684412fe4c717277133412e39db6850d1439a452d8e7",
-    "rsi_spectral_collapse_theory.tex": "327e15b40392531d506d57aea02fbbf472af3cddf2a209fbabf058252f252694",
-    "rsi_spectral_collapse_theory.pdf": "9df793f086ad0eaed06a70bff53912d823968d3160de2f529cf7121baf7d4fe8"
+    "blind/paper.tex": "ee95fe8fdf8cd7b988756d5df4e356fb557d4d691dcb7fd0cc28bff45a2710fa",
+    "code/verify_rsi_limits.py": "880413e9311194e90bfa43082d06871e6c253e3b6ac0897ab79d5951dda9eefd",
+    "code/sim_rsi_phase_transitions.py": "07ad58ebd05c3fc0ade558ef169abb7556091bebfb16971e4eb220346512d096",
+    "evidence/rsi_sim_results.json": "5684ef71e163448ac49073f0d18d534762e8c2cbe43691ff4ce02cf37e19354f"
   },
   "matrix": [
     {
@@ -1616,7 +1714,7 @@
       }
     }
   ],
-  "shell": [
+  "signs": [
     {
       "key": [
         48,
@@ -2366,17 +2464,18 @@
     ]
   },
   "rejected": {
-    "root": "shell roots",
+    "root": "sign roots",
+    "paired first-pass": "paired first-pass dominance",
     "best k": "maximizing integer",
     "fixation": "eventual fixation",
     "opportunity": "opportunity means",
-    "omitted shell": "cell grid ('n', 'h', 'eta')",
+    "omitted sign": "cell grid ('n', 'h', 'eta')",
     "risk": "raw sign enumeration",
     "parity": "parity replay",
     "paired uncertainty": "paired SE",
     "pooled neutral seeds": "binary seeds integer counts /5000",
     "ninth opportunity seed": "opportunity seeds shape (8, 3)",
-    "duplicated archive row": "archive protocols shape (5,)"
+    "duplicated protocols row": "batch protocols shape (5,)"
   },
   "passed": true
 }

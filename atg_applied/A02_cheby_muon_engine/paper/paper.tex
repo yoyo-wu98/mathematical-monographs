@@ -1,0 +1,1444 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+\documentclass[11pt,letterpaper]{article}
+\usepackage[width=6.14in,height=8.94in,top=1.02in,headheight=14pt,headsep=15pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor,graphicx}
+\definecolor{ink}{RGB}{22,49,72}
+\definecolor{accent}{RGB}{3,105,100}
+\definecolor{pale}{RGB}{234,244,243}
+\newcommand{\F}{\mathrm{F}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\norm}[1]{\lVert#1\rVert_{\F}}
+\newcommand{\ip}[2]{\langle #1,#2\rangle_{\F}}
+\newcommand{\meter}[2]{\makebox[115pt][l]{\rlap{\textcolor{pale}{\rule{105pt}{6pt}}}\textcolor{#1}{\rule{#2pt}{6pt}}}}
+\newcommand{\para}[1]{\par\textbf{\color{ink}#1}\enspace}
+\newcommand{\block}[1]{\par\medskip\noindent\begingroup\setlength{\fboxsep}{8pt}%
+\colorbox{pale}{\parbox{\dimexpr\linewidth-16pt\relax}{\small\color{ink}#1}}\par\endgroup\medskip}
+\newcommand{\captext}[2]{\par\smallskip{\small\textbf{\color{accent}#1}\enspace #2\par}\medskip}
+\newcommand{\breakpage}{\clearpage}
+\newcommand{\head}[1]{\section{\color{ink}#1}}
+\newcommand{\subhead}[1]{\subsection{\color{ink}#1}}
+\newcommand{\done}{\hfill$\square$}
+\newcommand{\byline}{Shuang (Yoyo) Wu\\[2pt]Bank of China}
+\newcommand{\compact}{\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.12}}
+\newcommand{\tight}{\footnotesize\setlength{\tabcolsep}{3.5pt}\renewcommand{\arraystretch}{1.10}}
+\makeatletter
+\def\ps@journal{\def\@oddhead{\footnotesize\color{ink}ChebySoftPolarMuon\hfil
+Spectral routing for matrix optimization}\let\@evenhead\@oddhead
+\def\@oddfoot{\hfil\small\color{ink}\thepage\hfil}\let\@evenfoot\@oddfoot}
+\makeatother
+\pagestyle{journal}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt minus 1pt}
+\setlength{\emergencystretch}{1.7em}
+\raggedbottom
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\LARGE\bfseries\color{ink}ChebySoftPolarMuon:\par}
+{\Large\bfseries\color{ink}Routing with a Split-Half Variance Estimate\\[2pt]
+Signal Scale, Residuals and the Cost of\\[2pt]
+Chebyshev Filtering in Matrix Optimization\par}
+\medskip
+{\normalsize\strut\byline\strut\par}
+\end{center}
+{\color{accent}\hrule height 1pt}
+\medskip
+{\small\textbf{Abstract.}
+We test whether an adaptive matrix update needs a deep polynomial
+filter or mainly a change in scale. Independent gradient halves estimate
+mean entry variance without bias under a common mean and uncorrelated
+errors. The resulting routing decision has no such guarantee. In a historical four-arm
+study the adaptive method reduced factorization error by 23.20\%
+relative to Raw Muon but lost both transfer challenges to Raw.
+We now bound the residual independently of width, correct two
+floating-point failures and replay separately tuned policies.
+On noisy factorization, gating alone wins all twenty streams;
+fixing its rate at the polynomial policy's rate reverses the mean
+comparison. On a white three-spike quadratic, depth helps and
+dropping the residual helps further. We separate step counts
+from elapsed time and variance identification from routing.\par}
+\head{Introduction}
+For an observed direction $D$, a polar update gives even a weak nonzero
+singular component a unit coefficient in the idealized limit. This can
+help when many small components carry useful signal. In a noisy inverse
+problem it can also amplify directions that change across independent
+samples. A filter must decide which situation it faces before paying to
+change the update.
+
+We compare routing policies in \texttt{cheby\_muon} v0.4.0.
+Sections 3--4 state the mathematics and implementation changes.
+Sections 5--9 and Appendices A--B preserve the earlier v0.2.0
+experiment, including its failed transfers and narrow rate search.
+Section 10 onward tests the revision. A conditional accounting
+identity explains why counting near-threshold probes cannot settle
+the comparison.
+
+\begin{center}\compact
+\begin{tabular}{@{}llrlr@{}}
+\toprule &\multicolumn{2}{l}{Near-band probes}&\multicolumn{2}{l}{MP calls}\\\midrule
+% begin:figure
+A-low & \meter{accent}{29.944} & 28.5\% & \meter{ink}{104.899} & 99.90\% \\
+B-noisy & \meter{accent}{19.425} & 18.5\% & \meter{ink}{10.185} & 9.70\% \\
+% end:figure
+\bottomrule
+\end{tabular}
+\end{center}
+\captext{Figure 1.}{Two frequency measures on a common 0--100\% scale.
+Probes count measurable layer snapshots; calls count matrix updates
+with positive filter weight. Raw beats Cheby on both despite the very
+different routing patterns (Section 7).}
+
+\breakpage
+\head{What the method inherits}
+\para{Matrix geometry.}
+Jordan et al.~\cite{muon} developed Muon's momentum update and fast
+quintic Newton--Schulz (NS) approximation. Its finite polynomial does
+not return an exact partial isometry. Bernstein and Newhouse~\cite{dual}
+place such maps in a broader account of norm-dependent duality. We retain
+the finite quintic as the comparator and one endpoint of our policy.
+Shampoo~\cite{shampoo} accumulates matrix preconditioners along tensor
+axes; Adafactor~\cite{adafactor} factors second-moment information to
+reduce memory use. Our scalar noise state does not approximate either
+preconditioner. Dense AdamW~\cite{adam} handles nonmatrix parameters
+and embeddings in the mixed optimizer.
+
+\para{The closest overlap.}
+McCandlish et al.~\cite{scale} relate gradient noise to batch size.
+More directly, Chaitanya, Zhou and Gionis~\cite{bulkboost} use split
+minibatches to calibrate a Marchenko--Pastur (MP) edge for Muon's
+Nesterov input. Their BulkBoost increases the relative gain of the bulk
+with a norm constraint. The split statistic and its use in Muon therefore
+cannot support a priority claim here. We instead evaluate a three-way
+policy with a no-split screen, a polynomial signal estimate and an explicit
+residual. We test the exact two-band target below. Its finding
+that bulk directions can be useful motivates testing where suppression
+hurts.
+
+\para{Random matrices and shrinkage.}
+We use the MP law~\cite{mp} for a white reference. The original
+Baik--Ben Arous--Peche (BBP) transition concerns spiked sample
+covariance~\cite{bbp}; our rectangular additive reference comes from
+Benaych-Georges and Nadakuditi~\cite{rect}. Gavish and Donoho~\cite{gd}
+derive loss-specific optimal shrinkers. OptShrink~\cite{opt} estimates
+spectral weights from data. We borrow the white Frobenius amplitude, not
+a guarantee for its use with a polynomial direction.
+
+\para{Polynomial and bulk information.}
+Yihan Zhang~\cite{zhang} analyzes low-degree approximation in GOE and spiked
+GOE, including second-kind Chebyshev polynomials. Here the Gram spectrum
+is rectangular, the starting object is the matrix itself, and degree
+selection depends on the observation. Noiry~\cite{noiry} studies directional
+spectral measures; Rastegar and Tallavarjula~\cite{tilt} investigate tilted
+bulk measures below BBP. Subcriticality need not erase all directional
+information. Neither a bulk moment nor a polynomial crossing supplies
+a universal signal detector.
+
+\para{Why compare at fixed steps?}
+Beneventano et al.~\cite{noise} distinguish the effects of flattening
+and simple rescaling. Chen et al.~\cite{structure} study how structured
+gradient noise can change preconditioning. A common search over rates
+controls one scalar degree of freedom but cannot match layerwise norms
+or directional spectra. We compare policies under equal exposure to
+training batches and report cost separately; we cannot isolate a
+geometric mechanism from this design.
+
+\breakpage
+\head{Operational regime diagnostic theorem}
+\subhead{What one step can identify}
+Orient a matrix so $m\le n$, put $d=mn$, $\gamma=m/n$, and condition
+on the weights and all history before sampling. Write two equal-size
+mean gradients as $G^{(i)}=M+e_i$ with centered errors and finite
+second moments. Define $G=(G^{(1)}+G^{(2)})/2$ and
+$v=\E\norm{G-M}^2/d$. We distinguish entry variance $v$ from the
+row power $nv$ used to normalize rectangular spectra.
+
+\para{Theorem 1 (measurement and decision). Part I.}
+For conditionally uncorrelated halves in Frobenius inner product,
+\begin{equation}
+ \widehat{\nu}_{\rm entry}^{\,2}=\widehat v
+ =\frac{\norm{G^{(1)}-G^{(2)}}^2}{4mn},
+ \qquad \E\widehat v=v .
+\end{equation}
+Without side information, a single observation admits no uniformly
+reliable test of an arbitrary deterministic mean against white noise.
+
+\para{Proof.}
+Put $V_i=\E\norm{e_i}^2$ and $c=\E\ip{e_1}{e_2}$. Expanding the
+two squares gives $4d\E\widehat v=V_1+V_2-2c$ and
+$4dv=V_1+V_2+2c$. Thus the bias is $-c/d$, even with arbitrary
+within-matrix covariance. If half means differ, their squared
+separation adds a term divided by $4d$ relative to the variance
+about their average. Duplicating a half is not independent sampling.
+
+For comparison, at two fixed weights let $G_t=M_t+\epsilon_t$ with
+independent centered errors of equal entry power $v$. Then
+\begin{equation}
+ \frac{\E\norm{G_t-G_{t-1}}^2}{2d}
+ =v+\frac{\norm{M_t-M_{t-1}}^2}{2d}.
+\end{equation}
+For a twice continuously differentiable objective, the drift is the line
+integral of its Hessian acting on the displacement. It survives at zero
+noise. Along adaptive trajectories the displacement depends on past noise:
+the cross term need not vanish. The fixed-weight formula is not a general
+upper or lower bound there.
+
+Finally let $\phi(X)\in[0,1]$ be the probability of declaring noise.
+The worst deterministic false positive is $\sup_M\phi(M)$. For white
+law $P$, the miss probability is $1-\E_P\phi(X)$. Their sum is at
+least one, since mixing deterministic point masses according to $P$
+reproduces $P$. Hence the worst error is at least one half. Replication
+or restrictions on $M$ change the experiment.\done
+
+\breakpage
+\subhead{An exact BBP-occupancy criterion, conditional on gains}
+\para{Theorem 1, Part II.}
+Fix a horizon, a validation functional and a coupling of all randomness.
+Write $A$ for the adaptive policy and $R$ for Raw, each with its own
+frozen rate. Partition training into $N$ ordered decisions. For a whole
+step this is literal; for layer decisions, cache that step's gradients
+before updating any layer and fix a layer order. Include momentum,
+auxiliary states and the schedule in the state, maintaining shadow
+states when a switch would require them.
+
+Here in-band means a signal-to-noise ratio divided by
+$\gamma^{1/4}$ in $[0.75,1.25]$; Section 7 distinguishes this ideal
+classification from a noisy proxy.
+
+Let $L_j$ denote terminal loss after using $A$ on the first $j$ decisions
+and $R$ thereafter. Let $I_j$ indicate membership in the specified
+BBP reference band at the common prefix just before decision $j$.
+For an independent uniform index $J$, define
+\[
+ D_j=L_{j-1}-L_j,\quad p=\Pr(I_J=1),\quad
+ g=\E[D_J\mid I_J=1],\qquad -h=\E[D_J\mid I_J=0].
+\]
+Assume integrable losses and $0<p<1$. Then
+\begin{equation}
+ \frac{\E[L_0-L_N]}{N}=p g-(1-p) h .
+ \label{eq:mix}
+\end{equation}
+If $g,h>0$, the exact threshold for lower expected loss under $A$ is
+\begin{equation}
+ p>p_\star=\frac{h}{g+h}\quad\Longleftrightarrow\quad
+ \frac{g}{h}>\frac{1-p}{p}.
+ \label{eq:threshold}
+\end{equation}
+Strict reversal favors Raw; equality is a tie. With other signs use
+(\ref{eq:mix}) directly. At either endpoint only one conditional mean
+is relevant.
+
+\para{Proof.}
+For every random tape the sum of $D_j$ telescopes to $L_0-L_N$.
+Taking the expectation over $J$ divides the sum by $N$. Conditioning
+on $I_J$ gives (\ref{eq:mix}); rearrangement gives
+(\ref{eq:threshold}). No independence across layers or steps is needed.
+The conditional means depend on the coupling, decision order, histories
+and objective. They include downstream effects, including effects on
+all later gradients.\done
+
+\block{\textbf{Interpretation.} A one-step cosine, the fraction of calls
+to a kernel, and a terminal loss difference have different units. Only
+conditional gains in the same units as the endpoint enter this criterion.
+Fixing equal rates and replacing just the MP branch would define a
+different intervention from the tuned policy comparison.}
+
+\breakpage
+\subhead{From a probe count to a decision}
+\para{Why occupancy alone cannot suffice.}
+Consider any two policies with distinct terminal parameters $a$ and $r$
+on a fixed deterministic training tape. Keep every gradient, probe and
+training decision the same. Either of the validation objectives
+$\ell_a(w)=\norm{w-a}^2$ and $\ell_r(w)=\norm{w-r}^2$ is compatible
+with those observations. They give opposite strict rankings. Even in a
+two-stratum additive model, fixed $0<p<1$ allows either ranking by
+varying positive $g/h$ across $(1-p)/p$. This rules out a
+distribution-free predictor based on occupancy, including one based on
+perfectly observed occupancy.
+
+\para{A usable sensitivity analysis.}
+Suppose an independent calibration experiment bounds the two conditional
+effects by $0<g_-\le g\le g_+$ and $0<h_-\le h\le h_+$.
+Suppose representative probes bound $p$ in $[p_-,p_+]$, including
+model and sampling error. Monotonicity of (\ref{eq:mix}) gives
+\[
+ p_-g_--(1-p_-)h_+
+ \ \le\ \E[L_0-L_N]/N\ \le\
+ p_+g_+-(1-p_+)h_- .
+\]
+A positive lower endpoint licenses $A$ under these assumptions; a negative
+upper endpoint licenses $R$. Otherwise abstain. For a time penalty
+$\lambda$ per millisecond, subtract
+$\lambda\E[T_A-T_R]/N$ from both sides if the expected cost difference
+is known. This is a different objective from fixed-step loss.
+
+\para{Measurement error.}
+For the same population of decisions, let a binary probe have
+sensitivity $s$ and false positive probability $b$ relative to $I$.
+Its observed frequency in expectation is $q=b+(s-b)p$. If $s>b$,
+the equivalent break-even condition is
+$q>b+(s-b)h/(g+h)$. It degenerates at $s=b$.
+This correction would require labeled calibration data and comparable
+sampling; it cannot repair missing strata by itself.
+
+\para{What the recorded counts imply.}
+If the observed fractions were the decision frequencies, the required
+in-band benefit per unit out-of-band harm would exceed
+$193/77\simeq2.51$ on the small-batch Transformer and
+$163/37\simeq4.41$ on noisy adapters. These are break-even ratios,
+not fitted gains. The probes sample three checkpoints, including one
+after training, exclude undefined ratios and measure raw gradients on
+adaptive trajectories. They do not identify the distribution over
+decisions. The old factorization lacked probes; the new study logs them.
+
+\para{Prospective test.}
+Sample decision times and eligible layers uniformly before observing
+their gradients. Obtain a fresh probe at each selected prefix. Replay
+paired suffixes with identical randomness to estimate $D_j$, retaining
+undefined probes as a separate stratum. Calibrate on independent tasks,
+freeze the rule and assess predictions on new tasks with seed-level
+uncertainty. This design is proposed, not part of the six-task record.
+\breakpage
+\head{The update and its revision}
+\subhead{A two-trace fallback and a continuous gate}
+When split means are available we use (1). Known full-batch mode sets
+the current noise input to zero. Otherwise let $X$ be the raw gradient,
+$S=XX^\top$, $t=\tr S$ and $u=\tr S^2=\norm{S}^2$.
+For $t>0$ and $m>1$ the fallback computes
+\begin{align}
+ q&=\frac{mu/t^2-1}{\gamma},&
+ \widehat v_{\rm bulk}
+ &=\frac{t}{mn} R_{.2,.7}(q)\,[1-R_{1.35,2}(q)] .
+\end{align}
+Here $R_{l,r}(x)=z^2(3-2z)$, $z=\min(1,\max(0,(x-l)/(r-l)))$.
+Return zero for zero input or a one-row matrix. The implementation
+forms the Gram after Frobenius normalization. For white noise the MP
+second moment divided by the squared first moment tends to $1+\gamma$;
+$q$ therefore centers the acceptance region near one. The cutoffs are
+heuristics, not finite-sample confidence limits.
+
+\para{A sufficient condition for abstention.}
+The effective rank $r_2=t^2/u$ is at most the algebraic rank by
+Cauchy--Schwarz. If $r_2\le m/(1+2\gamma)$ then $q\ge2$ and the
+screen returns zero. A flat spectrum also gives zero ($q=0$).
+Conversely, a deterministic dense array with $q=1$ gets full trace
+power. This explains both the value and the risk of the fallback.
+No ranks of actual training matrices are assumed in this argument.
+
+\para{Propagating scale.}
+For $\beta=0.9$, buffer $B_t=\beta B_{t-1}+(1-\beta)G_t$ and
+direction $D_t=(1-\beta)G_t+\beta B_t$, initialize $B_0=0$ and
+$V_0=0$. With $P_t=n\widehat v_t$, the benchmark uses
+\[
+ V_t=\beta^2 V_{t-1}+(1-\beta)^2P_t,\qquad
+ \nu_t^2=(1-\beta^2)^2P_t+\beta^4 V_{t-1}.
+\]
+Indeed $D_t=(1-\beta^2)G_t+\beta^2B_{t-1}$. Squaring these coefficients
+propagates uncorrelated innovations; this is not a model of covariance
+induced by a changing mean. With $a=\norm{D_t}/\sqrt m$ and
+$f=\min(1,\nu_t^2/a^2)$ (zero for $a=0$), define
+\[
+ w_R=1-R_{.02,.20}(f),\quad w_M=R_{.55,.90}(f),\quad
+ w_S=1-w_R-w_M .
+\]
+Disjoint shoulders give nonnegative weights and at most two active kernels.
+
+\breakpage
+\subhead{Why Chebyshev-II on the small Gram?}
+Write $D=D_t$ and use row scale $\nu=\nu_t>0$ when $w_M>0$. Form
+$Y=D/\nu$, $C=YY^\top$, $\lambda_\pm=(1\pm\sqrt\gamma)^2$,
+$T=(C-(1+\gamma)I)/(2\sqrt\gamma)$. The fixed filter computes
+\begin{equation}
+ F_{-1}=0,\quad F_0=Y,\qquad F_{k+1}=2TF_k-F_{k-1}=U_{k+1}(T)Y .
+\end{equation}
+The last equality follows by induction using the second-kind recurrence.
+For squared singular value $s$, the corresponding coefficient is
+$\sqrt{s}\,U_k((s-1-\gamma)/(2\sqrt\gamma))$.
+
+\para{A weighted orthogonality identity.}
+The limiting white Gram density on $[\lambda_-,\lambda_+]$ is
+$\sqrt{(\lambda_+-s)(s-\lambda_-)}/(2\pi\gamma s)$.
+The extra $s$ in a Frobenius inner product of two filtered matrices
+cancels the denominator. Under $z=(s-1-\gamma)/(2\sqrt\gamma)$,
+\[
+ \int s\,U_j(z)U_k(z)\,d\mu_{\rm MP}(s)
+ =\frac{2}{\pi}\int_{-1}^1 U_j(z)U_k(z)\sqrt{1-z^2}\,dz
+ ={\bf1}_{j=k}.
+\]
+The final integral reduces to sine orthogonality by $z=\cos\theta$.
+This is a limiting-measure identity for fixed degrees. An outlying
+$z=\cosh b>1$ gives $U_k(z)=\sinh((k+1)b)/\sinh b$, explaining
+growth. Lower outliers can grow too. Orthogonality does not calibrate
+a sequential false-positive rate at growing degree.
+
+\para{Stopping and amplitude.}
+The hard filter stops at the first $\norm{F_k}\ge\sqrt m\log m$,
+testing $k=0,\ldots,\lceil\log^2 m\rceil$ unless capped earlier.
+A miss or zero ray returns zero. Otherwise set $Q=F_k/\norm{F_k}$,
+$z=\ip{Q}{CQ}$ and
+\begin{equation}
+ \widehat S=\nu Q\sqrt{(z-\lambda_+)_+(z-\lambda_-)_+/z},
+ \qquad (x)_+=\max(x,0),
+\end{equation}
+with zero at $z=0$. Clamping both factors suppresses the lower edge.
+The projection is a weighted average of Gram eigenvalues, not necessarily
+the largest one. A threshold crossing can thus yield zero amplitude.
+The leading signal threshold $\gamma^{1/4}$ and observed singular edge
+$1+\sqrt\gamma$ have different meanings.
+
+\para{Sanity check on the scale.}
+For an isolated white-model spike of strength $x>\gamma^{1/4}$,
+the limiting outlier has squared singular value
+$z=(x^2+1)(x^2+\gamma)/x^2$~\cite{rect}. Substituting it gives
+$(z-1-\gamma)^2-4\gamma=(x^2-\gamma/x^2)^2$.
+The amplitude vanishes at the threshold, even though the observed
+singular value is bounded away from zero there. This calculation
+concerns an ideal outlier; the finite ray mixes multiple components.
+
+\breakpage
+\subhead{From a ray to an optimizer}
+\para{Automatic passage.}
+The optimizer softens the hard filter. Start with mass one; at each degree
+let $r$ be the norm divided by the stopping threshold. For
+$0.8<r<1.2$ allocate $R_{.8,1.2}(r)$ of remaining mass to that
+degree's estimate and continue. At $r\ge1.2$ allocate the remainder
+and stop. Smaller norms allocate nothing; unused mass at the cap
+contributes zero. The implementation uses the hard rule for zero
+threshold. The sum of allocated estimates replaces $\widehat S$ in
+\[
+ U_M=0.25\,\frac{D-\widehat S}{\sqrt{\norm{D-\widehat S}^2+a^2}}
+       +\frac{\widehat S}{\sqrt{\norm{\widehat S}^2+a^2}} .
+\]
+Each term now has norm bounded by its coefficient ($.25$ or $1$).
+The old first denominator was $a$: on a miss the residual norm
+was $.25\sqrt m$, now $.25\sqrt{m/(m+1)}$ for nonzero $D$.
+A miss still moves weights. A crossing need not yield signal.
+
+\para{Polar branches.}
+Raw starts at $X=D/\norm D$ (zero remains zero). Five times, form
+$A=XX^\top$ and update
+\[
+ X\leftarrow 3.4445X+(-4.775A+2.0315A^2)X .
+\]
+Tikhonov SoftPolar (Soft) approximates $(DD^\top+\tau^2I)^{-1/2}D$. The fixed baseline
+uses $\tau=a$ and the adaptive branch uses $\tau=\nu(1+\sqrt\gamma)$.
+In normalized coordinates let $b^2$ be the largest absolute Gram row
+sum plus $\tau^2/\norm D^2$. Initialize
+$Z=(XX^\top+\tau^2 I/\norm D^2)/b^2$ using the initial normalized
+$X$ and $P=I$. Iterate $H=(3I-Z)/2$, $P\leftarrow HP$,
+$Z\leftarrow HZH$ ten times (formerly five), skipping the final unused $Z$ update.
+Return $PX/b$. The ridge stays inside this iteration.
+
+\para{Execution.}
+Mix $U=w_R U_R+w_S U_S+w_M U_M$, restore orientation and apply
+$W\leftarrow(1-.01\eta)W-\eta\sqrt{\max(1,r_0/c_0)}\,U$ for original
+shape $r_0\times c_0$. Previously, for $n\ge4m$, we stored
+$F_k=P_kY$ via a small polynomial. In exact arithmetic
+$\norm{F_k}^2=\ip{P_k}{CP_k}$ by symmetry and commutation.
+The new recurrence always carries $F_k$ itself in double precision
+and uses $\ip{Q}{CQ}$ for the projected power. Each step now costs
+$O(m^2 n)$ instead of the wide path's $O(m^3)$; workspace is
+$O(mn+m^2)$ per matrix. No decomposition, solve or $n$-square
+workspace is needed when $m<n$.
+
+\para{State and precision.}
+Reduced precision uses float32 momentum. Convert both stored $D$
+and $\nu$ to float64 before division; project and calibrate in
+float64 before checked conversion. Buckets retire members separately.
+The step stages active parameters and optimizer state, costing an
+additional copy of each. Numerical rejection leaves both unchanged.
+\breakpage
+\head{Historical design: v0.2.0}
+\subhead{Six small workloads, three different questions}
+\para{C: deep linear factorization.}
+A fixed $64\times64$ planted map has random orthogonal factors and
+singular values proportional to $j^{-1.25}$, scaled to Frobenius norm
+$\sqrt{64}$. The generator uses seed 450 and QR for constructing the
+data, outside the optimizer. Three bias-free square linear layers learn
+the product. C-noisy uses 2,048 Gaussian input rows, outputs corrupted
+by Gaussian noise of standard deviation 2, and batches of eight sampled
+with replacement. C-clean uses all 256 noiseless training rows per step.
+Both score mean squared error (MSE) against clean responses on 512 new
+inputs, with separate pilot and evaluation draws (451 and 452).
+The two tasks differ in sample count and batching as well as response
+noise. Their contrast is not a noise-only ablation.
+
+\para{A: byte prediction.}
+A two-block causal Transformer uses width and context length 48, four
+heads, pre-normalization, GELU and a feed-forward expansion of two.
+The alphabet has 256 bytes. A trains from scratch on Python standard
+library source with four sequences per step. A-low continues full-model
+training from a shared 400-step AdamW checkpoint (batch 16, rate
+0.004). The pilot files are \texttt{textwrap.py} and
+\texttt{tokenize.py}; evaluation uses \texttt{argparse.py}. Training
+uses disjoint files. The evaluation loss averages next-byte cross-entropy
+over 96 fixed windows spanning the evaluation file, in nats per byte.
+
+\para{B: domain adaptation.}
+On the same checkpoint, freeze the backbone and train rank-four LoRA
+adapters~\cite{lora} on the joint query/key/value projection and first
+feed-forward matrix of each block. An adapter adds twice the up--down
+product, with the up matrix initialized at zero. B uses eight sequences
+of email-module source. B-noisy uses four, independently replacing
+input bytes with random bytes at probability 0.15 while keeping targets
+and evaluation clean. The pilot and evaluation files are respectively
+\texttt{email/utils.py} and \texttt{email/headerregistry.py}.
+
+\block{\textbf{Replication unit.} Seeds randomize model or adapter
+initialization and minibatch streams as applicable. Data, held files,
+planted map and shared checkpoint are fixed. Repeated seeds do not
+replicate those choices. The names A-low and B-noisy describe intended
+stress tests, not measured signal regimes.}
+
+\breakpage
+\subhead{Selection, pairing and inference}
+All arms train 150 steps without early stopping. At step $t$ the
+selected peak rate multiplies
+$.55+.45\cos(\pi(t-1)/149)$. AdamW uses decoupled decay 0.01.
+The matrix methods use the same decay, $\beta=0.9$ and AdamW at 0.15
+times the scheduled rate for embeddings and other ineligible weights.
+The output head is an eligible matrix here. Raw and Soft fix their
+respective kernels. Cheby denotes the entire automatic policy, including
+the default residual and zero noise smoothing across steps.
+
+All stochastic arms compute two half objectives and average gradients,
+using identical batch seeds. Cheby additionally receives both half means.
+C-clean uses a single backward pass with neither a split nor a deterministic
+flag. Within each task the shared rate grid is
+\[
+ \{0.00075,\ 0.003,\ 0.006,\ 0.012,\ 0.025,\ 0.05,\ 0.1,\ 0.2\}.
+\]
+Minimize mean final pilot loss over rates with all seeds 2101--2103
+valid; ties go to the smaller rate. Freeze before evaluation on seeds
+9101--9110. This yields 576 pilot and 240 held-out runs, no failures.
+Pilot order is randomized within task, evaluation order within seed.
+
+\begin{center}\compact
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule Task & AdamW & Raw & Soft & Cheby & Initial & Target\\\midrule
+% begin:rates
+A & 0.012 & 0.05 & 0.1 & 0.2 & 5.686740 & 3.220408 \\
+B & 0.012 & 0.012 & 0.025 & 0.05 & 2.373409 & 2.339806 \\
+C-noisy & 0.006 & 0.05 & 0.05 & 0.05 & 1.035589 & 0.310468 \\
+C-clean & 0.025 & 0.05 & 0.1 & 0.05 & 1.035589 & 0.207170 \\
+A-low & 0.00075 & 0.006 & 0.006 & 0.012 & 2.366024 & 2.343561 \\
+B-noisy & 0.012 & 0.00075 & 0.00075 & 0.00075 & 2.373409 & 2.379727 \\
+% end:rates
+\bottomrule
+\end{tabular}
+\end{center}
+\captext{Table 1.}{Selected rates and pilot loss targets. A common target
+moves 80\% from the mean initial pilot loss toward the best mean final
+pilot loss. No endpoint selection triggered a larger grid.}
+
+\para{Testing.}
+For each task and baseline define $d_i$ as Cheby minus baseline
+held-out final loss on the same seed. Count assignments
+$\sigma\in\{-1,1\}^{10}$ satisfying
+$|\sum_i\sigma_i d_i|\ge|\sum_i d_i|$ and divide by 1,024.
+This two-sided procedure is exact under joint sign-flip invariance
+under the null, stronger than zero mean alone. Apply Holm's step-down
+adjustment~\cite{holm} to all 18 tests at family level 0.05.
+We require lower mean loss and adjusted significance against every
+baseline to call a task a strict win. All standard errors (SEs) use
+sample standard deviations divided by the square root of the number
+of seeds. Inference conditions on the pilot choices.
+\breakpage
+\head{Historical fixed-step results}
+\subhead{One strict win and one exact clean match}
+\begin{center}\compact
+\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule Task & AdamW & Raw & Soft & Cheby\\\midrule
+% begin:loss
+A & 2.477077 & 2.354915 & 2.376338 & 2.414798 \\
+B & 2.305585 & 2.309747 & 2.308191 & 2.309707 \\
+C-noisy & 0.133197 & 0.168558 & 0.135053 & 0.129453 \\
+C-clean & 0.001118 & 0.000058 & 0.000357 & 0.000058 \\
+A-low & 2.058058 & 2.044241 & 2.050716 & 2.051450 \\
+B-noisy & 2.342469 & 2.349045 & 2.350771 & 2.350240 \\
+% end:loss
+\bottomrule
+\end{tabular*}
+\end{center}
+\captext{Table 2.}{Held-out means at step 150. Units are nats per byte
+for A and B variants and clean-response MSE for C. Lower is better.
+Tables 23 and 24 give all paired tests and marginal SEs.}
+
+Only C-noisy satisfies the three-comparison criterion. On C-clean,
+Raw and Cheby select the same rate and have identical logged loss
+curves on all ten seeds. Raw wins on A and A-low; AdamW has the
+lowest sample mean on B and B-noisy. In B the Cheby--Raw difference
+is $-0.000040$ with paired SE $0.000472$ and adjusted $p=1$.
+This leaves the contrast unresolved; it does not establish equivalence.
+
+\para{Where the clean change occurred.}
+The clean benchmark exercises the no-split trace screen. All
+$3\times150\times10=4{,}500$ matrix decisions take the pure Raw
+branch. This does not test split unbiasedness. In separate unit cases
+the same clean workload also matches Raw parameters step by step.
+The dense deterministic counterexample in Section 3 still applies.
+
+\begin{center}\tight
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule &\multicolumn{2}{c}{Cheby MSE}&\multicolumn{2}{c}{Raw MSE}&
+\multicolumn{2}{c}{Cheby MP calls (\%)}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Task & old & new & old & new & old & new\\\midrule
+% begin:legacy
+C-clean & 0.001089 & 0.000058 & 0.000062 & 0.000058 & 88.98 & 0.00 \\
+C-noisy & 0.136248 & 0.129453 & 0.168108 & 0.168558 & 100.00 & 93.24 \\
+% end:legacy
+\bottomrule
+\end{tabular}
+\end{center}
+\captext{Table 3.}{Historical means, v0.1.0 versus v0.2.0. Earlier seeds
+7101--7110, search space and stochastic execution differed.}
+
+The clean historical ratio is $18.73\times$ using the unrounded means
+($18.8\times$ from the displayed six-decimal values). False MP
+activation went from 88.98\% to zero in these records. The noisy
+relative MSE advantage over the corresponding Raw arm went from
+18.95\% to 23.20\%. None of these between-release differences is a
+paired estimate of a particular code change.
+
+\breakpage
+\subhead{How large is the noisy advantage?}
+\begin{center}\compact
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}rrrrrr@{}}
+\toprule & \multicolumn{4}{c}{C-noisy} & C-clean\\
+\cmidrule(lr){2-5}\cmidrule(l){6-6}
+Seed & AdamW & Raw & Soft & Cheby & Raw = Cheby\\\midrule
+% begin:seed
+9101 & 0.132174 & 0.169536 & 0.133780 & 0.125531 & 0.000057 \\
+9102 & 0.127495 & 0.158437 & 0.128169 & 0.124238 & 0.000037 \\
+9103 & 0.141363 & 0.173082 & 0.142840 & 0.136453 & 0.000051 \\
+9104 & 0.131456 & 0.162898 & 0.132326 & 0.128373 & 0.000043 \\
+9105 & 0.127215 & 0.166286 & 0.129413 & 0.122508 & 0.000062 \\
+9106 & 0.137633 & 0.176069 & 0.141140 & 0.134275 & 0.000061 \\
+9107 & 0.139160 & 0.178801 & 0.142692 & 0.136277 & 0.000026 \\
+9108 & 0.132482 & 0.170206 & 0.137296 & 0.129882 & 0.000057 \\
+9109 & 0.129072 & 0.163257 & 0.129651 & 0.128615 & 0.000114 \\
+9110 & 0.133922 & 0.167010 & 0.133223 & 0.128381 & 0.000074 \\
+% end:seed
+\bottomrule
+\end{tabular*}
+\end{center}
+\captext{Table 4.}{Final validation MSE for each paired seed. The
+clean column shows a common value, not a rounded near-tie.}
+
+Relative to Raw, the reduction is
+$100(1-\overline L_{\rm Cheby}/\overline L_{\rm Raw})=23.20\%$.
+This is a ratio of means. Against the closest baseline, AdamW, the
+absolute reduction is only 0.003744 (paired SE 0.000554). Against
+Soft it is 0.005600 (SE 0.000681). All thirty paired differences
+favor Cheby. For each contrast only the two constant sign vectors
+reach the observed absolute sum. The raw probability is $2/1024$;
+the step-down maximum for these contrasts is $36/1024=0.03515625$.
+The identical adjusted values reflect test granularity, not equal
+effect sizes.
+
+\begin{center}\tight
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule Step & 0 & 10 & 30 & 50 & 100 & 150\\\midrule
+% begin:trace
+AdamW & 1.04715 & 0.89652 & 0.43843 & 0.31447 & 0.17682 & 0.13320 \\
+Raw & 1.04715 & 0.99633 & 0.69099 & 0.46246 & 0.26129 & 0.16856 \\
+Soft & 1.04715 & 0.97369 & 0.56992 & 0.29782 & 0.18646 & 0.13505 \\
+Cheby & 1.04715 & 0.96786 & 0.55642 & 0.28848 & 0.16988 & 0.12945 \\
+% end:trace
+\bottomrule
+\end{tabular*}
+\end{center}
+\captext{Table 5.}{Selected checkpoints of mean C-noisy validation
+MSE. Intermediate means are descriptive; no best checkpoint is selected.}
+
+AdamW makes faster early progress. By step 50 the ordering of the
+means has changed. This comparison uses training steps as the budget.
+In elapsed time AdamW reaches the pilot target sooner on average
+(Table 24). A lower endpoint at equal steps and a shorter time to a
+moderate target answer different questions.
+
+\breakpage
+\head{What the language probes measure}
+On held-out Cheby runs, freeze weights at steps 0, 75 and 150.
+For each eligible matrix use 32 fresh training batches for a mean
+gradient and 12 power iterations to estimate a leading unit pair
+$(u,v)$. On 32 new batches compute signed projection and scale:
+\[
+ \rho=\frac{u^\top\overline G_{\rm check}v}
+ {\widehat\nu_{\rm check}\gamma^{1/4}},\qquad
+ \widehat\nu_{\rm check}^2=\frac1m\sum_{ij}
+ \widehat{\Var}_{\rm check}(G_{ij}) .
+\]
+The band $[0.75,1.25]$ is inclusive. A zero fit norm or zero estimated
+noise leaves $\rho$ undefined. Separate fitting and checking reduce
+reuse bias; an inaccurate fitted direction can depress the ratio.
+
+\begin{center}\compact
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule Task & Step & Median $\rho$ & Below & In band & Above & Undefined\\\midrule
+% begin:probes
+A-low & 0 & 0.687 & 53 & 28 & 9 & 0 \\
+A-low & 75 & 1.116 & 12 & 42 & 36 & 0 \\
+A-low & 150 & 0.398 & 82 & 7 & 1 & 0 \\
+B-noisy & 0 & 1.819 & 0 & 7 & 33 & 40 \\
+B-noisy & 75 & 1.802 & 3 & 8 & 69 & 0 \\
+B-noisy & 150 & 1.480 & 6 & 22 & 52 & 0 \\
+% end:probes
+\bottomrule
+\end{tabular}
+\end{center}
+\captext{Table 6.}{Layer by seed counts. These are repeated measurements,
+not independent trials. Initially the zero LoRA up matrices block gradients
+to the down matrices.}
+
+A-low has 77/270 measurable probes in band (28.5\%); B-noisy has
+37/200 (18.5\%). The former ends largely below the band, the latter
+mostly above. Raw beats Cheby on both by 0.007209 and 0.001195 nats
+per byte respectively (both adjusted $p=0.0352$). AdamW is better
+still on B-noisy. Both tasks improve over their starting checkpoint.
+
+\begin{center}\compact
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule Task & Bulk (\%) & Calls (\%) & Weight (\%) & Positive (\%) & Degree\\\midrule
+% begin:routing
+A & 82.85 & 85.18 & 74.35 & 100.00 & 1.02 \\
+B & 88.96 & 97.85 & 85.15 & 60.77 & 1.18 \\
+C-noisy & 84.51 & 93.24 & 77.57 & 100.00 & 1.00 \\
+C-clean & 0.00 & 0.00 & 0.00 & -- & -- \\
+A-low & 94.08 & 99.90 & 95.20 & 100.00 & 1.06 \\
+B-noisy & 29.90 & 9.70 & 3.34 & 97.92 & 1.01 \\
+% end:routing
+\bottomrule
+\end{tabular}
+\end{center}
+\captext{Table 7.}{Mean clipped power fraction, positive MP weight
+frequency, mean MP weight, positive amplitude among calls and degree
+among calls. Averages first use each seed's own denominator.}
+
+A-low calls MP on 99.90\% of matrix steps despite modest band occupancy.
+B-noisy calls it on 9.70\%. The gate measures aggregate power in a
+momentum direction; the probe measures one raw-gradient projection.
+Neither statistic can substitute for the other.
+
+\breakpage
+\head{Controlled checks of the filter and router}
+For $Y=xe_1e_1^\top+Z$ of shape $128\times256$, draw independent
+$Z_{ij}\sim{\cal N}(0,1/256)$. The signed Frobenius cosine is
+$U_{11}/\norm U$, defined as zero for a zero output. At $x=0$ this
+measures a null coordinate. Seeds are independent; strengths share
+noise within each seed.
+
+\begin{center}\tight
+\begin{tabular}{@{}rrrrrrrr@{}}
+\toprule $x$ & Input & Raw & Soft & Hard MP & Hit & Pos. & $K$\\\midrule
+% begin:oracle
+0.0 & -0.0002 & $-0.0003\pm 0.0009$ & -0.0003 & $0.0007\pm 0.0008$ & 4 & 2 & 22.34 \\
+0.6 & 0.0528 & $0.0392\pm 0.0007$ & 0.0486 & $0.0040\pm 0.0033$ & 6 & 3 & 21.53 \\
+1.6 & 0.1398 & $0.0793\pm 0.0005$ & 0.0966 & $0.7058\pm 0.0044$ & 32 & 32 & 3.00 \\
+% end:oracle
+\bottomrule
+\end{tabular}
+\end{center}
+\captext{Table 8.}{Oracle scale $\nu=1$, seeds 8201--8232. Means,
+with SE for Raw and MP. Hit and positive amplitude counts are out of
+32. $K$ includes misses. No momentum, residual or tuning.}
+
+The ratio $0.7058/0.0793$ is about $8.9\times$ at $x=1.6$.
+The rectangular reference is $2^{-1/4}\simeq0.841$; thus this
+signal is about $1.90$ times threshold, \emph{outside} the near band.
+At 0.6 the filter is usually silent and trails Raw. Even pure noise
+produces two positive amplitudes. The check establishes neither
+uniform denoising nor the optimizer's alignment gain near the edge.
+
+\begin{center}\tight
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule Source & $x$ & Entry variance & Calls & Hit & Pos. & $K$ & Update cosine\\\midrule
+% begin:auto
+split & 0.000 & 0.0039144 & 32 & 4 & 1 & 22.84 & $-0.0008\pm 0.0010$ \\
+split & 0.841 & 0.0039144 & 32 & 12 & 10 & 18.69 & $0.0758\pm 0.0018$ \\
+split & 1.600 & 0.0039144 & 32 & 32 & 32 & 3.00 & $0.2446\pm 0.0017$ \\
+bulk & 0.000 & 0.0039112 & 32 & 2 & 1 & 23.56 & $-0.0008\pm 0.0010$ \\
+bulk & 0.841 & 0.0039323 & 32 & 11 & 8 & 19.41 & $0.0753\pm 0.0017$ \\
+bulk & 1.600 & 0.0039884 & 32 & 32 & 32 & 3.06 & $0.2443\pm 0.0017$ \\
+% end:auto
+\bottomrule
+\end{tabular}
+\end{center}
+\captext{Table 9.}{Actual automatic update, seeds 8301--8332. Two
+independent halves have entry variance $2/256$ each. Bulk sees only
+their average. Counts are out of 32. Momentum and decay are zero,
+step size one and residual on.}
+
+At the reference, the split router calls the MP branch on every draw,
+but produces only ten positive amplitudes. At 1.6 its mean update
+cosine is 0.2446, far below the hard filter's 0.7058 on the separate
+oracle experiment. The scale source, passage rule, residual and random
+draws differ. Subtracting these values does not isolate a residual effect.
+There is no matched Raw row at the reference strength in Table 9.
+
+\breakpage
+\head{Cost on a single CPU thread}
+\begin{center}\compact
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule Task & AdamW & Raw & Soft & Cheby & vs Raw (\%) & Opt.\\\midrule
+% begin:cost
+A & 9.424 & 10.702 & 11.304 & 11.738 & +9.7 & 3.979 \\
+B & 18.707 & 19.599 & 19.911 & 23.385 & +19.3 & 4.158 \\
+C-noisy & 1.232 & 1.865 & 1.717 & 2.802 & +50.2 & 1.960 \\
+C-clean & 0.839 & 1.317 & 1.237 & 2.039 & +54.8 & 1.400 \\
+A-low & 14.033 & 16.353 & 15.258 & 19.478 & +19.1 & 7.007 \\
+B-noisy & 24.307 & 27.378 & 26.774 & 31.013 & +13.3 & 5.966 \\
+% end:cost
+\bottomrule
+\end{tabular}
+\end{center}
+\captext{Table 10.}{Archived mean milliseconds per training step;
+last column is the Cheby optimizer portion including split mapping.
+Percentages use unrounded times.}
+
+Every adaptive mean exceeds Raw's. The timed region includes scheduling,
+sampling, gradient clearing, forward and backward work and updating.
+It excludes model setup, shared pretraining, validation, logging and
+probes. Because stochastic baselines also compute two half objectives,
+these numbers do not measure the extra cost relative to unsplit training.
+The shared host was not an isolated timing rig.
+
+\para{Clean detection.}
+C-clean costs 54.8\% more with automatic estimation and telemetry
+than with Raw, even though both execute the quintic. The end-to-end
+difference is not an isolated trace-kernel measurement. A separate
+rotated-order benchmark takes three rank-four gradients per step.
+
+\begin{center}\compact
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule Shape & Raw & Declared & Auto & Declared (\%) & Auto (\%)\\\midrule
+% begin:declared
+$64\times 64$ & 222.1 & 241.0 & 281.3 & 8.5 & 26.6 \\
+$128\times 256$ & 1050.7 & 1083.4 & 1263.5 & 3.1 & 20.2 \\
+% end:declared
+\bottomrule
+\end{tabular}
+\end{center}
+\captext{Table 11.}{Median microseconds and excess versus Raw.
+Declaring \texttt{noise\_estimator="full\_batch"} skips noise fitting
+but retains bookkeeping. It does not have zero measured overhead.}
+
+\begin{center}\compact
+\begin{tabular}{@{}lrrr@{}}
+\toprule Shape & Serial & Default bucket & Serial/default\\\midrule
+% begin:batch
+$48\times 48$ & 1620.8 & 991.1 & 1.64 \\
+$4\times 48$ & 1496.5 & 662.2 & 2.26 \\
+$64\times 64$ & 2800.2 & 1119.5 & 2.50 \\
+$128\times 256$ & 6963.1 & 7051.4 & 0.99 \\
+% end:batch
+\bottomrule
+\end{tabular}
+\end{center}
+\captext{Table 12.}{Eight equal-shaped parameters, median microseconds.
+Both microbenchmarks use 16 warmups and 80 timed samples per setting.}
+
+Per-route, per-shape and per-dtype buckets hold at most eight matrices,
+further capped by a 65,536-element budget with a floor of one matrix.
+Batching helps the smaller shapes but not the largest. These are historical samples, not portable
+speedups. The revision times an eight-step refresh separately and
+includes ordinary single-backward baselines.
+\breakpage
+\head{What changed at the numerical boundary}
+\para{An applied polynomial, not a difference of huge traces.}
+In a $32\times2048$ test matrix, column $j$ has two equal entries on
+rows $2j,2j+1$, for $j=0,\ldots,15$ (zero-based). They are
+$1/\sqrt2$, except that pair zero is multiplied by $1$ or $1.127$.
+In a null direction of $C$ the transformed coordinate is $-4.0625$.
+The growing root has magnitude eight. A Gram polynomial thus carries
+components of order $8^k$ which must subsequently cancel. The old
+float32 implementation reported a hard hit at degree nine in both
+cases and zero amplitude. Finiteness checks cannot identify this error.
+
+The hard path now misses through 13 and hits at 10 respectively
+(amplitude 0.007527). Reject active $k\log_2(n/m)>80$: the root
+$\gamma^{-1/2}$ then exceeds a 40-bit growth budget. This is not
+a forward-error guarantee near a tie. Reduce the cap before retry.
+Ten shifted iterations target order-one damping; small shifts may need more.
+
+\para{Division error.}
+Use 16 disjoint $(1,3)^\top(7,3)t/16$ blocks,
+$\nu=1.5$, with $t=1$ except for $t_1=4603/4096$; or 15
+$(1,3)^\top(1,3)$ blocks plus a stored 11.28, $\nu=10$.
+Dividing in float32 erased both signals. Promoting first restores
+hard amplitudes 0.06764 and 0.41781. Across 30 cases including
+misses, transposes and binary rescalings, hard outputs and automatic
+steps match cast float64 runs exactly. Against a 70-digit scalar
+polynomial, hard entries differ by at most one float32 spacing;
+relative step error is below $3.3\times10^{-8}$.
+
+\para{Range.}
+Rescale by the maximum absolute entry in float64 before norm
+and split reductions, handling exact zero separately. For stored
+$sI_8$ from $10^{-25}$ to $10^{20}$, opposite halves give $s^2/8$
+and all tested steps remain finite. Check proposals and state
+before committing any group, including auxiliary AdamW.
+
+\begin{center}\tight
+\begin{tabular}{@{}lrr@{}}
+\toprule Columns & FP32 & FP64\\\midrule
+% begin:precision
+128 & 63.9 & 90.4 \\
+512 & 132.1 & 235.1 \\
+2048 & 485.4 & 960.3 \\
+% end:precision
+\bottomrule\end{tabular}\end{center}
+\captext{Table 13.}{Median microseconds for 13 rectangular advances
+at 32 rows, including Gram construction, excluding passage logic.
+Twenty alternating samples per precision after four warmups.}
+
+\para{Finite-sample sequential null bound.}
+Fix dimensions, cap, scaling procedure and a specified null law.
+For $N$ independent null matrices record the indicator that
+$\max_{0\le k\le K}\norm{F_k}\ge\sqrt m\log m$. This is the hard
+first-hit event, including earlier degrees, so no degree independence
+or union approximation is needed. Given $b<N$ hits, define $u$ by
+$\sum_{j=0}^b \binom{N}{j}u^j(1-u)^{N-j}=.05$ and use one for $b=N$.
+For true probability $p$, the event $u<p$ requires a binomial lower
+tail below $.05$, hence has probability at most $.05$ by monotonicity.
+At $4/32$ white oracle hits the upper limit is 0.2636.
+It does not cover other laws, a data-chosen cap, soft allocations below
+the threshold or adaptive training.
+
+\breakpage
+\head{The v0.4.0 experiment}
+\para{What had to be separated.}
+In the earlier noisy run 4,194 of 4,196 calls ended at degree one
+and two at degree two. Positive MP weight implies
+$\norm{F_0}/(\sqrt m\log m)<1/(\sqrt{.55}\log64)<.325$,
+excluding a degree-zero allocation. At degree one the ray is
+proportional to $(YY^\top-2I)Y$. This motivates a direct cap-one control. We omit unarchived
+historical ablation endpoints. The comparison below repeats the
+v0.3.0 protocol with corrected arithmetic on the same seeds;
+it does not add independent replications.
+
+\para{Comparators.}
+AdamW, Raw, fixed Soft and RMS use one backward pass. RMS uses
+$D/a$ without routing. Gate keeps the new router but sets the signal
+to zero before forming the MP update. LegacyGate instead uses
+$.25D/a$. Shift substitutes adaptive Soft on the MP branch.
+Pure drops the MP residual. Cap1 truncates the recurrence at one.
+Matched computes the entire mixed update at its own state, then uses
+its norm times $D/\norm D$, with zero mapped to zero. This controls
+instantaneous movement, not trajectory divergence. Unsplit uses the
+trace screen. Lazy measures every eighth step from step one, reuses
+the last variance and propagates momentum power on every step.
+Intermediate steps need just one backward. Known deterministic C-clean
+uses no split; its screen also refreshes lazily in that arm.
+
+\para{BulkBoost.}
+We implement the exact BB-Adaptive spectral target of
+\cite{bulkboost}, Sections 2--3 and Appendix C, not the fast subspace
+tracker. Smooth split entry variance with decay $.95$ starting
+at its first value, without clipping. Multiply its square root by
+$(\sqrt m+\sqrt n)$ and the Nesterov standard-deviation factor
+\[
+ (1-\beta)\sqrt{(1+\beta)^2+
+          \beta^4(1-\beta^{2(t-1)})/(1-\beta^2)} .
+\]
+Singular directions above this edge have gain one; others have
+gain four. Normalize the gain vector to $\sqrt m$. Use thin SVD
+only in this benchmark comparator; zero matrices return zero.
+For nonzero matrices this includes zero singular directions;
+their completion is basis-dependent. Clean C uses the auto screen,
+not a forced zero. We observed zero in all 4,500 held-out estimates
+before smoothing; a deterministic $64$-square diagonal with 32
+ones gives $1/128$. Cost measures this reference, not a fast tracker.
+
+\breakpage
+\subhead{Independent selection and held-out streams}
+We keep the 150-step schedule and data generators of Section 5,
+with two changes to validation. The noisy adapters' single pilot
+file proved worse than doing nothing after selection. We retain
+that finding and broaden the pilot with three disjoint email sources
+(policy, parser and the policy base); test still uses headerregistry.
+For C-noisy, two new blocks use pilot input draws 460 and 461 and
+evaluation draws 470 and 471. The training set stays fixed.
+Per block $b=0,1$, pilots are 3101--3103 and tests 12101--12110
+plus $100b$ in each group. Other tasks use block zero.
+Repeated selection is descriptive; neither the code nor timestamps
+establish an external preregistration.
+
+\para{Common rule.}
+Begin with rates in thousandths
+0.03, 0.15, 0.375, 0.75, 1.5, 3, 6, 12, 25, 50, 100, 200, 400 and 800.
+Extend lower endpoints by division by four and upper by doubling
+(up to ten extensions); then try both adjacent geometric midpoints
+around the coarse minimizer. Minimize complete three-seed mean
+loss, breaking ties toward smaller rates. Freeze before scoring.
+Of 3504 pilots, 9 failed; exclude incomplete rates.
+There were 0 boundary choices. Five clean C rates changed.
+Of 730 test curves, 530 changed versus v0.3.0; 530 changed
+at the original rates. Sensitivity runs never enter selection.
+
+\begin{center}\tight
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule Task & AdamW & Raw & Soft & BB & Gate & Cheby\\\midrule
+% begin:newlr
+A-0 & 0.012 & 0.05 & 0.07071 & 0.05 & 0.2 & 0.1414 \\
+B-0 & 0.01732 & 0.01732 & 0.03536 & 0.01732 & 0.1 & 0.1414 \\
+A-low-0 & 0.002121 & 0.008485 & 0.008485 & 0.008485 & 0.05 & 0.01732 \\
+B-noisy-0 & 0.01732 & 0.01732 & 0.000375 & 0.0005303 & 0.1 & 0.0002372 \\
+C-clean-0 & 0.025 & 0.07071 & 0.07071 & 0.05 & 0.07071 & 0.07071 \\
+C-noisy-0 & 0.006 & 0.03536 & 0.03536 & 0.1 & 0.2828 & 0.1 \\
+C-noisy-1 & 0.006 & 0.03536 & 0.03536 & 0.1 & 0.4 & 0.1414 \\
+D-0 & 0.0015 & 0.01732 & 0.012 & 0.03536 & 0.2 & 0.05 \\
+% end:newlr
+\bottomrule\end{tabular}\end{center}
+\captext{Table 14.}{Peak rates for six core arms. Suffix denotes
+selection block. BB is BulkBoost. Other selected rates and full
+local curves are in \texttt{RESPONSE\_CURVES.md}.}
+\begin{center}\tight
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule Task & AdamW & Raw & Soft & BB & Gate & Cheby\\\midrule
+% begin:newloss
+A-0 & 2.50008 & 2.36347 & 2.38792 & 2.38694 & 2.43359 & 2.42391 \\
+B-0 & 2.30674 & 2.30912 & 2.30939 & 2.30915 & 2.31066 & 2.31315 \\
+A-low-0 & 2.05016 & 2.04488 & 2.05061 & 2.04247 & 2.05119 & 2.05722 \\
+B-noisy-0 & 2.34463 & 2.34542 & 2.35358 & 2.35237 & 2.34821 & 2.35491 \\
+C-clean-0 & 0.00108 & 0.00006 & 0.00026 & 0.00005 & 0.00006 & 0.00006 \\
+C-noisy-0 & 0.13323 & 0.15193 & 0.12979 & 0.25525 & 0.11963 & 0.13926 \\
+C-noisy-1 & 0.13374 & 0.14800 & 0.12944 & 0.25733 & 0.11678 & 0.13631 \\
+D-0 & 0.61776 & 0.89692 & 0.78725 & 1.40021 & 0.59452 & 0.23879 \\
+% end:newloss
+\bottomrule\end{tabular}\end{center}
+\captext{Table 15.}{Step-150 means on ten evaluation streams.
+D is squared error in a three-spike quadratic (next page).}
+
+Gate leads both noisy C blocks on all twenty streams. Soft and Matched also beat Cheby in mean. The four language minima belong to Raw, AdamW, BulkBoost and AdamW respectively. On clean C, Cheby matches Raw but trails BulkBoost.
+\breakpage
+\subhead{How much depth and direction buy}
+D uses a $96\times128$ target $T$ with independent orthonormal
+frames and singular values $(1.2,1,.8)\gamma^{1/4}$.
+Initialize $W=0$ and add independent white Gaussian errors of
+entry variance $2/128$ to $W-T$ in each half. The full gradient
+has unit row noise scale; only the initial strengths are prescribed.
+Independent pilot and test frames use seeds 5200 and 5300. Score
+$\norm{W-T}^2$. This is a controlled stochastic approximation
+task, not a language-model proxy.
+
+\begin{center}\tight
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule Arm & LR & C0 & C1 & Difference $\pm$ SE & Fixed & D\\\midrule
+% begin:ablate
+AdamW & 0.006 & 0.13323 & 0.13374 & $0.00603\pm 0.00182$ & -- & 0.61776 \\
+Raw & 0.03536 & 0.15193 & 0.14800 & $-0.01267\pm 0.00216$ & -- & 0.89692 \\
+Soft & 0.03536 & 0.12979 & 0.12944 & $0.00947\pm 0.00176$ & -- & 0.78725 \\
+BulkBoost & 0.1 & 0.25525 & 0.25733 & $-0.11599\pm 0.00503$ & -- & 1.40021 \\
+Gate & 0.2828 & 0.11963 & 0.11678 & $0.01963\pm 0.00172$ & -0.003034 & 0.59452 \\
+Cheby & 0.1 & 0.13926 & 0.13631 & $0.00000\pm 0.00000$ & 0.000000 & 0.23879 \\
+Lazy & 0.1 & 0.13414 & 0.13356 & $0.00512\pm 0.00140$ & -- & 0.23839 \\
+Cap1 & 0.1 & 0.13926 & 0.13631 & $-0.00000\pm 0.00000$ & -0.000001 & 0.53970 \\
+Pure & 0.1 & 0.16763 & 0.15829 & $-0.02837\pm 0.00353$ & -0.028370 & 0.19951 \\
+RMS & 0.012 & 0.13494 & 0.13406 & $0.00432\pm 0.00080$ & -- & 0.60130 \\
+Shift & 0.03536 & 0.12908 & 0.12816 & $0.01018\pm 0.00117$ & -- & 0.70128 \\
+Matched & 0.1 & 0.12749 & 0.12750 & $0.01177\pm 0.00136$ & 0.011765 & 0.64589 \\
+LegacyGate & 0.05 & 0.13056 & 0.13111 & $0.00870\pm 0.00124$ & -0.000637 & 0.60564 \\
+Unsplit & 0.03536 & 0.15193 & 0.14800 & $-0.01267\pm 0.00216$ & -- & 0.23276 \\
+% end:ablate
+\bottomrule\end{tabular}\end{center}
+\captext{Table 16.}{C-noisy blocks 0 and 1 and D, independently
+tuned. LR and paired Cheby minus arm differences with SE refer to
+block 0. Fixed uses Cheby's selected LR for both methods, including
+the same batches, with no reselection. Dashes denote unrun interventions.}
+
+\begin{center}\tight
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule Task & Arm & Calls & Positive & 0 & 1 & 2--4 & $>4$\\\midrule
+% begin:depth
+C-noisy-0 & Cheby & 4474 & 4474 & 0 & 4473 & 1 & 0 \\
+C-noisy-0 & Cap1 & 4474 & 4474 & 0 & 4474 & 0 & 0 \\
+C-noisy-1 & Cheby & 4482 & 4482 & 0 & 4482 & 0 & 0 \\
+C-noisy-1 & Cap1 & 4482 & 4482 & 0 & 4482 & 0 & 0 \\
+D-0 & Cheby & 1500 & 947 & 0 & 0 & 405 & 1095 \\
+D-0 & Cap1 & 1500 & 94 & 0 & 1500 & 0 & 0 \\
+% end:depth
+\bottomrule\end{tabular}\end{center}
+\captext{Table 17.}{MP calls, positive amplitudes and last-degree
+counts. A last degree includes exhausted misses. A late call alone
+does not establish useful signal.}
+
+Cap1 loses almost nothing on C, but on D even Matched cannot recover the full policy's improvement. A follow-up uses six independent D frames and noise tapes (5601--5606, stream IDs offset by 12,000). The mean Cheby minus Cap1 difference is $-0.30842$ (frame SE $0.00288$) with transferred rates and $-0.51985$ ($0.01275$) at Cheby's rate. Pure beats Cheby on all six at either rate. These results support depth for this white model, not the residual or a universal advantage.
+\breakpage
+\subhead{Independent problem instances}
+The next comparison changes the planted map, training inputs,
+Gaussian response perturbations and validation draw together.
+Within each of six independent instances (6501--6506) we cross
+response noise standard deviation zero or two with minibatch size
+eight or 32. Training size stays 2,048, validation size 512, and
+sampling uses replacement even without response noise. The same
+Gaussian arrays and initialization are shared across the four
+cells of a map. Rates transfer from C-noisy block zero; this tests
+transport without using new instances to retune. One optimization
+stream per map means that between-map variation also contains
+optimization variation.
+
+\begin{center}\tight
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule Cell & AdamW & Raw & Soft & BB & Gate & Cheby\\\midrule
+% begin:maps
+8/0 & 0.01719 & 0.00775 & 0.00686 & 0.01757 & 0.00815 & 0.00986 \\
+8/2 & 0.13533 & 0.15110 & 0.13237 & 0.25468 & 0.12085 & 0.14433 \\
+32/0 & 0.00681 & 0.00194 & 0.00138 & 0.00666 & 0.00112 & 0.00138 \\
+32/2 & 0.09094 & 0.10301 & 0.09630 & 0.12268 & 0.07644 & 0.08734 \\
+% end:maps
+\bottomrule\end{tabular}\end{center}
+\captext{Table 18.}{Mean MSE; row labels give batch size / noise SD. Full ten-arm results accompany the rate curves.}
+\begin{center}\tight
+\begin{tabular}{@{}llrr@{}}
+\toprule Cell & Comparator & Difference $\pm$ SE & Lower\\\midrule
+% begin:effects
+8/0 & Soft & $0.00301\pm 0.00042$ & 0 \\
+8/0 & BulkBoost & $-0.00770\pm 0.00177$ & 6 \\
+8/0 & Gate & $0.00171\pm 0.00031$ & 0 \\
+8/0 & Cap1 & $0.00002\pm 0.00002$ & 2 \\
+8/2 & Soft & $0.01196\pm 0.00207$ & 0 \\
+8/2 & BulkBoost & $-0.11035\pm 0.00619$ & 6 \\
+8/2 & Gate & $0.02348\pm 0.00103$ & 0 \\
+8/2 & Cap1 & $0.00000\pm 0.00000$ & 0 \\
+32/0 & Soft & $-0.00000\pm 0.00006$ & 4 \\
+32/0 & BulkBoost & $-0.00528\pm 0.00149$ & 6 \\
+32/0 & Gate & $0.00026\pm 0.00005$ & 0 \\
+32/0 & Cap1 & $0.00000\pm 0.00000$ & 2 \\
+32/2 & Soft & $-0.00897\pm 0.00101$ & 6 \\
+32/2 & BulkBoost & $-0.03534\pm 0.00110$ & 6 \\
+32/2 & Gate & $0.01090\pm 0.00029$ & 0 \\
+32/2 & Cap1 & $-0.00000\pm 0.00000$ & 4 \\
+% end:effects
+\bottomrule\end{tabular}\end{center}
+\captext{Table 19.}{Paired Cheby minus comparator MSE and SE over
+six maps, and maps with lower Cheby loss. Rows reuse instances.
+There is no multiplicity-adjusted discovery claim.}
+
+At batch eight with noisy responses, Gate's advantage survives a change of instances. On the original problem, holding the rate at Cheby's value instead favors Cheby by 0.00303 (paired SE 0.00178). That reversal matters: the norm of a gated step changes the useful rate. A same-rate ablation alone would have favored the wrong recipe. At strength 1.6 on matched 128 by 256 split draws, changing the residual denominator reduces mean norm from 2.792 to 0.249 against signal norm 0.742. Automatic cosine is 0.674 versus 0.139 for input; one-step alignment does not predict C performance.
+\breakpage
+\subhead{Equal elapsed budgets}
+We time schedule through update on one CPU thread, excluding
+initialization, validation, probes and logging. Two warmed blocks
+repeat three new streams with shuffled arm order, without concurrent
+sweeps by this study. Budget is the median duration of three separate
+pilot AdamW runs after warmup. Use the last completed ten-step
+checkpoint at or before the budget (including zero, capped at 150).
+This charges split work but can leave time unused. It tests fixed
+schedules, not time-retuned recipes. Budgets for noisy C, clean C and D are 52.8, 43.7, 93.4 ms.
+
+\begin{center}\tight
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule Arm & I & II & Step & MSE & Hits & ms & MiB\\\midrule
+% begin:clock
+AdamW & 0.302 & 0.316 & 150.0 & 0.13278 & 6 & 40.2 & 305.8 \\
+Raw & 1.219 & 0.858 & 48.3 & 0.51007 & 2 & 164.6 & 292.4 \\
+Soft & 0.967 & 1.052 & 55.0 & 0.35748 & 6 & 114.9 & 286.4 \\
+BulkBoost & 2.672 & 2.627 & 18.3 & 1.56527 & 0 & -- & 278.4 \\
+Gate & 1.850 & 1.725 & 25.0 & 0.49689 & 6 & 203.6 & 305.4 \\
+Cheby & 2.844 & 2.699 & 10.0 & 0.83233 & 4 & 392.7 & 315.3 \\
+Lazy & 2.027 & 1.738 & 21.7 & 0.55194 & 6 & 246.7 & 289.5 \\
+Cap1 & 2.918 & 2.227 & 16.7 & 0.65296 & 4 & 372.6 & 314.4 \\
+Pure & 2.667 & 2.664 & 16.7 & 0.68391 & 0 & -- & 283.0 \\
+RMS & 0.456 & 0.482 & 111.7 & 0.16788 & 6 & 65.5 & 288.6 \\
+Shift & 2.465 & 2.770 & 18.3 & 0.89112 & 6 & 319.8 & 296.3 \\
+Matched & 2.748 & 2.655 & 10.0 & 0.86661 & 6 & 334.6 & 300.1 \\
+LegacyGate & 1.735 & 1.667 & 23.3 & 0.66695 & 6 & 214.9 & 295.9 \\
+Unsplit & 1.282 & 1.268 & 36.7 & 0.65421 & 2 & 205.5 & 293.9 \\
+% end:clock
+\bottomrule\end{tabular}\end{center}
+\captext{Table 20.}{C-noisy. Block means in ms/step, mean completed
+checkpoint, equal-budget MSE, hits out of six runs at MSE $\le .15$,
+conditional hit time in ms and fresh-process peak RSS in MiB.
+Repeats share three seeds; misses are right-censored. RSS
+includes model and runtime. See the response report for per-seed
+block pairs and the SD across three stream means. We cannot
+isolate frequency or load on this shared host; block drift limits
+absolute and cross-machine comparisons.}
+
+\begin{center}\tight
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule Arm & Clean & Noisy & D & Clean error & D error\\\midrule
+% begin:lazy
+Raw & 0.977 & 1.038 & 1.228 & 0.10783 & 1.91927 \\
+Cheby & 1.520 & 2.772 & 2.675 & 0.09410 & 0.35787 \\
+Lazy & 1.283 & 1.882 & 2.744 & 0.14811 & 0.32142 \\
+% end:lazy
+\bottomrule\end{tabular}\end{center}
+\captext{Table 21.}{Mean ms/step for clean C, noisy C and D,
+then equal-time errors for clean C and D. Lazy uses 19 refreshes
+versus 150. The full gradient still changes on every step.}
+
+On noisy C, Lazy changes mean step time by $-32.1$\% versus Cheby; AdamW leads at equal time. On D, equal-time errors are 0.358 (Cheby), 0.911 (Cap1), 1.077 (Gate), 0.690 (AdamW) and 0.229 (Pure). These small CPU tasks establish no general speedup.
+\breakpage
+\subhead{Probe stability and limits}
+\begin{center}\tight
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule Task & Undef. & Def. & Near & 1 SE & 1.96 SE & Range (\%)\\\midrule
+% begin:uncertainty
+old A-low & 0 & 270 & 77 & 105 & 187 & 22.6--34.4 \\
+old B-noisy & 40 & 200 & 37 & 72 & 122 & 13.5--23.0 \\
+A-low-0 & 0 & 270 & 68 & 111 & 170 & 21.1--28.9 \\
+B-noisy-0 & 40 & 200 & 16 & 32 & 65 & 4.5--11.5 \\
+C-noisy-0 & 0 & 90 & 39 & 41 & 73 & 35.6--51.1 \\
+C-noisy-1 & 0 & 90 & 44 & 29 & 68 & 41.1--56.7 \\
+% end:uncertainty
+\bottomrule\end{tabular}\end{center}
+\captext{Table 22.}{Undefined and defined counts, near-band counts,
+touching either edge within one or 1.96 recorded projection SEs,
+and central 95\% bootstrap range for percent near. Resample entire
+seed trajectories 2,000 times with replacement. Undefined rows
+remain outside denominators. The projection SE holds the fitted
+directions and estimated denominator fixed. These flags measure
+sensitivity; they are not confidence intervals for latent strengths.}
+
+On the two C-noisy blocks, 39 and 44 of 90 ratios lie in band. Most are close enough to an edge to make hard labels fragile. These measurements cannot explain why Gate wins.
+
+\para{A structural limitation.}
+An example contributes one outer product per factor in C-noisy.
+At batch eight, $r_2\le8$ and $q\ge7$ on nonzero raw gradients.
+Even batch 32 cannot guarantee detection: the reverse implication
+fails. The rank argument is about the raw observation, not accumulated
+momentum. The no-split fallback abstains on the smaller batch by
+construction; zero estimated noise cannot certify clean data. Use
+independent halves when the screen lacks identifying information.
+Cached halves additionally introduce staleness.
+
+\para{A conditional descent statement.}
+Let $U_t$ include shape scaling, decay and auxiliary updates so
+$W_{t+1}=W_t-\eta_t U_t$. For an $L$-smooth loss bounded below
+by $f_*$, suppose conditional mean alignment satisfies
+$\E_t\ip{\nabla f_t}{U_t}\ge c\norm{\nabla f_t}^2$ with $c>0$
+and $\E_t\norm{U_t}^2\le V$. For deterministic positive steps,
+smoothness, conditional expectation and telescoping give
+\[
+ \frac{\sum_t\eta_t\E\norm{\nabla f_t}^2}{\sum_t\eta_t}
+ \le \frac{f(W_0)-f_*+(LV/2)\sum_t\eta_t^2}{c\sum_t\eta_t}.
+\]
+The MP component has norm at most 1.25 before shape scaling,
+but this neither bounds the whole stochastic process nor implies
+alignment. The bound tends to zero for divergent step sum and
+finite squared-step sum under the stated assumptions. We do not
+establish those assumptions for the trained networks.
+
+\block{\textbf{Decision.} For small-batch factorization, compare Gate before paying for passage. For the white quadratic, compare Pure before adding residuals. Neither is a general replacement for an unsplit optimizer.}
+\breakpage
+\appendix
+\head{Historical paired final-loss contrasts}
+\begin{center}\compact
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule Task & Baseline & Difference $\pm$ SE & Lower & Ties & Raw $p$ & Holm $p$\\\midrule
+% begin:pairs
+A & AdamW & $-0.062279\pm 0.010387$ & 10 & 0 & 0.0020 & 0.0352 \\
+A & Raw & $0.059883\pm 0.008541$ & 0 & 0 & 0.0020 & 0.0352 \\
+A & Soft & $0.038460\pm 0.009093$ & 1 & 0 & 0.0039 & 0.0352 \\
+B & AdamW & $0.004122\pm 0.000691$ & 0 & 0 & 0.0020 & 0.0352 \\
+B & Raw & $-0.000040\pm 0.000472$ & 6 & 0 & 0.9219 & 1.0000 \\
+B & Soft & $0.001516\pm 0.000549$ & 2 & 0 & 0.0234 & 0.0938 \\
+C-noisy & AdamW & $-0.003744\pm 0.000554$ & 10 & 0 & 0.0020 & 0.0352 \\
+C-noisy & Raw & $-0.039105\pm 0.001236$ & 10 & 0 & 0.0020 & 0.0352 \\
+C-noisy & Soft & $-0.005600\pm 0.000681$ & 10 & 0 & 0.0020 & 0.0352 \\
+C-clean & AdamW & $-0.001060\pm 0.000039$ & 10 & 0 & 0.0020 & 0.0352 \\
+C-clean & Raw & $0.000000\pm 0.000000$ & 0 & 10 & 1.0000 & 1.0000 \\
+C-clean & Soft & $-0.000299\pm 0.000013$ & 10 & 0 & 0.0020 & 0.0352 \\
+A-low & AdamW & $-0.006608\pm 0.001212$ & 10 & 0 & 0.0020 & 0.0352 \\
+A-low & Raw & $0.007209\pm 0.000911$ & 0 & 0 & 0.0020 & 0.0352 \\
+A-low & Soft & $0.000734\pm 0.000671$ & 2 & 0 & 0.2969 & 0.8906 \\
+B-noisy & AdamW & $0.007770\pm 0.002095$ & 1 & 0 & 0.0059 & 0.0352 \\
+B-noisy & Raw & $0.001195\pm 0.000168$ & 0 & 0 & 0.0020 & 0.0352 \\
+B-noisy & Soft & $-0.000532\pm 0.000076$ & 10 & 0 & 0.0020 & 0.0352 \\
+% end:pairs
+\bottomrule
+\end{tabular}
+\end{center}
+\captext{Table 23.}{Cheby minus baseline on ten paired evaluation seeds
+per row. Lower counts seeds favoring Cheby, ties count exactly equal
+losses. Negative differences favor Cheby. Unadjusted probabilities are
+shown for transparency, not for selection.}
+
+\para{Multiplicity and resolution.}
+Let $p_{(1)}\le\cdots\le p_{(18)}$ be the ordered raw probabilities.
+For the contrast at position $k$, the adjusted value is
+\[
+ \widetilde p_{(k)}=
+ \min\{1,\max_{1\le i\le k}(19-i)p_{(i)}\}.
+\]
+Taking a running maximum makes the adjustment invariant to reordering
+ties. The same family includes all six tasks, including the clean match.
+The verifier enumerates subset sums after putting the observed binary
+floating-point differences over a common power-of-two denominator.
+This avoids arbitrary comparison tolerances at tied statistics.
+
+\para{Precision.}
+The marginal standard error of one arm is not the standard error of
+the paired difference. For example, the C-noisy arms share variation
+in training streams. The SE column above is computed after subtraction,
+retaining covariance. All comparisons use full stored precision, not
+the rounded means in Table 2. A nonsignificant row gives no bound on
+practically acceptable differences without a specified margin.
+
+\breakpage
+\head{Historical losses and target times}
+\begin{center}\tight
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule Task & Arm & Pilot & Eval. loss $\pm$ SE & ms/step $\pm$ SE & Hits & Step & ms\\\midrule
+% begin:audit
+A & AdamW & 2.696569 & $2.477077\pm 0.014364$ & $9.424\pm 0.901$ & 10 & 10.0 & 104.8 \\
+A & Raw & 2.603825 & $2.354915\pm 0.005200$ & $10.702\pm 0.887$ & 10 & 20.0 & 227.0 \\
+A & Soft & 2.620830 & $2.376338\pm 0.005702$ & $11.304\pm 1.057$ & 10 & 13.0 & 152.1 \\
+A & Cheby & 2.624558 & $2.414798\pm 0.011289$ & $11.738\pm 0.846$ & 10 & 19.0 & 220.4 \\
+B & AdamW & 2.331405 & $2.305585\pm 0.001776$ & $18.707\pm 1.835$ & 10 & 23.0 & 416.8 \\
+B & Raw & 2.332651 & $2.309747\pm 0.001874$ & $19.599\pm 1.895$ & 10 & 28.0 & 550.1 \\
+B & Soft & 2.333678 & $2.308191\pm 0.002090$ & $19.911\pm 1.424$ & 10 & 31.0 & 604.5 \\
+B & Cheby & 2.333832 & $2.309707\pm 0.001868$ & $23.385\pm 2.271$ & 10 & 37.0 & 936.8 \\
+C-noisy & AdamW & 0.131309 & $0.133197\pm 0.001536$ & $1.232\pm 0.131$ & 10 & 55.0 & 59.1 \\
+C-noisy & Raw & 0.168949 & $0.168558\pm 0.001988$ & $1.865\pm 0.202$ & 10 & 91.0 & 161.0 \\
+C-noisy & Soft & 0.130131 & $0.135053\pm 0.001770$ & $1.717\pm 0.131$ & 10 & 51.0 & 95.2 \\
+C-noisy & Cheby & 0.129188 & $0.129453\pm 0.001538$ & $2.802\pm 0.155$ & 10 & 50.0 & 153.2 \\
+C-clean & AdamW & 0.001356 & $0.001118\pm 0.000037$ & $0.839\pm 0.191$ & 10 & 10.0 & 2.2 \\
+C-clean & Raw & 0.000065 & $0.000058\pm 0.000008$ & $1.317\pm 0.157$ & 10 & 40.0 & 58.9 \\
+C-clean & Soft & 0.000389 & $0.000357\pm 0.000014$ & $1.237\pm 0.224$ & 10 & 20.0 & 33.3 \\
+C-clean & Cheby & 0.000065 & $0.000058\pm 0.000008$ & $2.039\pm 0.119$ & 10 & 40.0 & 79.2 \\
+A-low & AdamW & 2.341993 & $2.058058\pm 0.001138$ & $14.033\pm 0.888$ & 10 & 0.0 & 0.0 \\
+A-low & Raw & 2.337945 & $2.044241\pm 0.001843$ & $16.353\pm 1.125$ & 10 & 0.0 & 0.0 \\
+A-low & Soft & 2.341617 & $2.050716\pm 0.001610$ & $15.258\pm 1.263$ & 10 & 0.0 & 0.0 \\
+A-low & Cheby & 2.343296 & $2.051450\pm 0.001719$ & $19.478\pm 1.290$ & 10 & 0.0 & 0.0 \\
+B-noisy & AdamW & 2.382650 & $2.342469\pm 0.001810$ & $24.307\pm 1.500$ & 10 & 0.0 & 0.0 \\
+B-noisy & Raw & 2.383174 & $2.349045\pm 0.000765$ & $27.378\pm 1.697$ & 10 & 0.0 & 0.0 \\
+B-noisy & Soft & 2.381307 & $2.350771\pm 0.000714$ & $26.774\pm 1.506$ & 10 & 0.0 & 0.0 \\
+B-noisy & Cheby & 2.381991 & $2.350240\pm 0.000745$ & $31.013\pm 2.222$ & 10 & 0.0 & 0.0 \\
+% end:audit
+\bottomrule
+\end{tabular}
+\end{center}
+\captext{Table 24.}{Pilot is final mean loss at the selected rate on
+three seeds. Evaluation columns use ten new seeds. Last two columns are
+conditional means at the first recorded hit. Step and milliseconds are
+zero for step-zero hits. Timing is observational.}
+
+\para{Censoring and budget.}
+For each seed take the first validation at or below the task's frozen
+target on the grid $0,10,\ldots,150$. A miss is right-censored and
+excluded from the conditional hit time. The clock is cumulative measured
+training time up to that checkpoint. Hits in this data set are complete.
+A common number of steps does not imply a common amount of compute.
+
+\para{Reading the last two tasks.}
+A-low's pilot initial loss exceeds the evaluation initial loss because
+the held files differ. B-noisy's target is worse than its pilot
+initialization. In each case reporting zero time without the initial
+condition would be misleading. The final-loss tests do not use these
+targets and training does not stop on crossing them.
+
+\breakpage
+\head{Reproduction and audit boundaries}
+\para{Offline verification.}
+In a structured extraction, run the following with Python 3.10 or later.
+For basename-only extraction omit the directory prefix. Both checks
+are offline and use only the standard library.
+\begin{verbatim}
+python -I -B -S code/verify_a02.py --check
+python -I -B -S code/verify_a02.py --check-numeric
+\end{verbatim}
+The first command regenerates the canonical certificate. The second
+checks the same typed fields with floating-point roundoff tolerance.
+Both reconstruct historical tests, selections, paired losses,
+timings, probe denominators and every results table. Digests bind
+the PDF, not the meaning of prose. The structural checks mutate
+selected expressions without importing the optimizer. They cannot
+certify numerical correctness or detect coordinated replacement
+of data and verifier. Retain the outer digest separately.
+
+\para{Tensor checks.}
+The wheel contains only the library. Use Python 3.13.5, PyTorch
+2.16.0 and pytest 9.2.0 for the recorded CPU environment. The
+receipt covers 115 cases; the offline verifier does not run them.
+After verification, for a flat tree (including one named code),
+leave both auditors in place and move, do not copy, the modules:
+\begin{verbatim}
+mkdir cheby_muon
+mv __init__.py diagnostics.py optimizer.py spectral_filter.py cheby_muon/
+unzip benchmark.zip
+\end{verbatim}
+For a structured tree instead enter \texttt{code/} and run
+\texttt{unzip ../evidence/benchmark.zip}. From either directory:
+\begin{verbatim}
+export OMP_NUM_THREADS=1 CUDA_VISIBLE_DEVICES=""
+export PYTORCH_ENABLE_MPS_FALLBACK=0
+python -B verify_a02.py --mutations
+python -B -m pytest -q -p no:cacheprovider tests
+python -B benchmarks/round2.py C-noisy 0 replay/C-noisy-0
+\end{verbatim}
+Repeat for Table 14 task and block pairs in fresh directories.
+Then run these serially. Clocks are not bitwise targets.
+\begin{verbatim}
+python -B tools/depth.py replay
+python -B tools/panel.py replay
+python -B tools/clocks.py replay
+python -B tools/paired_alignment.py replay/alignment.json
+python -B tools/precision_check.py replay/numerics.json
+\end{verbatim}
+For the old-rate sensitivity check run
+\texttt{python -B tools/clean\_replay.py results/r2 replay}.
+The revised data live in \texttt{results/r3}; earlier protocols and
+source hashes refer to their historical releases.
+\breakpage
+\begingroup
+\small
+\setlength{\parskip}{0pt}
+\begin{thebibliography}{99}
+\raggedright
+\setlength{\itemsep}{4pt}
+\bibitem{muon} K. Jordan, Y. Jin, V. Boza, You Jiacheng, F. Cesista,
+L. Newhouse and J. Bernstein. Muon: An optimizer for hidden layers in
+neural networks. 2024. \texttt{https://kellerjordan.github.io/posts/muon/}.
+\bibitem{dual} J. Bernstein and L. Newhouse. Modular duality in deep
+learning. arXiv:2410.21265, 2024.
+\bibitem{shampoo} V. Gupta, T. Koren and Y. Singer. Shampoo:
+Preconditioned stochastic tensor optimization. ICML, 2018.
+arXiv:1802.09568.
+\bibitem{adafactor} N. Shazeer and M. Stern. Adafactor: Adaptive learning
+rates with sublinear memory cost. ICML, 2018. arXiv:1804.04235.
+\bibitem{adam} I. Loshchilov and F. Hutter. Decoupled weight decay
+regularization. ICLR, 2019. arXiv:1711.05101.
+\bibitem{scale} S. McCandlish, J. Kaplan, D. Amodei and OpenAI Dota Team.
+An empirical model of large-batch training. arXiv:1812.06162, 2018.
+\bibitem{bulkboost} M. Chaitanya, T. Zhou and A. Gionis.
+Does Muon need fine-grained spectral shaping? arXiv:2610.07497.
+\bibitem{mp} V. A. Marchenko and L. A. Pastur. Distribution of
+eigenvalues for some sets of random matrices. Mathematics of the
+USSR-Sbornik 1(4):457--483, 1967.
+\bibitem{bbp} J. Baik, G. Ben Arous and S. P\'ech\'e. Phase transition
+of the largest eigenvalue for non-null complex sample covariance matrices.
+arXiv:math/0403022, 2004.
+\bibitem{rect} F. Benaych-Georges and R. R. Nadakuditi. The singular
+values and vectors of low rank perturbations of large rectangular random
+matrices. arXiv:1103.2221, 2011.
+\bibitem{gd} M. Gavish and D. L. Donoho. Optimal shrinkage of singular
+values. arXiv:1405.7511, 2014.
+\bibitem{opt} R. R. Nadakuditi. OptShrink: An algorithm for improved
+low-rank signal matrix denoising by optimal, data-driven singular value
+shrinkage. arXiv:1306.6042, 2013.
+\bibitem{zhang} Yihan Zhang. Eigenvalue and eigenvector approximation for
+random matrices using low-degree polynomials. arXiv:2609.28781.
+\bibitem{noiry} N. Noiry. Spectral measures of spiked random matrices.
+arXiv:1903.11731, 2019.
+\bibitem{tilt} S. A. Rastegar and S. Tallavarjula. Projective entropy
+deletion and tilted bulk spectral measures below BBP. Zenodo preprint,
+doi:10.5281/zenodo.20616323.
+\bibitem{noise} P. Beneventano, M. Abdelmoneum and T. Poggio. The
+spectral dynamics and noise geometry of Muon. arXiv:2606.08388.
+\bibitem{structure} X. Chen, B. Li, L. Wang and P. Lu. When and how
+does Muon precondition? The role of structured gradient noise.
+arXiv:2610.31728.
+\bibitem{lora} E. J. Hu, Y. Shen, P. Wallis, Z. Allen-Zhu, Y. Li,
+S. Wang, L. Wang and W. Chen. LoRA: Low-rank adaptation of large
+language models. ICLR, 2022. arXiv:2106.09685.
+\bibitem{holm} S. Holm. A simple sequentially rejective multiple test
+procedure. Scandinavian Journal of Statistics 6:65--70, 1979.
+\end{thebibliography}
+\endgroup
+\end{document}

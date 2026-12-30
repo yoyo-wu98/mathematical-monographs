@@ -1,0 +1,1552 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+\documentclass[11pt]{article}
+\usepackage[letterpaper,textwidth=6.35in,textheight=9.16in,centering]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,array}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newcommand{\R}{\mathbb R}
+\newcommand{\N}{\mathbb N}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\co}{\operatorname{conv}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\KL}{\operatorname{KL}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\DeclareMathOperator{\argmin}{arg\,min}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\title{\Large\bfseries Spectral Envelopes, Vector Budget Transport, and
+Coordination Gaps in Multi-Agent Verification and Information Design}
+\author{Shuang (Yoyo) Wu\\[2pt]\normalsize Bank of China}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+When can a scheduler convert unused resources into a higher probability
+that every answer is correct? For independent finite stochastic tasks
+we recover every vector hard-cap optimum, up to one polynomial factor,
+from prices on realized or reserved costs. This holds against unknown
+input strings even when the robust log value is nonconvex. For known
+laws the price order characterizes simultaneous transport of successful
+cost measures. A separate tilt of safe transitions shows that failure
+stays bounded away from zero at the critical mean below the sure cap.
+We link these prices to worst-direction information design: full
+product interactions tensorize, while in the exhaustive signed-axis
+contact model a masked floor becomes a discounted hit game. Its
+coordination premium is an entropy optimization with an exact
+total-correlation criterion. Two companions isolate the effect of
+wire charges on a finite audit and the sharp uniform precision needed
+for finite sequential testing over refinements of a binary verdict.
+\end{abstract}
+
+\section{Which comparison survives composition?}
+
+Two tests share three queries. In Section~4 a scheduler that reallocates
+an unused query attains all-correct probability $18/25$, against $63/100$
+for the best advance reservations. Can this advantage persist per task
+on a logarithmic scale? With several resources, which conversions of
+successful runs does a comparison at all resource prices guarantee?
+
+Theorem~\ref{th:deadline} prices a finite task before composing it.
+For each vector of nonnegative prices $t$, discount a successful path
+of cost $u$ by $e^{-t\cdot u}$. One can charge either actual costs
+or the maxima promised before play. Both discounted games multiply.
+The difficult direction converts prices back to pathwise budgets:
+we smooth a common plan mixture for each guessed input type, exchange
+the mixture and price optimizations, then round tilted counts toward
+the free atom. A two-color task shows why assuming convexity of the
+robust log value would exclude relevant examples. Under known laws a
+single supplier works for every target policy, with transport chosen
+afterwards (Corollary~\ref{cor:transport}). A different argument is
+needed when the question is how fast \emph{failure} decays
+(Proposition~\ref{pr:failure}).
+
+Now let two senders each measure one of two contrasts. If the receiver
+needs both matched products, independent uniform choices waste half
+their mass on mismatches. A shared index avoids that waste but leaves
+two directions unmeasured on the full interaction space. In the
+\emph{exhaustive signed-axis contact model}, only signed coordinate
+vectors occur and every index has a pair balancing the prior. Then
+an adversary choosing a direction reduces to choosing a coordinate.
+Proposition~\ref{pr:bridge} identifies the resulting priced design
+problem with the scheduler's one-copy discounted game and determines
+exactly when forbidding shared randomness costs an exponential factor.
+
+The scheduler sees all replies; its jobs are not separated strategic
+players as in parallel repetition \cite{raz,hol}. For verification
+with fixed proposal and test kernels (including inference with
+verifiable rewards, cf.~\cite{iy}), the task includes the joint law
+of candidate quality and test histories. Marginal sensitivities do
+not specify that law. We make no learning claim.
+
+Sections~3--4 and 6 ask how to compose a given experiment. Two
+companions ask what must be specified \emph{before} composition.
+Section~5 changes the price of a query by placing the sites in space
+(Theorem~\ref{th:commit}); Section~7 changes what the query reveals
+by rounding its score (Theorem~\ref{th:round}). Both yield finite
+tasks after fixing a horizon and integer charges. The two-error cost
+objective and unbounded stopping problem require separate arguments.
+
+\paragraph{Proposition-level prior-art deltas.}
+The two preorders below are distinct. The spectral interpretation of
+the deadline result is via the second one for known laws. Table~\ref{tab:delta}
+distinguishes the comparison results from the companion duals.
+
+\begin{table}[!htbp]
+\caption{What is inherited, and what is proved here.}\label{tab:delta}
+\centering\small
+\renewcommand{\arraystretch}{1.10}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.14\linewidth}
+>{\raggedright\arraybackslash}p{.36\linewidth}
+>{\raggedright\arraybackslash}p{.43\linewidth}@{}}
+\toprule
+Result & Closest input & Difference and scope\\
+\midrule
+Props.~1--2 & Strassen (1988), Zuiddam, Vrana \cite{str,zui,vra,refine};
+leakage \cite{leak}. &
+Visible-tag channels (some points) and successful-cost envelopes
+(all points). Section~7 uses only fixed-input garbling.\\
+T1 & Boolean discounted tensorization \cite[Lemma~5]{bb};
+scalar hard caps, minimax and tilted costs \cite[Thm.~2]{beo};
+query direct products \cite{druck}. &
+Stochastic vector caps ($d\ge2$), including zero faces, reservation
+contact and unknown-type Sion smoothing despite nonconvex robust log
+values. Bellman recursion itself is standard.\\
+Cor.~1 & Scalar stop-signal strategies \cite[Sec.~7, Thm.~9]{beo};
+convolution orders and relative submajorization
+\cite{an,fritz,large,pvw}. &
+One polynomially amplified supplier across known-law targets;
+separate transports, discardable mass. No online stop oracle.\\
+Prop.~3 & Exact mean sets the scalar fixed-success threshold and the
+zero of the success rate \cite[Thm.~10]{beo}. &
+Safe tilt and second moments give $\Omega(1)$ failure at
+$r=\mu<K$; reservation boundary $K$.\\
+T2 & Planar diagonal prices \cite{euclid,atg}; Alp\"oge's development
+\cite{alp,eto}; finite LP duality. &
+Two conditional errors under an extra audit contract. Finite comparator
+gaps with and without wires; no new spectral point.\\
+Lemma~1, T3 & E-optimality \cite{kie,puk,det}; product interaction
+designs \cite[Thm.~1]{sch}; posterior splitting \cite{kg}. &
+Tensor the state-price majorants as well as trace-one matrices under
+the full joint Bayes equalities. A design dual, not a character.\\
+T3, Prop.~4 & Shearer and Friedgut \cite{she,fri}; fixed-support
+entropy \cite[Defs.~2.2--2.3]{cvz}; multiple senders and Bayes
+correlation \cite{gk,rich,bm,bm2}. &
+Signed-axis design reduces to product approximation in
+order-$\infty$ divergence. Entropy duality then gives the priced
+gap; obedience alone does not select a robust design.\\
+T4 & Wald, Wald--Wolfowitz \cite{wald,ww}, Hoeffding \cite{hoe};
+quantized detection and KL/TV bounds \cite{nwj,fsp}. &
+Fixed dyadic observation map: sharp uniform testing cutoff versus
+individual thresholds and exact finite-error losses. No tensor claim.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In particular, the scalar relation-query transform of \cite{beo}
+has $I_\rho=-\mathcal L_D$ in corresponding coordinates $z=e^{-t}$;
+their discounted score is not our reservation value $H$. For fixed
+tasks their known-law and worst-case lower factors have orders
+$n^{-1/2}$ and $n^{-1}$ respectively. Our polynomial can be much
+worse. Even the lottery over scalar caps follows readily from
+cap-wise bounds. Here the type construction can depend on the vector
+cap; the supplier mixes over a whole lattice box. Neither construction
+improves the scalar universal stopping result. Likewise the first-order
+fixed-success cap $n\mu+O(\sqrt n)$ in the known-law setting of
+\cite{beo} does not give a failure bound at $\lfloor n\mu\rfloor$.
+
+\section{Two ordered algebras}
+
+\subsection{Channels and visible labels}
+
+Fix $k\ge1$. A finite stochastic tensor $K$ has an input $x$ and
+outputs $v=(v_1,\ldots,v_k)$, with $K(v\mid x)\ge0$ summing to one
+over $v$ for each $x$. A prior makes this a probability tensor.
+For a committee the input is the truth and the outputs are potential
+verdicts. For persuasion use the state as input and the sender signals
+as outputs, including a shared public seed if used. The product is
+independent conditional on the input pair; each site receives its pair
+of outputs. In $K\oplus L$ the input selects a summand, and every
+output carries its tag. This is not an unlabelled mixture.
+
+Write $K\preceq L$ when
+\[
+ K(v\mid x)=\sum_{u,w} A(u\mid x)L(w\mid u)
+                         \prod_{i=1}^k B_i(v_i\mid w_i)
+\]
+for stochastic kernels. The input encoder is unrestricted; the output
+maps are local. On fixed states with $A$ the identity, postprocessing
+is a local form of Blackwell garbling \cite{black}. Allowing $A$ is
+useful for channels, but need not preserve the value of a particular
+decision problem with a fixed prior.
+
+\begin{proposition}[Channel preorder]
+All input and output alphabets of nonzero channels are finite and
+nonempty. Up to alphabet relabelling, adjoining a formal bottom zero gives a
+Strassen preorder with unit the constant singleton channel. For every
+nonempty set $J$ of sites, a spectral point is
+\[
+             L_J(K)=\sum_{v_J}\max_x K_J(v_J\mid x).
+\]
+\end{proposition}
+\begin{proof}
+Composition proves transitivity. Parallel kernels simulate products;
+kernels branching on the visible tag simulate sums. Pairing and
+retagging give the semiring identities, including distributivity.
+The maximum cannot increase under input averaging. Moving the maximum
+inside the output sum and using stochasticity proves monotonicity
+under local postprocessing. Products separate the maxima and sums
+separate the tags. The numeral $m$ broadcasts one of $m$ symbols;
+$L_J(m)=m$ and injections realize the natural order. Every nonzero
+channel can be discarded to one. Conversely an encoder can sample
+the entire output tuple and broadcast its index, so a finite numeral
+dominates any channel. Hence for any $a,b$ with $b\ne0$, $a\preceq mb$
+for some $m$.
+\end{proof}
+In particular, by Strassen's asymptotic comparison theorem
+\cite{str,zui}, $K^{\otimes n}\preceq m_n L^{\otimes n}$ for
+integers $m_n\ge1$ with $\log m_n=o(n)$ if and only if every
+monotone unital real character orders $K$ below $L$. Operationally
+$m_n$ gives the input encoder an extra noiseless broadcast label.
+One may apply the theorem to a skeleton of finite alphabets. The
+formula for $L_J$ is the exponential of maximal leakage for a full-support
+input \cite{leak}. We neither classify this channel spectrum nor
+identify it with the cost spectrum below. In particular, broadcasting
+an output tuple may violate a sender's private-information constraint.
+
+\subsection{Successful cost measures}
+
+For a fixed law a policy induces a subprobability $a_u$ of success
+at total cost $u\in\N^d$ (zero included), represented by
+$a(z)=\sum_u a_u z^u$. Use $0^0=1$. Throughout this algebra the
+entries are finitely supported nonnegative measures, hence polynomials;
+unnormalized sums may have mass above one. A finite menu $A$ has envelope
+\[
+                D_A(z)=\max_{a\in A} a(z),\qquad z\in[0,1]^d .
+\]
+We require $D_A(0)>0$ except for the zero menu. Randomization over
+the menu does not change its envelope. With tags, choose a policy
+in each summand, so addition takes all pairwise sums. Independent
+parallel choices give pairwise products. We identify equal envelopes
+and use pointwise order. This quotient matters: raw policy sets need
+not distribute, since a tag can change the policy in the other factor.
+Section 3 gives the pointwise order an operational characterization
+without assuming this identification.
+
+\begin{proposition}[Complete cost spectrum]
+The envelope semiring has a Strassen preorder. All its monotone unital
+homomorphisms to $\R_+$ are evaluations at $z\in[0,1]^d$.
+\end{proposition}
+\begin{proof}
+Addition and multiplication are pointwise; positive elements are
+bounded between positive constants. A character fixes constants by
+rational approximation. Write $z_i$ for the formal coordinate and
+$t_i=\phi(1+z_i)-1\in[0,1]$. On positive-constant polynomials the
+character extends by differences to the real polynomial ring: every
+polynomial is a difference of two such polynomials and equality of
+differences can be cross-added. Thus it evaluates them at $t$.
+
+First let $a_1,\ldots,a_m$ all have positive constant term. Put
+$D=\max_i a_i$. Pointwise $a_i^n\le D^n\le\sum_j a_j^n$ for all $i$.
+Applying $\phi$ and taking $n$th roots squeezes $\phi(D)$ between
+$D(t)$ and $m^{1/n}D(t)$, hence $\phi(D)=D(t)$.
+Adding the same positive constant to all entries of any menu and
+then subtracting it from the answer removes the extra hypothesis.
+The coordinates $1+z_i$ distinguish all evaluations.
+\end{proof}
+In this quotient pointwise comparison already implies comparison at
+every power. The substantive question is whether that comparison
+controls the underlying measures before quotienting.
+
+\section{The deadline problem}
+
+Fix a finite nonempty input set $\mathcal Y$. A local task is a
+finite rooted decision tree with finitely many
+actions at each history. A hidden input $y\in\mathcal Y$ determines the conditional
+response kernels and terminal probability of a correct answer.
+Equivalently sample a private random tape at the outset. Action costs
+are known nonnegative integer vectors, paid before the response.
+A free stop is always possible. Some randomized free policy succeeds
+with probability at least $g>0$ for every input. A deterministic
+policy $\pi$ is a complete contingent plan. For example, it may
+generate a second candidate only after a rejection, then choose
+between the two using both score histories. Put
+\[
+ a_{\pi y}(u)=\Prob_y^\pi\{\text{correct},\,T=u\},\qquad
+ f_{\pi y}(t)=\sum_u a_{\pi y}(u)e^{-t\cdot u},\quad t\ge0 .
+\]
+A known distribution is represented by a single input whose private
+tape samples that law. In the robust model an adversary fixes any
+input string before seeing the policy coins. Tapes are independent
+given that string. Success means that \emph{every} answer is correct.
+
+Let $P_n(B)$ be the best minimum success with total pathwise cost at
+most $B\in\N^d$. Arbitrary interleaving and common randomness are
+allowed. The comparator $R_n(B)$ draws all local plans in advance
+with total reservations at most $B$, then runs each locally. It can
+correlate these draws. A plan reserves $m_\pi$, the componentwise
+maximum cost over possible paths and inputs, even if the maxima occur
+on different paths. Unreachable branches can be pruned. In particular
+one cannot release an unused reservation.
+
+For mixtures $w$ over plans define
+\begin{align*}
+ D(t)&=\max_w\min_y\sum_\pi w_\pi f_{\pi y}(t),\\
+ H(t)&=\max_w\min_y\sum_\pi w_\pi f_{\pi y}(0)e^{-t\cdot m_\pi},\\
+ \mathcal L_F(r)&=\inf_{t\ge0}\{t\cdot r+\log F(t)\}.
+\end{align*}
+Here $D(t)$ uses log-price coordinates, so in the known-law case it
+means $D_A(e^{-t})$. Robust values are games, not assumed to be
+elements of the envelope semiring. All logs are natural except for
+wire dimensions.
+
+\begin{theorem}[Deadline and reservation dichotomy]\label{th:deadline}
+For each fixed finite task there is a polynomial $Q$ such that for
+all $n\ge1$ and $B\in\N^d$, with $r=B/n$,
+\[
+ \frac{\exp(n\mathcal L_F(r))}{Q(n)}
+       \le V_n(B)\le\exp(n\mathcal L_F(r)),
+ \quad (V,F)=(P,D)\ \text{or}\ (R,H).
+\]
+Consequently for fixed strictly positive $r$ and $B=\lfloor nr\rfloor$
+the log success gain per task tends to
+$\mathcal L_D(r)-\mathcal L_H(r)$. It vanishes exactly when
+some minimizer of $t\cdot r+\log H(t)$ has $D(t)=H(t)$.
+Otherwise the gain is strict. In the known-law case the two rates
+agree at all positive budgets if and only if the two envelopes agree
+everywhere.
+\end{theorem}
+
+\subsection{Upper bound: what tensorizes exactly}
+
+Simultaneous queries can be serialized while ignoring replies until
+the batch ends. Free stops revealing no information may be deferred
+with their decisions frozen; equivalently retain a stopped factor
+equal to its conditional success probability.
+For any known prior, at a local history $h$ write $b(h)$ for the
+best probability of an immediate correct decision. With posterior
+predictive probabilities $p(o\mid h,a)$, the discounted Bellman
+recursion is
+\[
+ U(h)=\max\left\{b(h),\ \max_a e^{-t\cdot c(a)}
+                     \sum_o p(o\mid h,a)U(hao)\right\}.
+\]
+At terminal histories omit the second term. Under independent priors,
+conditioning on the full transcript preserves the product posterior:
+the likelihood is a product of local likelihoods times action-choice
+factors independent of the hidden inputs given the past. Conditional
+on policy coins the same argument applies. Thus the product of the
+current $U$'s times the discount already incurred is a nonnegative
+supermartingale. It bounds the expected discounted joint reward.
+Running individual optimizers attains equality.
+
+By finite minimax choose a least favorable single-input prior for
+$D(t)$. Against its product no adaptive policy beats $D(t)^n$ in
+discounted success, and independent one-copy maximin plans guarantee
+that value on every string. For reservations, use the least favorable
+prior for the matrix of reserved payoffs and condition on the chosen
+plans. This gives the corresponding equality for $H$. A hard cap
+forces realized discount at least $e^{-t\cdot B}$, proving both upper
+bounds. This argument concerns a success transform, not a product of
+failure probabilities.
+
+\subsection{Lower bound: a policy for an unknown type}
+
+Here is the multivariate step. Write $a_{\pi y}$ for either the
+realized measure or its replacement by the same total mass at $m_\pi$.
+Let $a_{wy}$ be its mixture, and $f_{wy}$ the transform. For each
+input type $q_y=n_y/n$, restrict mixtures to
+$W_\eta=(1-\eta)\Delta+\eta w_0$, where $w_0$ is the free policy and
+$\eta=1/(n+1)$. For fixed $t$ a smoothed maximin mixture has
+$f_{wy}(t)\ge(1-\eta)F(t)$ for every $y$. Therefore
+\begin{align}
+ \max_{w\in W_\eta}\inf_{t\ge0}
+ \left[t\cdot r+\sum_y q_y\log f_{wy}(t)\right]
+ &\ge \mathcal L_F(r)+\log(1-\eta). \label{eq:sion}
+\end{align}
+Indeed the order of max and inf can be exchanged by Sion's theorem \cite{sion}:
+the mixture set is compact convex, the expression continuous concave
+in $w$ and convex in $t$ by log-sum-exp. Smoothing ensures finite
+logs even on a face. Compactness on the mixture side suffices;
+the infimum over prices is upper semicontinuous in the mixture.
+No convexity of $\log F$ in the robust game is
+needed.
+
+Fix an optimizing $w$ in (\ref{eq:sion}). Independently use this
+\emph{same} mixture at all positions; no knowledge of which positions
+carry which input is required. For types with $n_y>0$ define
+\[
+ J(p)=\sum_y q_y\sum_u p_y(u)\log\frac{a_{wy}(u)}{p_y(u)} .
+\]
+The $p_y$ are probability vectors supported on positive coefficients;
+zero summands are omitted. The infimum at this $w$ equals
+\begin{equation}\label{eq:types}
+       \max\{J(p):\ \sum_y q_y\E_{p_y}u\le r\}.
+\end{equation}
+To see this, if $r_j=0$, discard terms with $u_j>0$ by sending
+$t_j$ to infinity. This gives the same infimum by monotonicity.
+In the remaining coordinates a minimizer exists: the objective grows
+at infinity because $a_{wy}(0)\ge\eta g$. Normalize
+$a_{wy}(u)e^{-t\cdot u}$ to get $p_y$. The first-order conditions
+give feasibility with equality on positively priced coordinates.
+Substitution proves equality; the reverse inequality for any feasible
+$p$ follows from nonnegativity of relative entropy. This also covers
+the case of no remaining coordinates.
+
+For an optimizer of \eqref{eq:types}, round each nonzero-cost count
+$n_yp_y(u)$ down and transfer its residual to zero. The resulting
+$\hat p_y$ remain feasible. Let $M\ge1$ bound the number of cost
+atoms per input, including the zero-cost atom. At most $M-1$ counts
+decrease, each by less than one, so the zero count gains
+$\Delta_0\in[0,M-1]$ in at most $M-1$ transfers. The linear log-mass
+term in $nJ$ loses at most $M\log((n+1)/g)$ per input: coefficients
+removed are at most one and zero has mass at least $g/(n+1)$.
+Each transfer changes
+each affected $k\log k$ by at most $1+\log(n+1)$: use convexity
+for increments of length at most one and the minimum $-1/e$ near
+zero ($0\log0=0$).
+Thus $nJ(\hat p)\ge nJ(p)-O(\log(n+1))$, uniformly in the budget.
+
+The elementary type bound for each input reads
+\[
+ \binom{n_y}{(n_y\hat p_y(u))_u}
+ \ge (n_y+1)^{-M}\exp\{n_y H_{\rm ent}(\hat p_y)\},
+\]
+where $H_{\rm ent}$ is entropy in nats. Indeed, the prescribed counts
+are a mode under their own frequencies. Multiplying by the coefficient masses shows that the
+probability of all successes with these counts is at least
+$\exp(nJ(p))/(n+1)^{O(1)}$. The factor $(1-\eta)^n$ is bounded away
+from zero. Guess the input type uniformly among at most
+$(n+1)^{|\mathcal Y|}$ possibilities, where $\mathcal Y$ is the
+finite input alphabet. For the realized-cost policy, stop before any
+unaffordable action and use free decisions thereafter. For reservations
+draw the entire list and replace an over-budget list by free plans.
+Neither change destroys the counted event. With $s=|\mathcal Y|$,
+taking $M$ to cover both menus, the preceding estimates allow
+$Q(n)=e^{1+2sM}g^{-sM}(n+1)^{4sM+s}$, since
+$(1-\eta)^n\ge e^{-1}$.
+
+\subsection{Equality, interpretation and simultaneous conversion}
+
+On compact subsets of strictly positive budgets minimizers are uniformly
+bounded since $1\ge F(t)\ge g$. This gives continuity and justifies
+rounding $nr$. Since $D\ge H$, equality of the minima forces any
+minimizer for $D$ to minimize for $H$ with pointwise equality. The
+converse follows by testing the stated minimizer. In the known-law
+case $\log F$ is convex nonincreasing, a maximum of log-Laplace
+transforms of nonzero measures. At any finite $t$ take the negative
+of a supporting slope as $r\ge0$. Then
+$\mathcal L_F(r)=t\cdot r+\log F(t)$. If some $r_j=0$, approach
+from above: monotonicity and testing this same $t$ give continuity
+in that direction. Hence $\log F(t)=\sup_{r>0}
+(\mathcal L_F(r)-t\cdot r)$, proving the last assertion of
+Theorem~\ref{th:deadline}. \hfill$\square$
+
+For a known law, at a price with all components positive, contact
+$D=H$ is equivalent to a discounted optimal plan whose successful
+paths all cost its reservation. Indeed every reserved optimizer must
+otherwise improve when charged the actual cost. Here and below
+paths in this test have positive probability. With zero prices use
+equality of \emph{priced} costs. The supporting budget must still be
+checked. In extended-real notation,
+$\mathcal L_F(r)=-(\log F+\iota_{\R_+^d})^*(-r)$, where $\iota$
+is zero on the indicated cone and $+\infty$ elsewhere. This
+Legendre--Fenchel transform need not recover a nonconvex log value.
+
+\begin{corollary}[Operational completeness]\label{cor:transport}
+For two known-law tasks $A,B$ with the same resource coordinates,
+$D_A\le D_B$ everywhere if and only if the following holds.
+There is a polynomial $R(n)$ such that for every $n\ge1$ one
+policy on $B^n$, amplified by $R(n)$, can supply the successful
+cost measure of every policy on $A^n$ by discarding mass and moving
+it only to componentwise larger costs. The transport may depend on
+the target policy.
+\end{corollary}
+\begin{proof}
+For each possible cost vector $u$ of $A^n$, run the lower construction
+on $B^n$ with cap $u$. By the upper bound the target atom at $u$ is
+at most $\exp(n\mathcal L_{D_A}(u/n))$. The supplying branch has
+at least this much successful mass divided by $Q(n)$, all at costs
+$\le u$. Mix uniformly over a bounding integer box of $O((n+1)^d)$
+vectors. Amplification by the box size times $Q(n)$ lets each branch
+supply its own atom, with no double counting. Conversely integrate
+$e^{-t\cdot u}$ against the comparison and take an optimal independent
+discounted policy on $A^n$. Then $D_A(t)^n\le
+\operatorname{poly}(n)D_B(t)^n$. Take roots and use continuity at
+zero discount coordinates in the original cube.
+\end{proof}
+For heterogeneous independent tasks from a fixed finite list, in
+fixed integer proportions, group one period into a single task.
+With $m_j$ occurrences of class $j$ per period its realized transform
+is $\prod_j D_j(t)^{m_j}$ by the same product-prior upper bound and
+independent lower bound. For reservations use only lists of local
+plans within a period, charging the sum of their individual maxima.
+The same argument then gives $\prod_j H_j(t)^{m_j}$. In particular
+equality at a positive budget per period requires simultaneous
+pointwise contact at a minimizing price of the reserved transform.
+This follows because all factors are positive and every realized
+factor is at least its reserved counterpart.
+
+Corollary~\ref{cor:transport} is a statement about measures, not an ability to recognize a
+successful run online. Amplification scales mass, not success odds.
+It explains why a quotient by envelopes is useful even though at
+one copy the set of available policies contains more information.
+
+\subsection{An adversarial two-resource separation}
+
+Take $n=2m$ tasks and cap $(m,m)$. Each hidden input is a sign
+and a bias $q\in\{1/3,2/3\}$, fixed before play. A free observation
+shows red with probability $q$ and blue otherwise, independently
+given the inputs. Only buying the displayed color, for one unit of
+its own resource, reveals the sign; otherwise one must guess. Neither
+color can substitute for the other. Uniform independent signs give
+an upper bound, attained conditionally by fair independent fallback
+guesses. At discounts $x=e^{-t_1},y=e^{-t_2}$ put
+$X=\max(x,1/2),Y=\max(y,1/2)$. The same buy-or-guess decision
+optimizes both biases after each flag, hence
+\[
+ D(t)=\min\{2X+Y,X+2Y\}/3.
+\]
+At discount pairs $(1/2,1),(1,1/2)$ this is $2/3$. At their
+geometric midpoint it is $1/\sqrt2>2/3$. This is a strict violation
+of convexity of $\log D$ in prices, even though each fixed law
+has a convex log envelope. Thus one cannot apply the known-law
+supporting-slope argument directly. In \eqref{eq:sion} convexity
+is needed before taking the robust value.
+
+The first price gives $P_{2m}\le(8/9)^m$ (the cap is suppressed).
+Conversely buy whenever possible. For each bias string the geometric
+mean of the probabilities of the $\binom{2m}m$ balanced colorings is
+$\prod_j\sqrt{q_j(1-q_j)}=(2/9)^m$: each position is red half
+the time. All these colorings fit. Thus
+\[
+ \frac{(8/9)^m}{2m+1}\le\binom{2m}m(2/9)^m\le P_{2m}\le (8/9)^m.
+\]
+More precisely, if $K_R$ counts reds, the exact optimum is the least
+$\E 2^{-|K_R-m|}$ over bias strings. Even with all flags visible
+the excess cannot be bought, and the fair-sign converse is attained.
+
+For reservations uniformly permute $m$ red-only and $m$ blue-only
+plans. On a bias $q$ their successes are $(1+q)/2$ and $1-q/2$,
+with product $5/9$ for either bias. The geometric mean over assignments
+of the all-correct probability is $(5/9)^m$. Conversely take all
+$q=2/3$ and fair signs. At $(x,y)=(2/3,5/6)$ the discounted
+successes for reserving neither, red, blue or both are bounded by
+$1/2,5/9,5/9,5/9$ respectively. Multiplication and removal of
+the cap discount give
+\[
+ R_{2m}\le (5/9)^{2m}/(xy)^m=(5/9)^m,
+\]
+so equality holds. The pooled base per task is $2\sqrt2/3$;
+the reservation base is $5/9$ per \emph{pair}, or $\sqrt5/3$
+per task. The limiting log premium per task is $\tfrac12\log(8/5)$.
+Already $m=1$ gives $13/18$ versus $5/9$.
+
+\section{Exponential reliability and the choice of comparator}
+
+If success decays exponentially the failure exponent is zero. Even
+$\mathcal L_D=0$ does not specify reliability. Here we locate a
+different boundary, for a scalar budget under a known law. Prune
+zero-probability branches. Call a plan \emph{sure} if it succeeds
+almost surely. When such plans exist write
+\[
+ \mu=\min_{\pi\ {\rm sure}}\E T_\pi,\qquad
+ K=\min_{\pi\ {\rm sure}}\max T_\pi .
+\]
+Use $+\infty$ for the exponent of zero failure.
+
+\begin{proposition}[Reliability boundary]\label{pr:failure}
+Let $B=\lfloor nr\rfloor$. Without a sure plan both failure exponents
+are zero. Otherwise at $r\ge K$ both failures are zero. Below $K$
+the reservation failure exponent is zero. In this last range the
+pooled lower exponent $\liminf_n -n^{-1}\log(1-P_n(B))$ is strictly
+positive exactly when $r>\mu$; for $r\le\mu$ the limit is zero.
+If $\mu<K$, then $1-P_n(\lfloor n\mu\rfloor)=\Omega(1)$, with
+a constant depending only on the task.
+The same conclusions hold for worst input when a finite transitive
+group on inputs preserves the experiment, costs and correctness by
+relabeling, with $\mu,K$ computed under the uniform law.
+\end{proposition}
+\begin{proof}
+Without a sure plan use $D(0)<1$. Below $K$, at least $n-B/K$
+reservations are smaller than $K$, each with success bounded away
+from one. Condition on the list. Above $\mu$, run independent
+minimum-mean sure plans and truncate. Overrun is exponentially rare
+by the bounded-variable Chernoff bound. At or above $K$ the minimum-cap
+sure plan fits without truncation.
+
+Call a local history safe if it admits a sure continuation. Let $V(h)$
+be the minimum mean remaining sure cost there. A safe action has only
+safe children, or is a certain correct stop. On such actions
+$V(h)\le c+\E V(h')$, with continuation zero at a correct stop.
+Follow a pooled policy up to completion or just before its first
+unsafe action. Cost paid plus the sum of remaining potentials is a
+submartingale until then. It starts at $n\mu$, ends at most
+$B+nM\one_{\rm unsafe}$ for a fixed positive bound $M$ on $V$, and
+has bounded duration. If $r<\mu$, the probability of an unsafe action
+is therefore bounded below by a positive constant. Given such an
+action, even the best continuation on that task fails with probability
+bounded away from zero by finiteness. Other tapes supply only
+randomization conditional on the history.
+
+Consider the boundary $r=\mu<K$. Perturb every safe nonterminal
+action's transition probabilities proportionally to
+$p(o\mid h,a)\exp(\eps V(hao))$, leaving other kernels and terminal
+correctness probabilities fixed. These history kernels define a valid
+experiment with the same supports; sure plans do not change. Each
+originally minimum-mean sure plan satisfies backward equality on
+reached histories. Along its path
+\[
+ T-\mu=\sum_j \{V(h_{j+1})-\E[V(h_{j+1})\mid h_j]\},
+\]
+ending at zero continuation. This sum is also the derivative at zero
+of the path log likelihood. Differentiating the finite expectation
+gives $\left.\frac{d}{d\eps}\E_\eps T\right|_0=\Var(T)>0$:
+a constant cost $\mu$ would contradict $K>\mu$. There are only
+finitely many plans. All minimizers have derivative bounded below
+by a common positive constant, and other sure plans start with
+strict slack. Thus $\mu_\eps\ge\mu+a\eps$ for some $a>0$ and all
+sufficiently small $\eps>0$.
+
+Take $\eps=n^{-1/2}$ for large $n$. Include the scheduler's coins
+in the initial history and let $A$ denote an unsafe attempt. Under
+the tilted law run the stopped submartingale above with the
+\emph{tilted} minimum sure costs. Pad with zeros to $Hn$ increments,
+where $H$ bounds local depth including stops. Each increment $X$ has
+$|X|\le C$ uniformly, since path costs are bounded. On $A^c$ the
+process falls from $n\mu_\eps$ to at most $\lfloor n\mu\rfloor$.
+For $\lambda>0$, conditional Hoeffding \cite{hoe} and nonnegative
+drift give $\E_\eps[e^{-\lambda X}\mid\mathrm{past}]
+\le e^{\lambda^2 C^2/2}$. Iterating and taking
+$\lambda=a/(HC^2\sqrt n)$ gives
+$\Prob_\eps(A^c)\le e^{-a^2/(2HC^2)}$.
+
+Let $R$ be the tilted-to-original likelihood ratio of this stopped
+history, including the attempted action. Only safe transitions
+contribute; action choices and padding cancel. For each factor
+$L=e^{\eps U}/\E_0[e^{\eps U}\mid\mathrm{past}]$ with
+$U=V(h')\in[0,M]$, Jensen in the denominator and Hoeffding on
+$2\eps U$ give $\E_0[L^2\mid\mathrm{past}]\le e^{\eps^2M^2/2}$.
+Thus $\E_0 R^2\le e^{HM^2/2}$. Cauchy--Schwarz yields
+\[
+ \Prob_0(A)\ge\frac{\Prob_\eps(A)^2}{\E_0 R^2}
+ \ge (1-e^{-a^2/(2HC^2)})^2 e^{-HM^2/2}.
+\]
+The original conditional error floor on $A$ now proves the claim
+uniformly over policies. At $\mu=K$ a sure plan already fits.
+Finally independent uniform group relabellings equalize success on
+all input strings at its uniform-prior value while preserving both
+budget constraints.
+\end{proof}
+
+For example, a fair label is revealed by one query on an easy flag
+and two on a hard flag. Flags are independent fair coins,
+hidden until the first query on that task has been paid. Until
+revelation, only a fair guess is possible. For $3/2<r<2$ the failure
+probability is between half and all of
+$\Prob\{\operatorname{Bin}(n,1/2)>B-n\}$. Indeed, on overrun some
+independent label must remain hidden; running to completion in order
+succeeds off that event. By the largest term and the type bound, the
+pooled failure exponent is exactly $\mathrm{kl}(r-1\Vert1/2)$,
+where $\mathrm{kl}$ denotes binary relative entropy. At $r=7/4$
+it is $0.130812\ldots$, versus zero for reservations. Deterministic
+required length instead has $\mu=K$ and no strict reliability region.
+
+\subsection{Noisy tests with exact numbers}
+
+Keep the flag hidden until the first paid query. Modify this example
+so that revelation supplies only a binary
+symmetric verdict of accuracy $s=9/10$. The activated verifier has
+$(p,e)=(9/10,1/10)$. Label symmetry gives the worst-input
+interpretation too. For $x=e^{-t}$,
+\[
+ D=\max\{1/2,\ x(s+\max\{1/2,sx\})/2\},\qquad
+ H=\max\{1/2,\ 7x/10,\ sx^2\}.
+\]
+Reserving zero, one or two yields $1/2,7/10,s$. With two labels
+and budget three the best reservation gives $63/100$. Pooling obtains
+both verdicts except on two hard flags, where it obtains one. Even
+a scheduler told both flags in advance cannot do better. The optimum
+is $(3s^2+s/2)/4=18/25$.
+
+At $x=4/5$, $D=81/125>72/125=H$. The tilted mean of the active
+branch is $1+x/(1+x)=13/9$. Thus for $r=13/9$ the two limiting
+success bases, raised to the ninth power, are
+\[
+     \frac{(81/125)^9}{(4/5)^{13}}
+       \quad\hbox{and}\quad (7/10)^5(9/10)^4 .
+\]
+The latter follows by equalizing one- and two-query reservation
+returns at $x=7/9$. The strict log gap is over optimal nonuniform
+reservations. At finite $n$, concatenating batches gives superadditivity
+of log success with budgets added. By contrast, remove the second
+query entirely: the first experiment has accuracy $7/10$, and for
+$0\le B\le n$ both exact values are $(7/10)^B(1/2)^{n-B}$ by
+the discounted bound at $x=5/7$ and a fixed allocation. With separate
+resources for the first and second calls the realized envelope is
+$\max\{1/2,x(s+\max\{1/2,sy\})/2\}$ at discounts $(x,y)$.
+
+\subsection{What expected budgets imply}
+
+For a known law let $v(c)$ be the best success with $\E T\le c$.
+Finite linear programming gives
+\[
+ v(c)=\max_{w:\sum w_\pi\E T_\pi\le c}\sum w_\pi s_\pi
+     =\inf_{\lambda\ge0}\{\lambda c+
+                         \max_\pi(s_\pi-\lambda\E T_\pi)\},
+ \quad s_\pi=f_\pi(0).
+\]
+With additive success and independent tasks the optimum under total
+expected cost $C$ is exactly $\max_{\sum c_i\le C}\sum_i v_i(c_i)$.
+A single-task simulator can generate every other private tape and
+replay the coordinator, preserving its own success and expected cost.
+Conversely run the marginal plans independently. For identical tasks
+concavity gives $n v(C/n)$. There is no further surplus over randomized
+expected-cost policies. In the flag example at cost $3/2$ the full
+stopping rule attains $9/10$, whereas randomizing \emph{hard
+reservations} at that mean attains only $4/5$. This is the premium
+for charging actual cost.
+
+\paragraph{Different objective: joint success.}
+With two copies of one common fair hidden
+bit, one perfect query solves both; with independent bits joint
+success is $1/2$. Correlation breaks the simulation, but need not
+help if it concerns only irrelevant noise.
+
+\section{Finite-horizon companion: placed audits}
+
+This is a two-error linear program for one audit. For example, a
+controller may have to distribute a common binary choice of audit
+protocol independently of the evidence. We specify its exact copying
+contract separately from the observations.
+
+Let $Y\in\{0,1\}$ have a positive prior. A conditional tensor
+$P_y(v_1,\ldots,v_k)$ specifies all potential verifier outputs,
+queried at most once each. A decision has false-positive probability
+$\alpha$ and false-negative probability $\beta$. Require
+$\alpha\le\delta_0,\ \beta\le\delta_1$. Without a power constraint,
+always rejecting has zero cost and zero false positives.
+
+\subsection{Specifying what is shared}
+
+There is a controller at the origin and sites at planar locations
+$y_i$. In addition to fees $c_i$, require an independent binary audit
+index common to the controller and all sites actually used. The
+resource for a queried set $S$ is the diagonal
+$\sum_{j=0}^1 e_j^{\otimes(1+|S|)}$, grouping coincident sites.
+This is an explicit extra requirement. The truth bit itself need not
+be transmitted. A wire of dimension $m$ costs its length times
+$\log_2 m$. Define
+\[
+ W(S)=\tfrac12\operatorname{perim}\co(\{0\}\cup\{y_i:i\in S\}),
+ \qquad F(S)=\sum_{i\in S}c_i+W(S),
+\]
+with a segment counted twice in the perimeter.
+
+The planar functional of OpenAI \cite{euclid}, recalled in
+\cite[Theorem~1.1]{atg}, prices the
+diagonal at $W(S)$ and is monotone under local linear restrictions.
+Conditional on a fixed list of queried sets $S_j$, even a joint wire
+product yielding the product of the required diagonals exactly must
+cost at least $\sum_j W(S_j)$ by multiplicativity before taking
+logarithms. We require this conversion branch by branch, with indices
+independent of transcript selection; postselecting an index value is
+not allowed. This is a lower bound for that resource contract, not
+for ordinary local reads. For exact conversions it also follows by
+integrating crossing-index log ranks over parallel cuts and directions.
+Indeed each separating cut costs one bit of flattening log rank per
+diagonal, while a crossed wire supplies at most $\log_2 m$ bits.
+Ranks multiply and cannot increase under local maps. Integration over
+offset gives the projected range for each diagonal and projected
+length for each wire.
+
+For Alp\"oge's development see \cite{alp}; for flats versus
+preflats see Eto \cite[Sec.~3]{eto}. Feng \cite{feng} discusses information
+sharing. A preflat's product law and the value on diagonals do not
+by themselves license a sum law. For a fixed functional the log price
+adds on products, while the supremum over such log prices satisfies
+a subadditive product inequality (with equality here on the prescribed
+diagonals). Sums require separate control, such as the direct-sum
+law of a spectral point. Integrated cut log ranks can choose different
+maximizing summands at different cuts \cite[Sec.~2]{atg}. We do not
+invoke the arithmetic approximation theorem for statistical errors
+or charge a lottery as a tensor sum.
+
+To see submodularity, integrate the range of projections on the unit
+circle with measure $d\theta/4$. This gives $W$: projected variation
+around the polygon is twice the range, and an edge of length $l$
+has integrated absolute projection $4l$ in unscaled angle. Each
+range is the sum of two maxima including zero. Adding a site can
+only have smaller marginal effect on a larger set. Hence $F$ is
+monotone submodular for nonnegative fees.
+
+\begin{theorem}[Placed decision dual]\label{th:commit}
+For an allowed set $A$ let $L_A(\lambda)$ be the minimum prior
+expected $F(S)$ plus $\lambda_0\alpha+\lambda_1\beta$ over its trees.
+If the initial allowed set may be randomized from a family
+$\mathcal A$, the sharp minimum expected $F$ subject to both errors is
+\begin{equation}\label{eq:commit}
+ \sup_{\lambda_0,\lambda_1\ge0}
+ \left\{\min_{A\in\mathcal A}L_A(\lambda)
+              -\lambda_0\delta_0-\lambda_1\delta_1\right\}.
+\end{equation}
+This lower bound on expected fees plus exact wire cost is attained
+for feasible instances on a ray with the controller at its endpoint
+and reusable extensions. For $F$, a feasible cascade beats every
+\emph{feasible ex ante pair lottery} exactly when its price is strictly
+below some pair dual certificate. Feasibility is imposed on the
+lottery, not its individual trees. This comparator fixes the allowed
+pair before replies; it is not a two-query depth bound. Off the ray,
+a certificate exceeding the cascade's actual fees plus wire cost is
+sufficient for physical improvement; necessity requires tightness.
+At $\delta_0=\delta_1=1/8$ one instance has optima
+$337/32,181/16,937/80$ for unrestricted, adaptive two-read and
+ex ante pair classes respectively. Omitting wire cost gives
+$65/8,71/8,373/40$ in the same order.
+\end{theorem}
+\begin{proof}
+The finite convex hull of triples $(\alpha,\beta,\E F)$ gives \eqref{eq:commit}
+by linear programming duality, with infinite value for infeasibility.
+At a history of queried set $S$ and observed values let $p_y$ be the
+probability of these values under $y$ and $m$ their prior mixture.
+The unnormalized backward value is the minimum of
+\[
+ \lambda_0 p_0,\quad \lambda_1 p_1,\quad
+ \min_{i\in A\setminus S}
+ \left\{m[F(S\cup\{i\})-F(S)]+\sum_v L(h,i,v)\right\},
+\]
+where $L(h,i,v)$ is the child value and impossible histories give
+zero. Thus the calculation uses conditional responses, not products
+of sensitivities. On a ray one can extend a binary chain to the
+farthest queried site, placing relays at intermediate locations.
+Equality tensors at relays copy the index. The strict certificate
+statement follows by using the family of all subsets of size at most
+two, permitting adaptive trees within each drawn pair.
+
+\paragraph{Instance.}
+Place a router $G$ and specialists $A,B$ at $1,2,3$ with fees
+$1,6,8$. Use a fair truth and an independent fair active specialist
+$I$. The router reports $I$ with probability $3/4$, otherwise a
+question mark. The active specialist gives $Y$ flipped with probability
+$1/10$; the other reports a missing symbol. Erasure and flip are
+independent. Specialist availability is perfectly anticorrelated.
+Write $h$ for the probability of reading the active verdict.
+Until it is read, the truth is fair. Afterwards nothing improves
+on following it. Thus average error is at least $1/2-2h/5$;
+following it and guessing fairly otherwise meets both conditional
+bounds at $h=15/16$ by symmetry.
+
+For a scalar reward $s$ per hit maximize $sh-\E F$. After a specialist
+misses, the active index is known and routing is useless. Without
+routing the best value is the maximum of
+\[
+           0,\quad s/2-8,\quad s/2-11,\quad s-25/2,\quad s-14.
+\]
+The last two options try both in the two orders, stopping on a hit.
+Routing first costs two. At a known index take the positive part of
+$s-7$ or $s-10$ as appropriate. On erasure the continuation value
+is the maximum of
+\[
+           0,\quad s/2-7,\quad s/2-10,\quad s-23/2,\quad s-13.
+\]
+In a pair delete unavailable actions. These alternatives exhaust the
+tree because a hit ends the search. At $s=23/2$ the unrestricted
+maximum is $1/4$; at $s=63/5$ the pair maximum is $1/10$ (tie
+between $GA$ and $AB$). Consequently the two cost lower lines are
+$(23/2)h-1/4$ and $(63/5)h-1/10$.
+
+\begin{center}
+\begin{tabular}{llcc}
+\toprule
+Class & Plan & $h$ & $\E F$\\
+\midrule
+Three & Route; stop on erasure & $3/4$ & $67/8$\\
+Three & Route; try $A$ then $B$ on erasure & $1$ & $45/4$\\
+Pair & Route; read only a named $A$ & $3/8$ & $37/8$\\
+Pair & Try $A$ then $B$ & $1$ & $25/2$\\
+\bottomrule
+\end{tabular}
+\end{center}
+On a named specialist the three-site plans follow the router.
+Mix the first two rows with weights $(1/4,3/4)$, or the last two
+with weights $(1/10,9/10)$. Both mixtures reach $15/16$ and attain
+their respective lower lines. The first uses all three sites with
+probability $3/32$. The cost gap including wire is $189/160$.
+
+\paragraph{Two controls.}
+With at most two adaptive reads, routing permits just one specialist
+after erasure. Delete the two complete searches in the erasure
+maximum. At $s=19$ the best net reward is $13/2$, tied by trying
+$A$ then $B$ and by routing, following a name and choosing $A$ on
+erasure. The latter has $(h,\E F)=(7/8,81/8)$; equal mixing with
+$(1,25/2)$ attains $181/16$.
+
+With $W=0$ the same four table plans cost $25/4,35/4,13/4,10$.
+To check the bounds, without routing the costs at the five options
+are $0,6,8,10,11$. After paying one for routing the same list applies
+on erasure, with named increments $6,8$. Thus at $s=10$ the full
+maximum is $5/4$; at $s=54/5$ the pair maximum is $4/5$ (again
+$GA$ and $AB$ tie). The same mixtures attain the two lines at
+$15/16$, giving $65/8$ and $373/40$. With two reads, at $s=18$
+the maximum is $8$: the complete search $(1,10)$ ties routing with
+one specialist $(7/8,31/4)$. Their equal mixture costs $71/8$.
+Fair guesses on misses keep
+both errors at $1/8$ in each control. Equivalently each supporting
+reward gives equal error multipliers $5s/4$. The purely combinatorial
+gap $6/5$ is larger: wire pricing is not the source of the advantage.
+\end{proof}
+
+To embed the ray experiment in Theorem~\ref{th:deadline}, use the
+potential-output tensor as a private tape, charge the nonnegative
+integer increments of $F$ and permit a free guess. Under an all-correct
+objective this is a local task. The two constraints and expected
+cost in \eqref{eq:commit} are different; the LP is no asymptotic
+spectrum theorem.
+
+The submodularity belongs to the placed price, not necessarily to
+statistical information. For two uniform bits whose parity is the
+truth, either alone gives zero information and the pair gives one
+bit. Pricing only marginal accuracies would miss this example.
+
+\section{Product contacts and the cost of independent design}
+
+A finite prior $\pi$ has full support on $\Omega$. A feasible law
+$\gamma$ on a finite contact list $C\subset\Delta(\Omega)$ satisfies
+$\sum_c\gamma_c c=\pi$. Assume feasibility. Its implementation sends
+$c$ in state $\omega$ with probability $\gamma_c c(\omega)/\pi(\omega)$.
+This is the splitting argument of Bayesian persuasion \cite{kg}.
+Contacts can be the posteriors tying on a supporting affine majorant
+of a sender payoff: then every such law attains the same linear
+objective in the law. We also allow an imposed list. On product
+states we first allow all laws supported on
+$\{c\otimes d:c\in C_1,d\in C_2\}$ with barycenter
+$\pi_1\otimes\pi_2$. The weights may be dependent even though every
+posterior factors. Separate senders may have fewer implementations;
+we specify their strategies below, following the distinction between
+information feasibility and incentives in \cite{gk,rich}.
+
+Affine payoffs of posteriors have fixed expectation. For a sum of
+marginal payoffs the optimum is the sum of the marginal optima by
+projection and independent implementation, even if the terms are
+nonlinear in their own posterior. A generic linear functional of the
+\emph{law} need not be separable. Thus linearity alone is not a
+product theorem for arbitrary sender objectives.
+
+\subsection{A trace-one dual and a no-gap theorem}
+
+Let $u(c)$ be the posterior expectation of a fixed centered vector of
+state features of dimension $m\ge1$. Its mean under every feasible law is
+zero. Define the E-optimal floor
+\[
+ \Phi(C,u)=\max_\gamma\lambda_{\min}
+                  \left(\sum_c\gamma_c u(c)u(c)^\top\right).
+\]
+The space and metric of the features are part of this definition.
+In particular the normal direction to a simplex must not inadvertently
+be included. For product interactions of centered features, the mean
+of $u(c)\otimes v(d)$ is also zero by the joint barycenter condition.
+
+This is a robust worst-direction experimental design criterion.
+The trace-one description is classical in E-optimality
+\cite{kie,puk,det}; product certificates occur for highest-order
+regression interactions \cite{sch}. Here the design weights also
+reproduce the entire prior. The resulting state prices can have either
+sign componentwise.
+
+\begin{lemma}[Contact dual]\label{le:dual}
+The exact upper certificate is
+\[
+ \Phi(C,u)=\min_{\substack{M\succeq0,\ \tr M=1\\ a\in\R^{|\Omega|}}}
+ \{\ip{a}{\pi}:\ \ip{a}{c}\ge u(c)^\top M u(c)\quad(c\in C)\}.
+\]
+The same holds for arbitrary linear projections of the product
+interaction vector with the product contact list.
+\end{lemma}
+\begin{proof}
+Minimizing $\tr(MX)$ over trace-one positive semidefinite matrices
+gives $\lambda_{\min}(X)$ by diagonalization. Exchange max and min
+on the two compact convex sets for this bilinear objective. For fixed
+$M$, the remaining maximization over laws is a feasible bounded
+linear program with precisely the displayed dual. The minimizing
+$M$ exists by continuity and its linear program attains its dual.
+\end{proof}
+
+\begin{theorem}[Full interactions versus masks]\label{th:mask}
+On the full product interaction space,
+\[
+ \Phi(C_1\times C_2,u\otimes v)=\Phi(C_1,u)\Phi(C_2,v).
+\]
+This iterates to any number of factors. For the mask conclusion
+assume the \emph{exhaustive signed-axis contact model}: the feasible
+images at factor $i$ are only $\pm e_j$, $j\in J_i$, with an
+available opposite pair of posteriors averaging to its prior for
+each $j$. No additional feature images are allowed. Retain
+only coordinates in a nonempty mask $E\subseteq\prod_{i=1}^N J_i$.
+Write $\rho_i$ for marginal $i$ of a distribution $\rho$ on $E$ and
+$\mathsf H$ for Shannon entropy in nats. The independent benchmark requires a product of locally
+Bayes-plausible laws, without a shared seed. The best joint floor $J$
+and independent-design floor $I$ satisfy
+\[
+ J=\frac1{|E|},\qquad
+ I=\exp\left(-\max_{\rho\in\Delta(E)}
+                       \sum_{i=1}^N\mathsf H(\rho_i)\right).
+\]
+In particular $J>I$ exactly when $E$ is not a Cartesian product of
+its projections.
+\end{theorem}
+\begin{proof}
+Independent optimal laws give the tensor product of their second
+moments, with least eigenvalue the product. For the reverse inequality
+take minimizing certificates $(M_i,a_i)$ from Lemma~\ref{le:dual}.
+The two majorants are nonnegative at contacts, so their product
+majorizes the quadratic form of $M_1\otimes M_2$ there. The product
+price vector is $a_1\otimes a_2$ and the product matrix still has
+trace one. This proves equality even when the correlated weights are
+chosen by a central designer. It also shows why searching for a full
+interaction gap with product contacts must fail.
+
+For the mask, every contact tuple produces either a signed unit
+coordinate or zero. The covariance is diagonal with entries the
+probabilities of the respective index tuples. Uniform weight on $E$
+and conditionally independent fair signs achieve $J$; equivalently
+the dual uses $M=\mathrm{Id}/|E|$ and a constant state price $1/|E|$.
+This construction respects the full joint barycenter, not just its
+marginals.
+
+Independent laws can realize any vector of index probabilities at
+each site by balancing signs. The remaining entropy calculation is
+the zero-price case of Proposition~\ref{pr:bridge} below, proved
+directly without assuming this theorem. At zero price, the uniform
+edge law has entropy $\log|E|$. Its sum of marginal entropies is
+strictly larger unless it factors, which requires rectangular support.
+On a rectangle uniform marginals attain the sum of the individual
+entropy maxima.
+\end{proof}
+
+The dual of Lemma~\ref{le:dual} is not a Strassen character:
+the bottom eigenvalue takes a minimum on block sums. In the notation
+of \cite[Defs.~2.2--2.3]{cvz}, $-\log I=N\log(2)H_{\rm unif}(E)$
+when support entropy is measured in bits. This uses the fixed support,
+without minimizing over bases. The subadditivity used here is the
+partition case of the covering inequalities of Shearer and Friedgut
+\cite{she,fri}. What changes is the operational optimization over
+independent choices and its priced version.
+
+\begin{proposition}[Priced masked-interaction spectral law]\label{pr:bridge}
+In the exhaustive model of Theorem~\ref{th:mask}, assign each retained
+tuple $e$ a finite cost $c(e)\in\R_+^d$. At finite $t\in\R_+^d$
+discount its outer product by $\exp(-s_e)$, $s_e=t\cdot c(e)$.
+Tuples outside $E$ contribute zero; independent senders may draw
+them. Denote the resulting joint and independent worst-direction
+floors by $J(t),I(t)$. Then
+\begin{align*}
+ J(t)&=1/Z,\qquad Z=\sum_{e\in E}\exp(s_e),\\
+ -\log I(t)&=\max_{\rho\in\Delta(E)}
+       \left\{\sum_{i=1}^N\mathsf H(\rho_i)+t\cdot\E_\rho c\right\}.
+\end{align*}
+Put $g_t(e)=\exp(s_e)/Z$ and
+$\mathrm{TC}(\rho)=\sum_i\mathsf H(\rho_i)-\mathsf H(\rho)$.
+For marginal laws $p_i$ on the projected alphabets write
+$q_p=\bigotimes_i p_i$. The log premium is
+\begin{align*}
+ \log\frac{J(t)}{I(t)}
+ &=\min_{(p_i)}D_\infty(g_t\Vert q_p)\\
+ &=\max_{\rho\in\Delta(E)}
+   \{\mathrm{TC}(\rho)-\KL(\rho\Vert g_t)\}.
+\end{align*}
+Here $D_\infty(g_t\Vert q)=\log\max_{e\in E}\{g_t(e)/q(e)\}$
+with infinite cost for a missing edge. The product is on the whole
+Cartesian alphabet, \emph{not} conditioned on hitting $E$.
+The premium vanishes iff $g_t$ factors, equivalently the mask is rectangular
+and $s_e$ is a sum of one-coordinate functions on it. With additive
+costs on repeated masks and only products of the original contacts,
+both floors multiply, even allowing dependence across copies within
+a sender.
+\end{proposition}
+\begin{proof}
+Each discounted moment is diagonal. Its least eigenvalue is the
+worst expected payoff when an adversary fixes a coordinate $e$ before
+the draw and the designer earns a discounted hit exactly on a match. For a joint index law $w$, a floor $a$ requires
+$w(e)\ge a\exp(s_e)$ on every edge. Equality is possible with
+$w=g_t$: independently balance signs conditional on indices, so each
+conditional product averages to the product prior. This proves the
+joint formula without a restriction on correlated posterior weights.
+
+For independent choices, use the projected alphabets (discarding and
+renormalizing surplus symbols only helps). Thus
+\[
+ -\log I(t)=\min_{p_i}\max_{e\in E}\left\{s_e-\sum_i\log p_i(e_i)\right\}.
+\]
+Subtracting $\log Z$ gives the product approximation formula.
+This completes the design reduction. For the entropy dual, averaging
+the maximand against any $\rho$ gives its entropy-plus-price value plus
+$\sum_i\KL(\rho_i\Vert p_i)$. At an entropy-plus-price maximizer
+$\rho^*$ every projected \emph{symbol} has positive marginal:
+mixing in an edge with a missing symbol gains order
+$\eps\log(1/\eps)$ against at most linear losses. Edges themselves
+can have zero mass. Differentiating toward each point mass gives
+\[
+ s_e-\sum_i\log\rho_i^*(e_i)
+ \le t\cdot\E_{\rho^*}c+\sum_i\mathsf H(\rho_i^*).
+\]
+Use $p_i=\rho_i^*$ to attain the bound. Subtracting $\log Z$
+gives the displayed premium. Testing $g_t$ forces positive premium
+unless it factors; if it factors the independent choice already
+attains $J(t)$. Full support on $E$ and taking logs give the stated
+equivalent condition.
+
+For $n$ copies, conditional on any sender's index string $j^n$,
+mix uniformly over all $2^n$ product sign choices. The posterior
+averages to $\pi_i^{\otimes n}$ for every string, so any law on
+$J_i^n$ is feasible, including dependent ones. Balancing independently
+across senders also implements every joint string law. Thus the same
+optimization applies to $E^n$, with $Z_n=Z^n$. Write
+$M_n=-\log I^{(n)}(t)$ for its entropy-plus-price maximum. The
+witness $(\rho^*)^{\otimes n}$ gives $M_n\ge nM_1$ by weak duality
+against arbitrary sender laws, hence $I^{(n)}(t)\le I(t)^n$.
+Conversely each sender's string entropy is at most the sum of its
+coordinate entropies. With additive prices each copy contributes at
+most $M_1$, so $M_n\le nM_1$. Repeating the one-copy design attains
+the reverse floor bound.
+\end{proof}
+
+\paragraph{Which part of the deadline theorem transfers?}
+This is exactly the price $t$ of Theorem~\ref{th:deadline}: take
+hidden input $e$, choose a tuple $a$ without observing $e$, charge
+$c(a)$, and declare success iff $a=e$. The joint discounted
+maximin is $J(t)$. For integer costs, add a separate free stop
+succeeding with probability $\eta\in(0,1]$ on every input. Mixing
+it with any joint law gives a convex combination with a constant,
+so the new envelope is precisely $\max\{\eta,J(t)\}$.
+Theorem~\ref{th:deadline} now gives the hard-cap rate
+$\inf_{t\ge0}\{t\cdot r+\log\max(\eta,J(t))\}$. Here the paid
+choices have deterministic costs, so reservation gives the same
+envelope. For $r>0$ it suffices to minimize along the individual
+price axes: on each simplex $t\ge0$, $t\cdot r=b>0$, convexity
+of $Z$ puts a maximum at some vertex $(b/r_j)e_j$, minimizing the
+log term. At $b=0$ only the origin occurs. Without a free
+guarantee the bare hit game need not satisfy its hypotheses.
+Arbitrary real costs here require no lattice for the one-copy law.
+In fact in the bare joint game, if $nc(e)\nleq B$ for even one
+edge, the constant input string of that edge forces zero all-correct
+success. Otherwise every edge string fits and uniform guessing
+attains $|E|^{-n}$, optimal by averaging over inputs.
+
+The product restriction is generally nonconvex in the joint law:
+mixing two pure matches can create correlation. The theorem's shared
+lottery over plans or types can therefore leave the independent
+class. A concrete obstruction arises even with two binary senders
+and mask $\{00,11\}$. Give matches cost zero and mismatches cost one.
+Then $I(t)=1/4$ for all prices. At cap zero any independent law
+giving both matches positive probability also risks a mismatch,
+so every feasible product law has worst-case value zero. This persists on
+blocks: full support on both senders' strings is necessary to hit
+every matched string, but violates the cap. Here the draws are binding; screening a pair and replacing it
+after the draw would be a different protocol. Thus the priced independent floor alone
+cannot encode the cost of unavoidable off-mask draws.
+
+For example on $E=\{00,01,10\}$ at zero price, half each on $01,10$
+certifies $I=1/4$ against $J=1/3$. Give these two edges costs
+$(1,0),(0,1)$, the first edge cost zero, and take
+$t=(\log 2,\log 2)$. The same witness has uniform marginals and
+the two active products discount to $1/8$, while $00$ gives
+$1/4$. Hence $I(t)=1/8$ and $J(t)=1/5$.
+
+\subsection{A rational implementation with incentives}
+
+For each of two senders take four equiprobable states, independent
+across senders. Two contrasts are
+\[
+     f_1=(1,1,-1,-1),\qquad f_2=(1,-1,1,-1).
+\]
+Sender $i$ commits before observing the state to which contrast to
+reveal truthfully. The contact after index $j$ and sign $\sigma$
+is $c_{j,\sigma}=(\one+\sigma f_j)/4$. These are probability
+vectors with means of $(f_1,f_2)$ equal to $\sigma e_j$. With
+$E=\{(1,1),(2,2)\}$ the receiver estimates
+$Z=(f_1(\omega_1)f_1(\omega_2), f_2(\omega_1)f_2(\omega_2))$.
+Jointly choose a common uniform index and reveal both signs. The
+eight contact pairs have weights $1/8$, joint barycenter uniform
+on sixteen states, and covariance of posterior means
+$\diag(1/2,1/2)$. With independent index probabilities $a,b$
+on the first contrast the floor is
+$\min\{ab,(1-a)(1-b)\}\le1/4$ by the geometric mean. Independent
+uniform choices attain $1/4$. On all four interactions the coordinated
+design instead has two zero eigenvalues.
+
+For an explicit constrained game let the receiver choose $x\in\R^2$
+to maximize $2x^\top Z-\|x\|^2$ and the senders have the same payoff.
+The unique best response is the posterior mean, and the conditional
+expected payoff is its squared norm. It is one on a match and zero
+otherwise. A public recommendation of the same index is obedient:
+unilateral switching loses one. Independently uniform play is also
+a Nash equilibrium by indifference. Pure matched equilibria have
+a zero floor. A pure match and the public uniform matched equilibrium
+both give welfare one, but their floors are zero and $1/2$.
+This is a worst-direction design comparison, not an equilibrium
+selection theorem. In the language of Bayes correlated equilibrium
+\cite{bm,bm2}, the obedience constraints here apply only to the
+stated ex ante index choices. The floor ranks designs including public
+randomization, not conditional performance after fixing the seed.
+No unrestricted deviation to full revelation is admissible here.
+The dependence is a classical coupling of chosen experiments; the
+posterior itself is never entangled. Allowing uncharged public
+randomness in the independent benchmark would remove this distinction.
+
+\paragraph{Why exhaustiveness is necessary.}
+Keep the original pairs and add the four point masses at each site.
+Independent full revelation gives the identity moment on all four
+products by orthogonality. Each posterior product coordinate is
+bounded by one, so even a joint design cannot beat one. Thus
+$J=I=1$ on the nonrectangular matched mask. Mere availability of
+balancing pairs does not imply the mask theorem.
+
+\section{Single-agent companion: finite score resolution}
+
+This is a single-agent test with iid observations, not a multi-agent
+tensor spectrum. We allow unbounded stopping times, independent
+randomization and stopping at time zero; tests must terminate almost
+surely under both laws. Under hypothesis $i=0,1$ the observations are iid from a
+strictly positive law $P_i$ on a finite alphabet. Let
+$\ell=\log(P_1/P_0)$ and $L=\max|\ell|$. Only the nearest multiple
+of $h=2^{-b}$ to $\ell$ is observed, ties toward zero, with integer
+$b\ge0$. This counts fractional bits; there is no clipping, side
+channel or accumulator limit. Write $Q_i$ for the induced bin laws.
+A calibrated test uses the actual bin log likelihood
+$\ell_b(z)=\log(Q_1(z)/Q_0(z))$, not the displayed bin center.
+The relevant antecedents are Wald's sequential probability ratio
+test (SPRT), its optimality at its own errors \cite{wald,ww}, and
+quantized sequential detection \cite{nwj,fsp}.
+
+\begin{theorem}[Score resolution]\label{th:round}
+Write $D_i=\KL(P_i\Vert P_{1-i})$, $D_{i,b}=\KL(Q_i\Vert Q_{1-i})$.
+For both directions
+\[
+            0\le D_i-D_{i,b}\le h^2/8 .
+\]
+Let $0<\delta<1/2$, $A=\log(1/\delta)$ and
+$d_\delta=(1-2\delta)\log((1-\delta)/\delta)$.
+When the bins distinguish the laws, the minimum expected sample
+size (infimum in direction $i$) for both errors at most $\delta$
+and the calibrated two-sided test satisfy
+\[
+ \frac{d_\delta}{D_{i,b}}\le T^*_{i,b}
+ \le \E_i T_{\rm SPRT,b}\le \frac{A+L}{D_{i,b}}
+ \le \frac{A+L}{D_i-h^2/8},
+\]
+where the last comparison requires $D_i>h^2/8$.
+
+Let a binary verdict be obtained by any common stochastic
+postprocessing of the raw observation with rates
+$0<e=P_0(+)<P_1(+)=p<1$. It is not given to the test.
+Write $L_{\rm raw}=L$, $L_V=\max\{\log(p/e),\log((1-e)/(1-p))\}$.
+Then
+\begin{align*}
+ Q_1\ne Q_0 &\iff L_{\rm raw}>h/2,\\
+ \|Q_1-Q_0\|_{\rm TV}
+ &\ge \max\{0,\ p-\exp(h/2)e,\ (1-e)-\exp(h/2)(1-p)\}.
+\end{align*}
+The TV lower bound is the infimum over refinements at fixed $p,e,b$.
+The sharp uniform sufficient cutoff over \emph{all} such refinements
+for finite testing at fixed $\delta$ is
+\[
+ b^*(p,e)=\max\{0,1+\lfloor\log_2(1/(2L_V))\rfloor\}.
+\]
+For $b\ge b^*$ a common finite sample bound suffices (the test can
+depend on the known bin laws); below it some refinements are
+indistinguishable. For the binary observation itself this is also the
+lossless cutoff. The rates alone determine neither the individual
+minimum for finite testing on richer observations nor their exact
+finite-error efficiency.
+\end{theorem}
+\begin{proof}
+The bin likelihood ratio is a conditional average of $e^\ell$
+under $P_0$, so its logarithm lies within the bin's original score
+range. By the chain rule the divergence loss is an average of
+conditional divergences within bins. Write $X=\log(P_i/P_{1-i})$
+and condition under $P_i$ on a bin. Its contribution before weighting
+is $\E X+\log\E e^{-X}$. The range has length at most $h$.
+The logarithmic moment generating function of $-X$ has second
+derivative a tilted variance at most $h^2/4$. Taylor's formula from
+zero to one gives the claimed $h^2/8$ (Hoeffding's lemma
+\cite{hoe}). The constant is asymptotically sharp: symmetric binary
+scores $\pm h/2$ both round to zero and lose
+$(h/2)\tanh(h/4)\sim h^2/8$.
+
+For any test of finite mean, the stopped transcript divergence equals
+$\E_i T\,D_{i,b}$ by summing the independent increments on events
+$\{T\ge j\}$ determined before observation $j$. Independent policy
+coins contribute zero. Projecting onto the decision leaves at least
+$d_\delta$ by binary data processing and monotonicity in the two
+error probabilities. For the upper bound stop on first exit from
+$(-A,A)$ by the sum of $\ell_b$. Each wrong decision costs at most
+$e^{-A}$ in probability by likelihood change at the crossing.
+The correctly oriented sum stopped at $T\wedge n$ is at most $A+L$.
+Taking expectations and then monotone limits of the stopping times
+proves the bound and finiteness.
+
+If all scores lie in $[-h/2,h/2]$ they collapse. Otherwise a
+nonzero bin has positive mass and a strict common likelihood sign,
+so its two probabilities differ. For the verdict kernel $k(x)$
+giving the chance of $+$ at $x$, put $c=\exp(h/2)$. Then
+\[
+ p-ce=\sum_x k(x)(P_1(x)-cP_0(x))
+ \le \sum_{\ell(x)>h/2}(P_1(x)-P_0(x))
+ \le \|Q_1-Q_0\|_{\rm TV}.
+\]
+The indicated set is exactly the union of positive bins. Reverse
+the laws and use $1-k$ for the other term. Thus the displayed lower
+bound $\tau_0$ is positive exactly when $L_V>h/2$. The event
+$\{z:Q_1(z)>Q_0(z)\}$ has probability gap at least $\tau_0$.
+Threshold its empirical frequency halfway between the two known
+probabilities. Hoeffding's inequality gives both errors at most
+$\delta$ with $\lceil 2\log(1/\delta)/\tau_0^2\rceil$ draws.
+Even the raw optimum is at least $1-2\delta$ since decisions made
+before drawing have the same law. This also bounds the efficiency
+factor uniformly.
+
+To see sharpness of $\tau_0$, take the two verdict cells in
+high-to-low mass order $(u,v)=(p,e),(1-e,1-p)$, reversing the laws
+in the second cell. If $u\le cv$ keep the cell intact. Otherwise
+split it into $(c(v-\eps),v-\eps)$ and $(u-cv+c\eps,\eps)$ for
+$0<\eps<v$. This preserves the verdict and full support. The first
+piece rounds to zero, as do all intact cells. Each second piece
+contributes a tail difference $u-cv+(c-1)\eps$, with opposite
+signs for the two cells. The central bin balances the tails, so TV
+is their larger magnitude (absent tails count as zero), tending to
+$\tau_0$.
+
+Binary scores have opposite signs. They collide exactly when both
+round to zero, i.e., $2^{b+1}L\le1$. Otherwise the sign observation
+can be recovered from the bin label, even when one symbol maps to
+zero. The two experiments then simulate each other exactly. Equal
+bin laws force the sum of errors to be one. This proves the formula
+and explains its independence of $\delta$ in the stated range.
+Splitting each verdict proportionally into subletters preserves
+collapse below the cutoff. Section~7.1 proves the individual claim.
+\end{proof}
+
+For fixed bins with positive divergence, the ratio of optimal expected
+lengths to the unrounded optimum converges to $D_i/D_{i,b}$ as
+$\delta\downarrow0$, by squeezing both lengths. Thus the exact
+asymptotic factor-$K$ test in both directions is
+$D_{i,b}\ge D_i/K$ for each $i$. This is a test at a given precision,
+not a monotonicity claim for nonnested rounding partitions.
+
+\paragraph{Channel and deadline interpretation.}
+For a single reading the map to bins is fixed-input garbling in
+Proposition~1. With two rows its character is $1+\mathrm{TV}$ by
+summing the column maxima. With equal priors and one optional unit
+query the optimal Bayes success from reading is half that character.
+Thus the local envelope at discount $x$ is
+$\max\{1/2,x(1+\mathrm{TV})/2\}$; the TV bound gives a uniform
+price comparison. More generally truncate at any fixed finite
+horizon. The raw tree can simulate every binned policy at identical
+costs, so Corollary~\ref{cor:transport} applies to these known-law
+trees. This argument uses no free input recoding and does not
+identify an unbounded SPRT with a finite task.
+
+\subsection{Three experiments with identical verdict noise}
+
+Consider symmetric verdicts with reliability $p=63/104$ under either
+truth, so $e=41/104$. Let the two allowed errors be $\delta=41/104$.
+A symmetric reliability $a$ means that the observed sign is correct
+with probability $a$; when reliability is random it is sampled
+independently of truth and included in the raw observation. Each raw
+experiment below has optimal expected length one. Here is the common
+lower-bound argument.
+
+Compare the directional KL and TV bounds of \cite[Thms.~1--2]{fsp}
+for quantized sequential detection. For a single observation write $\tau=\|P_1-P_0\|_{\rm TV}$. Couple
+the two runs with shared policy coins and iid maximal couplings of
+observations until their first disagreement. Different decisions
+require a disagreement before stopping. The probability of this is
+at most $\tau\E_i T$ in either direction, by summing over steps
+reached with identical pasts. Decision variation is at least
+$1-2\delta$. In a flagged mixture with all $a\ge1/2$, total variation
+is $\E(2a-1)=2p-1$. Following one sign attains the bound.
+
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+Raw reliability law & $\Pr(a=9/13)$ & $T^*_{i,0}$ & $T^*_{i,1}$\\
+\midrule
+Constant $63/104$ & 0 & $\infty$ & 1\\
+Neutral or strong & $11/20$ & 1 & 1\\
+Weak or strong & $1/16$ & $44/5$ & 1\\
+\bottomrule
+\end{tabular}
+\end{center}
+Neutral means $a=1/2$ and weak means $a=3/5$. At $b=0$ only
+the strong signs survive: $\log(3/2)$ and $\log(63/41)$ lie between
+$1/4$ and $1/2$, while $\log(9/4)$ lies between $3/4$ and $5/4$.
+A neutral raw sign carries no information, hence losing it costs
+nothing. In the last row the binned variation is $(1/16)(5/13)$,
+so the coupling lower bound is $44/5$. With probability $11/20$
+wait for a strong sign, otherwise guess at time zero. The mean is
+$16(11/20)=44/5$ and the advantage over a fair coin is
+$(11/20)(9/13-1/2)=p-1/2$. This proves exact attainment in both
+directions. At $b=1$ all informative signs survive. Here a binary
+verdict is used to define aggregate rates, not provided separately
+to the binned test. Thus the individual finite-testing minima are $1,0,0$,
+respectively; the last row loses efficiency at its minimum.
+
+Even arbitrarily far above the uniform testing cutoff, losslessness
+is not uniform. Fix $p=3/4,e=\delta=1/4$ (binary cutoff zero).
+For any $b$ mix a weak reliability with log odds $h/4$ and a strong
+one $9/10$ to average $p$, writing $w$ for the strong weight.
+Raw length one is optimal by the same coupling. Weak signs disappear
+and strong signs survive. The remaining TV is $4w/5<1/2$, so
+the binned optimum is strictly above one. This varies the refinement
+with $b$; every fixed finite alphabet eventually separates its
+distinct likelihood scores.
+
+For a direct SPRT check, a binary $3/5$ sign gives log steps
+$\pm\log(3/2)$. With boundaries at three steps the wrong-exit
+probability is $1/(1+(3/2)^3)=8/35$ and the expected length is
+$3(1-16/35)/(1/5)=57/7$, by the likelihood identity and mean
+drift. Zero fractional bits erase both steps. One fractional bit
+with calibration recovers the original walk. The arithmetic
+divisibility and norm errors of \cite{atg} are different objects
+from observation noise and quantization here.
+
+\section{Scope and reproducibility}
+
+The common question is which local comparison survives a change of
+composition. For independent verification, a vector of resource
+prices is complete for polynomial-loss comparison of success mass,
+even with interleaving. It is not a reliability exponent. For a
+placed committee, the shared diagonal is specified independently of
+the verdict noise. For information design, changing the list of
+interactions changes the product theorem even with the same posterior
+contacts. For sequential tests, changing the observation alphabet
+changes the answer at the same verdict rates. None of these
+calculations estimates a learning curve or assumes that the rates of
+a deployed judge are known.
+
+Run \texttt{python3 verify\_t05.py} with \texttt{--check} for exact
+examples, \texttt{--check-numeric} to add decimal checks, or
+\texttt{--write} to regenerate \texttt{t05\_certificate.json}.
+The verifier uses only the standard library and prints the selected
+path relative to the working directory. An explicit path wins, e.g.,
+\texttt{python3 verify\_t05.py --check --cert copy.json}.
+Otherwise a neighboring certificate takes precedence. Outside a
+directory named \texttt{code/}, the default is always local.
+
+Without a neighbor in \texttt{code/}, reads fall back to
+\texttt{../evidence/t05\_certificate.json} relative to the script,
+even with a paper beside it. To infer a structured write, run
+\texttt{python3 code/verify\_t05.py --write} from the tree root,
+with \texttt{paper.tex} or \texttt{paper.pdf} in \texttt{blind/},
+neither beside the script, and an existing \texttt{evidence/}
+directory. Neither that directory nor the inferred certificate may
+be a symlink. Ambiguous writes require \texttt{--cert PATH}.
+The certificate binds the verifier bytes, not the paper. Semantic
+controls precede writing; finite checks of decision trees, design
+witnesses and stopping rules do not prove the general statements.
+
+\begin{thebibliography}{39}
+\small\raggedright
+\bibitem{alp} L. Alp\"oge, Anonymous and Claude. December 2026
+arithmetic statements. Lean project, readable edition and verification
+files hosted by A. Sutherland, \texttt{math.mit.edu/\string~drew/alpoge-anon-claude/}.
+\bibitem{an} G. Aubrun and I. Nechita. Stochastic domination for
+iterated convolutions and catalytic majorization. Ann. Inst. Henri
+Poincar\'e Probab. Stat. 45 (2009), 611--625.
+\bibitem{beo} D. Belov, A. Erkhov and P. Osinenko. How many queries
+can we save in a direct product? Randomized decision trees under a
+hard budget. Preprint, arXiv:2612.33772 (2026).
+\bibitem{bb} S. Ben-David and E. Blais. Direct product theorems for
+randomized query complexity. arXiv:2512.08268 (2025).
+\bibitem{bm} D. Bergemann and S. Morris. Information design, Bayesian
+persuasion, and Bayes correlated equilibrium. Amer. Econ. Rev. 106
+(2016), 586--591.
+\bibitem{bm2} D. Bergemann and S. Morris. Information design: a
+unified perspective. J. Econ. Lit. 57 (2019), 44--95.
+\bibitem{black} D. Blackwell. Equivalent comparisons of experiments.
+Ann. Math. Statist. 24 (1953), 265--272.
+\bibitem{cvz} M. Christandl, P. Vrana and J. Zuiddam. Universal points
+in the asymptotic spectrum of tensors. STOC (2018), 289--296.
+Definitions as in arXiv:1709.07851, Sec.~2.
+\bibitem{she} F. R. K. Chung, R. L. Graham, P. Frankl and J. B. Shearer.
+Some intersection theorems for ordered sets and graphs.
+J. Combin. Theory Ser. A 43 (1986), 23--37.
+\bibitem{det} H. Dette and Y. Grigoriev. E-optimal designs for
+second-order response surface models. Ann. Statist. 42 (2014), 1635--1656.
+\bibitem{druck} A. Drucker. Improved direct product theorems for
+randomized query complexity. Comput. Complexity 21 (2012), 197--244.
+\bibitem{eto} T. Eto. The integers we thought we knew: arithmetic
+tensor geometry through the proofs of Alp\"oge and OpenAI.
+Hexagon Math preprint 2612.04265v3 (2026), Sec.~3.
+\bibitem{fsp} M. Fau{\ss}, M. S. Stein and H. V. Poor. On optimal
+quantization in sequential detection. IEEE Trans. Signal Process.
+70 (2022), 4440--4453.
+\bibitem{feng} P. Feng. Arithmetic tensor geometry and the cost of
+sharing information. Preprint, arXiv:2612.21913 (2026).
+\bibitem{fri} E. Friedgut. Hypergraphs, entropy, and inequalities.
+Amer. Math. Monthly 111 (2004), 749--760.
+\bibitem{fritz} T. Fritz. Characterizing the asymptotic and catalytic
+stochastic orders on topological abelian groups. Bernoulli 30 (2024),
+2932--2954.
+\bibitem{gk} M. Gentzkow and E. Kamenica. Competition in persuasion.
+Rev. Econ. Stud. 84 (2017), 300--322.
+\bibitem{rich} M. Gentzkow and E. Kamenica. Bayesian persuasion with
+multiple senders and rich signal spaces. Games Econ. Behav. 104
+(2017), 411--429.
+\bibitem{hoe} W. Hoeffding. Probability inequalities for sums of bounded
+random variables. J. Amer. Statist. Assoc. 58 (1963), 13--30.
+\bibitem{hol} T. Holenstein. Parallel repetition: simplification and
+the no-signaling case. Theory Comput. 5 (2009), 141--172.
+\bibitem{leak} I. Issa, A. B. Wagner and S. Kamath. An operational
+approach to information leakage. IEEE Trans. Inform. Theory 66
+(2020), 1625--1657.
+\bibitem{iy} S. Iyengar. Sample, mix, or verify? Allocating test-time
+compute under imperfect verifiers. Preprint, arXiv:2610.23255 (2026).
+\bibitem{kg} E. Kamenica and M. Gentzkow. Bayesian persuasion.
+Amer. Econ. Rev. 101 (2011), 2590--2615.
+\bibitem{kie} J. Kiefer. General equivalence theory for optimum designs
+(approximate theory). Ann. Statist. 2 (1974), 849--879.
+\bibitem{large} X. Mu, L. Pomatto, P. Strack and O. Tamuz.
+From Blackwell dominance in large samples to R\'enyi divergences
+and back again. Econometrica 89 (2021), 475--506.
+\bibitem{nwj} X. Nguyen, M. J. Wainwright and M. I. Jordan.
+On optimal quantization rules for some problems in sequential
+decentralized detection. IEEE Trans. Inform. Theory 54 (2008), 3285--3295.
+\bibitem{euclid} OpenAI. Euclidean geometry in the asymptotic spectrum
+of tensors. Math Release preprint, November 24, 2026.
+\bibitem{atg} OpenAI. Arithmetic tensor geometry. Preprint dated
+December 9, 2026, Theorem 1.1. Math Release, December 11 edition.
+\bibitem{pvw} C. Perry, P. Vrana and A. H. Werner. The semiring of
+dichotomies and asymptotic relative submajorization.
+IEEE Trans. Inform. Theory 68 (2022), 311--321.
+\bibitem{puk} F. Pukelsheim. Optimal Design of Experiments.
+SIAM, 2006.
+\bibitem{raz} R. Raz. A parallel repetition theorem. SIAM J. Comput.
+27 (1998), 763--803.
+\bibitem{sch} R. Schwabe. Optimal designs for hierarchical interaction
+structures. Darmstadt mathematics preprint 1941, Theorem~1.
+\bibitem{sion} M. Sion. On general minimax theorems. Pacific J. Math.
+8 (1958), 171--176.
+\bibitem{str} V. Strassen. The asymptotic spectrum of tensors.
+J. Reine Angew. Math. 384 (1988), 102--152.
+\bibitem{refine} P. Vrana. Probabilistic refinement of the asymptotic
+spectrum of graphs. Combinatorica 41 (2021), 873--904.
+\bibitem{vra} P. Vrana. A generalization of Strassen's theorem on
+preordered semirings. Order 39 (2022), 209--228.
+\bibitem{wald} A. Wald. Sequential tests of statistical hypotheses.
+Ann. Math. Statist. 16 (1945), 117--186.
+\bibitem{ww} A. Wald and J. Wolfowitz. Optimum character of the
+sequential probability ratio test. Ann. Math. Statist. 19 (1948),
+326--339.
+\bibitem{zui} J. Zuiddam. The asymptotic spectrum of graphs and the
+Shannon capacity. Combinatorica 39 (2019), 1173--1184.
+\end{thebibliography}
+\end{document}

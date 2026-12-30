@@ -1,539 +1,1131 @@
 \ifx\XeTeXversion\undefined\pdfoutput=1\fi
-\documentclass[10pt,a4paper]{article}
-\usepackage[T1]{fontenc}
-\usepackage{lmodern}
-\usepackage[margin=24mm,top=23mm,bottom=23mm,headheight=15pt,headsep=8mm]{geometry}
-\usepackage{amsmath,amssymb,booktabs,xcolor,array}
-\definecolor{ink}{RGB}{21,49,78}
-\definecolor{accent}{RGB}{0,102,99}
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=27mm,top=25mm,bottom=26mm,headheight=15pt,headsep=8mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,xcolor,array}
+\definecolor{ink}{RGB}{22,44,68}
+\definecolor{accent}{RGB}{0,91,91}
 \usepackage[unicode,colorlinks=true,urlcolor=accent,linkcolor=ink,
-pdftitle={Spectral blindness and verification budgets in recursive learning},
+pdftitle={Eventwise adaptive spectral collapse, non-monotone Goodhart reversals and verification budget thresholds in recursive learning},
 pdfauthor={Shuang (Yoyo) Wu}]{hyperref}
 \pagestyle{myheadings}
-\markright{\textcolor{ink}{\normalfont\small RECURSIVE LEARNING \quad / \quad Shuang (Yoyo) Wu}}
-\setlength{\parskip}{4.5pt}
-\setlength{\parindent}{0pt}
-\setlength{\abovedisplayskip}{7pt}
-\setlength{\belowdisplayskip}{7pt}
+\markright{\textcolor{ink}{\normalfont\small Adaptive spectral collapse and verification in recursive learning}}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{1em}
 \raggedbottom
-\raggedright
+\emergencystretch=2em
 \newcommand{\E}{\mathbb E}
+\newcommand{\Et}{\mathbb E_{t-1}}
 \newcommand{\Prob}{\mathbb P}
 \newcommand{\R}{\mathbb R}
 \newcommand{\tr}{\operatorname{tr}}
 \newcommand{\KL}{\operatorname{KL}}
 \newcommand{\diag}{\operatorname{diag}}
 \newcommand{\sq}{\hfill\(\square\)}
-\newcommand{\topic}[2]{\clearpage\pdfbookmark[1]{#2}{s#1}%
-{\color{accent}\sffamily\bfseries #1\par}\vspace{1mm}%
-{\Large\bfseries\color{ink} #2\par}\vspace{1mm}\hrule\vspace{2mm}}
-\newcommand{\tagline}[1]{\par\smallskip{\color{accent}\bfseries #1}\quad}
-\newcommand{\head}[1]{\par\smallskip{\bfseries #1.}\enspace}
+\newcommand{\tagline}[1]{\par\smallskip\noindent{\bfseries #1.}\enspace}
+\newcommand{\head}[1]{\tagline{#1}}
 \newcommand{\refx}[2]{\href{#1}{#2}}
-\newcolumntype{Y}[1]{>{\raggedright\arraybackslash}p{#1}}
-\newcommand{\deltastart}{\small\renewcommand{\arraystretch}{1.4}
-\begin{tabular}{@{}Y{.235\linewidth}Y{.33\linewidth}Y{.36\linewidth}@{}}
-\toprule Source & Previous result & Difference here \\ \midrule}
-\newcommand{\deltaend}{\bottomrule\end{tabular}\par\normalsize}
+\newtheorem{thm}{Theorem}[section]
+\newtheorem{lem}[thm]{Lemma}
+\newtheorem{prop}[thm]{Proposition}
+\newtheorem{cor}[thm]{Corollary}
+\allowdisplaybreaks[2]
 \begin{document}
 \thispagestyle{plain}
-{\sffamily\bfseries\color{accent} HIGH-DIMENSIONAL PROBABILITY\par}
-\vspace{4mm}
-{\huge\bfseries\color{ink} Spectral blindness and verification budgets in recursive learning\par}
-\vspace{2mm}
-{\large Shuang (Yoyo) Wu\quad $\cdot$\quad Bank of China\quad $\cdot$\quad \href{mailto:wushuang.nji@gmail.com}{\texttt{wushuang.nji@gmail.com}}\par}
-\vspace{3mm}\hrule\vspace{3mm}
-\textbf{Abstract.}
-When does a recursively fitted Gaussian retain a full spectrum, and when can
-one still extract a nonempty batch containing only valid tail events?
-The main result gives a schedule-dependent answer in fixed dimension.
-The verification results separate an exact refit, a finite population and
-a passive audit. A decision-theory appendix measures what can be learned
-if each clean audit releases an independent panel of labels.
+\begin{center}
+{\LARGE\bfseries\color{ink} Eventwise Adaptive Spectral Collapse,\\[3pt]
+Non-Monotone Goodhart Reversals and\\[3pt]
+Verification Budget Thresholds\\[3pt]in Recursive Learning\par}
+\medskip
+{\large Shuang (Yoyo) Wu \quad $\cdot$\quad Bank of China\par}
+\end{center}
+\begin{abstract}
+A recursive generator can retain every covariance direction and still lose
+nearly all valid proposals. We study a product model in which one predictable
+mixing fraction updates both covariance and the proportions of proposal types.
+For mean-preserving positive matrix updates we characterize every limiting
+rank by conditional fractional moments. Under rotational invariance we
+separate loss of scale from concentration of trace on a single axis,
+without inverse moments. Under additional lower-tail control we give
+simultaneous finite-time bounds for every ordered log eigenvalue.
+For nondegenerate correlated sub-Gaussian batches the effective clock is quadratic in
+the mixing fraction; selection against truth runs on a linear clock.
+We identify the exact success and failure orders for mandatory unanimous
+verification with several persistent error types. At inverse square-root
+mixing, reducing a Gaussian batch from three observations to two changes
+eventual clean recovery above the critical budget to intermittent recovery,
+however large the constant in the budget. The distinction survives perfect testing.
+\end{abstract}
 
-\tagline{Results and scope}
+\section{One schedule, two ways to lose a proposal}
+Consider proposals that must have both the right type and a sufficiently
+large score. Selection initially removes easy negatives. It also enriches
+rare negatives that pass a proxy more often than the right type. Meanwhile,
+re-estimating the score distribution can make large scores scarce even
+when the type distribution is stable. How fast must the proposal budget
+grow to extract a nonempty set of valid proposals without a single false one?
+
+Here is a case where comparing limiting exponential rates gives the wrong
+answer at a boundary. Mix a fraction $a_t=t^{-1/2}$ of new estimates at
+step $t$, use a Gaussian score gate and $n\ge r$ Gaussian rows per estimate, and allow
+$B_t=\lceil\exp(b\sqrt t)\rceil$ proposals. Let $u$ be the highest
+proxy pass rate, attained by a false type, and let $p<u$ be the true
+type's rate. With perfect testing define $b_0=2(1-p/u)$.
+For $n\ge3$, above $b_0$ all sufficiently late batches contain a hit
+almost surely. At $n=2$, for \emph{every} fixed $b>b_0$, there are
+infinitely many hits and infinitely many misses almost surely. At or below
+$b_0$ there are only finitely many hits in either case.
+Section~\ref{sec:joint} proves this and gives the different critical
+constant for verification by unanimity. The change at two comes from
+fluctuations of a log variance on the scale $\sqrt{\log t}$ inside a tail
+exponent, not from a change of the leading selection rate.
+
+\subsection{Experiment and notation}
+Work in fixed dimension $r\ge2$, starting from an arbitrary positive
+definite $S_0$ and positive masses $x_{i,0}$ summing to one on a finite
+set of types, including one true type $T$. Condition on the initial record.
+Write $\Et$ for expectation given the history $\mathcal F_{t-1}$ just
+before step $t$. Controls, including $0\le a_t\le1$, are predictable. All logs are natural. We write $f\asymp g$ for two-sided bounds by positive constants independent of time and the schedule.
+For $R_{t-1}^{\top}R_{t-1}=S_{t-1}$ use a predictable square factor and put
+\begin{align}
+ S_t&=R_{t-1}^{\top} A_t R_{t-1},\qquad
+ A_t=(1-a_t)I+a_t W_t,\qquad \Et W_t=I,\quad W_t\succeq0, \label{eq:model}\\
+ x_{i,t}&=x_{i,t-1}(1-a_t+a_t w_i/Z_{t-1}),\qquad
+ Z_t=\sum_i w_i x_{i,t}. \label{eq:select}
+\end{align}
+Assume $A_t\succ0$ almost surely unless stated otherwise. Without
+conditional rotation invariance, the choice of factor can affect the limit. The $w_i\in(0,1]$
+are fixed proxy pass rates, $w_T=p$. The second update mixes the old law
+with its exact pass-conditioned refit. The first mixes the old second
+moment with a noisy refit at known zero mean. For example, if features are
+independent of type and a pass depends only on type, the accepted feature
+law is unchanged before sampling. Gaussian rows then give
+$W_t=G_t^\top G_t/n_t$ for a fresh standard normal $n_t$ by $r$ array.
+This is a hybrid population and sample update, not a claim that the same
+finite sample gives exact type frequencies.
+
+After the update, a fresh proposal is valid if it has type $T$ and
+passes a directional gate. Given $S_t$, the gate probability is
+$G_t^*=\overline F(h/\sqrt{V_t})$, where
+$V_t=v^\top S_t v$, $v\ne0$, $h>0$, and $\overline F$ is a specified
+standardized score tail, e.g.\ $\overline\Phi$. Thus the valid mass is
+$q_t=x_{T,t}G_t^*$. An external verifier has its own error rates.
+The distinction matters: a hack that beats truth in training may still be
+detectable on audit. Audits do not feed back. The proposal budget $B_t$ may depend
+on the generator history through $t$, never on audit outcomes. Conditional
+on the generator path, budgets are fixed and proposals and test randomness
+are fresh. Test counts may depend on past audits but must be assigned
+before the current batch. We do not condition generator innovations
+on an eventual phase.
+
+\subsection{Position relative to prior results}
+Ott (Theorem 3.4.1, pp.~49--50) gives almost sure zero covariance for
+divergent reciprocal sizes and probability \emph{less than one} of zero
+for summable sizes. Unbiased centering with $M_t=n_t+1$ matches both the
+degrees of freedom and divisor of our Gaussian replacement kernel.
+Ott also allows singular starts; we do not subsume that domain.
+Alemohammad et al.\ already treat multivariate Gaussian collapse;
+Bertrand et al.\ (Proposition 1) control the expected square root
+geometrically, sufficient by trace, Markov and summation for almost sure
+collapse. Accumulation and fresh-data consistency (Gerstgrasser et al.,
+Kazdan et al., Turgeman--Tirer) differ from preserving a random limit.
+For tail, loss and decay-time criteria see Shumailov et al., Dohmatob
+et al., Seddik et al.\ and Suresh et al. Xu--He--Cheng
+(arXiv:2505.13947v2, Theorem~1) study precisely the scalar known-mean
+Gaussian variance under fixed-size replacement: its second moment grows
+by $1+2/n$ per step despite convergence to zero in probability.
+
+For fixed Gaussian replacement one may embed $S_0=Y_0^\top Y_0$ with
+$n$ rows and iterate $Y_t=G_tY_{t-1}/\sqrt n$ with square Gaussian
+matrices. Newman's exponents, doubled for covariance, give the fixed
+spectrum. For conjugation-invariant innovations, an independent left
+Haar rotation of $A_t^{1/2}$ preserves its Gram and makes the factor
+bi-invariant; the positive root alone need not be. Compare Cohen--Newman,
+Forrester--Zhang and the Wishart calculations of Cai--Liang--Zhou.
+Hanin--Paouris already give nonasymptotic concentration for Gaussian
+products, including dependence on dimension. Our focus is instead a
+single event over times and predictable changes of law in fixed dimension.
+The scalar methods are classical: compare Kakutani and Pukelsheim for
+product criteria, and Howard et al.\ for time-uniform exponential bounds.
+The two-plane mean identity is also known (Il'yn--Kopyev--Sirota--Zybin;
+see Section~\ref{sec:shape}). We quantify the half-moment loss and sum
+it on a predictable anisotropy clock to control the trace share at all
+times. The critical window in Theorem~\ref{thm:window} uses just one
+direction: its fluctuations interact with selection and the simultaneous
+purity constraints. It is not a transition in limiting rank.
+
+Curation can concentrate on reachable reward (Ferbach et al.);
+Gao et al., Qiao et al., Feng et al., Yi et al.\ and Rad et al.\ study
+proxy overoptimization, selection bias and verification. We compute the
+reversal for partial updates and use the entire losing-type profile
+in a simultaneous purity constraint. Resampling ceilings, confidence
+filtering and call allocation (Stroebl et al., Fu et al., Iyengar) should
+not be confused with keeping \emph{every} pass. Section~\ref{sec:audit}
+gives a counterexample to transferring our converse to postselection.
+
+\section{Rank and shape without a lower-tail assumption}\label{sec:shape}
+Let $\lambda_1\ge\cdots\ge\lambda_r$ denote ordered eigenvalues,
+$P_t=\lambda_1(S_t)/\tr S_t$ and $D_{I,t}=\det S_t[I,I]$ for a nonempty
+coordinate set $I$. For a fixed full-rank frame $U$, the corresponding
+determinant ratio is
+\begin{equation}\label{eq:comp}
+ \frac{\det(U^\top S_t U)}{\det(U^\top S_{t-1}U)}
+ =\det(F^\top A_t F),\qquad
+ F=R_{t-1}U(U^\top S_{t-1}U)^{-1/2}.
+\end{equation}
+The columns of $F$ are orthonormal. Rotating these columns changes no
+determinant; rotating the subspace can change the conditional law.
+
+\begin{lem}[Product test]\label{lem:prod}
+For positive adapted $X_t$ with $\Et X_t\le1$, the product has a finite
+limit and this limit is positive precisely on
+$\{\sum_t(1-\Et\sqrt{X_t})<\infty\}$, up to a null set.
+\end{lem}
+\begin{proof}
+Write $d_t=1-\Et\sqrt{X_t}\ge0$. The product is a nonnegative
+supermartingale. So is $\prod_{s\le t}\sqrt{X_s}\exp(d_s)$, proving
+vanishing on divergence. Conversely $\Et(\sqrt{X_t}-1)^2\le2d_t$.
+Keep terms only while $\sum_{s\le t}d_s\le L$, a predictable restriction.
+The centered series of $\sqrt{X_t}-1$ then converges by the $L^2$
+martingale theorem and the squares are summable by expectation.
+The drift is summable too. Take the union over integers $L$ and use
+$\log(1+y)=y+O(y^2)$ near zero. Strict positivity handles the finite prefix.
+\end{proof}
+
+\begin{thm}[Every limiting rank]\label{thm:rank}
+For arbitrary conditional laws in \eqref{eq:model}, $S_t$ converges
+almost surely to $S_\infty\succeq0$. Simultaneously for $1\le k\le r$,
+\[
+ \operatorname{rank} S_\infty\ge k
+ \quad\Longleftrightarrow\quad
+ \min_{|I|=k}\sum_{t\ge1}
+ \left[1-\Et (D_{I,t}/D_{I,t-1})^{1/(2k)}\right]<\infty .
+\]
+\end{thm}
+\begin{proof}
+Polarize the nonnegative martingales $v^\top S_t v$ on the coordinate
+vectors and their pairwise sums. The limit is positive semidefinite by
+closedness. For each frame in \eqref{eq:comp}, the $k$th root of the
+ratio is at most $\tr(F^\top A_t F)/k$, of conditional mean one.
+Apply Lemma~\ref{lem:prod} and use that a positive semidefinite matrix
+has rank at least $k$ iff some principal $k$-minor is positive.
+\end{proof}
+
+For the rest of this section assume conditional invariance of $A_t$
+under orthogonal conjugation, not independence over time. Define
+\[
+ T_t=\frac{r A_t}{\tr A_t},\qquad J_t=\sum_{s\le t}\E_{s-1}\|T_s-I\|_F^2,
+ \qquad K_t=\sum_{s\le t}(1-\E_{s-1}\sqrt{(A_s)_{11}}).
+\]
+Here and below the subscript $F$ on a norm means Frobenius.
+The trace can vanish without any concentration of its shares.
+
+\begin{thm}[Angular criterion and finite-time bound]\label{thm:angular}
+Almost surely $S_\infty=0$ iff $K_\infty=\infty$, and $P_t\to1$
+iff $J_\infty=\infty$. On finite $J_\infty$ the trace-normalized
+matrix converges to a positive definite limit. Put
+\[
+ C_0=\sum_{i<j}\left(\frac{\sqrt{D_{\{i,j\},0}}}{S_{0,ii}}\right)^{1/2},
+ \qquad c_r=\frac{1}{96r^2(r-1)(r+2)}.
+\]
+With probability at least $1-\delta$, simultaneously at all $t$,
+\begin{equation}\label{eq:angle}
+ 1-P_t\le 2(C_0/\delta)^4\exp(-4c_rJ_t).
+\end{equation}
+No logarithmic or inverse moments are required.
+\end{thm}
+\begin{proof}
+All singleton clocks equal $K_t$ by invariance. Divide $S_t$ by
+$\prod_{s\le t}(\tr A_s/r)$; the result evolves with innovations $T_t$,
+using the correspondingly rescaled factors. Their conditional mean is $I$.
+On positive matrices of trace $r$,
+$0\le1-(\det T)^{1/(2r)}\le C_r\|T-I\|_F^2$: Taylor expansion on the
+trace hyperplane cancels the linear term, and away from $I$ use the
+bound one. Theorem~\ref{thm:rank} gives the finite-$J$ assertion.
+
+For each $i<j$ put $M_t=\sqrt{D_{\{i,j\},t}}/S_{t,ii}$.
+Choose an orthonormal basis for the moving two-plane starting along
+$R_{t-1}e_i$. If $B$ compresses $T_t$ to this basis then
+$M_t/M_{t-1}=\sqrt{\det B}/B_{11}$. By invariance we can average over a
+further uniform planar rotation. Conditional on the eigenvalues of $B$,
+with relative gap $z=(b_1-b_2)/(b_1+b_2)$, the ratio has law
+\[
+ Y=\frac{\sqrt{1-z^2}}{1+z\cos\theta},\qquad
+ \theta\ \text{uniform on }[0,2\pi].
+\]
+The substitution $\tan(\theta/2)$ gives $\E_\theta Y=1$. Thus
+$\Et[\sqrt{\det B}/B_{11}]=1$ is the conditional form of the identity
+of Il'yn--Kopyev--Sirota--Zybin (arXiv:2409.04131, Eq.~(8), transposing
+the first two axes; Table~I, permutation 213). Their $s_1^2=B_{11}$
+and $s_2^2=\det B$ give $s_2/s_1^2=Y$; see also the flow version of
+Sirota--Il'yn--Kopyev--Zybin (arXiv:2311.05343, Eq.~(4)).
+We need a quantitative deficit at half this power.
+On $\cos\theta\ge1/2$, probability $1/3$,
+$1-\sqrt Y\ge1-(1+z/2)^{-1/2}\ge z/8$ by differentiation.
+Consequently $1-\E_\theta\sqrt Y=\E_\theta(1-\sqrt Y)^2/2\ge z^2/384$.
+Now $z^2\ge4B_{12}^2/r^2$. For $D=T_t-I$, invariance gives
+\[
+ \Et D_{12}^2=\frac{\Et\|D\|_F^2}{(r-1)(r+2)} .
+\]
+Indeed, a rotation through $\pi/4$ gives
+$\Et D_{12}^2=\Et(D_{11}-D_{22})^2/4$, and $\tr D=0$ determines the
+cross moment. Thus $\sqrt{M_t}\exp(c_rJ_t)$ is a supermartingale.
+Sum over pairs and stop at first crossing of $C_0/\delta$; the
+nonnegative supermartingale maximal inequality bounds this probability by
+$\delta$. Finally,
+\[
+ 1-P_t\le 1-\frac{\tr(S_t^2)}{(\tr S_t)^2}
+ =\frac{2\sum_{i<j}D_{\{i,j\},t}}{(\tr S_t)^2}
+ \le 2\left(\sum_{i<j}\sqrt{M_t^{(ij)}}\right)^4.
+\]
+This proves \eqref{eq:angle}. Almost sure boundedness of the summed
+supermartingale proves the infinite-$J$ assertion.
+\end{proof}
+
+For example, iid scalar multipliers $A_t=Y_t I$ with $Y_t=1/2,3/2$
+equiprobable give $K_\infty=\infty$ but $J_\infty=0$. For the diagonal example,
+start at $I$ and use the diagonal positive root. Independent repetition
+of $\diag(Y_t,1,\ldots,1)$ leaves precisely $r-1$ axes since
+$\E\log Y_t=\tfrac12\log(3/4)<0$. Permuting the rows of the factor
+cyclically instead exposes each axis infinitely often and leaves none.
+
+\section{Simultaneous bands for the ordered spectrum}\label{sec:bands}
+For every nonempty $I$ let $L_{I,t}=\log(D_{I,t}/D_{I,t-1})$,
+$c_{I,t}=\Et L_{I,t}$ and $\xi_{I,t}=L_{I,t}-c_{I,t}$.
+Suppose both signs of the conditional log mgf at $z_g=z_0 2^{-g}$,
+$g=0,1,\ldots$, $z_0>0$, are bounded by predictable
+$\psi_{I,t}(z_g)$. We give computable choices below. Write
+\[
+ N=2^r-1,\quad \ell_g=\log\frac{2N(g+1)(g+2)}{\delta},\qquad
+ d_{I,t}=\inf_{g\ge0}\frac{\ell_g+\sum_{s\le t}\psi_{I,s}(z_g)}{z_g}.
+\]
+Let $l_{I,t}=\log D_{I,0}+\sum_{s\le t}c_{I,s}$ and
+\[
+ E_{k,t}^{\pm}=\log\sum_{|I|=k}\exp(l_{I,t}\pm d_{I,t}),
+ \qquad E_{0,t}^\pm=0,\qquad \omega_k=\log\binom rk .
+\]
+All these quantities can depend on the observed past. No substitution of
+the realized clock into a fixed-time Gaussian quantile is needed.
+
+\begin{thm}[Ordered bands]\label{thm:bands}
+With probability at least $1-\delta$, for every finite $t$ and $1\le j\le r$,
+\begin{align}
+ A_{j,t}^-:=E_{j,t}^- -\omega_j-E_{j-1,t}^+
+ &\le\log\lambda_j(S_t)\le
+ E_{j,t}^+-E_{j-1,t}^-+\omega_{j-1}=:A_{j,t}^+,\label{eq:band}\\
+ \frac{1}{1+\sum_{j>1}\exp(A_{j,t}^+-A_{1,t}^-)}
+ &\le P_t\le
+ \frac{1}{1+\sum_{j>1}\exp(A_{j,t}^--A_{1,t}^+)} .\label{eq:share}
+\end{align}
+The same event gives $E_{1,t}^-\le\log\tr S_t\le E_{1,t}^+$.
+For an additional fixed $v\ne0$, set $L_{v,t}=\log(V_t/V_{t-1})$
+and $\xi_{v,t}=L_{v,t}-\Et L_{v,t}$. Require also
+$\log\Et\exp(\pm z_g\xi_{v,t})\le\psi_{v,t}(z_g)$ for both signs
+with predictable bounds on the same grid (reduce $z_0$ if needed).
+Increase $N$ by one for this singleton, keeping it out of the elementary
+sums $E_{k,t}^{\pm}$. The same event then gives
+$|\log V_t-l_{v,t}|\le d_{v,t}$ with center and radius defined as for
+a minor. Any finite subgrid gives valid, possibly wider bands.
+\end{thm}
+\begin{proof}
+For each sign, $I,g$, exponentiating $\pm z_g\sum\xi_{I,s}-\sum\psi_{I,s}$
+gives a nonnegative supermartingale starting at one. Its probability of
+ever reaching $\exp(\ell_g)$ is at most $\exp(-\ell_g)$ by stopping.
+Sum over both signs, all $N$ tests (including $v$ if added) and the
+telescoping grid weights.
+On the resulting event each log minor lies within $d_{I,t}$ of $l_{I,t}$.
+The sum of principal $k$-minors is the elementary symmetric polynomial,
+between $\prod_{j\le k}\lambda_j$ and $\binom rk\prod_{j\le k}\lambda_j$.
+Take logs, difference successive bounds, and divide trace by the top eigenvalue.
+\end{proof}
+
+With invariance write $c_{I,t}=c_{k,t}$, $c_{0,t}=0$,
+$b_{j,t}=c_{j,t}-c_{j-1,t}$ and $d_{k,t}=\max_{|I|=k}d_{I,t}$,
+$d_{0,t}=0$. Comparing to the initial elementary sum gives
+\begin{equation}\label{eq:simple}
+ \left|\log\frac{\lambda_j(S_t)}{\lambda_j(S_0)}
+      -\sum_{s\le t}b_{j,s}\right|
+ \le \omega_j+\omega_{j-1}+d_{j,t}+d_{j-1,t}.
+\end{equation}
+This includes arbitrarily ill-conditioned positive definite starts.
+For $\psi\le C z^2 h_t$, $H_t=\sum_{s\le t}h_s$, the radius is at most
+\[
+ C' \{\sqrt{(1+H_t)L_t^*}+L_t^*\},\qquad
+ L_t^*=\log(2N/\delta)+2\log(2+\log(1+H_t)),
+\]
+where $C'$ depends on $C,z_0$. To see this, let $z_g$ be the largest
+grid point not exceeding
+\[
+ z_*=\min\{z_0,\sqrt{L_t^*/(1+H_t)}\}.
+\]
+Then $z_g>z_*/2$ and $g=O_{z_0}(1+\log(1+H_t))$.
+Use this index in the radius formula.
+
+\subsection{Gaussian constants, including minimal degrees}
+For replacement, $n\ge r$, conditional Gram--Schmidt in \eqref{eq:comp}
+gives independent squared residual lengths $\chi^2_{n-i+1}/n$.
+At $k=|I|$ put $\alpha_i=(n-i+1)/2$. The uncentered log mgf is
+\[
+ K_k(z)=\sum_{i=1}^k\{\log\Gamma(\alpha_i+z)-\log\Gamma(\alpha_i)
+                         -z\log(n/2)\},\qquad z>-\alpha_k .
+\]
+Thus $b_{j,t}=\psi_{\rm dig}(\alpha_j)-\log(n/2)$, with digamma
+$\psi_{\rm dig}$. Either take the maximum of the two centered log mgfs,
+or, by Taylor's theorem and decreasing trigamma $\psi_1$, take
+\[
+ \psi_{I,t}(z)=\tfrac12 z^2\sum_{i=1}^k\psi_1(\alpha_i-z),\qquad 0<z\le1/4.
+\]
+This is $O_r(z^2/n)$ even at $n=r$. For fixed $n$, mean log determinant
+drift is $K_r'(0)$, mean log root drift $K_r'(0)/r$, and the expectation
+multiplier of the determinant root is $\exp K_r(1/r)$.
+
+For partial gain $a$, write $X=\log\det W_k$ and $Y=\tr(W_k-I)$
+for the standard compressed Wishart matrix. Concavity and the tangent at
+zero give $aX\le L\le aY$. A fully explicit conservative choice is
+\begin{equation}\label{eq:mgf}
+ \psi_{I,t}(z)=\frac{a^2 z^2}{2}
+ \sum_{f\in\{f_X,f_Y\}}\big[f''(az)+f''(-az)\big],\qquad 0<z\le1/4 ,
+\end{equation}
+where $f_X(s)=\exp K_k(s)$ and $f_Y(s)=\exp(-ks)(1-2s/n)^{-nk/2}$.
+Indeed $\log\E e^{s(L-\E L)}\le\E(e^{sL}-1-sL)
+\le s^2\E[L^2 e^{|sL|}]/2$, and the largest endpoint bounds the integrand.
+The center is the conditional integral of the log determinant, not a
+single random QR draw. For $|s|\le1/4$, both second derivatives are
+$O_r(1/n)$: differentiate the displayed functions and use
+$\psi_{\rm dig}(x)=\log x+O(1/x)$, $\psi_1(x)=O(1/x)$ at infinity;
+the finitely many small sizes have positive gamma arguments. The theorem
+therefore applies with $h_t=a_t^2/n_t$ throughout the Gaussian range.
+
+\section{Correlated batches and non-Gaussian refits}\label{sec:corr}
+Let $W=Z^\top C Z$ conditionally at one step, suppressing $t$. The
+predictable sample matrix $C\succeq0$ has trace one. Thus the actual batch
+can have correlated rows $C^{1/2}Z$. Rows $z_i^\top$ of $Z$ are conditionally
+independent, centered and isotropic, with
+$\Et\exp(s v^\top z_i)\le\exp(K^2s^2/2)$ for every unit $v$ and real $s$.
+No independence of coordinates is imposed. Define
+\[
+ d=\tr C^2,\qquad h_t=a_t^2 d_t,\qquad H_t=\sum_{s\le t} h_s .
+\]
+The effective sample size $1/d$ equals $n$ at $C=I_n/n$, but can stay
+bounded as the number of rows grows. For this section assume that
+\begin{equation}\label{eq:var}
+ \Et(v^\top(W-I)v)^2\ge\kappa d\quad\text{for all unit }v,\qquad \kappa>0.
+\end{equation}
+A sufficient condition is $\Et(v^\top z_i)^4\ge1+\kappa$ with $\kappa\le2$:
+expansion gives variance $2d+\sum_i C_{ii}^2[\Et(v^\top z_i)^4-3]$.
+
+\begin{thm}[Effective energy]\label{thm:energy}
+Assuming only the preceding hypotheses and finite-step positive definiteness,
+almost surely
+\[
+ S_\infty\succ0\ \Longleftrightarrow\ H_\infty<\infty,\qquad
+ S_\infty=0\ \Longleftrightarrow\ H_\infty=\infty .
+\]
+For quantitative log statements assume additionally that for constants
+$\epsilon,\eta>0$, $M<\infty$, each step satisfies either
+$a_t\le1-\epsilon$ or $\Et(\det W_t)^{-\eta}\le M$.
+Then Theorem~\ref{thm:bands} applies with $\psi_{I,t}(z)=C_* z^2h_t$
+for $0<z\le z_*$ with uniform positive constants depending only on the
+stated bounds and $r$.
+
+If also the conditional law of $W$ is conjugation-invariant and
+$\tau_t=\Et W_{12}^2/d\ge\kappa'>0$, then
+$-b_{1,t}\asymp h_t$ and $b_{j,t}-b_{j+1,t}\asymp h_t$ for $j<r$.
+On $H_t\to\infty$ all adjacent ratios $\lambda_{j+1}/\lambda_j$ vanish and
+\[
+ \log\lambda_j(S_t)=\log\lambda_j(S_0)+\sum_{s\le t} b_{j,s}+o(H_t).
+\]
+If $h_t\to0$ on this event, put $\nu_t=\Et(W_{11}-1)^2/(2d)$; then
+\begin{equation}\label{eq:smalldrift}
+ b_{j,t}=-[\nu_t+(j-1)\tau_t]h_t+O(h_t^{3/2}) .
+\end{equation}
+\end{thm}
+
+\begin{proof}
+\emph{Uniform moments.} Put $D=W-I$ and use the operator norm.
+For every fixed integer $l\ge1$,
+$\Et\|D\|^{2l}\le C_{r,K,l}d^l$.
+It suffices by polarization to prove this for a unit directional form.
+Write $y_i=z_i^\top v$. In the diagonal sum
+$\sum_i C_{ii}(y_i^2-1)$ all nonzero terms of the moment expansion
+have multiplicities at least two. A block of multiplicity $j\ge2$ costs
+at most a constant times $\sum_i|C_{ii}|^j\le d^{j/2}$.
+For the off-diagonal sum split indices into $L,R$ by fair independent
+coins. Four times the cross sum $\sum_{i\in L,j\in R}C_{ij}y_i y_j$
+averages to the ordered off-diagonal sum. Use Jensen, condition on the
+right variables, and apply the linear sub-Gaussian moment bound to the left.
+The remaining moment is bounded by a constant times
+$\E(\sum_{i\in L}(\sum_{j\in R} C_{ij}y_j)^2)^l\le C_{K,l} d^l$,
+by Minkowski in $L^l$ and the same linear bound. These linear bounds
+follow by multiplying mgfs, optimizing Markov and integrating the tail.
+Also $\Et\exp(c\tr W)$ is uniformly bounded for some $c>0$: diagonalize
+$C$, average by convexity over its eigenvalues and the $r$ coordinates,
+and use the squared sub-Gaussian tail.
+
+\emph{Rank.} For a moving unit direction put $Y=1+a v^\top Dv$.
+Twice its square-root defect equals
+$\Et[(Y-1)^2/(\sqrt Y+1)^2]$. The numerator has expectation at least
+$\kappa h_t$, and the fourth moment of $Y-1$ is $O(h_t^2)$.
+Truncating at a sufficiently large fixed $Y$ loses at most half this
+second moment by Cauchy--Schwarz and Markov. Thus every singleton defect
+is comparable to $h_t$. Conversely
+\[
+ 0\le1+\tr(A-I)/(2r)-(\det A)^{1/(2r)}
+ \le C_r\|A-I\|^2 .
+\]
+Use arithmetic-geometric means and the tangent to square root for the
+lower bound, Taylor near $I$ and linear growth of the tangent elsewhere
+for the upper bound. The full defect is $O(h_t)$ after expectation.
+Theorem~\ref{thm:rank} now proves both equivalences.
+
+\emph{Lower tail and concentration.} For any compression,
+$L=\log\det(F^\top A F)$ has $\Et e^{c|L|}\le C$ for some $c>0$.
+Indeed the upper eigenvalues are bounded by $1+\tr W$; for the lower
+ones use $\epsilon$ in the first case and
+$\lambda_{\min}(A)\ge\min(1,\det W/(1+\tr W)^{r-1})$ in the second.
+Apply Cauchy--Schwarz and reduce $c$ if necessary. On
+$\|aD\|\le1/2$, $|L|\le2r\|aD\|$; the complement has probability
+$O(h_t^l)$ for any fixed $l$. Hence
+$\Et[L^2 e^{c|L|/2}]=O(h_t)$ by splitting and using Cauchy--Schwarz
+on the complement with a reduced exponent (take $c$ half the available
+exponent). Apply the centered mgf inequality preceding \eqref{eq:mgf}.
+The same split with $l=4$ and the cubic Taylor remainder gives uniformly
+\[
+ c_{I,t}=-\tfrac12 a^2\Et\tr[(F^\top D F)^2]+O(h_t^{3/2}).
+\]
+The linear term averages to zero. Under invariance the trace expectation
+is $d[2k\nu_t+k(k-1)\tau_t]$, proving \eqref{eq:smalldrift}.
+
+\emph{Strict gaps away from zero.} For nested leading blocks of $A$,
+$b_j$ is the expected log squared residual of Gram column $j$ after
+projection on the preceding columns. By exchangeability,
+$b_j-b_{j+1}=\Et[-\log(1-\rho_{j,j+1}^2)]$, where $\rho_{j,j+1}$
+is the correlation of the two residuals after the first $j-1$ columns.
+It is strictly positive in expectation for a nonscalar invariant law:
+diagonalize any nonscalar realization and rotate unequal eigenvalues
+into positions $j,j+1$ through $\pi/4$. This gives nonzero residual
+correlation on an open set of rotations. Average over independent Haar
+rotations. Strict Jensen similarly gives $-b_1>0$ under \eqref{eq:var}.
+For uniformity on $h_t\ge h_0>0$, any sequence of these conditional
+matrix laws admits a weakly convergent subsequence by the trace bound.
+The inverse-tail control excludes singular limits, and the exponential
+bounds give uniform integrability of compression logs and second moments.
+The limit is invariant with $\E A_{12}^2\ge\kappa' h_0$ and
+$\operatorname{Var}(A_{11})\ge\kappa h_0$. Thus no gap or leading loss
+can approach zero. Uniform upper bounds follow from the same moments.
+For small $h_t$ use \eqref{eq:smalldrift}. Finally \eqref{eq:simple}
+has sublinear error on divergent energy; take a countable sequence
+$\delta\downarrow0$ to obtain the almost sure assertion.
+\end{proof}
+
+\head{Scope and counterexamples}
+For Gaussian $Z$, $\nu_t=\tau_t=1$ even with correlation. With $C=I_n/n$
+and $n\ge r$, the negative quarter moment of $\det W$ is uniformly bounded
+by the Bartlett gamma ratios, including degree one. This also holds for
+$C\succeq c I_n/n$ and independent rows $z_i=s_i g_i$ with standard Gaussian
+$g_i$, independent bounded scales $0<c'\le s_i\le C'$ and $\E s_i^2=1$,
+by matrix domination. For iid scales and $C=I_n/n$,
+$\nu=(3\E s_i^4-1)/2$, $\tau=\E s_i^4$. Thus the small-step Gaussian
+rates $-j$ are not universal. A correlated Gaussian example with
+$C=(1-\alpha)I_n/n+\alpha vv^\top$, $\|v\|=1$, $0<\alpha<1$, has
+$d=\alpha^2+(1-\alpha^2)/n$: even exponentially growing $n$ need not
+prevent collapse.
+
+Isotropic Rademacher coordinates permit a singular square sample with
+positive probability at full gain. With perfectly dependent rows one can
+instead take a randomly rotated orthogonal design scaled to give $W=I$
+identically. These bounded examples preclude a universal reciprocal-count
+law. The general rank criterion still treats arbitrary dependence when
+the updates stay positive definite. Noninvariant innovations require the
+frame-specific centers of Section~\ref{sec:bands}. Sub-Gaussian upper
+tails alone do not control a logarithm at zero.
+
+\head{Interpretation of retention}
+For ordinary Gaussian batches the criterion is $\sum a_t^2/n_t$.
+A policy can use the first draw to choose either $a_t=1/t$ or
+$a_t=1/\sqrt t$ thereafter at fixed size; the theorem holds on each branch.
+Under fixed-size replacement directional ratios are iid $\chi_n^2/n$;
+the trace ratio generally is not. With almost surely divergent energy
+the trace martingale is not uniformly integrable, since its expectation
+stays positive. Since $\Et V_t^2=V_{t-1}^2(1+2h_t)$, for a deterministic summable sequence of step energies
+$h_t=a_t^2/n_t$ we have $\E V_\infty^2=V_0^2\prod_t(1+2h_t)$ by
+$L^2$ convergence. A deterministic total alone does not justify
+factoring the expectations. In particular replacement at exponentially growing
+sizes need not lose trace. Retention does not give consistency.
+Unknown-mean pooling with population divisors adds the between-mean term
+$a(1-a)(\bar x-\widehat\mu)(\bar x-\widehat\mu)^\top$;
+our known-mean result does not drop that term from such a model.
+
+\section{Non-monotone Goodhart reversals under partial refits}\label{sec:selection}
+Let $u=\max_i w_i>p$ over supported types. Define the selection effort
+$A_t^*=\sum_{s\le t}a_s$ and the predictable losses
+\[
+ c_i=1-w_i/u,\qquad L_{i,t}^*=\sum_{s\le t}-\log(1-c_i a_s).
+\]
+These are scalar quantities, distinct from compression logs.
+Let $\mu_t$ denote the conditional mean proxy rate among all false types.
+A reversal means a strict increase of true mass followed at some later
+update by a strict decrease. Ignore steps of zero gain.
+
+\begin{thm}[One turn, exact cost of every type]\label{thm:turn}
+In \eqref{eq:select}, $Z_t$ and $\mu_t$ are nondecreasing. A reversal occurs
+iff $\mu_0<p$ and some positive-gain update starts with $\mu_{t-1}>p$.
+The latter condition is equivalently
+\begin{equation}\label{eq:turn}
+ \sum_{i\ne T} x_{i,0}(w_i-p)
+ \prod_{s<t}(1-a_s+a_s w_i/Z_{s-1})>0
+ \quad\text{for some }t\text{ with }a_t>0.
+\end{equation}
+For each type, $\log x_{i,t}+L_{i,t}^*$ converges to a finite limit, with
+a uniform bound independent of the schedule. Thus $x_{T,t}\to0$ iff
+$A_\infty^*=\infty$. On that event a reversal occurs iff $\mu_0<p$.
+\end{thm}
+\begin{proof}
+Reweighting by an affine function of fitness gives
+$Z_t-Z_{t-1}=a_t\operatorname{Var}_{x_{t-1}}(w)/Z_{t-1}$.
+On false types the same numerator uses their conditional variance
+and the denominator is $(1-a_t)Z_{t-1}+a_t\mu_{t-1}$. The sign of the
+true increment is exactly that of $p-\mu_{t-1}$ at positive gain.
+Iteration yields \eqref{eq:turn}, including possible equality plateaus.
+Let $x_{*,t}$ be total mass on maximizers. Its log increment is
+$\log[1+a_t(u-Z_{t-1})/Z_{t-1}]$, bounded below by
+$a_t(u-Z_{t-1})/u$ since $\log(1+y)\ge y/(1+y)$.
+Thus $\sum_t a_t(u-Z_{t-1})\le u\log(1/x_{*,0})$.
+Replacing $Z_{t-1}$ by $u$ in each log multiplier incurs a nonnegative
+error bounded by $C a_t(u-Z_{t-1})$ by differentiation on
+$[\min w_i,u]$. This proves the convergent correction.
+For every loser $-\log(1-c_i a)\asymp a$; winners preserve their
+relative weights. Infinite effort therefore gives $\mu_t\to u$.
+\end{proof}
+
+In particular, with $a_t=t^{-\alpha}$, $1/2<\alpha\le1$, independent
+fixed-size Gaussian batches preserve positive definite covariance but
+select away the true type. Conversely a policy can halt before the turn
+even if the hack has the highest rate. Under partial refits it is generally
+incorrect to substitute $\sum a_s$ for time in the full-replacement formula.
+
+\head{Full refit and a finite population}
+At $a=1$ masses are proportional to $x_{i,0}w_i^t$. For truth, hack
+and ordinary negative with masses $(x,y,z)$ and rates $0<e<p<u$
+in the order $(p,u,e)$, the increment of $x_{T,t}$ from $t$ to $t+1$ is positive iff
+\[
+ t<t_*=\frac{\log[z(p-e)/(y(u-p))]}{\log(u/e)}.
+\]
+Equality gives a plateau. For $(x,y,z)=(.50,.01,.49)$ and
+$(p,u,e)=(.75,1,.10)$, truth peaks at step three. The proxy tends to
+one and successive KL divergences tend to zero, while the divergence
+from the initial law conditional on truth to the current law is
+$-\log x_{T,t}=t\log(u/p)+O(1)$. The first KL assertion follows from
+$\sum_i x_{i,t+1}\log(w_i/Z_t)\to0$. With no hack or a different ordering,
+only the largest supported rates survive full refits, ties proportionally.
+An absent type is never created; if all supported rates vanish, freeze.
+
+A reversal of type prevalence need not make a noisy realized score path
+unimodal. It can give an actual rise and fall of $q_t$: in the example
+with a Gaussian gate, conditional on $V_1\ge V_0$ (positive probability)
+$q_1>q_0$ while $q_t\le x_{T,t}\to0$. A finite empirical refit can
+eliminate the rare hack instead; we quantify this in Section~\ref{sec:checks}.
+
+\section{Verification with persistent false types}\label{sec:audit}
+At one audit suppress time. Each of $B$ independent proposals is valid
+with probability $0<q\le1/2$, otherwise of false class $i$ with
+unconditional mass $f_i>0$, $\sum_{i=1}^m f_i=1-q$. Omit empty classes.
+An independent call accepts a valid proposal with probability $p_a$ and
+a false one of class $i$ with probability $e_i$, $0<e_i<p_a<1$.
+The subscript on $p_a$ denotes audit, not the mixing fraction.
+Calls are iid conditional on the \emph{persistent} class and independent
+across proposals. Mixing the $e_i$ before taking powers changes this model.
+
+The action preassigns finite integers $k_l\ge1$ independently of current
+data and retains proposal $l$ \emph{if and only if} all its calls pass.
+No thinning, ranking or postselection. Charge proposals, not calls.
+Success requires at least one valid survivor and no false survivors.
+Let $s^*$ be its supremal probability, allowing randomized precommitments.
+For a common $k$ it is exactly
+\[
+ (1-v)^B-(1-u'-v)^B,\quad u'=q p_a^k,\qquad v=\sum_i f_i e_i^k .
+\]
+Define
+\begin{equation}\label{eq:R}
+ \rho_i=\frac{\log p_a}{\log e_i},\quad
+ R_i=\frac{Bq}{(Bf_i)^{\rho_i}},\quad R_*=\min_i R_i,\qquad
+ D_*=\max_i\min\{1,(\log(2+R_i)/R_i)^{1/\rho_i}\}.
+\end{equation}
+
+\begin{thm}[Simultaneous purity frontier]\label{thm:frontier}
+For fixed rates and number of classes, uniformly in the masses and
+$B\ge2m$,
+\[
+ s^*\asymp\min(1,R_*),\qquad 1-s^*\asymp D_* .
+\]
+Both orders are attainable by common integers (chosen by regime).
+In particular success tends to one iff $R_*\to\infty$, to zero iff
+$R_*\to0$, and stays away from both endpoints if $R_*$ stays in a
+compact subinterval of $(0,\infty)$.
+\end{thm}
+\begin{proof}
+Condition on a fixed assignment. Put $U=\sum_l q p_a^{k_l}$,
+$F_i=\sum_l f_i e_i^{k_l}$, $F=\sum_i F_i$. Concavity gives
+$U\le R_i F_i^{\rho_i}$ for \emph{each} $i$, with equality for common
+counts. Summing over a valid witness and excluding false survivors
+elsewhere bounds success by $\exp(1)U\exp(-F)$, hence by a constant
+times every $R_i$. For a lower bound choose the first positive $k$
+with all $F_i\le1$. Some $Bf_i\ge1$; at the crossing some $F_j\ge e_j$.
+Then $U\ge p_a R_*$ and $v=F/B\le1/2$. Factoring out $(1-v)^B$
+bounds success below by $\exp(-2m)(1-\exp(-U))$.
+
+Failure is at least both $1-\exp(-F_i)$ and
+$\exp(-2R_i F_i^{\rho_i})$ by considering a false survivor and no valid
+survivor, respectively ($q p_a^{k_l}\le1/2$).
+For bounded $R_i$ split at $F_i=1$. For large $R_i$, set
+$\Delta_i=(\log R_i/R_i)^{1/\rho_i}$. If $F_i\ge c\Delta_i$ use the first bound;
+otherwise use $R_i^{-2c^{\rho_i}}$ with $2c^{\rho_i}<1/\rho_i$.
+This gives the stated maximum lower bound.
+
+For $R_*$ large choose the first positive common $k$ with
+$F_i\le C D_*$ for every $i$. Since $C D_*<1$ eventually, some
+$F_j\ge e_j C D_*$ at the crossing. Hence
+$U\ge p_a C^{\rho_j}\log(2+R_j)$. Choose $C$ large enough that
+$p_a C^{\rho_j}>1/\rho_j$ for all $j$. Failure is at most
+$m C D_*+\exp(-U)=O(D_*)$. For bounded $R_*$ the trivial upper bound
+suffices. All converse bounds survive averaging over designs.
+\end{proof}
+
+A class limiting success need not give the largest failure term.
+For a concrete illustration take $p_a=1/2$, $e_1=1/4$, $e_2=1/16$,
+$q=B^{-1/4}$, $f_1=B^{-3/4}$, $f_2=1-q-f_1$ for large $B$.
+Then $R_1=B^{5/8}$ and $R_2\sim B^{1/2}$; the first failure term
+has order $B^{-5/4}(\log B)^2$, larger than the second of order
+$B^{-2}(\log B)^4$.
+
+\head{Binary specialization and sharp scope}
+With one class write $p=p_a,e=e_1,\rho=\rho_1$ locally.
+Then $R=B^{1-\rho}q/(1-q)^\rho$. At $q=B^{-\beta}$ the unanimity
+boundary is $\beta=1-\rho$ with neither endpoint attained in the limit
+at equality. In the large-$R$ proof put $\Delta=(\log R/R)^{1/\rho}$.
+\head{Why mandatory retention matters}
+For the large-$R$ construction in Theorem~\ref{thm:frontier}, keep only the first pass.
+Conditional on any pass its error probability is $F/(F+U)$ by exchangeability.
+Failure is at most $\exp[-(F+U)]+F/(F+U)=O(\Delta/\log R)$ for the stated
+strict choice of $C$. This violates the AND lower order. Indeed choose
+$q_t=1/2$ and integer $B_t$ with
+$R_t\sim t^\rho(\log t)^{1+\rho/2}$. The AND failure scale is then of
+order $1/(t\sqrt{\log t})$, nonsummable, whereas first-pass failure is
+summable. Even within AND the finite optimum may require different integers:
+for $B=2,q=.01,p=.8,e=.64$, common $k=2$ gives $.0075685888$
+(check $1$ through $4$, then bound by $2qp^5$), while $(2,3)$ gives
+$.007750107136$.
+
+\tagline{Proposition (threshold separation)}
+Keep the same proposal budget and binary iid model. Preassign a common
+$k$ and retain every proposal with at least $\lceil\tau k\rceil$ passes,
+$e<\tau<p$. Then the supremal success probability over finite $k$ is
+$1-(1-q)^B$. In particular, for $q=B^{-\beta}$ the exact critical
+exponent is $\beta_c^{\rm Maj}=1$; the limiting optimum is $1-\exp(-1)$ at equality.
+
+\head{Proof}
+Without any true proposal no rule can succeed. Conversely for a bad proposal
+the false acceptance probability is at most $\exp[-k\,\KL(\tau\Vert e)]$,
+and true rejection is at most $\exp[-k\,\KL(\tau\Vert p)]$, by exponential
+Markov optimization of the binomial mgf; $\KL$ denotes binary relative entropy.
+With $c$ the smaller divergence, the loss relative to perfect classification
+is at most $B\exp(-kc)$. Let $k\to\infty$ for fixed $B$, or take
+$k=\lceil2\log B/c\rceil$ for vanishing absolute loss. The no-hit
+probability tends to zero iff $Bq\to\infty$ since $q\le1/2$.
+The two divergences cross once in $(e,p)$, where
+$\tau\log(p/e)+(1-\tau)\log((1-p)/(1-e))=0$.
+One increases and the other decreases, so this choice maximizes the
+smaller exponent. It need not optimize finite archive success.\sq
+
+\head{Majority means a calibrated pass fraction}
+Ordinary half-majority requires $e<1/2<p$ for this proof.
+For $(p,e)=(.8,.64)$ both means exceed one half. We use $730$ of
+$1000$, not $501$ of $1000$. The exponent is independent of fixed
+separated rates, but the call constant is not. Exhaustive evaluation
+costs $Bk$ calls for either common rule. AND can stop at first failure,
+giving expectation at most $B/(1-p)$ by the geometric tail.
+The exponent comparison charges proposals only.
+
+\head{A fixed call budget}
+For completeness, among preassigned local count rules evaluated exhaustively
+with a hard budget $K_{\rm call}\ge B$, an exact finite optimization is
+\[
+ \max_{\sum k_i\le K_{\rm call},\, k_i\ge1,\ T_i\subseteq\{0,\ldots,k_i\}}
+ \left\{\prod_i(1-v_i)-\prod_i(1-u_i-v_i)\right\}.
+\]
+Here $u_i=q\Prob(\operatorname{Bin}(k_i,p)\in T_i)$ and
+$v_i=(1-q)\Prob(\operatorname{Bin}(k_i,e)\in T_i)$. This follows by
+independence and subtraction. Unanimity restricts $T_i=\{k_i\}$;
+thresholds restrict $T_i$ to upper sets. Randomizing the design cannot
+beat its best realization. This does not cover adaptive allocation.
+
+\head{Failure of extrapolation}
+Repeating one shared Bernoulli decision leaves pass rates $p,e$.
+A hack atom of unconditional mass $.01$ always passing caps mandatory
+all-pass purity by $.99^B$. Neither is the binary iid experiment.
+
+
+\head{Several classes with pass-fraction tests}
+Replace $e$ by $\max e_i$ in the threshold construction. Stochastic
+ordering of the binomial gives the same error bound for every class.
+The supremum remains the perfect-test ceiling. If $q=0$ it is zero for
+every protocol. The unanimous failure scale, in contrast, cannot in
+general be computed by assigning the worst error rate to every false proposal.
+
+\section{The joint phase boundary}\label{sec:joint}
+Return to \eqref{eq:model}--\eqref{eq:select}, with a supported hack
+of rate $u>p$. Take a positive score tail $0<G_t^*\le1/2$, and write
+$W_t^*=-\log G_t^*$. Each false training type remains its own audit
+class with mass $f_{i,t}=x_{i,t}$. One additional class $0$ consists of
+true-type proposals below the gate: $f_{0,t}=x_{T,t}(1-G_t^*)$.
+Set $c_0=c_T$ and $L_{0,t}^*=L_{T,t}^*$. Rates are fixed as in Section~\ref{sec:audit}.
+Assume $B_t\ge2m$. Define
+\begin{align}
+ M_{i,t}&=(1-\rho_i)\log B_t-L_{T,t}^*+\rho_i L_{i,t}^*-W_t^*,\qquad
+ M_t^*=\min_i M_{i,t},\label{eq:margin}\\
+ M_{P,t}&=\log B_t-L_{T,t}^*-W_t^* .\nonumber
+\end{align}
+The two losses in the first line have different origins: $L^*$ accumulates
+selection and $W^*$ prices a score tail. A vanishing false class relieves
+its constraint through the \emph{positive} term $\rho_i L_{i,t}^*$.
+
+\begin{thm}[Schedule to budget, including irregular paths]\label{thm:joint}
+On almost every generator path $\log R_{i,t}=M_{i,t}+O(1)$ uniformly
+in time. Thus the optimal unanimous success tends to one iff $M_t^*\to+\infty$,
+and tends to zero iff $M_t^*\to-\infty$. For the perfect or calibrated supremum
+replace $M_t^*$ by $M_{P,t}$. Moreover, conditional on the path:
 \begin{enumerate}
-\item For known mean zero, $S_0\succ0$, predictable synthetic weights
-$a_t\in[0,1]$ and batch sizes $n_t\ge r$, set $H_t=\sum_{s\le t}a_s^2/n_s$.
-On finite energy the limit is positive definite almost surely; on infinite energy
-\[
-  \log\lambda_j(S_t)=\sum_{s\le t} b_j^*(a_s,n_s)+o(H_t).
-\]
-The compensators are differences of expected log principal minors.
-Raw covariance vanishes, its leading trace share tends to one, and the
-rates per unit energy tend to $-j$ if step energies vanish. Ott already
-gives the reciprocal-size replacement boundary. The extension here is the
-eventwise adaptive matrix statement, including all ordered gaps.
-\item With three proposal types, exact filtering may raise capability first
-and then select almost exclusively a reward hack. We give the turning time
-and separate this reversal from stochastic extinction.
-\item For iid tests conditional on binary type, $0<e<p<1$, charge $B$
-proposals, not calls. Preassign positive integers before seeing candidates;
-keep each proposal \emph{iff} all its tests pass. No thinning, scoring or
-postselection. For $q=B^{-\beta}$ the success boundary is
-$1-\log p/\log e$ under this restriction. A preassigned pass-fraction
-threshold instead attains the information limit $1$.
-Both have the same leading double-exponential boundary for a fixed Gaussian
-half-space, with no audit feedback.
-\item The appendix concerns fixed linear output spaces, not the number of
-trainable nonlinear parameters. It gives a low-noise flip-channel rate and
-compares a real tied scalar per group with free coefficients on fewer groups.
-In a six-site one-defect shell with one reading per site, corruption increases the break-even dimension;
-with no defects there is no switch.
+\item Infinitely many clean batches almost surely are achievable iff
+$\sum_t\min(1,\exp M_t^*)=\infty$ under unanimity, or the corresponding
+sum with $M_{P,t}$ diverges for perfect or calibrated testing.
+\item Eventual cleanliness almost surely is achievable iff
+$\sum_t D_{*,t}<\infty$ under unanimity, or
+$\sum_t(1-q_t)^{B_t}<\infty$ for perfect or calibrated testing.
 \end{enumerate}
-\tagline{Conventions}
-All logs are natural unless marked. Limit theorems are analytic; finite
-computations test implementation and scale only. No literature-priority or
-general self-improvement claim is made. Sections 01--09 contain the main
-analysis, 10--14 the auxiliary decision problem and 15--16 the numerical checks.
+Here $D_{*,t}$ uses the exact masses in \eqref{eq:R}. Achievability
+allows knowledge of current masses and rates. In the converses, test assignments may adapt to previous audits;
+the path fixes all $B_t$ and the auditor cannot change the generator.
+\end{thm}
+\begin{proof}
+Apply Theorem~\ref{thm:turn} separately to each mass, using
+$1/2\le1-G_t^*\le1$. This gives \eqref{eq:margin} up to bounded
+additive errors, and $\log(B_t q_t)=M_{P,t}+O(1)$. Apply
+Theorem~\ref{thm:frontier}; the perfect hit probability is comparable
+to $\min(1,B_t q_t)$ and its failure is exactly $(1-q_t)^{B_t}$.
+A threshold can make batch misclassification at most $2^{-t}$
+by increasing calls. For the constructive common counts, conditional
+independence permits both Borel--Cantelli directions. For an adaptive
+policy summable conditional success caps imply a vanishing tail union
+bound by the tower property. The path fixes the failure floors $\epsilon_t$ even conditional
+on past audits. Iteration bounds the probability of no failure from $l$
+through $n$ by $\prod_{t=l}^n(1-\epsilon_t)$, tending to zero if
+$\sum_t\epsilon_t=\infty$. This proves necessity.
+\end{proof}
 
-\topic{01a}{Prior-art delta / Gaussian recursion and products}
-\deltastart
-Ott (2026), Thm 3.4.1, PDF pp.~49--50; Prop.~3.5.10 &
-Replacement: $\sum 1/M_t=\infty$ gives $\Sigma_\infty=0$ a.s.; if finite,
-$\Prob(\Sigma_\infty=0)<1$. Also studies cumulative fitting. &
-Unbiased centering with $M_t=n_t+1$ gives exactly the replacement covariance
-kernel. R1c gives a.s. positive definiteness on finite energy and every
-predictable mixture rate.\\
-Alemohammad et al. (MAD, ICLR 2024), Gaussian result and App.~B &
-Multivariate collapse under fixed-size synthetic replacement; fixed and
-fresh real loops, quality and diversity. &
-No novelty for that collapse. We vary both retention and sample size;
-filtering is a separate experiment.\\
-Shumailov et al. (2024), Thm 3.1; Dohmatob et al. (2024); Seddik et al. (COLM 2024) &
-Recursive loss of tails, Gaussian degradation, scaling and mixed-language-model thresholds. &
-A Gaussian directional opportunity and a pure archive are different from
-language loss or skill scaling.\\
-Bertrand et al. (ICLR 2024), Prop.~1 &
-Geometric bound on the expected covariance square root in the pure loop;
-mixed-data stability. &
-Trace, Markov and summation already yield a.s. collapse. The expected
-covariance itself need not decay.\\
-Gerstgrasser et al. (COLM 2024); Kazdan et al. (2025); Turgeman--Tirer (2026), Thm 3.3 &
-Accumulation can prevent collapse; the last gives consistency via divergent
-cumulative fresh-real weight. &
-No fresh truth enters R1c. A positive random limit is weaker than consistency.
-Unknown-mean pooling adds a rank-one term.\\
-Suresh et al. (2025), Thm 3; Xu et al. (2025), Thm 1 &
-Gaussian tail control and a.s. decay; scalar recursion can lose diversity
-while MSE grows. &
-We use predictable matrix gains and ordering, not a first scalar collapse proof.\\
-Cai--Liang--Zhou; Cohen--Newman (1984); Newman (1986); Forrester--Zhang &
-Wishart log determinants and isotropic products, including classical Gaussian
-exponents. &
-Fixed-step reduction below; the independent product theorem alone does
-not supply the adaptive pathwise compensators.\\
-Kakutani (1948); Pukelsheim (1986), Thm 2; Pollard, Thm 7 &
-Product-measure dichotomy, predictable likelihood criteria and score
-projection precede this work. &
-Scalar analogies and information accounting are baselines, distinct from
-simultaneous matrix gap control.\\
-\deltaend
+\head{Finite-time use}
+Assume the signed conditional log-mgf bounds of Theorem~\ref{thm:bands}
+also hold for the extra singleton $v$. With its enlarged test count we get
+$\log V_t\in[l_t-d_t,l_t+d_t]$. Monotonicity sandwiches $G_t^*$ between
+$\overline F(h\exp(-(l_t-d_t)/2))$ and
+$\overline F(h\exp(-(l_t+d_t)/2))$. Inserting either endpoint into
+$q_t$ and $f_{0,t}$ brackets every $R_i$ in the same order, simultaneously
+over time. For concrete integer choices the exact common-count formula
+is increasing as probability is moved from class zero to validity
+(couple a newly valid candidate using the same test uniforms).
+There is no asymptotic error term in these bounds.
 
-\head{Product reduction}
-If $S=R^\top R$, take $C=((1-a)I+aW_r)^{1/2}$. Then $(CR)^\top CR$
-has the required transition. $C$ is invariant under orthogonal conjugation,
-not generally under separate left and right rotations. Multiplying on the
-left by independent Haar orthogonal $O$ preserves the Gram matrix and makes
-$OC$ bi-invariant. Fixed parameters give iid factors. For replacement one can
-also start with an $n$ by $r$ embedding $Y_0^\top Y_0=S_0$ and iterate
-$Y_t=G_tY_{t-1}/\sqrt n$ with iid standard Gaussian $n$ by $n$ matrices:
-the conditional rows give exactly R1b. The log singular exponents double
-for covariance. Adaptive factors need not be independent.
-
-\topic{01b}{Prior-art delta / Selection, verification and risk}
-\deltastart
-Ferbach et al. (NeurIPS 2024), Thm 2.1; Yi et al. (2026) &
-Curation optimizes reachable reward; verification can introduce long-run bias. &
-R2a specializes to three fitness levels, records the turning time and
-distinguishes finite fixation from the population limit.\\
-Gao et al. (2023); Qiao et al. (2026) &
-Reward overoptimization and selection-induced tail loss. &
-No priority for proxy failure; here fixed scores suffice and the drift reversal
-is explicit.\\
-Feng et al. (2024); Rad et al. (2026) &
-Verification in Gaussian-mixture classification and the Youden sign in a noisy
-reinforcement-learning flow. &
-The binary sign test is elementary. A favorable initial sign need not last
-with heterogeneous invalids.\\
-Kimura (1962); Waxman (2017) &
-Diffusion and exact Wright--Fisher fixation analyses. &
-Inverting the finite chain at fixed confidence is a calibration, not a new
-fixation principle.\\
-Stroebl et al.; Fu et al. (2025); Iyengar (2026) &
-Resampling ceilings, confidence filtering and allocating calls under
-imperfect or correlated verification. &
-Returning one answer differs from keeping every pass. We derive both success
-and failure orders only in the frozen unanimity class.\\
-Barron (1993); Yarotsky (2017, 2018); Telgarsky (2016) &
-Fourier-moment approximation, deep versus shallow ReLU rates, oscillation
-and crossing counts. &
-Our shallow example is illustrative. R3b uses fixed gates and a linear width,
-not a nonlinear parameter bound.\\
-Petrova--Wojtaszczyk; B\"olcskei et al. &
-Nonlinear widths and network representation complexity. &
-Output-space dimension and a fixed book of predictions constrain different
-resources.\\
-Yang--Barron (1999); Zhu--Lafferty &
-Entropy-based minimax theory and quantized Sobolev estimation. &
-Standard testing and coding methods; here we separate magnitude from sign
-in a noisy grid and solve a particular shell by symmetry.\\
-\deltaend
-
-\head{What is being compared}
-The main mathematical increment considered here is a finite-dimensional
-predictable product statement. In particular a random policy can put positive
-probability on each side of the energy boundary. We do not condition the
-innovation law on a future choice of side. In the verification problem the
-action class changes the power of the proposal budget. This claim requires
-neither an assertion that all tests are independent in practice nor a cost
-model for acquiring ground truth. Sections 10--14 specify extra observations
-explicitly. Bibliographic details and preprint versions follow the experiments.
-
-\topic{02}{R1a / What no closed loop can learn}
-\head{Experiment}
-Let $\mathcal X$ denote the real record. In the signal model its law depends only on
-$\Pi\theta$; in the zero-mean Gaussian model it depends only on
-$\Pi\Sigma\Pi^\top$. Here $\Pi$ has row rank $r<D$. Conditional on $\mathcal X$,
-the entire transcript $T$ is produced by a parameter-independent random kernel.
-This includes randomized adaptive policies, memory, replay and stopping. For
-countably many steps, equality of all cylinder probabilities gives equality of
-path laws. Extra pretrained weights correlated with the world must be included
-in $\mathcal X$. Put external labels and informative verifier responses in
-the enlarged record sigma-field as they arrive; they need not be
-parameter-free simulations.
-
-\tagline{Proposition R1a (identical experiments)}
-Write $\theta=u+v$, with $u$ fixed in the row space, $v\in\ker\Pi$,
-$\|v\|\le L$. For squared error on $v$,
+\head{Reading the boundary from the schedule}
+Suppose $A_t^*\to\infty$, $a_t\to0$ and $W_t^*/A_t^*\to w<\infty$.
+For $\log B_t/A_t^*\to b$ the dividing value is
 \[
- \inf_{\widehat v(\mathcal X,T)}\sup_{\|v\|\le L}\E_v\|\widehat v-v\|^2=L^2 .
+ b_*=\max_i\frac{c_T+w-\rho_i c_i}{1-\rho_i}
+ \quad\text{under unanimity},\qquad b_*=c_T+w\quad\text{under perfect testing}.
 \]
-Indeed $\mathcal X,T$ have one law throughout the ball. Average the two risks at
-$\pm Lw$ for a kernel unit vector $w$: the result is
-$\E\|\widehat v\|^2+L^2$. Zero attains the bound. Without the radius, the
-minimax risk is infinite. For any independent prior on the hidden component
-with finite second moment the exact Bayes floor is $\tr\operatorname{Cov}(v)$.
-In particular it is $(D-r)\tau^2$ for an isotropic prior of coordinate
-variance $\tau^2$. Under dependence the floor is instead
-$\E\tr\operatorname{Cov}(v\mid \mathcal X)$, by the conditional mean identity.
-For example $v$ may be a known function of an exactly observed $u$.
-
-For covariance, let $U$ have orthonormal columns spanning the kernel. Take
-$\Sigma=\Sigma_c+UBU^\top$, $B=B^\top$, $\|B\|_F\le L<\lambda_{\min}(\Sigma_c)$,
-with known center. The projected covariance is constant and the embedding is
-isometric. The same argument gives $L^2$ for squared Frobenius loss. This is
-an exact subexperiment, not a finite bound for the unbounded positive cone.\sq
-
-\tagline{Fisher accounting}
-Assume differentiability in quadratic mean, square-integrable scores, and
-parameter-free simulation conditional on the record. Let $S_{\mathcal X}$ be the record score. The joint square-root likelihood
-ratio for the absolutely continuous part at displacement $u$ is
-$1+u^\top S_{\mathcal X}/2+o_{L^2}(\|u\|)$, with singular mass
-$o(\|u\|^2)$; adjoining a parameter-free kernel does not change either.
-For any output $Y$ of such a kernel take conditional $L^2$ norms given $Y$. Reverse triangle
-inequality contracts the remainder; any pushed singular mass changes
-Hellinger norm by at most its square root. The norm of the linearized ratio
-has derivative $\E[S_{\mathcal X}\mid Y]/2$ at zero, with difference
-quotients dominated by $\E[\|S_{\mathcal X}\|^2\mid Y]^{1/2}/2$.
-Dominated convergence proves DQM with $S_Y=\E[S_{\mathcal X}\mid Y]$ (Pollard, Thm 7), hence
+Indeed $L_{i,t}^*/A_t^*\to c_i$ by Taylor expansion and weighted
+averaging. The optimal success tends to zero below $b_*$ and to one
+above it. These are one-batch limits; the series tests are still needed
+for very slow clocks. Even the leading ratios are unnecessary for a
+critical-window calculation: define
 \[
- I(\mathcal X,T)=I(\mathcal X),\qquad I(\mathcal X)-I(Y)=\E\operatorname{Cov}(S_{\mathcal X}\mid Y)\succeq0.
+ B_t^{\rm log}=\max_i\frac{L_{T,t}^*+W_t^*-\rho_iL_{i,t}^*}{1-\rho_i}.
 \]
-This is sharp: retain the score information, for example by retaining $\mathcal X$.
-It is also the ordinary data-processing principle, not a new inequality.
-For a projected covariance $C\succ0$ and symmetric $A$, one real Gaussian sample has information
-$\tfrac12\tr(C^{-1}A C^{-1}A)$ in direction $A=\Pi\dot\Sigma\Pi^\top$,
-by differentiating the density and using the variance of a Gaussian quadratic
-form. Hidden perturbations give zero.
+Each margin is its own horizontal displacement times $1-\rho_i$.
+Consequently $\log B_t-B_t^{\rm log}$ tending to either signed infinity
+is necessary and sufficient for the corresponding extreme under unanimity;
+a bounded displacement keeps both success and failure bounded below.
+Here the displacement is in log proposals, not log calls.
 
-\topic{03}{R1b / Replacement and the volume correction}
-\head{Fresh observations}
-At step $t$ let $m_t=\alpha_t n_t$ be an integer predictable number of
-independent real observations, each with information $I_1$ given the past.
-Assume $\E m_t<\infty$, parameter-free design decisions and joint DQM
-with the usual likelihood factorization. Conditional scores have mean zero, hence are orthogonal across batches.
-Through any fixed horizon the full information is
-$I(\mathcal X)+\sum_t \E[m_t] I_1$ if records and provenance are kept; forgetting
-labels or data can only reduce it. This also holds at a stopping time with
-$\E\sum_{t\le\tau}m_t<\infty$ and stopped DQM with score given by the
-stopped sum: truncation and orthogonal isometry then give $L^2$ convergence. Recycling old
-real points contributes nothing new.
+\head{Beyond Gaussian score tails}
+The margin test uses the tail itself, not a Gaussian approximation.
+For a standardized law with $-\log\overline F(y)\sim c y^\alpha$
+as $y\to\infty$, on $V_t\to0$ we have
+$W_t^*\sim c h^\alpha V_t^{-\alpha/2}$. An upper sub-Gaussian bound
+does not imply this equivalence. A standardized uniform score has no
+hits at all once $V_t<h^2/3$. For tails that can vanish, set success
+to zero and failure to one at those times and apply the tests on the
+remaining times. Below we use a Gaussian audit score; Gaussian training
+is needed for the specific increment constants, not for Theorem~\ref{thm:joint}.
 
-\tagline{Proposition R1b (Bartlett baseline)}
-In the observed coordinates start with deterministic $S_0\succ0$. With mean
-known zero, take $n\ge r$ new iid rows from $N(0,S_{t-1})$ and put
-$S_t=X_t^\top X_t/n$. The conditional mean is $S_{t-1}$, so both $S_t$
-and $\tr S_t$ are martingales and $\E S_t=S_0$. Every $S_t$ has rank $r$
-at every finite time almost surely: a Gaussian matrix has full column rank
-off a polynomial null set, and the union is countable.
+\subsection{Resolving a critical window}
+Take $a_t=t^{-1/2}$, Gaussian refits with fixed $n\ge r$, and
+$B_t=\max(2m,\lceil\exp(b\sqrt t)\rceil)$, $b>0$. Set
+\begin{equation}\label{eq:critical}
+ b_{\rm AND}=\max_i\frac{2(c_T-\rho_i c_i)}{1-\rho_i},
+ \qquad b_P=2c_T,\qquad c_0=c_T .
+\end{equation}
+Since a maximizing hack has $c_i=0$, $b_{\rm AND}>b_P$.
+A rarer class with a higher audit error can still set the maximum.
 
-For any fixed full-rank $r$ by $k$ matrix $U$, whiten $X_t U$ conditionally.
-Gram--Schmidt on its independent standard normal columns gives independent
-squared residual lengths $\chi^2_{n-j+1}$: each conditional residual law
-depends only on the remaining dimension. Therefore
+\begin{thm}[Intermittency at two rows]\label{thm:window}
+For either protocol use its own $b_c$ from \eqref{eq:critical}, assigning
+$b_P$ also to calibrated thresholds. If $b\le b_c$, only finitely many
+clean batches occur almost surely under any admissible policy.
+For $b>b_c$ and $n\ge3$, eventual cleanliness is achievable.
+For $b>b_c$ and $n=2$, infinitely many successes are achievable but
+infinitely many failures are unavoidable, almost surely.
+\end{thm}
+\begin{proof}
+Taylor expansion with summable cubic errors gives
+$L_{i,t}^*=2c_i\sqrt t+(c_i^2/2)\log t+O(1)$.
+The directional ratio has conditional law $1+a_t(Y_t-1)$ with iid
+$Y_t\sim\chi_n^2/n$: the law given the past is deterministic.
+Writing $N_t$ for the centered sum of log ratios,
 \[
- \log\frac{\det(U^\top S_t U)}{\det(U^\top S_{t-1}U)}
- \ \stackrel{\rm law}{=}\ \sum_{j=1}^k\log(\chi^2_{n-j+1}/n).
+ \log(V_t/V_0)=-n^{-1}\log t+N_t+O(1),\quad
+ \operatorname{Var}N_t=(2/n)\log t+O(1),\quad N_t=o(\log t)\quad\text{a.s.}
 \]
-The law is constant given the past, so these increments are iid in time for
-each $U$. With $b_j=(n-j+1)/2$, their cumulant function for $z>-b_k$ is
-\[
- K_k(z)=\sum_{j=1}^k\{\log\Gamma(b_j+z)-\log\Gamma(b_j)-z\log(n/2)\}.
-\]
-This follows by a gamma integral. Put $d_j=\psi(b_j)-\log(n/2)$,
-$\mu_k=\sum_{j\le k}d_j$. Then
-\[
- \E\log\det S_t=\log\det S_0+t\mu_r,\qquad
- \operatorname{Var}(\log\det S_t)=t\sum_{j=1}^r\psi_1(b_j).
-\]
-By strict Jensen, $d_j<0$. The strong law gives
-$t^{-1}\log\det S_t\to\mu_r$. At fixed $r$, using
-$\psi(x)=\log x-1/(2x)+O(x^{-2})$,
-\[
- \mu_r=-\frac{r(r+1)}{2n}+O_r(n^{-2}),\qquad
- \lim_{t\to\infty}\frac1t\log\big((\det S_t)^{1/r}\big)
- =\frac{\mu_r}{r}=-\frac{r+1}{2n}+O_r(n^{-2}).
-\]
-The expectation of the root determinant has yet another multiplier
-$\exp K_r(1/r)$ per step. These three rates cannot be interchanged.\sq
+Indeed the mean is $-a_t^2/n+O(a_t^3)$ by the compression expansion.
+The second moment is $2a_t^2/n+O(a_t^3)$, and the centered fourth
+moment is $O(a_t^4)$ by the same Taylor split, or by the derivative
+bound $2|Y_t-1|$ for $a_t\le1/2$. The strong estimate follows from
+the directional band. Mills' bounds now give
+$W_t^*\sim h^2/(2V_t)=t^{1/n+o(1)}$ in the sense of logarithmic order.
 
-\topic{04}{R1c / A predictable retention criterion}
-\head{Update}
-Start with deterministic $S_0\succ0$ (or condition on such an initial
-record). With known mean zero use conditionally iid $N(0,S_{t-1})$ rows.
-Let $a_t\in[0,1]$ and integers $n_t\ge r$ be measurable before drawing fresh
-synthetic rows. Use
-\[
- S_t=(1-a_t)S_{t-1}+a_t X_t^\top X_t/n_t,\qquad
- H_t=\sum_{s\le t}a_s^2/n_s .
-\]
-Here $H_t$ is an accumulated variance scale, unrelated to the real record $\mathcal X$.
-For a standard Gaussian $n$ by $k$ matrix $Z$, put $W_k=Z^\top Z/n$ and
-\[
- L_k(a,n)=\log\det(I_k+a(W_k-I_k)),\quad
- c_k=\E L_k,\quad c_0=0,\quad b_k^*=c_k-c_{k-1}.
-\]
-The following eventwise statements hold simultaneously almost surely.
-\tagline{Theorem R1c}
-If $H_\infty<\infty$, the limit exists and is positive definite.
-If $H_t\to\infty$, then for ordered eigenvalues $\lambda_1\ge\cdots\ge\lambda_r$,
-\[
- \log\lambda_j(S_t)=\sum_{s\le t} b_j^*(a_s,n_s)+o(H_t).
-\]
-All eigenvalues tend to zero and each $\lambda_{j+1}/\lambda_j$ tends to zero.
-If also $a_t^2/n_t\to0$, the limits of $\log\lambda_j/H_t$ are $-j$.
-In particular known-zero-mean equal-size accumulation including an initial batch has
-$a_t=1/(t+1)$ and a positive definite random limit. It need not be consistent.
-Fixed-$n$ replacement gives $\log\lambda_j/t\to d_j$. For $r>1$ on every infinite-energy path,
-$\lambda_1/\tr S_t\to1$; the unnormalized limit has rank zero.
+Below $b_c$ at least one margin is eventually below $-c\sqrt t$.
+At equality its leading coefficient cancels, leaving $O(\log t)-W_t^*$,
+still giving a summable success cap. Above $b_c$ all leading coefficients
+are positive. For $n\ge3$, $W_t^*=o(\sqrt t)$, so all relevant margins
+exceed $c\sqrt t$ eventually and the failure bounds are summable.
 
-\tagline{Proof: uniform drift and noise}
-For fixed $r$, uniformly over $0<a\le1$, $n\ge r$ and $k\le r$, writing
-$h=a^2/n$, we claim
-\[
- \E L_k^2=O_r(h),\quad
- c_k=-\tfrac12 k(k+1)h+o(h)\ \ (h\downarrow0),\quad
- -b_1^*\asymp_r h,\quad b_j^*-b_{j+1}^*\asymp_r h\quad(j<r).
-\]
-Set $D=W_k-I_k$. The entry variances give $\E\tr D^2=k(k+1)/n$.
-For each fixed integer $l\ge1$, $\E\|D\|^{2l}=O_{r,l}(n^{-l})$ in
-operator norm: expand each centered entry moment; any singleton sample index
-has mean zero, leaving at most $l$ distinct indices. All fixed log-determinant
-moments of $W_k$ are bounded uniformly. Indeed Bartlett factors have uniformly
-bounded positive first and negative quarter moments after division by $n$
-(use the gamma ratio and $n-k+1\ge1$), which dominate log powers.
+For $n=2$, $N_t$ visits arbitrarily large values of both signs. To see
+this, take deterministic endpoints where cumulative variance first
+reaches $v_k=2^{k^2}$. The preceding endpoint sum divided by $\sqrt{v_k}$
+tends to zero almost surely by Chebyshev and summability of $v_{k-1}/v_k$.
+The independent block sums normalized by $\sqrt{v_k}$ tend in law to a
+standard normal by the fourth-moment Lyapunov condition; the sum of fourth
+moments over all steps is finite. Thus both signs beyond unit size occur
+infinitely often by independence. Consequently $W_t^*/\sqrt t$ has
+liminf zero and limsup infinity. Along one subsequence every required
+margin tends to positive infinity; along another even $B_t q_t\to0$.
+Theorem~\ref{thm:joint} completes the proof.
+\end{proof}
 
-For an eigenvalue increment $u>-1$,
-$|\log(1+au)|\le a[u_++(-\log(1+u))_+]$ by concavity for $u<0$.
-The sum of the negative log parts is bounded by
-$|\log\det W_k|+\tr W_k$. Thus the fourth moment of $L_k/a$ is bounded.
-On $\|D\|\le1/2$ its absolute value is $O_r(\|D\|)$; on the complement
-use Cauchy--Schwarz and the moment bound with $l=4$. This proves the
-second-moment claim.
+\head{Full replacement as a second scale}
+At $a=1$ let $\gamma=\log(n/2)-\psi_{\rm dig}(n/2)>0$ and
+$B_t=\max(2m,\lceil\exp(\exp(bt))\rceil)$. Then the boundary for both
+protocols is $\gamma$. Indeed $L_{i,t}^*=O(t)$ and
+$\log(V_t/V_0)=-\gamma t+N_t$ with iid centered finite positive variance
+increments. The strong law gives summable success caps below $\gamma$
+and summable achievable failures above it. At equality the same block
+argument (fourth moments now sum to $O(v_k)$ through block $k$)
+gives both subsequences, hence intermittent recovery. A leading
+double-exponential boundary alone hides the protocol difference in
+\eqref{eq:critical}.
 
-\topic{05}{R1c / From minors to ordered eigenvalues}
-\head{Uniform expansion continued}
-Write $\phi(u)=u-\log(1+u)$. For $u\ge0$,
-$\phi(au)\le a^2u^2/2$ by integration. For $-1<u<0$,
-$\phi(au)\le a^2\phi(u)$ by the convergent positive series in $-u$.
-Consequently $\sum_i\phi(au_i)/a^2$ for the eigenvalues of $D$ has bounded
-second moment, by the same trace and log bounds. As $n\to\infty$ the bad
-event $\|D\|>1/2$ contributes $O_r(a^2/n^2)$ to the expected remainder
-after the linear term. On the good event the cubic error is
-$O_r(a^3 n^{-3/2})$ in expectation. As $a\to0$ with $n$ fixed, dominated
-convergence yields the same quadratic equivalent. Taking subsequences
-covers every $h\to0$. Since $\E\tr D=0$, the claimed $c_k$ expansion follows.
+\section{Finite checks and falsifiable predictions}\label{sec:checks}
+\subsection{Coupled checks}
+We use four training rates $(.75,1,.10,.85)$ with initial masses
+$(.50,.01,.25,.24)$, truth first. At constant gain $1/2$ the true
+mass peaks at update three ($.587830$); the proxy mean there is
+$.758595$. For audit take $p_a=1/2$ and, in the order gate failure,
+maximizing hack, ordinary negative, last type, use
+$\rho=(1/4,1/2,1/2,3/4)$, i.e.\ $e_i=p_a^{1/\rho_i}$.
+Equation~\eqref{eq:critical} gives $b_P=.5$, $b_{\rm AND}=1.1$:
+the last type sets the constraint despite vanishing in training.
+Treating all negatives like the maximizing hack gives $1.0$ instead.
 
-For strict gaps, realize all $W_k$ as nested leading blocks. A log-determinant
-increment is the log of a Schur complement, the residual squared length
-after projecting one Gram vector onto the previous ones. Adding a conditioning
-vector strictly decreases it almost surely for $a>0$: the residual inner
-product is rational in Gaussian entries. Use augmented vectors
-$(\sqrt{a/n}\,Z_i,\sqrt{1-a}\,e_i)$, with $Z_i$ a data column.
-Take the previous columns $e_1,\ldots,e_{j-1}$ in sample space and the next
-two $e_j,e_j+e_{j+1}$. The previous block is invertible and the residual
-inner product is $a/n$, including at $a=1$. Clearing the denominator gives
-a nonzero polynomial, whose zero set is null.
-Exchangeability permits comparison of the same last vector. Hence
-$b_j^*>b_{j+1}^*$; strict Jensen gives $b_1^*<0$. On $h$ bounded below
-only finitely many $n$ occur and the means are continuous by domination.
-Compactness and the small-$h$ expansion give the two-sided bounds.
+The following stress test switches to inverse square-root gain. It uses
+$V_0=h=1$, $b=1.3$ and $512$ independent Gaussian directional paths per
+size. Entries count paths with $\min_i\log R_{i,t}>0$ from the actual
+type masses and Gaussian tail, using the integer budget. This is a
+finite diagnostic of the margin, not an estimate of eventual cleanliness.
 
-\head{Martingale normalization}
-For each principal $k$-minor the log increment has conditional law
-$L_k(a_t,n_t)$ by whitening (zero for $a_t=0$). Write $\xi_t$ for this increment minus $c_k$.
-The martingale series $\sum_t\xi_t/(1+H_t)$ converges almost surely by
-the second-moment bound and
-$\sum_t(H_t-H_{t-1})/(1+H_t)^2\le1$.
-On finite energy, summation by parts gives convergence of $\sum\xi_t$,
-and $\sum|c_k|<\infty$. Matrix convergence follows by polarizing the
-nonnegative martingales $w^\top S_t w$ for finitely many $w$; the convergent
-log determinant excludes a singular limit. On infinite energy, Kronecker's
-lemma gives $\sum_{s\le t}\xi_s=o(H_t)$. The sum of principal $k$-minors
-is the $k$th elementary symmetric polynomial in eigenvalues, between
-$\prod_{j\le k}\lambda_j$ and $\binom rk$ times that product. The finitely
-many log minors all have the same leading compensator, so subtraction at
-$k$ and $k-1$ proves the formula. The bounds on successive gaps and weighted
-averaging finish the proof.\sq
+% BEGIN coupled
+\begin{center}\small\begin{tabular}{rrrr}
+\toprule $n$&$t=64$&$t=1024$&$t=4096$\\ \midrule
+2 & 39 & 67 & 95\\
+3 & 42 & 121 & 157\\
+6 & 63 & 187 & 267\\
+\bottomrule\end{tabular}\end{center}
+% END coupled
 
-\head{A useful distinction}
-Under replacement with fixed size or divergent reciprocal sum
-$\sum_t 1/n_t=\infty$ almost surely, $\E\tr S_t=\tr S_0>0$ but
-$\tr S_t\to0$ almost surely. Thus the trace martingale is not uniformly
-integrable. Small numerical eigenvalues do not imply finite-time rank loss.
+We also check all times through step 512 on 192 Gaussian paths started at
+$\diag(4,1/4)$, choosing replacement size two when the preceding
+$S_{11}<1$ and six otherwise. We use the two signed centered gamma
+log mgfs, $z_0=1/4$, grid indices $0$ through $12$, $\delta=.05$ per
+path, and all principal minors. The number leaving either ordered or
+share band is \textbf{2} of 192: 2 ordered exits and 0 share exits.
+We compare the unrounded log odds $\log\lambda_1-\log\lambda_2$
+with $[A_1^--A_2^+,A_1^+-A_2^-]$, suppressing time indices.
+Ordered coverage implies share coverage, so these are not independent
+checks. The lower share bound exceeds one half at 54,439 of 98,304 path-times. An exploratory 128-step design with the size rule reversed gave no
+lower share bound above one half. The longer design was chosen for
+informativeness after that check, not as an independent calibration
+sample. The probability guarantee comes from the proof. An additional exact finite-support check uses
+all 64 sign arrays for three two-dimensional rows with
+$C=I_3/4+\mathbf 1\mathbf 1^\top/12$ and gains
+strictly below one. Compression centers depend on the moving frame.
+For six proposals with $q=.2$, $p_a=.5$, $f=(.1,.3,.4)$ and
+$e=(1/4,1/8,1/16)$, we compare all 84 unordered assignments of one to
+four calls with the product formula and each concavity bound, using
+$3^6$ outcomes (discard, valid survivor, false survivor). These checks do not
+serve as proofs of the infinite-horizon statements.
 
-
-\topic{05b}{Trace, pooling and the boundary of the model}
-\head{Finite-basis proof}
-For each nonzero fixed $w$, fixed-size replacement gives iid directional ratios
-$w^\top S_tw/(w^\top S_{t-1}w)\sim\chi_n^2/n$. Intersect the strong-law
-events for the $r$ coordinate vectors. Since
-$\max_i S_{t,ii}\le\tr S_t\le r\max_i S_{t,ii}$, the log trace per step
-converges to $d_1<0$. In contrast the trace ratio itself need not be iid:
-its conditional variance is $2\sum_j(\lambda_j/\tr S)^2/n$ for the old
-covariance. A determinant alone cannot exclude a surviving axis.
-A leading share approaching one does not by itself prove convergence of
-an eigenvector.
-
-\head{Exact domain}
-All constants are for fixed $r$. With $n=r$ the smallest Bartlett degree
-is one: its negative quarter moment is
-$2^{-1/4}\Gamma(1/4)/\Gamma(1/2)$. For $n<r$ replacement loses rank at once;
-$a<1$ preserves it for each finite step, but our uniform log control up
-to $a=1$ does not extend there. All gains and sizes are common to the
-minors and predictable; selecting only upward innovations would even
-destroy the martingale.
+\subsection{Matrix paths and numerical conditioning}
+\head{Matrix experiment}
+For each row below we start 96 independent paths at $I_r$ and retain
+the entire upper triangular factor $R$ with $S=R^\top R$.
+Factor the fresh vertical stack of $\sqrt{a/n}\,Z$ and $\sqrt{1-a}\,I$
+by QR, then left-multiply $R$ by its upper triangle. This is Benettin
+QR in the current orthogonal frame by Gaussian invariance. For growing
+$n$ use the exact positive-diagonal Bartlett QR law (independent scaled
+chi diagonal and Gaussian upper entries). No dense covariance is iterated.
+Compute ordered log eigenvalues as twice the terminal log singular values.
+Cross-check each elementary symmetric sum via all row-subset volumes
+of $R$ by scaled QR. The sums agree in log units within $10^{-6}$.
+Finite QR diagonal rates are not finite ordered eigenvalues.
 
 \head{Schedules}
-At fixed size, $a_t=t^{-1/2}$ collapses whereas $a_t=1/(1+t)$ preserves
-rank in the limit. For replacement, $n_t\asymp t\log t$ still collapses;
-$t(\log t)^{1+\epsilon}$ for $\epsilon>0$ gives finite energy. For deterministic
-finite-energy schedules and $V_t=w^\top S_tw$,
-\[
- \E V_\infty^2=V_0^2\prod_t(1+2a_t^2/n_t).
-\]
-Indeed the conditional second moment multiplies by the displayed factor.
-Bounded second moments give $L^2$ convergence and preserve the mean; one
-positive gain already gives a nonconstant limit. This is retention without
-consistency.
+Square uses $a=1,n=r$; growing uses $a=1,n_t=256+\lfloor(t-1)/64\rfloor$.
+Adaptive uses $(a,n)=(.55,r)$ when $\log S_{11}+H\ge0$ at the previous
+step and $(1,r+3)$ otherwise. Pool uses $a=1/(1+t)$.
+Log and log2 use $a^2=1/[t(1+\log t)^j]$, $j=1,2$ respectively.
+The last three use $n=r$. The log pair straddles the summability
+boundary; at $T=1024$ the two regimes are not yet clearly separated.
+First and last are means of $\log\lambda_j/H_T$; share is $\lambda_1/\tr S_T$.
 
-\head{Unknown means}
-In fresh unbiased centered replacement use $M-1$ degrees and divisor $M-1$,
-as in Ott. A centered maximum likelihood estimate instead divides by $M$.
-Pooling raw observations with empirical means and population divisors gives,
-by expanding about the pooled mean,
-\[
- S'=(1-a)S+a\widehat\Sigma+
- a(1-a)(\bar x-\widehat\mu)(\bar x-\widehat\mu)^\top .
-\]
-The last term is absent in our known-zero-mean update. Thus the equal-size
-example does not establish the unknown-mean pooling results compared in
-Section 01, nor does it establish consistency under the fresh-data
-mechanism of Turgeman--Tirer.
+% BEGIN matrix
+\begin{center}\small\begin{tabular}{rrrrrrr}
+\toprule $r$&rule&$T$&mean $H_T$&median share&first&last\\ \midrule
+4 & square & 160 & 40.000 & 1.00000 & -0.975 & -10.636\\
+4 & growing & 16384 & 44.424 & 1.00000 & -0.902 & -4.078\\
+4 & adaptive & 384 & 39.022 & 1.00000 & -0.872 & -4.448\\
+4 & pool & 1024 & 0.161 & 0.52611 & 4.424 & -8.154\\
+4 & log & 1024 & 0.678 & 0.81915 & 1.183 & -8.744\\
+4 & log2 & 1024 & 0.392 & 0.69926 & 2.025 & -12.833\\
+8 & square & 160 & 20.000 & 1.00000 & -0.853 & -27.222\\
+8 & growing & 16384 & 44.424 & 1.00000 & -0.923 & -8.139\\
+8 & adaptive & 384 & 22.447 & 1.00000 & -0.794 & -10.502\\
+8 & pool & 1024 & 0.080 & 0.34313 & 12.901 & -17.836\\
+8 & log & 1024 & 0.339 & 0.56617 & 4.231 & -21.796\\
+8 & log2 & 1024 & 0.196 & 0.44896 & 6.499 & -32.760\\
+\bottomrule\end{tabular}\end{center}
+% END matrix
 
-\topic{06a}{R2a / True capability and proxy selection}
-\head{Three-type exact refit}
-Partition proposals into true, hacking and ordinary invalid types
-$A_T,A_H,A_B$. Only $A_T$ has true score one. Initial masses are
-$(x,y,z)$ and fixed proxy acceptance rates are $(p,u,e)$ respectively,
-where $p=p_{\rm true}$ and $u=p_{\rm hack}$. Write $w$ for this rate
-function, $q_t=Q_t(A_T)$, $Z_t=\E_{Q_t}w$. At each successful population
-refit $dQ_{t+1}=w\,dQ_t/Z_t$. Freeze if $Z_t=0$.
+\par\noindent\begin{minipage}{\linewidth}
+\head{Growing sizes: all ordered rates and path standard errors}
+% BEGIN ordered
+\begin{center}\small\begin{tabular}{rrrrrrrrrr}
+\toprule $r$&stat&1&2&3&4&5&6&7&8\\ \midrule
+4 & rate & -0.902 & -2.002 & -3.007 & -4.078 &  &  &  & \\
+4 & SE & 0.021 & 0.023 & 0.021 & 0.021 &  &  &  & \\
+8 & rate & -0.923 & -1.958 & -2.987 & -4.008 & -5.028 & -6.072 & -7.123 & -8.139\\
+8 & SE & 0.021 & 0.020 & 0.021 & 0.021 & 0.022 & 0.022 & 0.020 & 0.021\\
+\bottomrule\end{tabular}\end{center}
+% END ordered
+\end{minipage}\par
+The comparison is with $-j$ asymptotically, not at fixed step energy. A share printed as one is rounded, not exact rank loss.
+The leading rate has finite-time ordering bias: the top eigenvalue
+is at least any one diagonal. The JSON retains both checkpoints and every
+compensated coordinate. For mixed gains an independent conditional QR draw estimates
+each drift, subtracting the centered control $a(\|Z_j\|^2/n-1)$ from
+its squared-diagonal log. This adds Monte Carlo uncertainty. For replacement
+the digamma compensator is exact. The certificate compares QR sums with
+these compensators and records the separate ordered residuals. Nine further
+$(r,n)$ cells in the log-volume study use 96 genuine 48-step Gaussian paths per cell,
+with log-determinant rate standard errors. Condition medians and volume
+residuals are descriptive only: the stored data omit the raw factors.
 
-\tagline{Proposition R2a (support and reward)}
-With a positive supported maximum $w_*$, the exact law for $t\ge1$ is
-\[
- (Q_t(A_T),Q_t(A_H),Q_t(A_B))
- =\frac{(xp^t,yu^t,ze^t)}{xp^t+yu^t+ze^t}.
-\]
-For the first two cases assume $x,y>0$ with $e<\max(p,u)$. The third
-case covers the absence of true support:
-\begin{enumerate}
-\item $p>\max(u,e)$: true capability tends exponentially to one.
-\item $u>\max(p,e)$: mass concentrates exponentially on the hack,
-$q_t\to0$. The normalized proxy $Z_t/w_*\to1$; the raw acceptance
-$Z_t\to u$ reaches one exactly in the unit-hack example.
-\item If instead $x=0$, capability stays zero even with perfect testing.
-\end{enumerate}
-For absent types maximize only over support. Tied winners retain their
-initial proportions; a strictly largest supported ordinary-invalid rate
-selects that type. Thus $u>p$ alone is insufficient without support and
-control of $e$.
+\subsection{Population, fixation and finite calls}
+\head{Truth versus reward}
+Use the example of Section~\ref{sec:selection} for hack. For escape change rates to
+$(.95,.8,.1)$; for blind keep those rates but start at $(0,.01,.99)$.
+The first four numerical columns use the population law without a score gate; $x_{T,t}$ denotes true mass. Final columns
+are fixation frequencies over 40,000 empirical refits to absorption with
+$N=12$, starting off grid. The finite state calculation for the hack
+example gives true fixation probability $.8736995$: selection against truth
+in the population does not prevent the rare hack from being lost early.
+% BEGIN feedback
+\begin{center}\small\begin{tabular}{rrrrrrr}
+\toprule case&$x_{T,1}$&$x_{T,3}$&$x_{T,40}$&$Z_{40}$&true fix.&hack fix.\\ \midrule
+escape & 0.89286 & 0.98708 & 0.99998 & 0.95000 & 0.99835 & 0.00165\\
+hack & 0.86406 & 0.95263 & 0.00050 & 0.99987 & 0.87340 & 0.12660\\
+blind & 0.00000 & 0.00000 & 0.00000 & 0.80000 & 0.00000 & 0.60503\\
+\bottomrule\end{tabular}\end{center}
+% END feedback
 
-\head{Proof and turning time}
-Iterating normalization gives the vector and each loser-to-winner ratio.
-Moreover $Z_{t+1}-Z_t=\operatorname{Var}_{Q_t}(w)/Z_t\ge0$.
-For $xyz>0$ and $0<e<p<u$, the effective false acceptance
-$(yu^{t+1}+ze^{t+1})/(yu^t+ze^t)$ increases to $u$. Comparing it with
-$p$ shows $q_{t+1}>q_t$ exactly for
-\[
- t<t_*=\frac{\log[z(p-e)/(y(u-p))]}{\log(u/e)} .
-\]
-Integer equality gives a plateau; the first strictly decreasing step starts
-at $\max(0,\lfloor t_*\rfloor+1)$. At positive rates
-$\KL(Q_{t+1}\Vert Q_t)=\E_{Q_{t+1}}\log w-\log Z_t\to0$ even as
-$\KL(Q_0(\cdot\mid A_T)\Vert Q_t)=-\log q_t=t\log(u/p)+O(1)$
-in this hack regime. These follow by the density ratio and unchanged
-conditional laws.\sq
+\head{Binary calibration}
+The seven binary cells use 40,000 class-count paths each through 240
+steps, plus eight raw parity trajectories per cell. Even parity is assigned
+with the specified prevalence; this is a sampler check, not learning parity.
+The verifier reconstructs all 56 traces including unused chunk tails by XOR,
+iterates the binomial kernel and separately solves the fixation inversion.
+At initial mass $1/8$, the 95 percent ratios are $3.439004$ for $N=8$
+and $1.596009$ for $N=24$. With $e=.4$ the former is infeasible.
 
-\head{Example}
-For $(x,y,z)=(.50,.01,.49)$ and $(p,u,e)=(.75,1,.10)$ the initial
-aggregate false acceptance is $.118$. Truth peaks at step three, then
-vanishes while raw proxy acceptance tends to one. Section 15 compares
-this trajectory with a finite population.
-\topic{06b}{R2a / Filtering is not a single algorithm}
-\head{Population experiment}
-For the homogeneous binary submodel only, partition candidates into correct $A$ and bad $A^c$. Let $Q_t$ give $A$
-mass $q_t$. Each independent test accepts with probability $p$ on $A$ and
-$e$ on $A^c$, constant within type. A perfect refit to accepted draws has
-$dQ_{t+1}/dQ_t=w/Z_t$, where
-$w=p1_A+e1_{A^c}$ and $Z_t=pq_t+e(1-q_t)$. Thus
-\[
- q_{t+1}=F(q_t)=\frac{pq_t}{Z_t},\qquad
- F(q)-q=\frac{(p-e)q(1-q)}{pq+e(1-q)} .
-\]
-If $Z_t=0$ there is no accepted law; we freeze. For $pe>0$ and $0<q_0<1$,
-\[
- \frac{q_t}{1-q_t}=\frac{q_0}{1-q_0}(p/e)^t,\quad
- \KL(Q_{t+1}\Vert Q_t)=F(q_t)\log p+(1-F(q_t))\log e-\log Z_t .
-\]
-These follow by normalization; within-type laws are unchanged. The KL is the
-binary divergence. Also $\KL(Q_0(\cdot\mid A)\Vert Q_t)=-\log q_t$.
-The three interior regimes are exponential escape for $p>e$, neutrality for
-$p=e$, and exponential bad-mass fixation for $p<e$. Initial weighted mass
-does not set the drift: $q=.1,p=.75,e=.25$ gives $F=.25$ despite greater
-accepted bad mass. Sampling variance has no independent role in this map.
-For time-varying positive rates, replace $t\log(p/e)$ by
-$\sum_{s<t}\log(p_s/e_s)$; divergence to positive infinity is necessary
-and sufficient for escape, and positive lower linear growth for a positive
-exponential rate. A fixed learned score need not have constant within-type rates.
+\head{Exact probabilities and frequencies}
+The table selects $B=65536,p=.8,e=.64$. AND is the best \emph{common}
+integer, threshold uses 730 of 1000, and first retains only the first
+unanimous pass at that same AND integer. MC uses 100,000 batches per
+protocol and cell. AND and first-pass MC share the same counts of valid
+and false survivors in each batch. Every AND success has at least one
+valid survivor and no false ones, so first-pass also succeeds. Its
+observed count must therefore be at least the AND count. The AND and
+threshold columns give calculated probabilities.
+% BEGIN budget
+\begin{center}\small\begin{tabular}{rrrrrrr}
+\toprule $\beta$&$k$&AND&MC&threshold&MC&first MC\\ \midrule
+0.25 & 31 & 0.92522 & 0.92539 & 0.999948 & 0.99994 & 0.96904\\
+0.5 & 27 & 0.31509 & 0.31692 & 0.999945 & 0.99995 & 0.39359\\
+0.75 & 26 & 0.02595 & 0.02557 & 0.999944 & 0.99993 & 0.03486\\
+\bottomrule\end{tabular}\end{center}
+% END budget
+\head{Fixed-call reversal}
+The cutoffs out of 1000 are $730$ for $(.80,.64)$, $601$ for $(.80,.40)$
+and $655$ for $(.70,.61)$. These are the recorded integers; the second
+exceeds the decimal midpoint by one. At $B=65536,\ \beta=.75$, the last
+pair reverses the table's comparison: $655/1000$ gives clean probability
+$4.48\times10^{-53}$ (120.43 expected false survivors) versus $.00205007$
+for best common AND ($k=23$). The observed counts were $0$ versus $195$
+in 100,000 batches. A \emph{post hoc} cutoff of $699/1000$ gives $.999654$;
+this is calibration sensitivity, not a prespecified win.
 
-If $q_0=0$, no absolutely continuous update creates support, even when
-$e=0$. With $e=0<p$ and $q>0$ one accepted draw suffices; with $p=0<e$
-and $q<1$ the reverse holds. Pure states stay pure. These statements are
-about support-preserving updates, not a ban on proposing new candidates.
+Across 36 cells the verifier enumerates $k\le150$, bounds the rest by
+$Bqp^{151}$ and checks threshold tails by incomplete beta integrals.
+Other protocols use $k+1$ on half the batch or one shared decision per
+proposal. The certificate records log tails for rounded zeros and ones.
+The 8,000 spectral paths test $\log R_t>0$ with continuous log budgets,
+not observed clean batches.
 
+
+\section{Discussion}
+The shape criterion does not require a small-ball estimate.
+The ordered-log bounds need control of the negative tail as well as the
+positive one. Even when covariance stays nonsingular, the training proxy can
+make truth exponentially rare in the total mixing effort. A verifier
+must then control the entire distribution of false types, including
+types disappearing under that proxy. The critical-window result concerns
+a passive audit and fixed dimension. It does not optimize adaptive calls,
+prove convergence of eigenvectors, or address a generator retrained on
+the audit survivors.
+
+\appendix
+\section{Finite refits as a check on the population interpretation}
+For comparison with diffusion approximations and exact Wright--Fisher
+calculations, see Kimura and Waxman. In this appendix $q$ denotes the prevalence of the true type alone,
+and $p,e$ are training pass rates. Replace the population refit by
+empirical replacement after $N$ accepted draws. For a binary law the
+selected probability is $F(q)=pq/Z$, $Z=pq+e(1-q)$, when $Z>0$;
+freeze if $Z=0$. Conditional on success the law within a type is unchanged.
 \tagline{Sampling protocols}
 For $N$ accepted iid draws obtained by retrying, the next empirical mass is
 $F(q)+\delta_N$, with mean-zero error, variance $F(q)(1-F(q))/N$ and
@@ -549,8 +1141,7 @@ $[1-(1-Z)^B]F(q)+(1-Z)^B q(1-p)/(1-Z)$
 for $0<Z<1$, by conditioning on all failures. For $B=1$ it returns $q$.
 A single threshold's TPR and FPR cannot specify a continuous-score maximum.
 
-\topic{07}{R2b / The finite-sample boundary is probabilistic}
-\tagline{Proposition R2b}
+\tagline{Fixation calibration}
 For fixed $N$ accepted draws and empirical replacement, let $i=Nq$ and
 $c=p/e\in(0,\infty)$. The two-type Wright--Fisher transition matrix is
 \[
@@ -566,7 +1157,7 @@ Write $I=\{1,\ldots,N-1\}$ and $\tau$ for time to either endpoint. Then
 where $h_i$ is the probability of ultimately reaching $N$. For every
 interior state $0<h_i<1$ and
 $\operatorname{sign}(h_i-i/N)=\operatorname{sign}(c-1)$.
-For $0<\delta<1$, escape with probability at least $1-\delta$ holds
+For $0<\delta<1$ and $0<i<N$, escape with probability at least $1-\delta$ holds
 exactly when
 \[
  c\ \ge\ c_\delta(N,i),\qquad h_i(c_\delta)=1-\delta .
@@ -603,789 +1194,21 @@ fixes an endpoint. These mechanisms differ from systematic bad-type selection.
 
 
 \head{Three-type finite fixation}
-For positive rates, counts $i$ with sum $N$ move by
-$\operatorname{Mult}(N,(i_jw_j/\sum i_lw_l)_j)$. From any state the
-next-step probability of a vertex is at least $3^{1-N}$ by convexity.
+Given positive rates, sample the next counts from the multinomial law
+with size $N$ and probabilities proportional to the current counts
+times their respective rates. Convexity bounds the probability of a
+vertex in the next step below by $3^{1-N}$.
 Thus with transient block $U$ and vertex block $V$ the three absorption
 columns are $(I-U)^{-1}V$, by summing the geometric series. From a
 nongrid law first apply its selected multinomial draw. Every supported
 positive-rate type can fix immediately; the best rate does not guarantee
 finite-population victory.
 
-\topic{08}{R2c / Mandatory unanimous retention}
-\head{Decision problem}
-Draw $B\ge2$ independent proposals with prevalence $0<q\le1/2$.
-Set $0<e<p<1$ and $\rho=\log p/\log e\in(0,1)$.
-Before seeing any current data preassign finite integers $k_i\ge1$.
-Keep candidate $i$ \emph{if and only if} all $k_i$ tests accept. Tests
-are iid conditional on binary type, independent across proposals.
-No postselection, thinning, ranking or candidate-dependent choice is allowed.
-Mixtures independent of current data are allowed. Charge proposals only;
-test calls are extra.
-Success means at least one survivor and no bad survivors. Let $s^*$ be the
-supremal success probability in this class only. For a common $k$ the exact probability is
-\[
- s_k=(1-v)^B-(1-v-u)^B,\qquad u=qp^k,\quad v=(1-q)e^k .
-\]
-This follows by subtracting the no-survivor event from the no-bad-survivor event.
 
-\tagline{Theorem R2c}
-For constants depending only on $p,e$, define
-\[
- R=B^{1-\rho}q/(1-q)^\rho,\qquad
- D(R)=\min\{1,(\log(2+R)/R)^{1/\rho}\}.
-\]
-Then $s^*\asymp\min(1,R)$ and $1-s^*\asymp D(R)$.
-Both orders are achieved by common integer retesting, with the choice
-depending on the regime. In particular, $s^*\to1$ iff $R\to\infty$,
-and $s^*\to0$ iff $R\to0$. For $q=B^{-\beta}$ with $\beta>0$,
-the critical exponent is $\beta_c^{\rm AND}=1-\rho$. At equality success stays away from
-both zero and one; integer effects need not be approximated by a continuum.
-
-\head{Proof}
-Write $u_i=qp^{k_i},v_i=(1-q)e^{k_i}$, $U=\sum u_i$, $F=\sum v_i$.
-Concavity of $x^\rho$ gives $U\le R F^\rho$, with equality for common
-$k$. Success is bounded above by $\exp(-F)$ and, summing over a witness,
-by $\sum_i u_i\exp(-F+v_i)\le\exp(1)R F^\rho\exp(-F)$.
-For the lower bound choose the first positive $k$ with $F\le1$.
-Then $e\le F\le1$ since $B(1-q)\ge1$. As $v=F/B\le1/2$,
-\[
- s_k=(1-v)^B[1-(1-u/(1-v))^B]
- \ge \exp(-2F)[1-\exp(-U)]\gtrsim\min(1,R).
-\]
-Failure is at least $\max\{1-\exp(-F),\exp(-2R F^\rho)\}$:
-use the event of some bad survivor or of no correct survivor with $u_i\le1/2$.
-This gives a positive bound for bounded $R$ by splitting at $F=1$.
-For large $R$ put $d=(\log R/R)^{1/\rho}$. If $F\ge c d$, the first
-term is $\gtrsim d$; otherwise the second exceeds $R^{-2c^\rho}$,
-which dominates $d$ for $2c^\rho<1/\rho$.
-
-For the reverse bound take the first $k\ge1$ with $F\le C d$ for large
-$R$. Then $eCd<F\le Cd$, and failure is at most
-$F+\exp(-U)\le Cd+R^{-(eC)^\rho}$.
-Take $(eC)^\rho>1/\rho$. The trivial bound one covers bounded $R$.\sq
-
-
-\topic{08b}{R2c / Changing the aggregation rule}
-\tagline{Proposition (threshold separation)}
-Keep the same proposal budget and binary iid model. Preassign a common
-$k$ and retain every proposal with at least $\lceil\tau k\rceil$ passes,
-$e<\tau<p$. Then the supremal success probability over finite $k$ is
-$1-(1-q)^B$. In particular, for $q=B^{-\beta}$ the exact critical
-exponent is $\beta_c^{\rm Maj}=1$; the limiting optimum is $1-\exp(-1)$ at equality.
-
-\head{Proof}
-Without any true proposal no rule can succeed. Conversely for a bad proposal
-the false acceptance probability is at most $\exp[-k\,d(\tau\Vert e)]$,
-and true rejection is at most $\exp[-k\,d(\tau\Vert p)]$, by exponential
-Markov optimization of the binomial mgf; $d$ denotes binary KL.
-With $c$ the smaller divergence, the loss relative to perfect classification
-is at most $B\exp(-kc)$. Let $k\to\infty$ for fixed $B$, or take
-$k=\lceil2\log B/c\rceil$ for vanishing absolute loss. The no-hit
-probability tends to zero iff $Bq\to\infty$ since $q\le1/2$.
-The two divergences cross once in $(e,p)$, where
-$\tau\log(p/e)+(1-\tau)\log((1-p)/(1-e))=0$.
-One increases and the other decreases, so this choice maximizes the
-smaller exponent. It need not optimize finite archive success.\sq
-
-\head{Majority means a calibrated pass fraction}
-Ordinary half-majority requires $e<1/2<p$ for this proof.
-For $(p,e)=(.8,.64)$ both means exceed one half. We use $730$ of
-$1000$, not $501$ of $1000$. The exponent is independent of fixed
-separated rates, but the call constant is not. Exhaustive evaluation
-costs $Bk$ calls for either common rule. AND can stop at first failure,
-giving expectation at most $B/(1-p)$ by the geometric tail.
-The exponent comparison charges proposals only.
-
-\head{Why mandatory retention matters}
-For the large-$R$ construction in Section 08, keep only the first pass.
-Conditional on any pass its error probability is $F/(F+U)$ by exchangeability.
-Failure is at most $\exp[-(F+U)]+F/(F+U)=O(d/\log R)$ for the stated
-strict choice of $C$. This violates the AND lower order. Indeed choose
-$q_t=1/2$ and integer $B_t$ with
-$R_t\sim t^\rho(\log t)^{1+\rho/2}$. The AND failure scale is then of
-order $1/(t\sqrt{\log t})$, nonsummable, whereas first-pass failure is
-summable. Even within AND the finite optimum may require different integers:
-for $B=2,q=.01,p=.8,e=.64$, common $k=2$ gives $.0075685888$
-(check $1$ through $4$, then bound by $2qp^5$), while $(2,3)$ gives
-$.007750107136$.
-
-\head{A fixed call budget}
-For completeness, among preassigned local count rules evaluated exhaustively
-with a hard budget $K_{\rm call}\ge B$, an exact finite optimization is
-\[
- \max_{\sum k_i\le K_{\rm call},\, k_i\ge1,\ T_i\subseteq\{0,\ldots,k_i\}}
- \left\{\prod_i(1-v_i)-\prod_i(1-u_i-v_i)\right\}.
-\]
-Here $u_i=q\Prob(\operatorname{Bin}(k_i,p)\in T_i)$ and
-$v_i=(1-q)\Prob(\operatorname{Bin}(k_i,e)\in T_i)$. This follows by
-independence and subtraction. Unanimity restricts $T_i=\{k_i\}$;
-thresholds restrict $T_i$ to upper sets. Randomizing the design cannot
-beat its best realization. This does not cover adaptive allocation.
-
-\head{Failure of extrapolation}
-Repeating one shared Bernoulli decision leaves pass rates $p,e$.
-A hack atom of unconditional mass $.01$ always passing caps mandatory
-all-pass purity by $.99^B$. Neither is the binary iid experiment.
-
-\topic{09}{R2d / When a shrinking Gaussian can still supply hits}
-\tagline{Corollary: streams}
-Condition on an exogenous sequence of $(q_t,B_t)$, $0<q_t\le1/2$,
-integers $B_t\ge2$, and fixed $0<e<p<1$. Preassign positive integer counts before each
-batch; charge proposals, retain iff unanimous, no postselection. With conditionally independent fresh proposal
-batches and tests at each step, there is a schedule producing infinitely
-many clean batches almost surely iff $\sum_t\min(1,R_t)=\infty$.
-There is a schedule achieving eventual cleanliness at every round almost
-surely iff $\sum_t D(R_t)<\infty$. Apply both Borel--Cantelli lemmas to the
-common-$k$ choices and bounds above. Necessity also holds under adaptation
-to past batches: if the conditional chance of failure is bounded below by
-$d_t$, the probability of no failures from $m$ through $n$ is at most
-$\prod_{t=m}^n(1-d_t)$ by iteration. For summable conditional success caps $s_t$, use instead
-$\Prob(\bigcup_{t\ge m} E_t)\le\sum_{t\ge m}\E[\Prob(E_t\mid\mathcal F_{t-1})]
-\le\sum_{t\ge m}s_t\to0$ for success events $E_t$, all probabilities
-conditional on the path. The schedule can use $q_t$; these are oracle costs.
-
-\tagline{Theorem R2d (directional budget law)}
-With independent audit innovations and no feedback, run the fixed-$n$ replacement process R1b.
-Given its path, draw each audit batch from $N(0,S_t)$. Let
-$A=\{x:w^\top x\ge h\}$ for fixed $w\ne0$, $h>0$,
-$V_t=w^\top S_tw$ and $q_t=\overline\Phi(h/\sqrt{V_t})$.
-Set $\gamma=\log(n/2)-\psi(n/2)>0$, and take
-$B_t=\lceil\exp(\exp(bt))\rceil$ for $b>0$.
-\begin{itemize}
-\item $b<\gamma$: only finitely many clean batches almost surely under any schedule,
-even with perfect tests.
-\item $b>\gamma$: eventual cleanliness is achievable almost surely.
-\item $b=\gamma$: infinitely many successes are achievable, but infinitely many
-failures are unavoidable almost surely.
-\end{itemize}
-\head{Proof}
-R1b at $k=1$ gives $\log V_t=\log V_0-\gamma t+M_t$, where $M_t$
-is a sum of centered iid increments of variance $\psi_1(n/2)>0$.
-Mills' bounds and the strong law imply
-\[
- -\log q_t=(h^2/(2V_0))\exp(\gamma t-M_t)(1+o(1)),\qquad
- \log R_t=(1-\rho)\log B_t+\log q_t+o(1).
-\]
-For $b<\gamma$, $\sum B_tq_t<\infty$ pathwise, so even true proposals
-occur only finitely often. For $b>\gamma$, eventually
-$\log R_t\ge(1-\rho)\exp(bt)/2$, so the failure bound is summable.
-At equality centered finite-variance random-walk oscillation (Chung--Fuchs recurrence) gives subsequences with
-$M_t\to+\infty$ and $M_t\to-\infty$. On the first $R_t\to\infty$, on
-the second $R_t\to0$. On the second subsequence even $B_tq_t\to0$.
-The stream tests finish the proof for AND. Thresholds can make total
-misclassification probabilities summable by choosing per-call counts
-so that each batch error is at most $2^{-t}$; perfect tests and thresholds
-then have the same trichotomy by using $B_tq_t$ in place of $R_t$
-and $(1-q_t)^{B_t}\le\exp(-B_tq_t)$. No frequency limit is asserted.\sq
-
-A finite-energy retention path instead has $q_t\to q_\infty>0$; fixed $B$
-then permits infinitely many clean batches, but not eventual cleanliness.
-An audit success is an opportunity, not a claim about the next model.
-Identical reruns of a deterministic checker are not independent retests.
-
-\topic{10}{R3a / Appendix: a finite-list inequality}
-\head{Channel and loss}
-At $n$ fixed sites observe independent $Y_i=S_i f_i+\xi_i$, where $\sigma\ge0$,
-$\Pr(S_i=-1)=\eta<1/2$, $\xi_i\sim N(0,\sigma^2)$ independent of signs,
-$|f_i|\le1$ and $\delta=1-2\eta$ known. Use
-$\|u\|_n^2=n^{-1}\sum u_i^2$ and expected squared loss.
-Then $Y_i/\delta=f_i+\zeta_i$ has centered sub-Gaussian noise with proxy
-$\nu^2=(\sigma^2+1)/\delta^2$ by Hoeffding's lemma, and variance at most
-$v^2=(\sigma^2+4\eta(1-\eta))/\delta^2$. For a purely attenuated
-Gaussian channel $Y_i=\delta f_i+\xi_i$ both proxies reduce to
-$\sigma^2/\delta^2$. At $\eta=0$ use this sharper choice as well.
-
-\tagline{Proposition R3a (coding baseline)}
-Fix a finite prefix-free list of evaluable predictions $g$ of lengths
-$K_g$ bits, independent of the observations. Minimize
-\[
- \|Y/\delta-g\|_n^2+8\nu^2 K_g\log(2)/n .
-\]
-If $f$ is on the list, the selected prediction has
-$\E\|\widehat g-f\|_n^2\le16\nu^2(K_f\log 2+1)/n$.
-For any comparator $g$ on the list the more general bound is
-\[
- \E\|\widehat g-f\|_n^2\le
- 3\|g-f\|_n^2+16\nu^2(K_g\log2+1)/n .
-\]
-Indeed for each $h$ the noise term $2\langle\zeta,h-g\rangle_n$ is at most
-$\|h-g\|_n^2/4+8\nu^2(K_h\log 2+u)/n$ simultaneously with probability
-at least $1-\exp(-u)$, by the sub-Gaussian tail, Young's inequality and
-Kraft's inequality. Substitute $h=\widehat g$ in the basic comparison,
-use $\|h-g\|_n^2\le2\|h-f\|_n^2+2\|g-f\|_n^2$, rearrange and integrate
-the tail. Zero noise is immediate by least squares.\sq
-
-\head{Why the channel matters}
-If $\sigma=0$ but $0<\eta<1/2$, a single observation of a constant
-$f=\pm1$ still has squared minimax risk $4\eta(1-\eta)$: the equal-prior
-posterior mean is $\delta Y$ and the two risks are equal. Thus the proposed
-bound proportional only to $\sigma^2$ fails for actual flips. Arbitrary
-adversarial corruption is a different experiment. A finite list risk bound
-does not supply an algorithm for finding a shortest Kolmogorov program.
-Description length requires a fixed decoder and a precision convention.
-
-A $P$-parameter class with entropy at most $C P\log(A/\epsilon)$ in this
-same empirical metric can use a finite $\epsilon$-net as a fixed-length
-list (take the ceiling of its log size in bits). For a target in the class this gives approximation plus an estimation
-term of order $\nu^2(1+P\log(A/\epsilon))/n$. Matching global entropy by
-itself does not imply a local testing lower bound at any particular target.
-
-\topic{11}{R3b / Fixed-feature linear widths and storage}
-\head{A specified neural sieve}
-Use $n=2^{Jd}$ regular grid centers in $[0,1]^d$, $0<s\le1$ and
-$\mathcal H_s=\{f:|f|\le1,\ |f(x)-f(y)|\le\|x-y\|_\infty^s\}$.
-Take minimax risk $\mathcal R(P,K)$ over this ball for the flip channel,
-optimizing the learner and a fixed output subspace of dimension at most $P$
-with a fixed codebook of at most $2^K$ outputs therein. Unlimited bits or
-unlimited dimension remove the corresponding restriction. A codebook can
-use $K$ fixed bits; the decoder and design are shared.
-
-For each $m=l^d$, $l=2^j$, $0\le j\le J$, a histogram is a nonlinear
-ReLU feature network with $m$ trainable output coefficients: on grid sites
-the indicator of a cell is the minimum of its $2d$ inward signed face
-distances, multiplied by $2\cdot2^J$ and clipped to $[0,1]$.
-Use $\min(x,y)=x-(x-y)_+$ and clipping by two ramps. These are fixed
-features, $O(dm)$ fixed operations. The lower bound on $P$ below concerns
-linear readouts, not all trainable feature maps.
-
-\tagline{Theorem R3b}
-Set $a_m=(4l)^{-s}/2$ and $c_d=2^{-d}$. For each such $m$,
-\[
-\begin{split}
- \mathcal R(P,K)\ \ge\ c_d\max\big\{&
- a_m^2(1-P/m)_+,\quad (a_m^2/4)1_{\{K\le m/8\}},\\
- &\tfrac14\min(a_m^2,\sigma^2 m/(8n\delta^2))\big\}.
-\end{split}
-\]
-For any such $m\le P$ and $4m\le K$,
-\[
- \mathcal R(P,K)\le
- \min\{1,\ 13m^{-2s/d}+8m v^2/n\}.
-\]
-With no storage constraint one may use $m^{-2s/d}+m v^2/n$.
-These are explicit inequalities, not equality of constants.
-
-\head{Proof of upper bounds}
-Let $u$ be the histogram of debiased cell averages. Orthogonal projection,
-cell oscillation and independent noise give
-$\E\|u-f\|_n^2\le l^{-2s}+m v^2/n$.
-Quantize the true cell-center values at step $l^{-s}$ along a
-face-adjacent traversal, which exists by reversing alternate slices recursively.
-Consecutive rounded levels differ by at most two, so three bits per change
-suffice. The first has at most $2l^s+3\le5m$ choices and takes at most
-$3+\log_2 m$ bits; total at most $4m$. Thus some coded $g$ has
-$\|g-f\|_n\le1.5l^{-s}$. Project $u$ to the nearest codeword. Its error
-norm is at most $2\|u-f\|_n+\|g-f\|_n$, giving the bound by squaring.
-One may alternatively use the singleton zero estimator.
-
-\topic{12}{R3b / Lower bounds and what they imply}
-\head{Proof continued}
-In each cell $C_j$ use $\phi_j(x)=\min(1,4l\,\mathrm{dist}_\infty(x,C_j^c))$
-inside it, zero outside (complements in $\R^d$). The functions have disjoint
-interiors and $c_d/m\le\|\phi_j\|_n^2\le1/m$, since the central half in each
-coordinate contains at least half the grid points of that cell. All
-$f_z=a\sum_j z_j\phi_j$, $z_j=\pm1$, $0<a\le a_m$, lie in the ball:
-the within-cell oscillation is bounded by $a(4l\|x-y\|_\infty)^s$
-and across cells by twice that quantity.
-
-For independent uniform signs the average squared distance to a fixed
-$P$-space is at least $a^2(c_d/m)(m-P)_+$, by orthogonality and the
-trace bound for the projection onto the normalized bumps. This is the
-linear Kolmogorov-width argument. Decode any prediction by signs of inner
-products with bumps, assigning ties arbitrarily. Each wrong sign costs
-at least $a^2 c_d/m$ by Bessel's inequality. The fraction of signs within
-Hamming radius $m/4$ of any of $2^K$ decoded outputs is bounded by
-$2^{K-m(1-H_2(1/4))}$, using the binomial entropy bound in bits.
-This is less than one for $K\le m/8$, proving the storage claim at $a=a_m$.
-In fact the uncovered fraction tends to one at this budget. Counting also
-excludes short exact descriptions for most sign vectors, conditionally on
-the grid and decoder; high exact complexity alone does not exclude a tiny
-perturbation of a simple function.
-
-For the testing bound take $\sigma>0$. At a site with magnitude $u$ let
-$g_+,g_-$ be Gaussian densities with means $\pm u$ and variance $\sigma^2$.
-The two sign-mixture densities have difference $\delta(g_+-g_-)$ and sum
-$g_++g_-$. Their squared Hellinger distance (no half) is bounded by
-\[
- \delta^2\int\frac{(g_+-g_-)^2}{g_++g_-}
- \le\frac{\delta^2}{2}\int(g_+-g_-)\log(g_+/g_-)
- =2\delta^2u^2/\sigma^2 .
-\]
-Use $(x-1)\log x\ge2(x-1)^2/(x+1)$. Squared Hellinger subadditivity
-and total variation bounded by Hellinger give TV at most $1/2$ for a
-single-bit change when $a^2\le\sigma^2m/(8n\delta^2)$. Under uniform signs,
-each bit then has testing error at least $1/4$ even given the others.
-Multiply by the decoding cost and sum. At $\sigma=0$ the stated testing
-term vanishes; the next result supplies the missing floor.\sq
-
-\head{Scaling}
-For $\sigma$ bounded above and away from zero, the bounds match in order
-in the interior by choosing dyadic $m$ within a dimension-dependent factor
-of $\min\{P,K/4,(n\delta^2/\sigma^2)^{d/(2s+d)}\}$ and using separately
-the lower bounds at $m$ near $2P,8K$ and the statistical scale when
-applicable. The bit floor is of order $K^{-2s/d}$ in squared loss for a
-worst-case ball when the grid is fine enough. Root error has half this exponent.
-Constants can deteriorate exponentially in $d$; no interior width or bit
-match is claimed when $2P>n$ or $8K>n$, respectively. At $P=n$
-there need be no width obstruction.
-
-
-\topic{12b}{R3b / Small additive noise and actual flips}
-\tagline{Proposition (statistical rate)}
-Fix $d,s$ and $\eta_0>0$. For $\eta_0\le\eta<1/2$, $N_*=n\delta^2$,
-$\delta=1-2\eta$, put
-\[
- \epsilon=\max\{N_*^{-s/d},(\sigma^2/N_*)^{s/(2s+d)}\}.
-\]
-With unrestricted outputs the minimax squared risk is
-$\asymp_{d,s,\eta_0}\min(1,\epsilon^2)$, including $\sigma=0$.
-The same upper order holds with $P$ and $K/4$ at least a dyadic cell
-count of order $\epsilon^{-d/s}$ when $\epsilon<1$.
-In particular at zero additive noise the rate is
-$\min(1,(n\delta^2)^{-2s/d})$ for fixed positive flip probability.
-When both noises vanish the full grid is observed exactly.
-
-\head{Lower bound}
-For the first term take the smallest allowed $m\ge\max(1,N_*)$.
-The bump sign is seen through at most $n/m$ independent binary symmetric
-channels, even with magnitudes given at zero additive noise. Adding independent
-Gaussian noise is a garbling. The KL between the two bit laws is at most
-$(n/m)\delta\log[(1+\delta)/(1-\delta)]\le C_{\eta_0}N_*/m$.
-Hence equal-prior testing error is bounded below by a positive constant:
-the affinity is at least $\exp(-\KL/2)$ by Jensen and TV is at most the
-square root of one minus squared affinity by Cauchy--Schwarz.
-Use the bump decoding bound. At $m=n,\sigma=0$ the unrestricted
-sign-cube subproblem has \emph{exact} risk
-$4\eta(1-\eta)a_n^2$ by independent posterior means and symmetry.
-If the second term dominates and $\sigma>0$, take the next available
-$m$ above or equal to $\max(1,(N_*/\sigma^2)^{d/(2s+d)})$ in Section 12.
-It fits because dominance implies this scale is at most $\max(1,N_*)$.
-Rounding costs at most a factor $2^d$ in cell count.
-
-\head{Upper bound: estimate magnitudes}
-For $\epsilon\ge1$ use zero. Otherwise take the largest dyadic cell count
-$m\le\epsilon^{-d/s}$, write $b=m^{-s/d}\asymp\epsilon$, $k=n/m$.
-For a site of magnitude $v=|f_i|$, in its cell compute $U=\overline{Y}/\delta$
-and $A=\overline{|Y|}$. Put $F(v)=\E|v+\sigma Z|$ for standard normal $Z$.
-The oscillation is at most $b$, and $F$ is 1-Lipschitz. Thus
-\[
- \E(A-F(v))^2\le b^2+\sigma^2/k,\qquad
- \E(U-f_i)^2\le b^2+[\sigma^2+(v+b)^2]/(k\delta^2).
-\]
-The folded variance bound follows by comparing with the constant
-$|f_j|$ at each site. If $\sigma=0$ use $A$ (or the exact site magnitude).
-Otherwise use $F^{-1}(A)$ for $A\ge2\sigma$, and
-$\min(4\sigma,|U|)$ below. Clip magnitudes to $[0,1]$.
-
-\topic{12c}{R3b / Recovering the signs}
-\head{Magnitude error continued}
-Write $V$ for this estimate. On the inverse branch, if $v\ge\sigma$,
-use $F(\sigma)\le\sqrt2\,\sigma$ and
-$F'(x)=2\Phi(x/\sigma)-1$ bounded away from zero for $x\ge\sigma$.
-For $v<\sigma$, $F^{-1}(A)\le A$ and $A-F(v)\ge(1-1/\sqrt2)A$.
-Thus on this branch $|V-v|\lesssim |A-F(v)|$.
-On the other branch, for $v\le4\sigma$ use $|V-v|\le|U-f_i|$;
-for $v>4\sigma$ use $|V-v|\le v\le2|A-F(v)|$.
-Since $k\delta^2\ge1$ and $\sigma^2/(k\delta^2)\le\epsilon^2$,
-$\E(V-v)^2\lesssim b^2$ uniformly.
-
-\head{Adaptive sign neighborhood}
-Choose the largest dyadic cell containing the site with side $L$ satisfying
-$L^s\le V/4$, using the singleton if no such cell exists. Use the sign of
-the sum of raw responses there and multiply by $V$. For $v=0$ magnitude
-error suffices. For $v>0$ the extra squared loss from a wrong sign is
-bounded, up to constants, by $v^2$ in addition to squared magnitude error.
-On $|V-v|>v/2$ absorb this in the latter. Otherwise $V\in[v/2,3v/2]$.
-Only $O_s(1)$ deterministic cells are possible for this fixed site and $v$,
-each with at least $c_{d,s}nv^{d/s}$ observations. Each response mean
-has the correct sign and magnitude at least $\delta v/2$; the sub-Gaussian
-proxy is at most $\sigma^2+4v^2$. The singleton also satisfies these
-bounds. A union bound over these cells, without conditioning on $V$, gives
-an additional error at most
-\[
- C v^2\exp\{-c N_*v^{d/s}v^2/(\sigma^2+v^2)\}\lesssim\epsilon^2.
-\]
-For the last step split at $v=\sigma$ and maximize a power times a
-decaying exponential. This proves the unrestricted upper bound.
-Averaging this prediction on the original $m$ cells adds at most order
-$b^2$ in squared loss by orthogonal projection and the oscillation bound.
-Project to the Section 11 book as before to obtain the constrained version.\sq
-
-\head{Interpretation}
-The uniform lower constant here may vanish as $\eta_0\downarrow0$.
-The ordinary debiased histogram alone need not attain the small-noise
-rate. The sign neighborhood can be much larger than the magnitude cell.
-The original finite inequalities remain valid even at the extremes of
-dimension or storage; this statistical rate does not manufacture a width
-bound at the grid ceiling.
-
-\topic{13}{R3c / Real tied and free readouts}
-\head{Experiment}
-There are $m=Gg$ sites in $G$ known groups. Truth is $az$, $0<a\le1$,
-with each group in
-$\mathcal S_h=\{z\in\{-1,1\}^g:\min(\# +,\# -)=h\}$ for known integer
-$0\le h\le g/2$. Observe only signs of $L$ independent R3a responses per
-site, $n=mL$ in all. The crossover probability is
-$b=\eta+(1-2\eta)\Phi(-a/\sigma)$ for $\sigma>0$ and $b=\eta$ at zero.
-The design, channel, amplitude and shell are known. Count only output
-coefficients or messages; feature maps, group masks fixed in advance and
-the posterior decoder are shared. Computation is not priced.
-
-\head{Actions}
-The tied model stores one real scalar per active group, $J_T\le G$.
-The free readout uses $P=gJ$ real coefficients on $J$ groups, with
-$J=0,\ldots,G$. Inactive outputs are zero, and both masks are specified
-before the data. The triangular ReLU features
-$(x-i+1)_+-2(x-i)_++(x-i-1)_+$ form the identity at integer sites.
-Tying coefficients implements the first action. A separate discrete
-benchmark forces one sign times $a$ per active group (one bit each).
-
-For one group take a uniform prior. Given positive counts $Y_i$ use
-posterior means $m_i=\E[z_i\mid Y]$ with weights proportional to
-$\prod_i\operatorname{Bin}(Y_i;L,b+(1-2b)1_{\{z_i=1\}})$.
-Ignore null observations. Write $\bar m=\sum_i m_i/g$ and
-\[
- A=\E\sum_i m_i^2/g,\qquad C=\E\bar m^2,\qquad D=2\E|\bar m|-1 .
-\]
-\tagline{Theorem R3c}
-Under mean squared site loss the exact constrained minimax risks are
-\[
- R_T=a^2(1-J_TC/G),\quad R_F=a^2(1-PA/m),\quad
- R_{\pm}=a^2(1-J_TD/G).
-\]
-The tied model wins strictly iff $gJ_TC>PA$. If $A>0$ the continuous
-break-even coordinate is $P^*=gJ_TC/A$. Replace $C$ by $D$ for forced
-signs. Use the inequalities directly when $A=0$.
-
-\head{Proof}
-The posterior optimal tied coefficient is $a\bar m$, and the free ones are
-$am_i$. Completing squares gives the gains $C,A$ relative to zero.
-A mandatory sign gives gain $2|\bar m|-1$ conditionally; randomize fairly
-at ties. Group inversions and within-group permutations are transitive on
-the product shell, preserve the experiment and make the rules equivariant.
-Each product-prior Bayes risk is therefore an equalizer and minimax.
-Gains add on disjoint masks. Pointwise $2|\bar m|-1\le\bar m^2\le
-\sum_i m_i^2/g$; also $D\le1-4h/g$ by the shell constraint.\sq
-
-\topic{13b}{R3c / When corruption favors tying}
-\head{No defects}
-For $h=0$, $m_i=\bar m$ on every group. Thus $C=A$ for every channel:
-with all groups active the tied and full readouts have identical risk,
-including the uninformative limit. There is no change of winner. In a
-balanced shell, by contrast, $C=0$ and $D=-1$.
-
-\tagline{Corollary (one defect, one reading)}
-For $g=6,h=1,L=1,J_T=G$, $P^*/m$ increases strictly in $\eta$ on
-$[0,1/2)$ at fixed finite $\sigma$ and positive $a$. Its limits as the
-effective bit error $b$ runs from zero to $1/2$ are $4/9$ and $16/21$.
-The latter is a limiting ratio, not an identified root at zero information.
-
-\head{Exact calculation}
-Put $x=(1-2b)/b$ for $0<b<1/2$. For each $i=0,\ldots,6$ take a sign
-string $y$ with $i$ pluses. Over the twelve shell states use weights
-$w_z=(1+x)^{\#\{j:z_j=y_j\}}$, $W_i=\sum w_z$, $v_i=\sum w_z z$.
-The ratio $C/A$ is obtained by summing the respective quantities
-$(\sum_j v_{ij}/6)^2$ and $\sum_j v_{ij}^2/6$ with multiplier
-$\binom6i/W_i$, then dividing. Indeed likelihood is $b^6 w_z$ and
-the common prior factor cancels. Collecting powers gives $C/A=N(x)/Q(x)$,
-with coefficients in ascending order
-\[
- N:(64,256,544,736,664,400,160,40,4),\qquad
- Q:(84,336,724,996,924,580,250,70,9).
-\]
-Direct multiplication gives $NQ'-QN'$ with constant term zero and
-positive coefficients at degrees 1 through 14. Thus the ratio decreases
-in $x$, which decreases in $\eta$. The endpoints follow by continuity.
-For $m=48,\sigma=.55,a=1$, increasing $\eta$ from $.1$ to $.4$ moves
-$P^*$ from $27.21$ to $35.97$; the feasible $P=30$ changes from a free
-win to a tied win. The result does not assert monotonicity for every shell
-or replication count.\sq
-
-\head{Optional actions}
-A design-time choice to disable a forced group yields $D_+$.
-If instead one may abstain after seeing that group's data the gain is
-$\E[(2|\bar m|-1)_+]$. This requires a ternary message, e.g. two fixed bits
-or a separate activation mask. For $g=2,h=0,L=1,b=1/4$ agreement has
-probability $5/8$ and yields $|\bar m|=4/5$; disagreement gives zero.
-The gains are respectively zero and $3/8$. Neither equals real shrinkage.
-A negative forced root gives no win, and a root in $(0,g)$ gives none
-against positive feasible readouts.
-
-
-\topic{13c}{Connecting sequential opportunities to risk}
-\tagline{Corollary (clean-panel experiment)}
-In Section 09 let an external auditor release one independent panel of
-R3c sign observations at every clean round, none otherwise. Only released
-panels and the release schedule are used for estimation. The auditor
-can certify actual cleanliness; this is an \emph{extra} source of labels,
-not a decision available to the filtering policy. The fixed shell truth
-does not influence the proposal process, the policy or the gate, and the
-panel noises are independent of all three. Let $L_t$ count releases up to
-time $t$. Use $A_0=C_0=0$ for no readings, and $A_l,C_l$ from Section 13
-for $l>0$. Then the unconditional minimax risks at that horizon are
-\[
- a^2\{1-(P/m)\E A_{L_t}\},\qquad
- a^2\{1-(J_T/G)\E C_{L_t}\}
-\]
-for free and tied actions. If $0<b<1/2$ denotes the bit error, the full
-free risk tends to zero iff $L_t\to\infty$ a.s. Under that condition the
-all-group tied risk tends to $a^2[1-(1-2h/g)^2]$.
-
-\head{Proof}
-The schedule is ancillary and independent of the panel experiment.
-Conditional on it the uniform product prior and equalizers from Section 13
-work simultaneously for every count. Averaging gives both the Bayes lower
-bound and the matching constant risk. Each finite count has positive
-full free risk because all signs have overlapping likelihoods and opposite
-states exist. As the count grows, sitewise majority recovers all signs
-with probability tending to one by the strong law. The posterior mean
-therefore converges in mean square to the sign vector by Bayes optimality.
-Consequently $A_l\to1$ and $C_l\to(1-2h/g)^2$. Bounded convergence
-and monotonicity of the integer counts give the asserted equivalence:
-positive probability of a finite terminal count leaves positive risk.\sq
-
-\head{Consequences}
-With mandatory AND the existence criterion is exactly
-$\sum_t\min(1,R_t)=\infty$ almost surely for the exogenous path.
-For calibrated thresholds it is $\sum_t\min(1,B_tq_t)=\infty$:
-the no-hit bound is necessary and summably small classification errors
-suffice. Thus under fixed-size Gaussian replacement the full free risk
-can vanish at and above the double-exponential boundary, even though at
-equality perpetual cleanliness is impossible. Below it there is an error
-floor for each policy. This link uses independent fresh panels. Inferring
-true labels directly from proxy passes would invalidate the argument.
-
-\topic{14}{Separations, false implications and tuning}
-\head{A short rule versus a shallow architecture}
-In one dimension take $n=2^j$ grid centers with alternating signs.
-Use the R3b bumps at $m=n$ and $a=a_n$ to give a H\"older extension.
-Conditional on $j$ and fixed computable $s$, the two phases need just a
-phase bit plus fixed instructions. For a one-hidden-layer scalar ReLU
-network with $P$ units the output is piecewise affine on at most $P+1$
-intervals. Its thresholded signs switch at most $2P+1$ times, counting
-one switch per interval and one at each boundary. Each misclassified site
-can destroy at most two of the $n-1$ true switches. Consequently
-\[
- \|\widehat f-f\|_n^2\ge a_n^2\big(1/2-(P+1)/n\big)_+ .
-\]
-Thus risk below $a_n^2/4$ requires $P>n/4-1$, exponential in the grid
-depth $j$. A decoder given the phase represents the grid exactly.
-When the phase is unknown, use the sign of the aligned sum of debiased
-responses; the sub-Gaussian bound gives risk at most
-$4a_n^2\exp(-na_n^2/(2\nu^2))$. For $\nu=0$ decoding is exact. At fixed positive proxy the displayed relative bound vanishes only for $s<1/2$. Replicates can help.
-This crossing-count example does not establish a depth-independent barrier.
-
-\head{Why the proposed universal separation fails}
-A constant or an affine function has short code and a fixed-size exact
-ReLU representation. Parameters can be unused. A learner may hardwire a
-known rule, and a larger nested hypothesis class can always emulate a smaller
-learner. An $\Omega(P/n)$ lower bound on every target contradicts this
-observation. Conversely, multiplying a sign pattern of large description
-length by an arbitrarily small known scale preserves its recoverable exact
-bits but makes the zero predictor arbitrarily accurate. The relevant
-quantity is description length at a distortion level. No complexity
-classification of images or text follows here.
-
-The bump family also has an exponentially large packing: greedily delete
-Hamming balls of radius $m/4$ to leave at least $2^{m(1-H_2(1/4))}$ centers
-with pairwise empirical distance at least $a_m\sqrt{c_d}$. If a neural class
-approximates all of them within $\epsilon<a_m\sqrt{c_d}/4$, its
-$\epsilon$-cover must have at least that cardinality. An entropy upper bound
-$CP\log(A/\epsilon)$ forces only $CP\log(A/\epsilon)\gtrsim m$ by this
-argument, not the asserted pointwise power law.
-
-\head{Tuning a surrogate}
-For $u=2s/d$, $A_0,C_0>0$ the continuous minimizer of
-$A_0P^{-u}+C_0P$ is $(uA_0/C_0)^{1/(1+u)}$. With $C_0P\log P$ instead,
-the minimizer on $P\ge1$ solves
-$P^{1+u}(1+\log P)=uA_0/C_0$ or is 1 if the right side is below 1.
-Both follow by differentiation. Clip either solution to the feasible interval. Integer optima use neighboring feasible
-values. Better quality lowers $C_0$ and weakly \emph{increases} the optimal
-size. At a fixed tolerance the smallest feasible size can weakly decrease,
-but need not change. These are surrogate optima, not universal scaling laws.
-
-
-\topic{15a}{Finite checks / Spectral paths}
-\head{Matrix experiment}
-For each row below we start 96 independent paths at $I_r$ and retain
-the entire upper triangular factor $R$ with $S=R^\top R$.
-Factor the fresh vertical stack of $\sqrt{a/n}\,Z$ and $\sqrt{1-a}\,I$
-by QR, then left-multiply $R$ by its upper triangle. This is Benettin
-QR in the current orthogonal frame by Gaussian invariance. For growing
-$n$ use the exact positive-diagonal Bartlett QR law (independent scaled
-chi diagonal and Gaussian upper entries). No dense covariance is iterated.
-Compute ordered log eigenvalues as twice the terminal log singular values.
-Cross-check each elementary symmetric sum via all row-subset volumes
-of $R$ by scaled QR. The sums agree in log units within $10^{-6}$.
-Finite QR diagonal rates are not finite ordered eigenvalues.
-
-\head{Keys in retention.rows}
-Square uses $a=1,n=r$; growing uses $a=1,n_t=256+\lfloor(t-1)/64\rfloor$.
-Adaptive uses $(a,n)=(.55,r)$ when $\log S_{11}+H\ge0$ at the previous
-step and $(1,r+3)$ otherwise. Pool uses $a=1/(1+t)$.
-Log and log2 use $a^2=1/[t(1+\log t)^j]$, $j=1,2$ respectively.
-The last three use $n=r$. The log pair straddles the summability
-boundary; at $T=1024$ the two regimes are not yet clearly separated.
-First and last are means of $\log\lambda_j/H_T$; share is $\lambda_1/\tr S_T$.
-
-% BEGIN matrix
-\begin{center}\small\begin{tabular}{rrrrrrr}
-\toprule $r$&rule&$T$&mean $H_T$&median share&first&last\\ \midrule
-4 & square & 160 & 40.000 & 1.00000 & -0.975 & -10.636\\
-4 & growing & 16384 & 44.424 & 1.00000 & -0.902 & -4.078\\
-4 & adaptive & 384 & 39.022 & 1.00000 & -0.872 & -4.448\\
-4 & pool & 1024 & 0.161 & 0.52611 & 4.424 & -8.154\\
-4 & log & 1024 & 0.678 & 0.81915 & 1.183 & -8.744\\
-4 & log2 & 1024 & 0.392 & 0.69926 & 2.025 & -12.833\\
-8 & square & 160 & 20.000 & 1.00000 & -0.853 & -27.222\\
-8 & growing & 16384 & 44.424 & 1.00000 & -0.923 & -8.139\\
-8 & adaptive & 384 & 22.447 & 1.00000 & -0.794 & -10.502\\
-8 & pool & 1024 & 0.080 & 0.34313 & 12.901 & -17.836\\
-8 & log & 1024 & 0.339 & 0.56617 & 4.231 & -21.796\\
-8 & log2 & 1024 & 0.196 & 0.44896 & 6.499 & -32.760\\
-\bottomrule\end{tabular}\end{center}
-% END matrix
-
-\head{Growing sizes: all ordered rates and path standard errors}
-% BEGIN ordered
-\begin{center}\small\begin{tabular}{rrrrrrrrrr}
-\toprule $r$&stat&1&2&3&4&5&6&7&8\\ \midrule
-4 & rate & -0.902 & -2.002 & -3.007 & -4.078 &  &  &  & \\
-4 & SE & 0.021 & 0.023 & 0.021 & 0.021 &  &  &  & \\
-8 & rate & -0.923 & -1.958 & -2.987 & -4.008 & -5.028 & -6.072 & -7.123 & -8.139\\
-8 & SE & 0.021 & 0.020 & 0.021 & 0.021 & 0.022 & 0.022 & 0.020 & 0.021\\
-\bottomrule\end{tabular}\end{center}
-% END ordered
-The comparison is with $-j$ asymptotically, not at fixed step energy. A share printed as one is rounded, not exact rank loss.
-The leading rate has finite-time ordering bias: the top eigenvalue
-is at least any one diagonal. The JSON retains both checkpoints and every
-compensated coordinate. For mixed gains an independent conditional QR draw estimates
-each drift, subtracting the centered control $a(\|Z_j\|^2/n-1)$ from
-its squared-diagonal log. This adds Monte Carlo uncertainty. For replacement
-the digamma compensator is exact. The certificate compares QR sums with
-these compensators and records the separate ordered residuals. Nine further
-$(r,n)$ cells in R1.rows use 96 genuine 48-step Gaussian paths per cell,
-with log-determinant rate standard errors. Condition medians and volume
-residuals are descriptive only: the stored data omit the raw factors.
-
-\topic{15b}{Finite checks / Selection and verification}
-\head{goodhart.rows: truth versus reward}
-Use the example of Section 06a for hack. For escape change rates to
-$(.95,.8,.1)$; for blind keep those rates but start at $(0,.01,.99)$.
-The first four numerical columns are population calculations. Final columns
-are fixation frequencies over 40,000 empirical refits to absorption with
-$N=12$, starting off grid. The finite state calculation for the hack
-example gives true fixation probability $.8736995$: selection against truth
-in the population does not prevent the rare hack from being lost early.
-% BEGIN feedback
-\begin{center}\small\begin{tabular}{rrrrrrr}
-\toprule case&$q_1$&$q_3$&$q_{40}$&$Z_{40}$&true fix.&hack fix.\\ \midrule
-escape & 0.89286 & 0.98708 & 0.99998 & 0.95000 & 0.99835 & 0.00165\\
-hack & 0.86406 & 0.95263 & 0.00050 & 0.99987 & 0.87340 & 0.12660\\
-blind & 0.00000 & 0.00000 & 0.00000 & 0.80000 & 0.00000 & 0.60503\\
-\bottomrule\end{tabular}\end{center}
-% END feedback
-
-\head{Binary calibration}
-The seven R2.rows cells use 40,000 class-count paths each through 240
-steps, plus eight raw parity trajectories per cell. Even parity is assigned
-with the specified prevalence; this is a sampler check, not learning parity.
-The verifier reconstructs all 56 traces including unused chunk tails by XOR,
-iterates the binomial kernel and separately solves the fixation inversion.
-At initial mass $1/8$, the 95 percent ratios are $3.439004$ for $N=8$
-and $1.596009$ for $N=24$. With $e=.4$ the former is infeasible.
-
-\head{archive.rows: exact probabilities and frequencies}
-The table selects $B=65536,p=.8,e=.64$. AND is the best \emph{common}
-integer, threshold uses 730 of 1000, and first retains only the first
-unanimous pass at that same AND integer. MC uses 100,000 batches per
-protocol and cell, sampled from the joint survivor-count law. The two
-protocol probabilities are calculated, not observed frequencies.
-% BEGIN budget
-\begin{center}\small\begin{tabular}{rrrrrrr}
-\toprule $\beta$&$k$&AND&MC&threshold&MC&first MC\\ \midrule
-0.25 & 31 & 0.92522 & 0.92539 & 0.999948 & 0.99994 & 0.96904\\
-0.5 & 27 & 0.31509 & 0.31692 & 0.999945 & 0.99995 & 0.39359\\
-0.75 & 26 & 0.02595 & 0.02557 & 0.999944 & 0.99993 & 0.03486\\
-\bottomrule\end{tabular}\end{center}
-% END budget
-\head{Fixed-call reversal}
-The cutoffs out of 1000 are $730$ for $(.80,.64)$, $601$ for $(.80,.40)$
-and $655$ for $(.70,.61)$. These are the recorded integers; the second
-exceeds the decimal midpoint by one. At $B=65536,\ \beta=.75$, the last
-pair reverses the table's comparison: $655/1000$ gives clean probability
-$4.48\times10^{-53}$ (120.43 expected false survivors) versus $.00205007$
-for best common AND ($k=23$). The observed counts were $0$ versus $195$
-in 100,000 batches. A \emph{post hoc} cutoff of $699/1000$ gives $.999654$;
-this is calibration sensitivity, not a prespecified win.
-
-Across 36 cells the verifier enumerates $k\le150$, bounds the rest by
-$Bqp^{151}$ and checks threshold tails by incomplete beta integrals.
-Other protocols use $k+1$ on half the batch or one shared decision per
-proposal. The certificate records log tails for rounded zeros and ones.
-The 8,000 spectral paths test $\log R_t>0$ with continuous log budgets,
-not observed clean batches.
-
-\topic{16}{Finite checks / Output constraints}
-\head{R3.rows: exact / Monte Carlo}
-At $n=48$, $g=6$, $G=8$, $L=1$, $\sigma=.55$, $a=1$, all tied groups
-are active. The final column is the continuous tied break-even dimension.
-Every risk pair is rounded once from full precision. The fixed triangular
-ReLU map is evaluated on posterior coefficients. This is an oracle decoder
-with a known channel, not a trained feature model.
-% BEGIN shell
-\begin{center}\small\begin{tabular}{rrrrrrr}
-\toprule $h$&$\eta$&forced&tied&$P=24$&$P=48$&$P^*$\\ \midrule
-0 & 0.1 & 0.0680/0.0664 & 0.0402/0.0397 & 0.5201/0.5207 & 0.0402/0.0397 & 48.00\\
-0 & 0.25 & 0.4902/0.4961 & 0.3203/0.3252 & 0.6601/0.6652 & 0.3203/0.3252 & 48.00\\
-0 & 0.4 & 1.3177/1.3122 & 0.8209/0.8189 & 0.9105/0.9097 & 0.8209/0.8189 & 48.00\\
-1 & 0.1 & 0.8351/0.8349 & 0.6240/0.6232 & 0.6683/0.6679 & 0.3367/0.3367 & 27.21\\
-1 & 0.4 & 1.6898/1.6952 & 0.9610/0.9615 & 0.9740/0.9726 & 0.9480/0.9481 & 35.97\\
-2 & 0.1 & 1.6017/1.5993 & 0.9451/0.9442 & 0.7146/0.7127 & 0.4292/0.4290 & 4.61\\
-\bottomrule\end{tabular}\end{center}
-% END shell
-
-\head{Decision uncertainty}
-The full grid has 32 settings ($L=1,2$; $h=0,1,2,3$; four flip rates),
-8,000 tasks each, all positive multiples of six through 48, and fair random
-signs at posterior ties. The certificate enumerates raw sign strings,
-computes the conditional worst risk over each shell, and reconstructs
-paired standard errors from task losses. For the forced rule 21 roots
-are negative and one lies strictly between zero and six. Only ten settings
-allow a strict win against a positive feasible readout.
-
-At $(n,h,\eta,P)=(48,0,.25,36)$ the forced and free risks are
-$.490197049$ and $.490206990$. Exact enumeration favors forced by
-about $.00000994$. The simulated forced-minus-free gap is $+.000720$
-with paired SE $.003989$; its sign is reversed and the comparison is
-unresolved by sampling. We use the enumerated decision, never the sign
-of a noisy near-tie. At this same setting the real tied action equals
-the full readout, not the forced one.
-
-\head{grid.rows: finite-list, fixed features and noiseless flips}
-% BEGIN grid
-\begin{center}\small\begin{tabular}{rrrrr}
-\toprule $n$&$m$&list&histogram&noiseless flips\\ \midrule
-64 & 4 & 0.04779 & 0.05359 & 2.443e-06\\
-512 & 8 & 0.0006866 & 0.013 & 3.816e-08\\
-4096 & 16 & 1.717e-05 & 0.003321 & 5.964e-10\\
-\bottomrule\end{tabular}\end{center}
-% END grid
-Each row uses 1,024 runs, $\eta=.2$, $d=s=1$, $m=n^{1/3}$.
-For the first two losses take $\sigma=.35$. The list
-$0,6/\sqrt n,-6/\sqrt n$ has lengths $1,2,2$ and positive nonzero truth.
-The histogram fits debiased averages to $f(x)=.25+.5x$ on clipped
-ReLU indicators. The final column uses alternating signs at $a_n=1/(8n)$,
-$\sigma=0$, and the sign-cube estimator $\delta Y$.
-The verifier integrates the list rule over flip counts, compares histogram
-risk to projection bias plus variance, and checks the exact cube loss.
-It also reconstructs the three losses per run to check means and standard errors.
-These examples test specified estimators, not worst-case optimization
-or a general-purpose neural learner.
-
-\topic{17a}{References / Recursion and probability}
+\section*{References}
 \small
+\setlength{\parindent}{0pt}
+\raggedright
 \refx{https://arxiv.org/abs/2601.00923v1}{Josef Ott. \emph{Context Collapse: In-Context Learning and Model Collapse.}} arXiv:2601.00923v1, 1 Jan 2026.\par
 \refx{https://arxiv.org/abs/2307.01850v1}{Sina Alemohammad, Josue Casco-Rodriguez, Lorenzo Luzi, Ahmed Imtiaz Humayun, Hossein Babaei, Daniel LeJeune, Ali Siahkoohi, Richard G. Baraniuk. \emph{Self-Consuming Generative Models Go MAD.}} arXiv:2307.01850v1, 4 Jul 2023.\par
 \refx{https://arxiv.org/abs/2310.00429v5}{Quentin Bertrand, Avishek Joey Bose, Alexandre Duplessis, Marco Jiralerspong, Gauthier Gidel. \emph{On the Stability of Iterative Retraining of Generative Models on their own Data.}} arXiv:2310.00429v5, 2 Apr 2024.\par
@@ -1403,12 +1226,11 @@ or a general-purpose neural learner.
 \refx{https://arxiv.org/abs/1805.05529v1}{P.J. Forrester, Jiyuan Zhang. \emph{Lyapunov exponents for some isotropic random matrix ensembles.}} arXiv:1805.05529v1, 15 May 2018.\par
 S. Kakutani. \emph{On equivalence of infinite product measures.} Ann. Math. 49, 214--224 (1948).\par
 \refx{https://www.math.uni-augsburg.de/htdocs/emeriti/pukelsheim/1986b.pdf}{F. Pukelsheim. \emph{Predictable criteria for absolute continuity and singularity of two probability measures.}} Statistics \& Decisions 4, 227--236 (1986).\par
-\refx{https://arxiv.org/abs/1107.3797v2}{D. Pollard. \emph{A note on insufficiency and the preservation of Fisher information.}} arXiv:1107.3797v2, 20 Apr 2012.\par
-K. L. Chung and W. H. J. Fuchs. \emph{On the distribution of values of sums of random variables.} Mem. Amer. Math. Soc. 6 (1951).\par
 
-\normalsize
-\topic{17b}{References / Verification and approximation}
-\small
+\refx{https://arxiv.org/abs/2409.04131v2}{A. S. Il'yn, A. V. Kopyev, V. A. Sirota, K. P. Zybin. \emph{Stochastic identities for random isotropic fields.}} arXiv:2409.04131v2, 13 Dec 2024.\par
+\refx{https://arxiv.org/abs/2311.05343v3}{V. A. Sirota, A. S. Il'yn, A. V. Kopyev, K. P. Zybin. \emph{Lagrangian stochastic integrals of motion in isotropic random flows.}} arXiv:2311.05343v3, 17 Jan 2024.\par
+\refx{https://arxiv.org/abs/2005.08899}{B. Hanin and G. Paouris. \emph{Non-asymptotic Results for Singular Values of Gaussian Matrix Products.}} arXiv:2005.08899.\par
+\refx{https://arxiv.org/abs/1808.03204}{S. R. Howard, A. Ramdas, J. McAuliffe and J. Sekhon. \emph{Time-uniform Chernoff bounds via nonnegative supermartingales.}} Probability Surveys 17 (2020).\par
 \refx{https://arxiv.org/abs/2407.09499v1}{Damien Ferbach, Quentin Bertrand, Avishek Joey Bose, Gauthier Gidel. \emph{Self-Consuming Generative Models with Curated Data Provably Optimize Human Preferences.}} arXiv:2407.09499v1, 12 Jun 2024.\par
 \refx{https://arxiv.org/abs/2510.16657v3}{Bingji Yi, Qiyuan Liu, Yuwei Cheng, Haifeng Xu. \emph{Escaping Model Collapse via Synthetic Data Verification: Near-term Improvements and Long-term Convergence.}} arXiv:2510.16657v3, 16 Jul 2026.\par
 \refx{https://proceedings.mlr.press/v202/gao23h.html}{Leo Gao, John Schulman, Jacob Hilton. \emph{Scaling Laws for Reward Model Overoptimization.}} PMLR 202, 10835--10866 (2023).\par
@@ -1420,12 +1242,4 @@ K. L. Chung and W. H. J. Fuchs. \emph{On the distribution of values of sums of r
 \refx{https://arxiv.org/abs/2411.17501v3}{Benedikt Stroebl, Sayash Kapoor, Arvind Narayanan. \emph{The Limits of Inference Scaling Through Resampling.}} arXiv:2411.17501v3, 26 Mar 2026.\par
 \refx{https://arxiv.org/abs/2610.23255v1}{Srinivasan Iyengar. \emph{Sample, Mix, or Verify? Allocating Test-Time Compute under Imperfect Verifiers.}} arXiv:2610.23255v1, 16 Oct 2026.\par
 \refx{https://proceedings.neurips.cc/paper_files/paper/2025/hash/3380e8116452e0efbf36f35d95e88c94-Abstract-Conference.html}{S. Fu, Y. Wang, Y. Chen, L. Shen, D. Tao. \emph{Self-Verification Provably Prevents Model Collapse in Recursive Synthetic Training.}} NeurIPS 38 (2025).\par
-\refx{https://ieeexplore.ieee.org/document/256500/}{A. R. Barron. \emph{Universal approximation bounds for superpositions of a sigmoidal function.}} IEEE Trans. Inf. Theory 39, 930--945 (1993).\par
-\refx{https://arxiv.org/abs/1610.01145v3}{Dmitry Yarotsky. \emph{Error bounds for approximations with deep ReLU networks.}} arXiv:1610.01145v3, 1 May 2017.\par
-\refx{https://proceedings.mlr.press/v75/yarotsky18a.html}{Dmitry Yarotsky. \emph{Optimal approximation of continuous functions by very deep ReLU networks.}} PMLR 75, 639--649 (2018).\par
-\refx{https://proceedings.mlr.press/v49/telgarsky16.html}{Matus Telgarsky. \emph{Benefits of depth in neural networks.}} PMLR 49, 1517--1539 (2016).\par
-\refx{https://arxiv.org/abs/2111.01341v1}{Guergana Petrova, Przemyslaw Wojtaszczyk. \emph{Lipschitz widths.}} arXiv:2111.01341v1, 2 Nov 2021.\par
-\refx{https://arxiv.org/abs/1705.01714v4}{Helmut B\"olcskei, Philipp Grohs, Gitta Kutyniok, Philipp Petersen. \emph{Optimal Approximation with Sparsely Connected Deep Neural Networks.}} arXiv:1705.01714v4, 16 May 2018.\par
-\refx{https://people.eecs.berkeley.edu/~jordan/courses/210B-spring06/readings/yang-barron.pdf}{Y. Yang and A. Barron. \emph{Information-theoretic determination of minimax rates of convergence.}} Ann. Statist. 27, 1564--1599 (1999).\par
-\refx{https://arxiv.org/abs/1503.07368v3}{Yuancheng Zhu, John Lafferty. \emph{Quantized Nonparametric Estimation over Sobolev Ellipsoids.}} arXiv:1503.07368v3, 11 Apr 2017.\par
 \end{document}

@@ -1,0 +1,14 @@
+# v3 source-build adapter. Metadata transcribed from the locked wheel.
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skip-cayley-ssm"
+version = "0.3.0"
+requires-python = ">=3.10"
+dependencies = ["torch"]
+
+[tool.setuptools]
+packages = ["skip_cayley_ssm"]
+package-dir = {"" = "code"}

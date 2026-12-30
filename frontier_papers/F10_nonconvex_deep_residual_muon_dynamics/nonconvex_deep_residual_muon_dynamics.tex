@@ -1,0 +1,1267 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+\documentclass[11pt,letterpaper]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\setlength{\textwidth}{6.12in}
+\setlength{\oddsidemargin}{.19in}
+\setlength{\evensidemargin}{.19in}
+\setlength{\topmargin}{-.41in}
+\setlength{\textheight}{8.62in}
+\setlength{\headheight}{14pt}
+\setlength{\headsep}{17pt}
+\setlength{\footskip}{28pt}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{2pt}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\pagestyle{myheadings}
+\markright{\small Polar descent on matrix products\hfill}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{prop}{Proposition}
+\newtheorem{cor}{Corollary}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\T}{^{\mathsf T}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\pol}{\mathcal P}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\sym}{\operatorname{sym}}
+\newcommand{\skw}{\operatorname{skew}}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\lp}{\log_+}
+\newcommand{\ii}{\mathrm i}
+\newcommand{\re}{\operatorname{Re}}
+\newcommand{\im}{\operatorname{Im}}
+\newcommand{\arx}[1]{arXiv:#1}
+\newcommand{\byline}{{\large Shuang (Yoyo) Wu}\\[3pt]Bank of China}
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\LARGE\bfseries Polar descent on deep matrix products\par}
+\vspace{6pt}
+{\large First passage, balance and the geometry of a two-step return\par}
+\vspace{13pt}
+\byline
+\end{center}
+\vspace{2pt}
+\begin{abstract}
+A polar update discards the size of a layer gradient. Which depth effects
+survive that operation? We study one product map at two base points:
+small factors and residual factors near the identity. For a positive
+aligned mode we give a finite-step passage law uniform in damping and
+step size at fixed depth. At critical damping the discrete delay can
+grow doubly logarithmically even when the continuous crossing time is
+bounded. At an invertible interface, conservation of the difference of
+Gram square roots to first order for every effective local
+back-propagated pair residual $E$ forces both roots to be scalar. On conditioned residual paths a dual pairing certifies
+coherent motion without requiring parallel updates. For independent noisy
+updates we compute finite-product signal and variance, including the
+effect of polarizing raw noise. Finally, we classify two-step returns
+through the identity on a real Jordan family and compute their linear
+multipliers. A change of internal coordinates preserving the initial
+product creates a commutator that precludes every such return, yet
+\emph{increases} the one-step descent interval relative to a symmetrized
+control. These are statements about exact, memoryless polar descent.
+\end{abstract}
+
+\section{One product, two starting scales}
+
+At small initialization the gradient of a deep linear network can be
+very small because it contains almost the entire product. At identity
+initialization the same differentiated product contains many copies of
+the same error. Normalizing each copy changes both effects. It also
+removes the magnitude information that makes the usual balance
+argument work. What controls the motion when that information is lost?
+
+Let $X_i\in\R^{d\times d}$, $L\ge2$, and set
+\[
+ P=X_L\cdots X_1,\quad R=M-P,\quad
+ A_i=X_L\cdots X_{i+1},\quad B_i=X_{i-1}\cdots X_1.
+\]
+Empty products are identities. The objective is $\ell=\norm R_F^2/2$.
+Write $\ip XY=\tr(X\T Y)$ and use $\norm{\cdot}_*$ for the nuclear
+norm. Differentiation gives the two maps used throughout:
+\begin{equation}
+ {\cal J}D=\sum_i A_iD_iB_i,\qquad
+ G_i=({\cal J}^*R)_i=A_i\T R B_i\T .
+ \label{pull}
+\end{equation}
+Thus $G_i$ is a \emph{negative} gradient. For a compact SVD $G=U\Sigma V\T$
+with strictly positive diagonal, put $\pol(G)=UV\T$, $\pol(0)=0$. There
+is no arbitrary completion on a null space. Define
+$\pol_\tau(G)=(GG\T+\tau^2 I)^{-1/2}G$ for $\tau>0$ and $\pol_0=\pol$.
+All layers move simultaneously by $X_i^+=X_i+hD_i$, $h\ge0$.
+For direct factors, $X_i=W_i$, use $h=\eta$ and $D_i=G_i$ or
+$\pol_\tau(G_i)$. For $X_i=I+\alpha W_i$, $\alpha>0$, the negative
+gradient in $W_i$ is $\alpha G_i$. Consequently
+\begin{equation}
+  (h,D_i)=(\alpha\eta,\pol(G_i))\quad\hbox{or}\quad
+  (\alpha^2\eta,G_i).
+  \label{units}
+\end{equation}
+Damping in weight units would become $\tau/\alpha$ in factor units.
+We do not model momentum, weight decay, width multipliers or a fixed
+number of orthogonalization iterations.
+
+\paragraph{What is being measured.}
+Small-factor passage is a first hitting time, not convergence of loss.
+At residual scale we distinguish three questions: the minimizer of
+$\ell(X+hD)$ on the positive ray, the largest interval adjacent to zero
+on which that loss decreases relative to its initial value, and the
+existence and linear stability of a period-two orbit through the
+specified state. None of these by definition implies the other two.
+Near an interpolating point a nonzero constant polar step need not
+tend to zero. We use the term stability edge only with a specified test.
+
+Theorem~\ref{time} resolves two clocks for the same normalized direction.
+Theorem~\ref{balance} asks when adjacent factors can share that direction.
+Theorem~\ref{signal} replaces equality of directions by a common
+projection in product space. Theorem~\ref{return} identifies precisely
+what this first-order information misses upon reversing the step.
+
+\subsection{Precedents and distinctions}
+
+\paragraph{Escape and balance.}
+Saxe, McClelland and Ganguli \cite{saxe} analyzed mode learning and
+plateaus in deep linear systems. Shamir \cite{shamir} proved exponential
+depth costs in one-dimensional deep networks for standard random
+initializations. Jacot et al.\ \cite{jacot} studied small-initialization
+saddle dynamics; Rawal and DeWeese \cite{rawal} treat escape and
+approximate balance beyond linear networks. The quadratic identity below
+belongs to the deep-linear gradient-flow and balancing literature
+\cite{ach,du,achl}. It is important to distinguish the adjacent matrix
+identity for linear maps from norm balance in homogeneous nonlinear
+networks. Identity-initialized positive definite residual learning by GD
+has a separate convergence theory \cite{bartlett}.
+
+\paragraph{Orthogonalization.}
+We use the exact spectral direction underlying Muon
+\cite{jordan,bn,li}. Kang et al.\ \cite[eqs.~(4)--(7), Thm.~4.1]{kang}
+use this same smoothing with $\beta=\tau^2$. They take a joint limit
+$\gamma\to0$, $\beta/\gamma^2\to0$ in a two-factor flow starting
+from $(0,\gamma\Xi)$. Our equal positive initialization assumes
+alignment but allows arbitrary relative smoothing and discrete step.
+Dragutinovi\'c, Zhang and Ranganath \cite{drag} link saddle avoidance
+to loss of simplicity bias. Rhee, Simon and Karkada \cite{rhee} give
+rapid growth and the aligned square-root invariant for two factors.
+We ask which pairs conserve balance for all local errors and
+which survive testing only invertible errors.
+
+\paragraph{Which clock is new?}
+Sabanayagam and Lucey \cite[Thm.~2 and Prop.~7]{sl} separate ideal
+Muon from GD in aligned deep modes and give a continuous two-clock
+analogue for instantaneous Adam. In the notation of \eqref{rec},
+putting their product coordinate $\sigma=x^L$ and their stabilizer
+equal to $\tau$ gives speed $g/(g+\tau)$ on the growing branch.
+From $\eps^L$ to $b^L$ the time is exactly $b-\eps+\tau I_g$, the
+upper bound in \eqref{cont}. This speed lies between
+$v_\tau/\sqrt2$ and $v_\tau$. The distinction is the mesh: even
+when both flow times stay bounded, the discrete count can diverge.
+Equations~\eqref{two}--\eqref{clock} quantify that delay and give a
+bounded-passage criterion; the increment comparison \eqref{speed}
+also works for their scalar Euler rule with a smaller constant.
+Long, Gu and Xie
+\cite{long} analyze escape under spectral conditions, distinct from
+the vanishing lower derivatives at the origin studied here. Controlled
+factorization comparisons do not show uniform superiority over tuned
+adaptive methods \cite{parviz}.
+
+\paragraph{Depth and stability.}
+Width transfer and feature learning motivate $\mu$P \cite{yh,tpv}.
+Bordelon et al.\ \cite{bordelon} and Yang et al.\ \cite{tpvi} analyze
+depth scaling including inverse square-root residual branches.
+CompleteP \cite{dey} studies inverse-depth branches in deep transformers.
+Optimizer-dependent spectral rules \cite{gupta}, smoothness-based
+transfer \cite{wong}, constrained spectral updates \cite{pot} and
+direct small-scale Muon transfer tests \cite{tarlton} make inverse-depth
+scaling itself an inappropriate novelty claim. Our claims concern
+finite matrices, explicitly specified noise and one shared product
+error, not transfer of tuned transformer hyperparameters.
+
+Xie \cite{xie} studies Gaussian response near optima. Jacobs and
+Burkholz \cite[Thm.~4.2 and Cor.~4.3]{jacobs} derive how stochastic
+smoothing changes mode learning in deep linear flow. Here the
+transformed layer law is given: we propagate its moments through
+one finite product under independence, without inferring a
+shared-minibatch trajectory.
+
+\paragraph{What returns?}
+Quadratic examples already exhibit sign cycling \cite{gonon}.
+Kumar \cite[Prop.~2 and Thm.~12]{kumar} constructs exact quadratic
+polar cycles and analyzes the linearized motion off a cycle
+subspace. Related work treats quadratic line searches \cite{shulgin},
+momentum and orbits \cite{sinha}, and finite iterations \cite{finite}.
+Here the second gradient is recomputed through \emph{all} updated
+factors. Each factor must reverse, not just the product or loss.
+Theorem~\ref{return} gives the resonance and full spectrum; a
+refactorization preserving the starting product blocks reversal
+by \eqref{obstruct} yet lengthens the descent interval relative to
+the order control in Proposition~\ref{ordering}. The ordered
+expansion itself is classical BCH and Magnus machinery \cite{magnus}.
+
+\section{First passage: the initial speed is not a clock}
+
+Suppose $M=O_L\diag(m_j)O_0\T$ and
+$X_i=O_i\diag(x_{ij})O_{i-1}\T$ with fixed orthogonal frames.
+Equation~\eqref{pull} preserves these frames. On an active positive
+mode, suppress $j$ and set $p=\prod_i x_i$. Its layer gradient is
+$(m-p)p/x_i$. Identical initial amplitudes $\eps$ remain identical.
+For $m>0$ the scalar recurrence before interpolation is
+\begin{equation}
+ x^+=x+\eta v(x),\quad g(x)=(m-x^L)x^{L-1},\quad
+ v=g,\quad 1,\quad\hbox{or}\quad
+ v_\tau=\frac{g}{\sqrt{g^2+\tau^2}} .
+ \label{rec}
+\end{equation}
+A zero target mode does not obey the growing-mode law. Taking all
+frames equal to $I$ includes the common initialization $\eps I$
+for positive diagonal targets of any rank. For general targets a common
+matrix in every layer need not give an aligned mode.
+
+For $b>\eps$, write $T(b)=\min\{k:x_k\ge b\}$. In comparisons below let
+$b^L\le m/3$ unless otherwise specified; $b=(m/3)^{1/L}$ means fixed
+product fraction. Define
+\[
+ J_L(\eps,b)=\int_\eps^b x^{1-L}\,dx
+ =\begin{cases}\log(b/\eps),&L=2,\\
+ (\eps^{2-L}-b^{2-L})/(L-2),&L>2 .
+ \end{cases}
+\]
+Use $\lp u=\max(0,\log u)$ for $u>0$.
+
+\begin{theorem}[Two clocks and a discrete crossover]\label{time}
+Let $L\ge2$ be integral, $0<\eps<b$, $b^L\le m/3$, $\eta>0$
+and $\tau=\tau(\eps)\ge0$. For the speeds in \eqref{rec}, put
+$I_v=\int_\eps^b dx/v(x)$.
+Then
+\begin{equation}
+ \frac{I_v}{\eta}\le T(b)\le 1+\frac{I_v}{\eta}
+                    +\log\frac{v(b)}{v(\eps)}.
+ \label{mesh}
+\end{equation}
+For GD, $J_L/m\le I_g\le J_L/m+
+(b^2-\eps^2)/(2m(m-b^L))$. Exact polar passage takes
+$\lceil(b-\eps)/\eta\rceil$ steps, valid up to $b=m^{1/L}$.
+In continuous time,
+\begin{equation}
+ \max\{b-\eps,\tau I_g\}\le I_{v_\tau}\le b-\eps+\tau I_g.
+ \label{cont}
+\end{equation}
+
+For $\eps\le b/2$ and $\tau>0$ the following discrete estimates
+are uniform in $\eps,b,m,\tau,\eta$, with constants depending only
+on $L$. At $L=2$,
+\begin{equation}
+ T_\tau(b)\asymp 1+b/\eta+
+       \frac{\log(b/\eps)}{\log(1+m\eta/\tau)} .
+ \label{two}
+\end{equation}
+For $L>2$ put $a=\min\{b,\eta\}$, $q=L-2$,
+$x_*=(\tau/(m\eta))^{1/q}$ and $D=(x_*/\eps)^q$. Then
+\begin{equation}
+ T_\tau(b)\asymp_L 1+b/\eta+D+
+ \lp\left(\frac{1+\lp(a/x_*)}{1+\lp(\eps/x_*)}\right).
+ \label{clock}
+\end{equation}
+At fixed $m,b,L,\eta$ as $\eps\downarrow0$, bounded $T_\tau(b)$ is
+equivalent to $\tau/(m\eta)=O(\eps^{L-2+\delta})$ for \emph{some}
+$\delta>0$. This also permits zero damping.
+\end{theorem}
+
+\begin{proof}
+All three speeds are nondecreasing up to $b$ since
+$g'=x^{L-2}((L-1)m-(2L-1)x^L)\ge0$. The integral of $1/v$
+on each full step is between $\eta v(x_i)/v(x_{i+1})$ and $\eta$;
+the last clipped step costs at most $\eta$. Sum the deficits using
+$1-z^{-1}\le\log z$ for $z\ge1$. Subtracting $x^{1-L}/m$ from
+$1/g$ leaves $x/(m(m-x^L))$. The polar formula follows by counting
+translations, and \eqref{cont} follows by integrating
+$\sqrt{1+(\tau/g)^2}$.
+
+For the sharper mesh analysis put $p_0=L-1$ and $K=m\eta/\tau$.
+The increment $u=x^+-x$ satisfies
+\begin{equation}
+ \kappa\min(\eta,Kx^{p_0})\le u\le\min(\eta,Kx^{p_0}),
+ \qquad \kappa=2/(3\sqrt2).
+ \label{speed}
+\end{equation}
+This follows from $2m/3\le m-x^L\le m$. Count steps whose starting
+points satisfy $Kx^{p_0}\ge\eta$ separately: there are at most
+$1+b/(\kappa\eta)$. Conversely all steps together number at least
+$(b-\eps)/\eta$. At depth two the other steps multiply $x$ by
+at least $1+\kappa K$, and every step multiplies it by at most
+$1+K$. Concavity of $\log$ gives \eqref{two}.
+
+Now $q=p_0-1>0$. Before reaching $2\eps$ every increment is at most
+$2^{p_0}\eps/D$, so $T\ge 2^{-p_0}D$. On unsaturated steps starting
+below $x_*$, $x^+\le2x$ and $x^{-q}$ falls by at least
+$q2^{-q-1}\kappa K$ by integration. There are $O_L(D)$ such steps.
+Any remaining unsaturated step starts in $[x_*,a)$, since above
+$x_*$ we have $Kx^{p_0}\ge x$. In $y=x/x_*$ units it obeys
+\[
+ y+\kappa y^{p_0}\le y^+\le y+y^{p_0}.
+\]
+For $y\ge1$, the ratio
+$(1+\log(y+\kappa y^{p_0}))/(1+\log y)$ is continuous, strictly
+above one and tends to $p_0>1$. Hence the number of these steps is
+bounded by a constant times one plus the last term of \eqref{clock}.
+For the reverse bound, on \emph{every} step $1+\lp y$ increases
+by at most a fixed multiplicative factor: use $y^+\le2$ below one
+and $y^+\le2y^{p_0}$ above. Passage to $b$ entails passage to $a$.
+Combining lower bounds by taking their maximum proves the claim.
+
+Finally, bounded $D$ implies $x_*=O(\eps)$. A bounded logarithmic
+term then requires $1+\lp(\eps/x_*)$ to dominate a positive multiple
+of $\log(1/\eps)$ for fixed $a$. This is equivalent to
+$x_*=O(\eps^{1+\delta/q})$ for some $\delta>0$; the converse follows
+by substitution. At depth two apply \eqref{two} directly. These
+arguments apply along the positive-damping indices; at $\tau=0$
+use the exact ceiling.
+\end{proof}
+
+\paragraph{The critical layer of the crossover.}
+The threshold for initial speed $1/\sqrt2$ is exactly
+$\tau=g(\eps)$; that for comparable contributions in \eqref{cont}
+is $\tau=(b-\eps)/I_g$. For fixed $b,m$ and $L>2$ the latter is of order
+$\eps^{L-2}$, not $\eps^{L-1}$. At $\tau=m\eta\eps^{L-2}$ and fixed
+step, \eqref{clock} gives $\Theta_L(\log\log(1/\eps))$ steps; at
+$L=2$ the corresponding delay is logarithmic. At
+$\tau=m\eta\eps^{L-2+1/2}$ the initial speed vanishes but passage
+remains bounded. For fixed positive $\tau$ and $L>2$,
+\eqref{mesh}--\eqref{cont} give the equivalent
+$T_\tau\sim\tau\eps^{2-L}/(m\eta(L-2))$ at fixed $\eta$.
+
+The last transition has an integer structure. Take fixed
+$m,b,L,\eta>0$ with $L\ge2$ integral, fix $\delta>0$ and set
+$\tau=m\eta\eps^{L-2+\delta}$. While $x_j$ still
+vanishes its power of $\eps$ starts at $e_0=1$ and evolves as
+$e_{j+1}=\max(0,(L-1)e_j-(L-2+\delta))$. Indeed the increment
+in \eqref{speed} has this exponent and dominates the old term.
+The first nonvanishing iterate ($\liminf_{\eps\downarrow0}x_j>0$) has index
+$\lceil\log_{L-1}(1+(L-2)/\delta)\rceil$ for $L>2$ and
+$\lceil1/\delta\rceil$ for $L=2$. It need not yet reach $b$.
+
+\paragraph{Which neighborhood?}
+With $b=\lambda\eps$, fixed $\lambda>1$, the depth-two GD clock is
+$\Theta(1+1/(m\eta))$ for bounded $m\eta$, not a logarithm of
+initialization. At fixed $b$ and depth two,
+$T_g\sim\log(1/\eps)/\log(1+m\eta)$ for fixed $m,\eta$:
+sandwich the multiplier below an arbitrary small cutoff $u$ by
+$1+\eta(m-u^2)$ and $1+\eta m$, then let $u\downarrow0$.
+For $L\ge3$ and $b\ge2\eps$, $J_L\asymp\eps^{2-L}/L$ with absolute
+constants. In particular the GD estimate of this order divided by
+$m\eta$ holds uniformly when the additive term
+$1+(L-1)\log(b/\eps)$ in \eqref{mesh} is dominated by that bound.
+For $b=(m/3)^{1/L}$, $\eps\le b/2$, polar cost is
+$\Theta(1+m^{1/L}/\eta)$. The integer floor on cost matters for
+large steps. An overshoot need not fit the target.
+
+\subsection{Matrix stress tests}
+
+For $M\ne0$ the first nonconstant homogeneous part at the origin is
+$-\ip M{X_L\cdots X_1}$, of degree $L$ and both signs. This explains
+degeneracy for $L>2$, but guarantees no particular escape direction.
+Write $N=e_1e_2\T$ in dimension two. All factors $\eps N$ give zero
+product. With $M=N\T$ all gradients vanish, because each has two
+consecutive $N\T$ factors. Even $M=I$ works for $L\ge3$. In contrast,
+$M=N$ gives nonzero gradients at depths two and three. With invertible
+initialization take $L=2$, $X_i=\eps I$ and $M=-I$: GD at sufficiently
+small fixed step shrinks to zero, and polar with $\eta=\eps$ lands
+exactly there. No universal passage or target-fitting guarantee follows.
+
+There is a weaker, off-axis size bound. At $X_i=\eps O_i$ with
+orthogonal $O_i$ and invertible $R$, every polar direction is orthogonal.
+If $\eta>\eps$, singular value inequalities alone give
+\[
+ (\eta-\eps)^L\le \sigma_{\min}(P^+)\le\norm{P^+}_{\op}
+ \le(\eta+\eps)^L .
+\]
+At fixed step this removes the vanishing initialization scale from
+the fixed-depth size bound as $\eps\to0$. The orientation can still
+depend on initialization, and at small $\eta$ the lower bound is
+exponentially small in depth. More precisely, putting $C_i=O_i\cdots O_1$ and
+$C_0=I$ gives $C_i\T G_i C_{i-1}=\eps^{L-1} C_L\T R$.
+Thus $P^+=C_L(\eps I+\eta\pol(C_L\T R))^L$. The same power map will
+govern the first residual step.
+
+\section{What can be conserved at a hidden interface?}
+
+For adjacent factors $X=X_i$, $Y=X_{i+1}$ the gradient directions
+are $Y\T E$ and $EX\T$ for the local residual $E=A_{i+1}\T R B_i\T$.
+Varying $R$ realizes every $E$ if the exterior products are invertible;
+a zero exterior factor forces $E=0$ for every $R$. Measure balance by
+\[
+ {\cal B}_2=Y\T Y-XX\T,\qquad
+ {\cal B}_1=(Y\T Y)^{1/2}-(XX\T)^{1/2}.
+\]
+The two roots act on the same hidden space. For invertible factors,
+orthogonal changes at the two outer ends of the pair make
+$Y=A=(Y\T Y)^{1/2}$ and $X=B=(XX\T)^{1/2}$. Rotate $E$ accordingly.
+Now write $Y^+=A+hU$, $X^+=B+hV$. Put
+$\mathcal L_A Z=AZ+ZA$ and $[A,B]=AB-BA$.
+
+\begin{theorem}[Interface defect and rigidity]\label{balance}
+Gradient flow conserves $\mathcal B_2$ without invertibility. The exact
+Euler defect for GD in the original coordinates is
+\begin{equation}
+ \Delta{\cal B}_2=h^2(XE\T EX\T-Y\T EE\T Y).
+ \label{gram}
+\end{equation}
+In the aligned positive chamber, polar flow and polar steps staying
+in that chamber conserve $\mathcal B_1$, mode by mode.
+
+For invertible factors the following formulas cover both algorithms.
+Use $(U,V)=(EB,AE)$ for GD and $(\pol(EB),\pol(AE))$ for polar. Set
+\[
+ K=AU+U\T A,\quad H=VB+BV\T,\quad
+ S={\cal L}_A^{-1}K,\quad T={\cal L}_B^{-1}H .
+\]
+Then
+\begin{align}
+ \Delta{\cal B}_2&=h(K-H)+h^2(U\T U-VV\T),\label{quad}\\
+ \Delta{\cal B}_1&=h(S-T)+h^2\big\{{\cal L}_A^{-1}(U\T U-S^2)
+             -{\cal L}_B^{-1}(VV\T-T^2)\big\}+O(h^3),\label{root}\\
+ S&=\sym U+{\cal L}_A^{-1}[A,\skw U],\qquad
+ T=\sym V-{\cal L}_B^{-1}[B,\skw V].\label{skew}
+\end{align}
+For polar, $S=T$ for every $E$ if and only if $A=aI$, $B=bI$.
+For $d\ge2$ conservation of $\mathcal B_1$ for every invertible $E$
+at every sufficiently small step holds exactly when $A=B=aI$. If
+singular $E$ are also required, no invertible pair in $d\ge2$ has this
+property.
+\end{theorem}
+
+\begin{proof}
+Expansion gives \eqref{quad}; the linear terms for GD are identical
+even before coordinate rotation, leaving \eqref{gram}.
+For an aligned mode with all amplitudes positive, every layer's polar
+velocity is $\sgn(m-p)$. Subtraction preserves adjacent differences
+even when the sign changes between steps. Orthogonal conjugation carries
+this identity back to $\mathcal B_1$.
+
+Squaring $A+hS+h^2S_2$ and matching terms gives the two Sylvester
+equations in \eqref{root}; likewise for $B$. In a basis diagonalizing
+$A$, the inverse divides entry $ij$ by $a_i+a_j>0$. Analyticity near
+the positive definite matrix follows from the implicit function theorem
+with this invertible derivative. Splitting into symmetric and
+skew-symmetric parts proves \eqref{skew}.
+
+For necessity take $E=uv\T$ with unit vectors. Equation~\eqref{skew}
+in eigenbases shows that $\tr S=\tr U$ and $\tr T=\tr V$.
+Consequently
+\[
+ u\T\frac{Bv}{\norm{Bv}_2}=
+ \left(\frac{Au}{\norm{Au}_2}\right)^{\mathsf T}v
+ \quad\hbox{for every }u,v .
+\]
+Taking $u$ successively through an eigenbasis of $A$ forces
+$Bv/\norm{Bv}_2=v$ for all $v$, hence $B$ scalar, then $A$ scalar.
+Conversely $U=V=\pol(E)$ for scalar roots and the skew corrections
+vanish.
+
+For the full-rank-only claim the preceding rank-one test requires
+justification. Given $uv\T$, average over the two perturbations
+$E_\pm=uv\T\pm t Z$, where $Z$ is an isometry from $v^\perp$ to
+$u^\perp$ extended by zero. The polar factors of $E_\pm B$ are
+related by the left reflection $2uu\T-I$ and those of $AE_\pm$ by
+the right reflection $2vv\T-I$. Their averages thus retain only
+the $u$ row or $v$ column, respectively. As $t\downarrow0$ these
+converge to the compact rank-one polars: any orthogonal limit
+maximizes the Frobenius pairing with the limiting rank-one argument
+and must map its unit right vector to its unit left vector. Linearity
+of the Sylvester solutions now gives the same necessity.
+
+For scalar roots and invertible $E$, $U=V$ is orthogonal. On a
+two-plane choose it to be a quarter turn. The two roots there become
+$\sqrt{a^2+h^2}I$ and $\sqrt{b^2+h^2}I$, forcing $a=b$ for exact
+conservation. Equality suffices by \eqref{quad}. For singular $E=N$
+on that plane, $U\T U\ne VV\T$, and even identical scalar roots split.
+\end{proof}
+
+\paragraph{Failures, including commuting examples.}
+Even in dimension one the GD defect is $h^2 E^2(B^2-A^2)$;
+there is no commutator-only representation. Likewise a common positive
+polar translation changes the quadratic difference by $2h(A-B)$.
+For a first-order additive failure take $A=\diag(2,1)$, $B=I$,
+$u=(1,1)\T/\sqrt2$, $v=e_1$, $E=uv\T$. The trace drift coefficient
+is $1/\sqrt2-2/\sqrt5$. A full-rank noncommuting test is given below.
+At singular Grams the Sylvester formula need not apply:
+$\sqrt{(hU)\T hU}=|h|(U\T U)^{1/2}$. Absolute values also matter
+on a sign crossing. For example $X=.1,Y=.3,m=0,h=.2$ changes
+the gap of magnitudes from $.2$ to zero. Sorting singular values
+independently across layers need not even match the same mode.
+
+\subsection{Compression depends on the clock}
+
+Let $a>b>0$ be two layers in one growing mode, $z=(m-p)p>0$.
+The instantaneous decreases of $\log(a/b)$ are
+\[
+ C_{\rm pol}=1/b-1/a,\qquad
+ C_{\rm GD}=z(1/b^2-1/a^2).
+\]
+Thus polar compresses faster in common time exactly for
+$z<ab/(a+b)$. For one equal step compare
+$(a+h)/(b+h)$ with $(a+hz/a)/(b+hz/b)$: cross multiplication
+gives the exact cutoff $z<ab/(a+b+h)$ for the smaller polar
+labelled ratio. This compares ordered ratios while $hz\le ab$;
+beyond that GD swaps the order and its condition ratio is the
+reciprocal. For any imbalance, including $a/b\to\infty$, choosing
+$m=p+z/p$ realizes either strict ordering at small enough $h$.
+
+The entire paths in flow time are explicit up to a scalar quadrature.
+For initial amplitudes $a_i$ they are $a_i+t$ for polar and
+$\sqrt{a_i^2+s}$ for GD, where
+\[
+ t_{\rm GD}(s)=\int_0^s
+ \frac{du}{2(m-p(u))p(u)},\qquad
+ p(u)=\prod_i\sqrt{a_i^2+u}.
+\]
+For a desired ratio $1<r<a/b$, the clocks stop at
+$t_{\rm pol}=(a-rb)/(r-1)$ and $s=(a^2-r^2 b^2)/(r^2-1)$,
+if attained before interpolation. At the same increase $u>0$
+of the smaller amplitude, GD gives the smaller ratio since
+$\sqrt{a^2+2bu+u^2}<a+u$. For a decreasing mode the signs of the
+log rates reverse.
+
+A layer condition number compares different modes. For fixed
+top and bottom labels with amplitudes $a,b$, replace the two rates by
+$s_b/b-s_a/a$ and $z_b/b^2-z_a/a^2$, where $s_j=\sgn(m_j-p_j)$
+and $z_j=(m_j-p_j)p_j$. These formulas are exact until a label changes.
+Both can be negative; choosing $s_a=1,s_b=-1$ gives expansion.
+No universal ordering of layer condition numbers follows from balance.
+
+\section{How a common error survives a deep product}
+
+Balance concerns the hidden spaces. To measure a signal, move every
+direction into the output space using \eqref{pull}. Even when the
+directions are different there is a common test vector: the residual
+that generated them. We first treat deterministic directions and then
+state precisely where stochastic independence is used.
+
+\begin{theorem}[Coherence and a finite-product noise law]\label{signal}
+Suppose every contiguous subproduct of the current factors has singular
+values in $[1/K,K]$, $K\ge1$, and $R\ne0$. Then
+\begin{align}
+ \ip R{\mathcal J\pol(G)}&=\sum_i\norm{G_i}_*
+       \ge LK^{-2}\norm R_*,&
+ \norm{\mathcal J\pol(G)}_F&\le LK^2\sqrt d,\label{pair}\\
+ \ip R{\mathcal J G}&=\sum_i\norm{G_i}_F^2
+       \ge LK^{-4}\norm R_F^2,&
+ \norm{\mathcal J G}_F&\le LK^4\norm R_F .\label{pairg}
+\end{align}
+Here $\pol$ is applied layerwise. For arbitrary directions of operator
+norm at most $B$, put $u=LhKB$. Then for $h\ge0$
+\begin{equation}
+ \norm{P^+-P-h\mathcal JD}_{\op}
+ \le K\{(1+hKB)^L-1-LhKB\}\le Ku^2 e^u/2. \label{rem}
+\end{equation}
+If $Z_i$ are independent centered square-integrable perturbations,
+\begin{equation}
+ \E\norm{h\mathcal JZ}_F^2
+ =h^2\sum_i\E\norm{A_iZ_iB_i}_F^2 .
+ \label{noise}
+\end{equation}
+For entry covariance $\sigma^2 I_{d^2}/d$, each summand without
+$h^2$ is $\sigma^2\norm{A_i}_F^2\norm{B_i}_F^2/d$.
+
+At identity factors let the independent random directions satisfy
+$\E D_i=\mu I$, $\E D_i\T D_i=\nu I$, and $\norm{D_i}_{\op}\le B$.
+Write $a=1+h\mu$, $v=a^2+h^2(\nu-\mu^2)$ and
+$\norm C_0=\norm C_F/\sqrt d$. Then, exactly,
+\begin{equation}
+ \E P^+=a^L I,\qquad S=\norm{\E P^+-I}_0=|a^L-1|,\qquad
+ V=\E\norm{P^+-\E P^+}_0^2=v^L-a^{2L} . \label{mom}
+\end{equation}
+For $h\ge0$ and $0<\delta<1$, with probability at least $1-\delta$,
+\begin{equation}
+ \norm{P^+-\E P^+}_0\le\sqrt V+
+ 2hB(1+hB)^{L-1}\sqrt{L\log(1/\delta)/2}. \label{tail}
+\end{equation}
+For $h=c/L$, $c>0$, $\mu>0$, $\nu>\mu^2$ fixed,
+\begin{equation}
+ \lim_{L\to\infty}\frac{S}{\sqrt{LV}}=
+ \frac{1-e^{-c\mu}}{c\sqrt{\nu-\mu^2}}. \label{snr}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Adjointness and $\ip G{\pol(G)}=\norm G_*$ give the equalities.
+Multiplication on either side costs at most $K$ in each unitarily
+invariant norm; applying this to inverses gives the lower bounds.
+The upper bounds use $\norm{\pol(G)}_F\le\sqrt d$.
+A term with $j$ insertions in the exact product contains $j+1$
+unmodified segments and has norm at most $K^{j+1}(hB)^j$.
+Count subsets and bound the exponential tail to get \eqref{rem}.
+Independence and centering kill the cross terms in \eqref{noise};
+vectorization gives the claimed trace of the Kronecker covariance.
+
+For \eqref{mom}, condition on the preceding product $Y$.
+The conditional mean after multiplication is $aY$, and the conditional
+mean squared norm is $v\norm Y_0^2$. Iterate and subtract the squared
+mean. Changing one direction changes the scalar deviation norm by at
+most $2hB(1+hB)^{L-1}$ by telescoping. The bounded differences
+inequality \cite{mc} and Jensen's inequality give \eqref{tail}.
+Finally $a^L\to e^{c\mu}$, and
+$V=a^{2L}[(1+h^2(\nu-\mu^2)/a^2)^L-1]$ gives
+$LV\to e^{2c\mu}c^2(\nu-\mu^2)$.
+\end{proof}
+
+\paragraph{A nonperturbative check on quadrature.}
+Conditional on the fixed current path, assume independent
+square-integrable directions with means $\bar D_i$. Expand about
+$\bar X_i=X_i+h\bar D_i$. Independence makes each product term
+square-integrable. Distinct subsets of centered insertions are
+orthogonal in expected Frobenius inner product: integrate out one
+index in their symmetric difference, holding the others fixed. Thus the first-order
+variance at the \emph{mean factors} is a lower bound on the full
+variance. If mean subproducts satisfy the same $K$ bound and
+$\norm{D_i-\bar D_i}_{\op}\le B_0$, the excess in normalized mean
+square is at most
+\[
+ K^2\{(1+h^2K^2B_0^2)^L-1-Lh^2K^2B_0^2\}.
+\]
+This is $O(L^{-2})$ at $h=c/L$ for fixed constants. It also shows
+why a bound on subproducts of the original path alone is insufficient
+for a long, noisy rollout.
+
+\paragraph{Raw isotropic noise versus noise after normalization.}
+Take $d=2$ and a raw negative gradient $3I+4Z$ in factor units
+with $Z$ uniformly distributed on the eight signed permutation
+matrices, independently by layer. Its noise is centered and has
+covariance $8I_4$. For GD $(\mu,\nu)=(3,25)$; for polar it is
+$(3/20,1)$. Indeed the two scalar signs cancel, the four reflections
+give their own polar factors and cancel in pairs, and the two quarter
+turns give $(3I\pm4J)/5$, $J=N\T-N$. Thus \eqref{mom} includes the
+nonlinear response to raw noise without assuming additive noise
+commutes with the polar map. For fully rotationally invariant noise
+in vectorized coordinates the same moment form holds for a scalar
+signal by orthogonal conjugation symmetry, when moments exist.
+The boundedness hypothesis is needed for the stated tail estimate.
+
+Neither independence nor nonzero response is cosmetic. In dimension
+one, noise taking values $\pm 2$ equiprobably added to signal $1$
+gives a fair sign, so $S=0$. Repeating one shared centered noise
+across all layers at identity multiplies its linearized RMS by $L$
+instead of $\sqrt L$. And with $X_i=\lambda I$ the signal derivative
+for polar contains the factor $\lambda^{L-1}$. A common minibatch
+does not in general generate independent layer noise.
+
+\subsection{The depth frontier in weight units}
+
+For fixed $d,K$ and $0<r_0\le\norm R_F\le r_1$ with fixed endpoints,
+the pairings \eqref{pair}--\eqref{pairg} and
+Cauchy--Schwarz bound the linearized displacement above and below
+by constants times $Lh$. Use $B=1$ or $K^2r_1$ in \eqref{rem}.
+For sufficiently small $Lh$ the same bounds hold for the actual
+displacement, and
+\[
+ \ell^+-\ell=-\ip R{P^+-P}+\tfrac12\norm{P^+-P}_F^2
+ \le -c_1 Lh+c_2(Lh)^2
+\]
+for positive constants independent of $L$ when $Lh\le1$.
+In particular small constant $Lh$ suffices for uniform progress.
+
+For necessity, require bounded motion uniformly over these paths
+and a positive lower limit of the infimum of displacement over them.
+Take $X_i=I$, $R=\beta I$ with $\beta\sqrt d\in[r_0,r_1]$.
+Normalized displacement is $(1+h)^L-1$ for polar and
+$(1+\beta h)^L-1$ for GD. By Bernoulli's inequality boundedness
+forces $h=O(1/L)$. On any subsequence with $Lh\to0$ the upper
+bounds force vanishing motion, so $\liminf_L Lh>0$ is necessary.
+For polar, $Lh\to\infty$ gives divergence in this example but not
+necessarily exponential growth in $L$: $h=\log L/L$ gives growth
+like $L$. For polar with $R=-\beta I$ and $0<h<1$ the product contracts.
+This is a worst-case order, not a universal instability threshold.
+
+At $M=I$, $X_i=I$ the GD Hessian in weights is
+$\alpha^2\mathcal J^*\mathcal J$, whose only nonzero eigenvalue
+is $L\alpha^2$ since $\mathcal J\mathcal J^*=LI$. The transverse
+linear multiplier has modulus below one precisely for
+$0<\eta<2/(L\alpha^2)$. There are neutral directions. The resulting
+comparison in the weight units of \eqref{units} at $\alpha=L^{-\gamma}$ is
+\[
+\begin{array}{c|ccc}
+ &\text{general order}&\gamma=1/2&\gamma=1\\ \hline
+ \eta_{\rm polar}&L^{\gamma-1}&L^{-1/2}&1\\
+ \eta_{\rm GD}&L^{2\gamma-1}&1&L
+\end{array}
+\]
+The polar row concerns finite motion; it is not Hessian stability.
+The branch exponents correspond to choices studied in Depth-$\mu$P
+and CompleteP \cite{bordelon,tpvi,dey}. The table does not match
+all their optimizer, initialization, width or feature-learning
+assumptions. In particular, increasing a GD learning rate with
+depth here compensates two explicit chain-rule factors.
+
+\section{Order, reversal and the stability edge}
+
+We now use the same gradients twice. The second update tests a feature
+invisible in the first derivative: whether every layer can reverse
+simultaneously. A bracket in the logarithm can affect this question,
+but a non-normal target alone does not force a bracket.
+
+\subsection{The relative product and its continuum limit}
+
+At identity factors the clean polar directions all equal $Q=\pol(M-I)$.
+Since $\norm Q_{\op}\le1$, telescoping $L$ factors and bounding the
+exponential series gives
+\begin{equation}
+ \norm{(I+cQ/L)^L-e^{cQ}}_{\op}
+ \le L e^{(L-1)c/L}\frac{c^2 e^{c/L}}{2L^2}
+ =\frac{c^2 e^c}{2L},\qquad c\ge0 . \label{euler}
+\end{equation}
+The limit lies in the general linear group, not necessarily the
+orthogonal group. The Euler factors need only be invertible for
+large $L$. Nilpotence $Q=N$ gives exact equality of the two matrices.
+
+For invertible initial factors, put $C_i=X_i\cdots X_1$, $C_0=I$,
+and $V_i=C_i^{-1}D_i C_{i-1}$. Telescoping yields
+\[
+ P^{-1}P^+=(I+hV_L)\cdots(I+hV_1).
+\]
+These are the transported directions; using the raw $D_i$ instead
+can change even the first-order term. For
+$w=h\sum_i\norm{V_i}_{\op}\le1/4$,
+\begin{equation}
+ \log(P^{-1}P^+)=h\sum_iV_i-\frac{h^2}{2}\sum_i V_i^2
+ +\frac{h^2}{2}\sum_{j<i}[V_i,V_j]+{\cal E},
+ \qquad \norm{\mathcal E}_{\op}\le 5w^3 . \label{bch}
+\end{equation}
+Indeed write the relative product as $I+Z$. Its terms of degree $j$
+are bounded by $w^j/j!$. In $Z-Z^2/2$, replacement of $Z$ by its
+linear and quadratic terms in the first summand and just its linear
+part in the second costs at most
+$e^w w^3/6+e^w(1+e^w)w^3/4$.
+The remaining log tail is bounded by
+$(we^w)^3/(3(1-we^w))$. Collecting the ordered cross products gives
+\eqref{bch}. The square term would be absent for exponential factors.
+Even at $h=c/L$, $O(L^2)$ brackets may accumulate.
+
+For example, let $V_i=V(i/L)$ for a Lipschitz path bounded by $B$
+with Lipschitz constant $H$. Then the relative product tends to
+$Y(1)$, where $Y'=cV(t)Y$, $Y(0)=I$. On each interval the propagator
+differs from the right-end Euler factor by at most
+$(cH+c^2B^2 e^{cB/L})/(2L^2)$ by integrating once and bounding the
+ordered higher integrals by the exponential series. Telescoping costs
+at most $Le^{cB}$ times this error. Two successive constant half-paths
+$A,B$ give $e^{cB/2}e^{cA/2}$, generally different from
+$e^{c(A+B)/2}$ already at order $c^2$. These path statements require
+the indicated convergence of directions; a learning rate alone does
+not supply it.
+
+\subsection{Return through identity: exact test and multipliers}
+
+Call a return a genuine two-cycle when the second step restores
+\emph{every factor} and the first step is nonzero. We analyze spectral
+stability of the derivative of the two-step map, without inferring
+nonlinear stability from unit eigenvalues.
+
+\begin{lemma}[A finite-depth reversal test]\label{test}
+At identity factors suppose $h>0$, $R=M-I$ is invertible and
+$F=I+hQ$, $Q=\pol(R)$, is invertible. Put
+\[
+ Z_i=Q\T(F\T)^{L-i}(M-F^L)(F\T)^{i-1}.
+\]
+There is a return if and only if $Z_1$ is symmetric negative definite
+and $[Z_1,F\T F]=0$.
+\end{lemma}
+\begin{proof}
+A full orthogonal polar factor $-Q$ is equivalent to $Z_i$ being
+symmetric negative definite. Successive $Z_i$ are related by
+$Z_{i+1}=F^{-\mathsf T}Z_i F\T$ since $F$ and $Q$ commute with their
+transposes. Symmetry of the first two therefore requires commutation
+with $F\T F$. This condition propagates by normality of $F$;
+similarity preserves the negative eigenvalues.
+\end{proof}
+
+Specialize Lemma~\ref{test} to $M=(1+t)I+sN$, $t>0$, $s\ge0$, in the real plane.
+Identify a real matrix with the map $z\mapsto a z+b\bar z$.
+Its determinant is $|a|^2-|b|^2$. The conformal coefficient of $M$
+is $m=1+t-\ii s/2$, the other is $\ii s/2$. Write
+\[
+ \begin{gathered}
+ d_0=s/2,\quad r=|m-1|,\quad q=(m-1)/r,\quad C=\re q,\\
+ f=1+hq,\qquad \rho=|f|,\qquad
+ Z=\bar q\,(\bar f/\rho)^{L-1}(m-f^L).
+ \end{gathered}
+\]
+The polar of an orientation-preserving map is multiplication by
+$a/|a|$: removing that rotation leaves a symmetric matrix with
+eigenvalues $|a|\pm|b|$.
+
+\begin{theorem}[Resonance and obstruction]\label{return}
+Let $h>0$. At identity in the Jordan family above there is a
+two-cycle exactly when
+\begin{equation}
+ \im Z=0,\qquad w_0=-\re Z>d_0. \label{resonance}
+\end{equation}
+At such a cycle the spectrum of the two-step derivative consists of
+$3L$ unit eigenvalues and the following multipliers (additional ones may
+also equal one):
+\begin{align}
+ \lambda_-&=(1+hC)^2/\rho^2\qquad(L-1\text{ copies}),\label{minus}\\
+ \lambda_+&=\big[1-h(L/r+(L-1)C)\big]\,
+ \big[1-h(L\rho^{L-1}/w_0-(L-1)\re(q/f))\big].\label{plus}
+\end{align}
+Thus $|\lambda_+|=1$ is the test for the common angular mode's
+linear edge, conditional on existence. The transverse angular
+multipliers are at most one.
+
+For $s=0$ the return interval is $h>(1+t)^{1/L}-1$.
+For $s>0$ there are at most finitely many return steps at fixed depth.
+At $L=2$ the only such step is $h=r$, with
+$\lambda_+=\lambda_-=(1+t)^2/((1+t)^2+d_0^2)$.
+Changing the initial pair to $X_1=\diag(k,1)$,
+$X_2=X_1^{-1}$, $k>1$, leaves $P=I$ but eliminates \emph{every}
+positive return step when $s>0$.
+\end{theorem}
+
+\begin{proof}
+The first rotation is $q$ at all layers. At the new state the second
+negative gradient has conformal coefficient
+$\bar f^{L-1}(m-f^L)$ and anti-conformal coefficient of magnitude
+$\rho^{L-1}d_0$. Negative definiteness after removing $q$ is precisely
+\eqref{resonance}. Equality at $w_0=d_0$ is excluded by the compact
+polar convention.
+
+At a return both gradients have positive determinant, an open condition.
+In this neighborhood an update adds only to each conformal coefficient;
+the anti-conformal coordinates are frozen. Hence the Jacobian is block
+triangular, with identity on the latter coordinates. To compute its
+other block, restrict to conformal factors $a_i$. The rotation is
+the phase of
+$(m-\prod_j a_j)\prod_{j\ne i}\bar a_j$. At a common point $a$
+with update rotation $u$, the differential on perturbations $v_i$ is
+\[
+ v_i\longmapsto v_i+h\ii u\im\left(
+ -\frac{a^{L-1}\sum_jv_j}{m-a^L}
+ -\frac{\sum_{j\ne i}v_j}{a}\right).
+\]
+The argument of the imaginary part is $K v_i$, with
+\[
+ K=\begin{cases}
+  1/a &\text{on the zero-sum subspace},\\
+  -La^{L-1}/(m-a^L)-(L-1)/a &\text{on the common subspace}.
+ \end{cases}
+\]
+In each plane both steps change only the direction $\ii q$,
+so the quotient multiplier is one. On that line the factors are
+$1+h\re(qK_1)$ and $1-h\re(qK_2)$ with $K_j$ the respective
+argument coefficients. Substitute $(a,u)=(1,q),(f,-q)$ and
+$m-f^L=-w_0q(f/\rho)^{L-1}$ to obtain \eqref{minus}--\eqref{plus}.
+This accounts for all $4L$ real dimensions including $3L$ unit
+multipliers before coincidences.
+
+For $s=0$, \eqref{resonance} reduces to the stated overshoot.
+For $s>0$, $\rho^{L-1}\im Z$ is polynomial in $h$ with linear
+coefficient $-(L-1)r\im q\ne0$. At $L=2$ it is exactly
+$h(h-r)\im q$; at $h=r$ we have $m-f^2=-rqf$, so $w_0=r\rho>d_0$.
+Substitution gives the two multipliers. The remaining assertion is
+proved by the following calculation.
+\end{proof}
+
+\subsection{An internal change that destroys reversal}
+
+Write $D=\diag(k,1)$, $X=D$, $Y=D^{-1}$, $R=tI+sN$. Both
+$\pol(D^{-1}R)$ and $\pol(RD)$ equal
+\[
+ Q=\begin{pmatrix}u&v\\-v&u\end{pmatrix},\qquad
+ (u,v)=\frac{((k+1)t,s)}{\sqrt{(k+1)^2t^2+s^2}} .
+\]
+This follows by the conformal coefficient rule. The first step has
+identical raw updates but transported directions $A=D^{-1}Q$, $B=QD$.
+Set $C_1=A+B$, $T=BA=Q^2$. Then
+\begin{equation}
+ P^+=I+hC_1+h^2 T,\quad
+ [B,A]=Q^2-D^{-1}Q^2D,\quad
+ [B,A]_{12}=2uv(1-1/k). \label{bracket}
+\end{equation}
+Write $R'=R-hC_1-h^2T$. A return requires both second gradients
+to have polar $-Q$. Hence both are orthogonal in Frobenius pairing
+to $JQ$, where $J=N\T-N$. Their difference satisfies
+\begin{align}
+ &\ip{JQ}{(Y+hQ)\T R'-R'(X+hQ)\T}\notag\\
+ &\hspace{20mm}=-h^2(\tr D^{-1}-\tr D)Q_{21}
+             =-\frac{h^2(k+1)}{2u}[B,A]_{12}. \label{obstruct}
+\end{align}
+Indeed the terms with $hQ\T$ cancel by cyclicity and commutation
+with $JQ$. The constant term vanishes by the first polar test. The
+linear term pairs $JQ$ against $D^{-2}Q-QD^2$, giving zero since
+$J$ is skew. The quadratic term follows by multiplying the two
+rotations. Thus for $s>0$, $k>1$ the same bracket that occurs in
+\eqref{bch} is an exact obstruction to reversal, completing the proof
+of Theorem~\ref{return}. For $s=0$ the matrices are diagonal and all
+coordinates reverse once $h$ exceeds every positive root of
+$h(D_{jj}+1/D_{jj})+h^2=t$. There is no such interval on the
+non-normal branch.
+
+At identity and $L=2$, the normal target gives
+\[
+ \lambda_+=1+\frac{2h^2(1+t)(t-h)}
+ {t(1+h)(2h+h^2-t)},\qquad \lambda_-=1
+\]
+on its return interval. Thus angular expansion for $h<t$ there
+reaches $+1$ at $h=t$; beyond that the lower bound $-1$ must still
+be checked. In contrast, at the isolated Jordan resonance the angular
+directions contract while neutral coordinates remain. This is not a
+claim of attraction to an isolated periodic orbit.
+
+\paragraph{A rank change.}
+For $t=0$, $s>0$ at identity, $\pol(R)=N$ and $P^+=I+LhN$.
+The unique optimal step is $s/L$ and the strict descent interval
+is $(0,2s/L)$. At overshoot the second gradients are proportional
+to $(I+hN\T)^{L-i}N(I+hN\T)^{i-1}$, whose first layer has column
+space spanned by $e_1+(L-1)he_2$. This precludes $-N$; at the
+optimum gradients are zero. Thus the rank-one case cannot be inferred
+by taking $t$ to zero in the rotation formula.
+
+\subsection{How the bracket shifts the best step and the ceiling}
+
+An obstruction to reversal need not shorten the descent interval.
+The next comparison isolates the contribution of order while keeping
+the first derivative and the two individual directions fixed.
+
+\begin{prop}[Strict step ordering]\label{ordering}
+For \eqref{bracket}, put $T_0=(BA+AB)/2$.
+For $H=T$ or $T_0$, set $F_H(h)=\norm{R-hC_1-h^2H}_F^2/2$ and write
+\[
+ a_1=\ip R{C_1},\quad b_1=\norm{C_1}_F^2-2\ip RH,\quad
+ c_1=\ip{C_1}H,\quad d_1=\norm H_F^2 .
+\]
+The global minimizer $h_*$ on $[0,\infty)$ and the end $h_{\rm cap}$ of strict
+improvement are the unique positive roots, respectively, of
+\begin{align*}
+ -a_1+b_1 h+3c_1h^2+2d_1h^3&=0,\\
+ -a_1+b_1 h/2+c_1h^2+d_1h^3/2&=0 .
+\end{align*}
+For $k>1$ and $s>0$ both roots are strictly larger for $T$ than
+for $T_0$. The two choices coincide if $s=0$ or $k=1$.
+\end{prop}
+
+\begin{proof}
+The equations are $F_H'=0$ and $(F_H-F_H(0))/h=0$.
+Here $a_1>0$, $d_1>0$, and
+$\ip{C_1}T=u(k+2+1/k)>0$. Put $\Delta=T-T_0=[B,A]/2$.
+For $k>1$, $s>0$ its two off-diagonal entries are $uv(1-1/k)$ and $uv(k-1)$.
+Thus $\ip R\Delta=suv(1-1/k)>0$, whereas
+\[
+ \ip{C_1}\Delta=uv^2\{1-k^{-2}-(k^2-1)\}<0.
+\]
+Also $\norm T_F^2<\norm{T_0}_F^2$ since the two off-diagonal
+magnitudes $2uv$ become $uv(1+1/k)$ and $uv(1+k)$.
+Hence $c_1>0$ for both choices. Each polynomial has one sign change
+and goes from negative to positive. All three nonconstant coefficients
+strictly decrease upon restoring the bracket, proving the ordering.
+In the equality cases use the same sign argument without strict
+comparison.
+\end{proof}
+
+The symmetrized polynomial is a control, not a second trained network.
+For the true normal target $s=0,k=1$ and arbitrary depth the formulas
+are $h_*=(1+t)^{1/L}-1$ and $h_{\rm cap}=(1+2t)^{1/L}-1$.
+GD uses these numbers divided by $t$ in its effective units.
+The numerical comparisons below also hold $t$ fixed while changing
+$s$, which changes the residual norm. They should not be read as a
+causal estimate of non-normality at fixed singular values.
+
+\paragraph{Why a global sweep is possible at larger depth.}
+At identity on the Jordan branch the loss is $|f^L-m|^2+d_0^2$.
+Let $\phi=\arg f$. Its derivative divided by $2L\rho^{L-1}$ is
+\[
+ H(h)=(C+h)\rho^{L-1}-
+          \re(m\bar q e^{-\ii(L-1)\phi}).
+\]
+It starts at $-r$ and goes to infinity. Since
+$\phi'=\im q/\rho^2$ and $\rho\ge1$, its derivative is at least
+\[
+ \rho^{L-1}+(L-1)\{(C+h)^2\rho^{L-3}
+                         -|m|\,|\im q|/\rho^2\}.
+\]
+It is positive if $C^2\ge |m||\im q|$, in particular when
+$t=s=2/5$. Thus there is a unique positive minimum and a unique
+positive return to the initial loss for every depth tested. We make
+no unimodality assumption for unrestricted rotation angles.
+
+\section{Deterministic checks and falsification}
+
+The computational object is a collection of checks of the same
+product map. It contains no trained-data estimates. It uses simultaneous
+prefix and suffix products, compact SVD with relative numerical cutoff
+$10^{-12}$, and a separate scalar recurrence. Each integer depth from
+2 to 128 is included. A null direct count denotes an analytic bound
+rather than a simulated trajectory. All displayed rounded values can
+be recovered from the accompanying certificate.
+
+\begin{table}[ht]
+\centering
+\caption{Two clocks at $m=1$, $b=1/2$, $\eta=1/32$,
+$\eps=2^{-j}$. Entries in each pair are counts at
+$\tau=\eta\eps^{L-2+\delta}$ for $\delta=0$ and $1/2$.
+The undamped count is 16 throughout.}
+\label{tabtime}
+\smallskip
+\begin{tabular}{r|rrrr}
+\hline
+$L$ & $j=8$ & $j=32$ & $j=128$ & $j=512$\\ \hline
+2 & 19, 16 & 43, 17 & 139, 18 & 523, 18\\
+3 & 18, 16 & 21, 17 & 23, 17 & 25, 17\\
+4 & 18, 16 & 20, 17 & 21, 17 & 22, 17\\
+8 & 17, 16 & 18, 17 & 19, 17 & 20, 17\\
+16& 17, 16 & 18, 17 & 18, 17 & 19, 17\\ \hline
+\end{tabular}
+\end{table}
+
+\paragraph{Passage.}
+At $\eps=1/256$ the directly replayed GD counts to $1/2$ are
+163 and 8137 at depths two and three. At depth four the lower
+bound alone is 1048512. For $\eps=2^{-j}$, $j=4,8,12$, the
+certificate uses the integer interval obtained by rounding inward
+the endpoints
+\[
+ 32J_L,\qquad 1+32(J_L+1/6)+(L-1)(j-1)
+\]
+from \eqref{mesh}. Here $I_g-J_L\le1/6$, and $\log 2<1$.
+At depth two, lower and upper rational bounds for $\log 2$ use
+the first 26 terms of $2\sum_{i\ge0}3^{-2i-1}/(2i+1)$ and a
+geometric remainder less than $3^{-51}$. Of 381 small-initialization
+GD cases, seven have upper endpoint at most $10^5$ and are also
+iterated. A separate, directly iterated product passage from $.01$
+to $.25$ with $\eta=1/(10L)$ covers all depths. Its initialization
+approaches one in factor units: it is not evidence for escape from
+vanishing factors. Damped steps evaluate the log ratio $\log(\tau/g)$
+before normalization. Within eight binary64 ulps of $1/2$ on
+either side, we restart from the dyadic inputs using 200-decimal
+mpmath intervals and the direct recurrence. We require the previous
+upper endpoint below $1/2$ and the hitting lower endpoint at least
+$1/2$; an unresolved comparison fails. At $L=16$, $j=512$,
+$\delta=1/8$, the excess at step 17 is only
+$1.376\cdot10^{-135}$. Table~\ref{tabtime} shows why one seed
+would miss the critical delay.
+
+\begin{table}[ht]
+\centering
+\caption{Independent signed-permutation noise and a separate clean
+Jordan sweep. The middle columns are $S/\sqrt{LV}$ at $h=.6/L$.
+The last column is the operator error in \eqref{euler} for
+$Q=\pol(I+N)$, $c=.6$.}
+\label{tabnoise}
+\smallskip
+\begin{tabular}{r|rr|rr}
+\hline
+$L$ & polar & GD & $Lh_*$, Jordan & Euler error\\ \hline
+2 & .14555 & .52262 & .40847 & .12730\\
+4 & .14449 & .41202 & .39039 & .06972\\
+8 & .14457 & .36841 & .38165 & .03659\\
+16& .14477 & .35395 & .37735 & .01876\\
+32& .14492 & .34962 & .37521 & .00950\\
+64& .14500 & .34837 & .37415 & .00478\\
+128&.14504 & .34799 & .37362 & .00240\\ \hline
+\end{tabular}
+\end{table}
+
+\paragraph{Defects and moments.}
+Use $A=\diag(2,1)$, $B=2I+N+N\T$ and
+$E=\left(\begin{smallmatrix}1&2\\-1&1/2\end{smallmatrix}\right)$
+in Theorem~\ref{balance}. The polar linear coefficients have Frobenius
+norms $1.81568$ for the Gram defect and $.75697$ for the root defect.
+After subtracting both orders in \eqref{root}, the latter residual
+falls from $1.47\cdot10^{-7}$ to $1.84\cdot10^{-8}$ to
+$2.30\cdot10^{-9}$ on halving $.01$ twice.
+For Table~\ref{tabnoise} a separate second-moment computation raises
+$\E[(I+hD)\otimes(I+hD)]$ to power $L$. All $8^L$ words are also
+enumerated for $L=2,3,4$ per optimizer. The tail check at $\delta=.05$
+can be loose; the concentration claim follows from the proof.
+In this example GD has the larger limiting constant in \eqref{snr}.
+
+\begin{table}[ht]
+\centering
+\caption{Two layers, $t=.4$. Both ends are computed over the whole
+positive ray. Parentheses give the order-symmetrized control when
+different. The bracket norm is Frobenius.}
+\label{taborder}
+\smallskip
+\begin{tabular}{rr|rrr}
+\hline
+$k$& $s$ & $\norm{[B,A]}_F$ & $h_*$ & $h_{\rm cap}$\\ \hline
+1 & 0  & 0 & .183216 & .341641\\
+1 & .4 & 0 & .204233 & .380214\\
+2 & 0  & 0 & .164049 & .309596\\
+2 & .4 & .670820 & .173544 (.170402) & .327195 (.320949)\\
+4 & 0  & 0 & .110684 & .215110\\
+4 & .4 & 1.189357 & .112920 (.111522) & .219436 (.216309)\\ \hline
+\end{tabular}
+\end{table}
+
+\paragraph{Returns and rates.}
+Table~\ref{taborder} shows both roots shifting to the right when
+the bracket is restored for $k>1$, $s=.4$.
+The four identity sweeps at every depth are polar and GD on $t=.4,s=0$,
+polar at $t=s=.4$, and polar at $t=0,s=.4$.
+Together with six ordered and two control sweeps this gives 516.
+The one-crossing arguments justify doubling the bracket to enclose
+each root and bisecting 60 times. A separate geometric grid is
+expanded to contain both sides, with zero endpoint minima. No
+finite grid is used to infer global optimality. These are one-step
+optima, not multistep tuned learning rates. At depth two the normal
+common angular multipliers at $h=.3,.4,.6$ are $1.16711,1,.72845$;
+at $t=s=.4$ the isolated return is at $h=\sqrt{.2}$ and both
+angular multipliers are $.98$. At $L=3$, $t=s=.4$,
+$h\simeq.2745597424$ separates the modes: $\lambda_-\simeq.990376$
+twice, $\lambda_+\simeq.974275$ once, and nine units.
+At eight returns ($L=2,3,4$) five-point central differences in
+all $4L$ real coordinates recompute both updates. We compare the
+full spectrum, including multiplicities, and check the common and
+difference planes separately. At all depths the complex test is
+compared with real gradients. The ordered log check uses a 15-term
+series at three steps; its cubic residual is not a proof of the bound.
+
+\paragraph{Reproducibility and limits.}
+With the JSON in \verb|evidence/|, run from the project root:
+\begin{center}
+\verb|python -B code/verify_deep_residual_muon.py --check|
+\end{center}
+In a flat bundle omit
+\verb|code/| and place the JSON beside the script. The default
+name is \verb|deep_residual_muon_certificate.json|;
+\verb|--cert PATH| overrides it for strict replay or \verb|--write|
+(relative paths start in the working directory).
+Write mode regenerates sorted JSON and reads it back.
+\verb|--check-numeric| tests invariants without a reference;
+\verb|--check| additionally requires exact bytes, including a hash
+of the script, not the paper. The numerical tests inject five
+single-operator changes via Python's abstract syntax tree: GD power,
+log damping ratio, Sylvester divisor, moment formula and bracket
+sign. Each probe passes, fails on the live replacement, then passes
+after restoration. This tests only those five faults.
+
+Tested on arm64 macOS 15.7.3 (Darwin 24.6.0), CPython 3.13.5,
+NumPy 2.5.5 with Accelerate BLAS/LAPACK and mpmath 1.3.0, CPU only.
+The script sets \verb|OMP_NUM_THREADS|, \verb|OPENBLAS_NUM_THREADS|,
+\verb|MKL_NUM_THREADS|, \verb|BLIS_NUM_THREADS|,
+\verb|NUMEXPR_NUM_THREADS| and \verb|VECLIB_MAXIMUM_THREADS| to one.
+Even at eleven significant digits, cancellation or signed zeros can
+break byte identity across libraries. Rational bounds use integers.
+The JSON \verb|phase| rows are $[L,j,T_0,T_{1/8},T_{1/2},T_1]$,
+where subscripts denote $\delta$; only \verb|small_eps| uses the
+three damped counts for $\delta=0,1/2,1$.
+
+\section{Conclusion}
+
+The product derivative explains both the delay at small factors and
+the coherent speed at identity. Normalization removes a small multiplier
+from a growing mode, but the number of discrete steps through its
+smoothed transition depends on how fast the next multiplier changes.
+The same loss of magnitude breaks the general quadratic balance
+argument. At residual scale it is enough that each transported
+direction pairs positively with one error. Reversing every direction
+is a stronger demand: even two factorizations of the identity can
+give different answers. In the Jordan example the term that prevents
+reversal also enlarges the interval of one-step improvement.
+
+The central limitations are alignment for the passage clock,
+conditioning and independence for the depth laws, and a specified
+starting state for the return test. A general theory of spontaneous
+alignment, cross-layer dependence from shared data, and nonlinear
+stability in the neutral directions would require additional arguments.
+
+\begin{thebibliography}{99}
+\small\raggedright
+\setlength{\itemsep}{3pt}
+\bibitem{saxe} A. Saxe, J. McClelland and S. Ganguli.
+Exact solutions to the nonlinear dynamics of learning in deep linear
+neural networks. \arx{1312.6120}.
+\bibitem{shamir} O. Shamir.
+Exponential convergence time of gradient descent for one-dimensional
+deep linear neural networks. COLT, PMLR 99, 2691--2713, 2019.
+\bibitem{jacot} A. Jacot, F. Ged, B. Simsek, C. Hongler and F. Gabriel.
+Saddle-to-saddle dynamics in deep linear networks: small initialization
+training, symmetry, and sparsity. \arx{2106.15933}.
+\bibitem{rawal} D. Rawal and M. DeWeese.
+A theory of saddle escape in deep nonlinear networks. \arx{2605.01288}.
+\bibitem{ach} S. Arora, N. Cohen and E. Hazan.
+On the optimization of deep networks: implicit acceleration by
+overparameterization. ICML, 2018. \arx{1802.06509}.
+\bibitem{du} S. Du, W. Hu and J. Lee. Algorithmic regularization in
+learning deep homogeneous models: layers are automatically balanced.
+NeurIPS, 2018. \arx{1806.00900}.
+\bibitem{achl} S. Arora, N. Cohen, W. Hu and Y. Luo.
+Implicit regularization in deep matrix factorization. NeurIPS, 2019.
+\arx{1905.13655}.
+\bibitem{bartlett} P. Bartlett, D. Helmbold and P. Long.
+Gradient descent with identity initialization efficiently learns
+positive definite linear transformations by deep residual networks.
+ICML, PMLR 80, 521--530, 2018.
+\bibitem{jordan} K. Jordan et al. Muon: an optimizer for hidden
+layers in neural networks. 2024. \texttt{kellerjordan.github.io/posts/muon/}.
+\bibitem{bn} J. Bernstein and L. Newhouse. Modular duality in deep
+learning. \arx{2410.21265}.
+\bibitem{li} J. Li and M. Hong. A note on the convergence of Muon.
+\arx{2502.02900}.
+\bibitem{kang} C. Kang, J. Yun, B. Shin, Y. Cho and C. Yun.
+Uniform spectral growth under factor-wise gradient orthogonalization
+in low-rank matrix factorization. \arx{2602.06385}.
+\bibitem{drag} S. Dragutinovi\'c, Y. Zhang and R. Ranganath.
+To use or not to use Muon: how simplicity bias in optimizers matters.
+\arx{2603.00742}.
+\bibitem{rhee} M. Rhee, J. Simon and D. Karkada.
+Muon learns balanced solutions in matrix factorization without slow
+saddle-to-saddle dynamics. \arx{2606.30509v2}.
+\bibitem{sl} M. Sabanayagam and S. Lucey.
+Optimizer geometry sets the pace: spectral learning dynamics in
+matrix factorization. \arx{2610.04249}.
+\bibitem{long} Y. Long, Y. Gu and Z. Xie. Dimension-free saddle-point
+escape in Muon. \arx{2605.09331}.
+\bibitem{parviz} A. Parviz, G. Mishne and A. Cloninger.
+Reassessing Muon for matrix factorization. \arx{2607.13246}.
+\bibitem{yh} G. Yang and E. Hu. Feature learning in infinite-width
+neural networks. \arx{2011.14522}.
+\bibitem{tpv} G. Yang et al. Tensor Programs V: tuning large neural
+networks via zero-shot hyperparameter transfer. \arx{2203.03466}.
+\bibitem{bordelon} B. Bordelon, L. Noci, M. Li, B. Hanin and
+C. Pehlevan. Depthwise hyperparameter transfer in residual networks:
+dynamics and scaling limit. \arx{2309.16620}.
+\bibitem{tpvi} G. Yang, D. Yu, C. Zhu and S. Hayou. Tensor Programs VI:
+feature learning in infinite-depth neural networks. \arx{2310.02244}.
+\bibitem{dey} N. Dey et al. Don't be lazy: CompleteP enables
+compute-efficient deep transformers. NeurIPS, 2025. \arx{2505.01618}.
+\bibitem{gupta} A. Gupta, M. Ngom, S. Foreman and V. Vishwanath.
+Extending $\mu$P: spectral conditions for feature learning across
+optimizers. \arx{2602.20937}.
+\bibitem{wong} M. Wong, C. Xu, J. Li and Y. Lu.
+On the depth transfer of neural optimizers via L-smoothness.
+\arx{2610.14344}.
+\bibitem{pot} E. Pot, L. Lefebvre, M. Segond and A. Silveti-Falls.
+Learning rate transfer and feature learning across depth for
+constrained spectral optimizers: Complete Scion. \arx{2611.15291}.
+\bibitem{tarlton} S. Tarlton. Hyperparameter transfer for Muon under
+CompleteP: width, depth, and training length at small scale.
+\arx{2612.32809}.
+\bibitem{xie} X. Xie. Muon under gradient noise and the limits
+of orthogonalization near optima. \arx{2609.32861}.
+\bibitem{jacobs} T. Jacobs and R. Burkholz.
+From parallel to sequential: small-batch noise restores simplicity
+bias of Muon. \arx{2610.16868}.
+\bibitem{gonon} A. Gonon, A.-A. Mu\c{s}at and N. Boumal.
+Insights on Muon from simple quadratics. \arx{2602.11948}.
+\bibitem{kumar} A. Kumar.
+Can representation learning decouple from loss minimization?
+Polar updates have an answer. \arx{2609.36240}.
+\bibitem{shulgin} E. Shulgin, S. Laing, A. Orvieto and P. Richt\'arik.
+A quadratic lens on Muon's polar update: benefits, pitfalls, and the
+role of Newton--Schulz. \arx{2610.30280}.
+\bibitem{sinha} M. Sinha. On learning rates and convergence of Muon
+via integral quadratic constraints. \arx{2612.21726}.
+\bibitem{finite} M. Li and T. Tsuchiya.
+Muon with finite Newton--Schulz: the smoothing benefit in nonsmooth
+nonconvex optimization. \arx{2608.26288}.
+\bibitem{magnus} S. Blanes, F. Casas, J. Oteo and J. Ros.
+The Magnus expansion and some of its applications. \arx{0810.5488}.
+\bibitem{mc} C. McDiarmid. On the method of bounded differences.
+In \emph{Surveys in Combinatorics}, London Mathematical Society
+Lecture Note Series 141, 148--188, 1989.
+\end{thebibliography}
+\end{document}

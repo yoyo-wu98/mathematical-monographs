@@ -26,33 +26,29 @@
 Matched Weights and Polynomial Certificates}
 \author{Shuang (Yoyo) Wu}
 \address{Bank of China}
-\email{wushuang.nji@gmail.com}
 \date{}
 \subjclass[2020]{62C20, 62K05, 90C22, 90C23}
 \keywords{Gaussian selection, robust stopping, exact design,
 spherical moments, sums of squares, integer service costs}
 \begin{document}
 \begin{abstract}
-How many draws strictly improve the expected utility of the
-highest-scoring proposal when the same weights must serve every
-batch size? For Gaussian scores with matched quadratic losses,
-a positive distance from zero to the error hull determines the
-largest first optimum over fixed weights. At zero distance a
-cancelling mixture improves forever. We give the sharp stopping
-rule under bounded mean bias and uncertain signal gain. For an
-unbiased panel with a spanning nearest design and positive distance,
-integer schedules preserve measurement efficiency asymptotically
-and eventually attain the same first optimum.
-The degree-six relaxation is exact under matching. With homogeneous
-quadratic penalty loadings, the magnitude of the quadratic regression
-coefficient is $cb^2Q/(a^2+b^2)$, where $Q$ ranges over finite
-sums of squares of real homogeneous cubic forms. For the spherical
-relaxation of degree $2j$, $j\ge3$, we compute two ternary gaps
-that close at degree eight. On $W(3,3)$ the incidence penalty
-$Q=RH_0$ is a sum of cubic squares; the shifted test polynomial
-$F=Q-\varepsilon R^3$ is not. The first optimum is finite but
-its spherical upper bound remains infinite through degree fourteen. Under full-slot charging we invert the service cost and
-exhibit a budget at which the degree-six bound changes the purchase.
+A measurement schedule fixes the weights used to select the best
+of a batch of Gaussian proposals. How many draws improve expected
+utility, and how much polynomial information certifies that count?
+For matched weights we bound the slot budget needed to retain
+both measurement efficiency and the optimal integer. Forced rare
+rows create a cubic cost in their frequency. The converse matches
+the budget order independently of the smallest mass at fixed
+positive hull distance, and uniformly in that distance under a
+covariance condition. On a fixed three-group panel we vary the
+penalty toward squared shifted contrasts with a tangent correction.
+Optimizing the Gaussian threshold over the classical
+Choi--Lam--Reznick moment region gives the exact mismatch at
+which degree six loses sharpness, the entire threshold error
+curve and a strict integer test. Degree eight is exact. We give
+a balanced completion rule and a lattice obstruction on the same
+panel. An optimistic policy can pay eight for four draws when
+three cost six and give strictly higher utility.
 \end{abstract}
 \maketitle
 % === BEGIN_BODY ===
@@ -79,75 +75,62 @@ length by
 \end{equation}
 An empty infimum is infinite. A tie stops the count. This definition
 uses true expected utilities, not utilities estimated from the batch.
-When each law has gains changing sign once and a finite optimum,
+When each law has a finite optimum, strict positivity before the
+first nonpositive increment and no later positive increment,
 $n$ is the earliest of the first optima. Replacing the supremum
 by a different optimizing rule at each $j$ would not specify a
 single procedure. Taking the best \emph{value} among all procedures
 is another objective entirely.
 
-\subsection{Principal result and its uses}
-Here is a preview in units where the signal has variance one.
-The panel has unit error vectors $v_i$ and matched score and loss
-weights $w_i\ge0$ summing to one. Set $v=\sum w_i v_i$ and
+\subsection{Structured mismatch and the finite-sample measurement frontier}
+A design is a vector of weights $w$. A continuous optimum is a
+benchmark; a schedule with $M$ slots implements only $w_i=n_i/M$,
+$\sum_i n_i=M$, and must also measure $d$ parameters efficiently.
+Write $T(w)$ for the threshold at or above which a normal tilt stops
+improvement. If $T_*$ is its continuous maximum and $n=L(T_*)\ge2$
+is the corresponding first optimum, two different margins matter:
 \[
- m=\min_w\norm{v}^2,\qquad
- z(w)=\sum_i w_i\ip{v_i}{v}^2.
+           r_{n-1}<T_*\le r_n .
 \]
-With standard independent Gaussian signal and noise, the turning
-point at a given $w$ depends on \emph{both} $\norm v^2$ and $z(w)$.
-At a nearest hull point $z=m^2$. More importantly, the same point
-is optimal when the signal coefficient in the utility lies in a
-positive interval and the noise mean ranges over a Euclidean ball.
-Let $\ell$ be the lower coefficient and $D$ the radius. With
-$a,b,c>0$ the sharp threshold for $m>0$ is
-\[
- \frac{\sqrt{a^2+b^2m}}{2cb^2m^2}
-       \big(\ell a-2cbD m^{3/2}\big)_+ ,
-\]
-where $a,b$ are score coefficients and $c$ is the penalty price.
-A strictly increasing sequence of normal tilts converts
-this number into an integer. In particular there is a sharp radius
-at which even the second draw loses its guarantee.
-Theorem~\ref{p3:robust} proves the formula including a variable
-signal scale. Its proof needs a direction of the mean perturbation
-that depends on the panel, not just a bound on score variance.
+An implementation can lose the integer on the left. An upper
+certificate can add an integer on the right. We quantify both
+errors on the same scale, including equality on the right. For $n=1$ only the right test is needed.
 
-Two restrictions on this decision lead to different questions.
-If weights must be empirical frequencies, can the same integer
-schedule serve the measurement objective and attain the first
-optimum of Theorem~\ref{p3:hull}? Theorems~\ref{p3:round}
-and~\ref{p3:joint} give a joint guarantee for a fixed panel.
-If weights are replaced by truncated moments, which upper bounds
-on the first optimum remain valid? Theorems~\ref{p3:sosc}
-and~\ref{p3:realize} separate matched penalties from quadratic
-loadings. Under the service model of Proposition~\ref{p3:service},
-Theorem~\ref{p3:price} converts a budget to a cap. The example
-in Section~\ref{p3:end} asks whether to buy a fourth draw.
+\begin{center}\small
+\begin{tabular}{@{}lp{.65\linewidth}@{}}
+\toprule
+Question & Result\\ \midrule
+Clock (\S2) & A single nearest mixture maximizes the guaranteed
+count under ball uncertainty (Theorem~\ref{p3:robust}).\\
+Implementation (\S3) & Theorem B (\ref{p3:frontier}) bounds the
+slot budget from both sides, allowing arbitrarily rare rows.\\
+Certification (\S4) & Theorem A (\ref{p3:phase}) gives an exact
+degree transition. Theorem~\ref{p3:complete} implements those same
+designs at finite measurement cost.\\
+Purchase (\S5) & A grid inverse prices the resulting count and
+separates a loose certificate from a strict decision loss (\S\ref{p3:end}).\\
+\bottomrule
+\end{tabular}
+\end{center}
 
-\subsection{Relation to polynomial optimization}
-Parrilo's semidefinite approach to sums of squares
-\cite{p3:parrilo} and Lasserre's moment hierarchy
-\cite{p3:lasserre} provide the certificate framework.
-Blekherman \cite{p3:blekherman} compares the volumes of normalized
-cones of nonnegative forms and sums of squares as dimension grows.
-Reznick \cite{p3:reznick} shows that multiplying a positive definite
-form by a sufficiently high power of the squared radius gives a
-sum of squares. Neither comparison specifies the first useful
-degree for a fixed decision. For approximation bounds on the sphere
-in the quartic case see Saunderson \cite{p3:saunderson}.
-For the two classical sextics in Theorem~\ref{p3:mot} we pair
-explicit lower certificates with attaining moments and track the
-effect of equality at an integer cutoff.
+The common parameter is the squared distance $m$ from zero to the
+hull of the unit error vectors. At matching and $m>0$, the nearest
+point maximizes every unbiased increment and degree six suffices.
+Theorem B asks how many slots preserve this integer when the
+same counts must also span the measurement space. Its lower
+bound separates sparse approximation from the empirical third
+moment forced by indispensable rows.
 
-Grigoriev's parity lower bounds \cite{p3:grig} and Schoenebeck's
-bounds for constraint problems \cite{p3:schoen} motivate the local
-sign witnesses below. In the other direction, Barak, Brand\~ao,
-Harrow, Kelner, Steurer and Zhou \cite{p3:bbhksz} give low-degree
-certificates for specific hypercontractive norm bounds.
-Theorem~\ref{p3:inc} concerns one finite incidence system:
-its spherical moments leave a denominator at zero through degree
-fourteen although every actual choice gives a positive value.
-This does not give a computational lower bound for selection.
+Theorem A holds the score, panel and simplex fixed while the
+loss departs from matching with weight $\theta$. The entire
+two-moment region follows by duality from the sextic criterion
+of Choi, Lam and Reznick \cite{p3:clr}. What depends on the
+chosen compensation is the nonlinear objective on that region.
+We locate its transition and determine when the relaxation buys
+an extra draw. The cost of implementing a design on the integer
+lattice persists even with unlimited certificate degree.
+All laws and rows are specified;
+we make no inference claim for estimated inputs.
 
 We write $\phi,\Phi$ for the standard normal density and distribution
 function, $x_+=\max(x,0)$ and $\pIIIG(\mu,C)$ for the Gaussian law
@@ -182,6 +165,33 @@ normals. The distribution of $M_j$ depends on the ranking
 only through standardization of the scalar score. The next
 calculation uses a second, distinct property: the conditional
 mean of the utility is quadratic in this standardized score.
+
+\begin{center}\small
+\begin{tabular}{@{}p{.27\linewidth}p{.31\linewidth}p{.32\linewidth}@{}}
+\toprule
+\raggedright Prior result & \raggedright Hypothesis and reduction & \raggedright Remaining question\tabularnewline \midrule
+\raggedright Concomitants \cite{p3:dg} & \raggedright Normal pairs; condition on the
+winning score & \raggedright Quadratic utility need not be jointly normal.\tabularnewline
+\raggedright Gui et al.\ \cite[Prop.~3.1, Thm.~3.2]{p3:gui} &
+\raggedright Continuous scores, bounded profile of bounded variation;
+$u=\Phi(x)$ & \raggedright Unbounded endpoints, strict integer clock,
+inverse asymptotic and a common robust optimizer.\tabularnewline
+\bottomrule
+\end{tabular}
+\end{center}
+In the notation of \cite[eqs.~(5)--(6)]{p3:gui}, the conditional
+reward profile is $Q(\Phi(x))=Ax-B(x^2-1)-c$. The order-statistic
+density is $ju^{j-1}$ and the marginal kernel is theirs:
+\[
+ \int_0^1 u^j(1-u)\pIIId Q(u)
+   =\int_\R \Phi(x)^j(1-\Phi(x))(A-2Bx)\pIIId x .
+\]
+The Jacobian cancels in $\pIIId Q$. This is an improper integral:
+one can first clip $x$ to $[-H,H]$ in the profile and then send
+$H$ to infinity. Quadratic growth is integrable against the
+winner density, and Gaussian tails dominate the right side.
+Thus the bounded-variation theorem need not be assumed at the
+divergent endpoints.
 
 \begin{lemma}[Integer tilt clock]\label{p3:tilt}
 Set $W_j(x)=\Phi(x)^j(1-\Phi(x))$,
@@ -329,8 +339,14 @@ weight and at least four for equal weights. Alternatively
 $c=1/r_3$ scales the two original thresholds by $r_3>0$ and
 separates them without computing the tilt.
 
-Theorem~\ref{p3:hull} maximizes the location of a peak. It does not
-maximize its height, assign a price to proposals or compare
+The objective in Theorem~\ref{p3:hull} is peak location.
+Nevertheless a nearest mixture also maximizes each unbiased gain:
+it maximizes $A$, minimizes $B$ since $h^2/(a^2+b^2h)$ increases,
+and $r_j\ge0$. Since $V_1=-c$ is common, it maximizes every $V_j$
+and hence peak height. The converse for location fails: on the
+two-vector panel, choose $c$ large enough that even the largest
+threshold is below $r_2$. All mixtures peak first at two, but
+$V_2$ is strictly smaller off the midpoint. We do not compare
 adaptive trees. A batch-wide common
 offset cancels from rankings; the theorem uses fresh proposal
 noise. Fixed loss weights $\lambda_i$ independent of the score
@@ -349,9 +365,9 @@ Now let $Z\sim\pIIIG(\mu,\sigma^2)$, $\sigma>0$, and let $G$
 be independent with law $\pIIIG(d,I)$, $\norm d\le D$.
 Here $d$ is a vector, not the number of tests.
 Keep the score, and replace the first term $Z$ of the utility
-by $\theta Z$ with $0<\ell\le\theta\le u$. Each batch uses fresh
+by $\xi Z$ with $0<\ell\le\xi\le u$. Each batch uses fresh
 independent draws from one law. The uncertainty set is rectangular
-in $\theta,d$; $\mu,\sigma$ are fixed. In particular a shift of
+in $\xi,d$; $\mu,\sigma$ are fixed. In particular a shift of
 the verifier noise changes both score and loss, even though a
 common shift in scores alone would not affect the order.
 Extend $L(T)$ in Lemma~\ref{p3:tilt} by the same strict count
@@ -384,18 +400,18 @@ $\ip{v_i}d+bp_i x/s_h$; conditional variances do not depend on
 $x$. The linear and negative quadratic coefficients of expected
 utility are therefore
 \[
- A'=(\theta a\sigma^2-2cb\ip qd)/s_h,\qquad
+ A'=(\xi a\sigma^2-2cb\ip qd)/s_h,\qquad
  B'=cb^2 z/s_h^2 .
 \]
 The integration in Lemma~\ref{p3:tilt} holds for every sign
 of $A'$. For $m>0$, $z\ge h^2>0$. At fixed $w$ the least
-threshold $A'/(2B')$ occurs at $\theta=\ell$ and
+threshold $A'/(2B')$ occurs at $\xi=\ell$ and
 $d=Dq/\norm q$ since $\ip qv=z>0$. The same law is worst
 at every step, so taking this threshold loses no comparisons.
 
 By Cauchy--Schwarz $\norm q/z\ge1/\sqrt h$. Consequently
 \[
- \min_{\theta,d}\frac{A'}{2B'}
+ \min_{\xi,d}\frac{A'}{2B'}
  \le\frac{s_h}{2cb^2 h^2}
           (\ell a\sigma^2-2cbD h^{3/2}) .
 \]
@@ -467,11 +483,37 @@ $A_C(\mathcal I)=1/\tr(C\mathcal I^{-1})$ for a nonzero positive semidefinite
 loss matrix $C$. Assign value zero to singular schedules: full
 rank is required even for a rank-one loss.
 
-For rounding see \cite{p3:pr,p3:sx,p3:nst}. In particular the
-determinant and ordinary inverse-trace rates at the two endpoints
-below are known. The question here is whether the two rates
-interpolate for a \emph{single} schedule, even when several
-different linear losses are priced.
+\begin{center}\small
+\begin{tabular}{@{}p{.27\linewidth}p{.31\linewidth}p{.32\linewidth}@{}}
+\toprule
+\raggedright Prior result & \raggedright Assumptions and implication & \raggedright Use here\tabularnewline \midrule
+\raggedright Rounding \cite{p3:pr}; determinant \cite[Sec.~5]{p3:sx} &
+\raggedright With repetitions, iid slots give $\E\det J=c_d\det\mathcal I$ &
+\raggedright Compare count rounding with joint design.\tabularnewline
+\raggedright Inverse trace \cite[Cor.~1.6]{p3:nst} &
+\raggedright Repetitions, ordinary trace: cost gap $M/(M-d+1)$ &
+\raggedright Recover the reciprocal endpoint.\tabularnewline
+\raggedright Volume rescaling \cite[Lemma 2.3, Thms.~2.4, 2.9]{p3:dwh} &
+\raggedright Full population rank, $M\ge d$; a volume block of $d$ and
+$M-d$ independent rows & \raggedright Product existence follows; the extra
+constraint is to preserve the selection integer.\tabularnewline
+\bottomrule
+\end{tabular}
+\end{center}
+Indeed, write $X$ for the row matrix and bias by $\det(X^\top X)$.
+With $J=X^\top X/M$ the inverse bound of \cite{p3:dwh} reads
+\[
+ \E_{\rm b}J^{-1}=M\E_{\rm b}(X^\top X)^{-1}
+ \preceq \frac M{M-d+1}\mathcal I^{-1}.
+\]
+Equality holds if the original sample has full rank almost surely;
+one must allow inequality for discrete rows. Test against each
+$C_i$, adjoin the normalized determinant reciprocal (biased mean
+at most one), and apply weighted AM--GM as in
+Theorem~\ref{p3:joint}. This already gives the product existence
+rate below. We include the lexicographic construction to specify
+a deterministic choice even on singular ties. The subsequent
+coupling and converse concern the score induced by that very list.
 
 \begin{theorem}[One schedule for a priced product]\label{p3:round}
 Choose nonnegative $\alpha_0,\ldots,\alpha_k$ summing to one,
@@ -516,7 +558,7 @@ $c_d/c_{d-1}=1-(d-1)/M$. All $d$ factors in $c_d$ are at least
 the last one. This selection argument requires no efficiency
 assumption on computing the conditional expectations.
 
-For the tight endpoint we invoke the integrality gap with
+For the tight endpoint we use the integrality gap with
 repetitions \cite[Corollary 1.6]{p3:nst} for $C=I$; reciprocation
 changes their cost ratio $M/(M-d+1)$ to our efficiency.
 \end{proof}
@@ -547,8 +589,9 @@ $K=c_d^{\alpha_0/d}(1-(d-1)/M)^{1-\alpha_0}$.
 There is a single schedule with
 \begin{align*}
  F(J)/F(\mathcal I)&\ge K(1+\eta)^{-\beta},\\
- T(w)&\ge\frac{T(p)}{1+(2m+1)R_M/m^2},\\
- R_M&=(1+1/\eta)\{4d^2+(M-d)(1-m)\}/M^2 .
+ T(w)&\ge\frac{T(p)}{1+(1+m)R_M/m^2},\quad
+ R=\norm{v-v_*}^2\le R_M,\\
+ R_M&=(1+1/\eta)\{d^2(1-m)+(M-d)(1-m)\}/M^2 .
 \end{align*}
 Here $T(w)$ is the tilt threshold of Lemma~\ref{p3:tilt}.
 For fixed panel and prices, these schedules can have full-rank
@@ -573,10 +616,12 @@ $d$-slot subsets of their squared row determinants. Thus the
 biased law is a mixture over such subsets; in each component
 the other $M-d$ slots remain independent with law $p$. Subtract
 $v_*=\sum p_i v_i$ from every sampled vector. The sum on the
-special slots has norm at most $2d$; conditional on the special
+special slots has norm at most $d\sqrt{1-m}$ since
+$\norm{v_i-v_*}^2=1-m$ on the support; conditional on the special
 slots, the other sum is centered, with expected squared norm
 $(M-d)(1-m)$.
-For $R=\norm{v-v_*}^2$ this gives
+If $m=1$, then $R=0$ and Theorem~\ref{p3:round} suffices.
+Otherwise this gives
 $\E_{\rm b} R\le R_M/(1+1/\eta)$. There is an outcome with
 \[
  Z_0+\eta(1+1/\eta)R/R_M\le1+\eta .
@@ -586,14 +631,194 @@ Both terms are nonnegative, giving $Z_0\le1+\eta$ and $R\le R_M$.
 All sampled indices lie on the supporting plane
 $\ip{v_i}{v_*}=m$. Hence $h=m+R$ and
 \[
- z=m^2+2mR+\sum_i w_i\ip{v_i}{v-v_*}^2\le m^2+(2m+1)R .
+ z=m^2+2mR+\sum_i w_i\ip{v_i}{v-v_*}^2\le m^2+(1+m)R .
 \]
-Use $s_h\ge s_m$ at unit signal scale in the threshold. With
+Indeed the inner product in the sum is unchanged on replacing
+$v_i$ by $v_i-v_*$. Use $s_h\ge s_m$ at unit signal scale in the threshold. With
 $\eta=M^{-1/2}$, $R_M\to0$ and the efficiency lower bound tends
 to one. The thresholds approach the maximum from at most its
 value. Strict counting in Lemma~\ref{p3:tilt} proves eventual
 integer equality.
 \end{proof}
+
+\subsection{How many slots are necessary?}
+First compare ordinary rounding. For support size $s$ and
+$p_{\min}=\min_{p_i>0}p_i$, take floors and give the spare slots
+to the largest fractional parts. Since each count error is below
+one in absolute value and the errors sum to zero,
+\[
+ R\le s^2(1-m)/M^2,\qquad
+ J\succeq (1-1/(Mp_{\min}))\mathcal I .
+\]
+The second estimate follows term by term and transfers to $F$
+by monotonicity and homogeneity when positive. This can beat
+sampling on fixed supports. Its dependence on rare mass cannot
+simply be dropped for this rule.
+
+For $0<m<1$ put $q=1-m$, $\rho=q/m$ and $u_i=(v_i-v_*)/\sqrt q$
+on the support of a spanning nearest $p$. These are centered unit
+vectors. Let $\omega$ be the largest eigenvalue of
+$\sum p_i u_i u_i^\top$. Put $T_*=T(p)$, $n=L(T_*)\ge2$
+and $\Delta_T=T_*-r_{n-1}>0$. Since $0<T(w)\le T_*$,
+recovery is equivalent to $T(w)>r_{n-1}$; a tie on the left
+loses the integer, whereas $T_*=r_n$ is allowed.
+For $n=2$ this is automatic since $r_1=0$. Only for $n\ge3$
+define the relative left margin and write the equivalent test
+\[
+ \delta=\frac{\Delta_T}{r_{n-1}},\qquad
+ L(T(w))=n\ \Longleftrightarrow\ \frac{T_*}{T(w)}<1+\delta .
+\]
+We study $n\ge3$, $0<\delta\le1$. Uniformity below is over
+finite panels at fixed $m,d$ and attainable margin; the adverse
+panel and its score dimension may depend on $M$.
+
+\begin{theorem}[B: uniform rare-row measurement frontier]\label{p3:frontier}
+Under the above margin assumptions let $d\ge2$. Require one schedule with $F(J)/F(\mathcal I)\ge1/2$
+and the optimal first integer. Set
+\begin{align*}
+ H&=\max\{d,\rho/\delta,d\sqrt{\rho/\delta},
+                       d(\rho^2/\delta)^{1/3}\},\\
+ H_0&=\max\{d,(\rho+\rho^2)/\delta,
+                       d\sqrt{(\rho+\rho^2)/\delta}\}.
+\end{align*}
+For arbitrary panels $M\ge 32H_0$ suffices. If
+$\rho\omega\le1$, $M\ge32H$ suffices. Neither bound involves
+$p_{\min}$. Conversely any $M$ working uniformly even in the
+latter class must satisfy $M\ge H/4$. The lower examples can
+have any sufficiently small prescribed $p_{\min}>0$.
+Thus the minimax order for this class is $H$ with absolute
+constants, and for unrestricted panels it is the same at fixed
+$m$, with constants allowed to depend on $m$.
+\end{theorem}
+\begin{proof}
+Use the determinant bias of Theorem~\ref{p3:joint}, and write
+$y=\sum w_i u_i$, $S=(d^2+M)/M^2$. Then $\E_{\rm b}\norm y^2\le S$.
+Write $x=\rho\norm y^2$, $W=\sum w_i\ip{u_i}y^2$.
+Since $\ip{v_i}v=m+q\ip{u_i}y$, we have
+\[
+ h=m(1+x),\qquad D:=\frac{z}{m^2}-1=2x+\rho^2 W .
+\]
+By Lemma~\ref{p3:tilt}, $T(w)=a\sqrt{a^2+b^2h}/(2cb^2z)$.
+Thus with $\chi=b^2m/(a^2+b^2m)\in(0,1)$,
+\begin{align*}
+ \frac{T_*}{T(w)}
+ &=\frac{z}{m^2}\sqrt{\frac{a^2+b^2m}{a^2+b^2h}}
+   =\frac{1+D}{\sqrt{1+\chi x}},\\
+ \frac{1+D}{\sqrt{1+x}}&\le\frac{T_*}{T(w)}\le1+D .
+\end{align*}
+Both inequalities are strict for $x>0$. In particular
+$D<\delta$ suffices but is not the exact decision rule.
+Since $W\le\norm y^2$, $\E_{\rm b}D\le(2\rho+\rho^2)S$.
+A second estimate retains the covariance. Condition on the
+special block. Along each of its directions the centered ordinary
+sum has variance at most $M\omega$ and the special projection has
+magnitude at most $d$. For an ordinary slot remove its own unit
+vector before taking the inner product. Its own contribution
+before division by $M$ is one; the cross term averages to zero,
+and the expected squared projection of the remaining sum is at
+most $\omega(d^2+M)$ by independence and centering. Thus
+\[
+ \E_{\rm b} W\le
+ \frac dM\frac{d^2+M\omega}{M^2}
+ +\frac{1+\omega(d^2+M)}{M^2}
+ \le 2\omega S+M^{-2}+d^3/M^3 .
+\]
+Under $\rho\omega\le1$ this gives
+$\E_{\rm b}D\le4\rho S+\rho^2/M^2+\rho^2d^3/M^3$.
+In either stated budget the corresponding mean is strictly
+below $\delta/4$: divided by $\delta$ the bounds at $32H_0$
+and $32H$ are at most $2(1/32+1/32^2)$ and
+$4(1/32+1/32^2)+1/32^2+1/32^3$, respectively.
+Since $\E_{\rm b} Z_0\le1$, some full-rank schedule has
+$Z_0\le3/2$ and $D<\delta$ by the union bound.
+Now $K\ge1-(d-1)/M$, $\beta\le1$ give the price.
+One can find such a schedule by enumerating count vectors
+on the support and testing the two inequalities.
+
+For the converse realize any centered unit list by
+$v_i=(\sqrt m,\sqrt q\,u_i)$. Then $p$ is nearest. Jensen gives
+$W\ge\norm y^4$, so $1+D\ge(1+x)^2$. The lower bound gives
+\[
+ T_*/T(w)\ge(1+x)^{3/2}\ge 1+3x/2 .
+\]
+Full rank costs $M\ge d$; if $4M<d$ this alone rules out
+recovery with the required price. Fix $M\ge d$, let $k=d-1$ and take an
+integer $N\ge\max(2M,1+\rho)$. Choose
+\[
+ 0<\epsilon\le\min\{1/(4N),\,1/[2k(1+\rho)]\}.
+\]
+First use a uniform regular simplex of $N$ centered unit vectors
+(the normalized projections of the coordinate axes off constants).
+Its covariance norm is $1/(N-1)$. Give all vertices measurement
+row $e_1$ and split mass $\epsilon$ from each of $k$ distinct
+vertices into a copy with row $e_2,\ldots,e_d$, respectively.
+Aggregating copies, at most $M$ vertices are used, so
+$\norm y^2\ge(N/M-1)/(N-1)\ge1/(2M)$ by the simplex Gram matrix.
+Recovery requires $M>3\rho/(4\delta)$. This squared-error
+barrier is familiar from sparse convex approximation
+\cite[Sec.~5]{p3:mir}. It does not account for the empirical
+cost of forcing particular rows into a schedule.
+
+Next put $k$ rare rows $e_2,\ldots,e_d$ each of mass $\epsilon$
+at a single unit direction $u$. Put $r=k\epsilon$ and use $N$
+bulk rows $e_1$ of equal mass $(1-r)/N$, with directions
+\[
+ -\frac r{1-r}u+\sqrt{1-(r/(1-r))^2}\,b_i,
+\]
+where the $b_i$ form the preceding simplex perpendicular to $u$.
+The list is centered and
+$\omega\le\max\{r/(1-r),1/(N-1)\}\le1/\rho$.
+Full rank forces rare frequency $f\ge k/M$; hence
+$\ip uy=(f-r)/(1-r)\ge f/2$. Thus $x\ge\rho f^2/4$
+and $W\ge f^3/4$. Recovery implies $x<2/3$ and
+\[
+ \delta>\frac{1+2x+\rho^2 f^3/4}{\sqrt{1+x}}-1
+ \ge \rho^2 f^3/8 .
+\]
+Also $\delta>3x/2\ge3\rho f^2/8$. Thus
+$M>k\sqrt{3\rho/(8\delta)}$ and
+$M>k(\rho^2/\delta)^{1/3}/2$. Together with rank, the simplex
+bound and $k\ge d/2$, these give $M\ge H/4$.
+For comparison $H_0\le(1+\rho)H$, which proves the fixed-$m$
+claim without a uniform assertion as $m\downarrow0$ outside the
+covariance class.
+\end{proof}
+
+\par\smallskip\noindent\textbf{Why the score variance matters.}
+Take orthogonal unit score vectors, measurement rows $e_1,e_2$,
+$p=(1/2,1/2)$, $a=b=1$ and counts $(2,1)$ out of three.
+Then $J\succeq(2/3)\mathcal I$, so every admissible price clears
+one half. We have $m=1/2$, $\rho=\omega=1$, $h=5/9$, $z=1/3$,
+$x=1/9$, $D=1/3$ and $\chi=1/3$. Choose
+$c=25\sqrt{3/2}/(16r_2)$, so $T_*=(32/25)r_2<r_3$
+by $r_2/r_3<1/\sqrt2$ (see \S\ref{p3:end}).
+Thus $n=3$, $\delta=7/25$, but
+\[
+ \frac{(1+D)^2}{1+x}=\frac85
+ <\left(\frac{32}{25}\right)^2
+ <\frac{12}{7}=\left(\frac{T_*}{T(w)}\right)^2 .
+\]
+Using the noise variance alone would predict three; the score
+variance gives $T(w)<r_2$ and the first optimum is two.
+
+The second construction in Theorem~\ref{p3:frontier} separates
+rules at the very same budget. All ideal counts are below one
+and each bulk count exceeds every rare one. Largest remainders
+therefore give rank one, even when $M\ge32H$. In contrast, for
+the single loss $C=e_1e_1^\top$ the best full-rank efficiency is
+exactly $(1-k/M)/(1-r)$: use each rare row once. To demand
+efficiency $1-\zeta$, $0<\zeta<1$, one necessarily needs
+$M\ge k/[\zeta+(1-\zeta)r]$. These statements distinguish a
+particular oblivious rounding rule from all possible schedules.
+For instance, even on a fixed three-row support with opposite
+centered directions and masses $(1/2-\epsilon,1/2,\epsilon)$
+(the first and last directions equal), take rows $e_1,e_1,e_2$.
+For even $M$ and $M\epsilon<1/2$ largest remainders omit the
+last row; for $1/2<M\epsilon<1$ it receives one slot.
+Starting with equal counts on the first two rows, moving one
+first-row slot to the third preserves score balance and gives
+full rank. There is no universal
+$1/p_{\min}$ lower bound on informed design.
 
 \subsection{Two failures of the spanning hypothesis}
 In both examples take three measurement rows $a_i=e_i$ in
@@ -627,6 +852,36 @@ for $\deg f\le j$. Let $\nu_{2j}(F)$ be the infimum of $U(F)$.
 Actual sphere measures are feasible. Thus negative values on a
 nonnegative polynomial quantify a failure of this specific
 relaxation.
+
+We use the moment and sums-of-squares (SOS) framework of
+\cite{p3:parrilo,p3:lasserre}. Cone volumes \cite{p3:blekherman},
+radial multipliers for positive definite forms \cite{p3:reznick},
+bounds for quaternary quartics \cite{p3:saunderson} and
+spherical convergence rates \cite{p3:ff} do not determine which
+side of a fixed integer cutoff a relaxation reaches.
+
+\begin{center}\small
+\begin{tabular}{@{}p{.26\linewidth}p{.32\linewidth}p{.32\linewidth}@{}}
+\toprule
+\raggedright Prior result & \raggedright Equation or hypothesis & \raggedright Use here\tabularnewline \midrule
+\raggedright Choi--Lam--Reznick \cite{p3:clr}; Reznick \cite{p3:cones} &
+\raggedright Entire projected sextic region, including the
+Robinson endpoint $48$ & \raggedright Optimize the compensated
+threshold on its classical boundary; test the integer.\tabularnewline
+\raggedright Parrilo \cite[Ex.~4.5]{p3:parrilo};
+Laurent \cite{p3:laurent}; Kellner \cite{p3:kellner} &
+\raggedright Radial identity for $RH$; numerical ball bound $-0.0045964$ &
+\raggedright Algebraic value $-1/K$, attaining functional and
+order-three ball equivalence.\tabularnewline
+\raggedright Parity \cite{p3:grig,p3:schoen} & \raggedright Inconsistent signs on an
+expanding graph & \raggedright Flatness plus residuals on a sphere, with
+positive quantitative floor.\tabularnewline
+\bottomrule
+\end{tabular}
+\end{center}
+Here $H,P$ denote the Motzkin and Robinson forms below.
+In particular, this section asks about the exact finite degree,
+not the complexity of finding a closest point in a convex hull.
 
 \subsection{Why matching is special}
 Set $w_i=x_i^2$ on $R=\sum x_i^2=1$. The matched selection
@@ -663,13 +918,13 @@ bound of Theorem~\ref{p3:hull} applies verbatim. The nearest
 point has an actual spherical representative attaining it.
 \end{proof}
 
-There is a decision-theoretic difference between a certified
-positive denominator and a formal sum of squares. If the latter
-can have pseudoexpectation zero, a degree-limited calculation
-may permit improvement at every finite batch size. We now show
-that this can occur with a genuine sum-of-squares penalty in a
-Gaussian selection problem, without changing the normal tilt
-sequence.
+Matching is sufficient, not necessary. With $k$ orthonormal
+vectors and fixed loss weights $1/k$, the new denominator is
+$h/k$ (or $Rh/k$ after homogenization). The moment ratio
+decreases with $U(h)\ge1/k$ and the uniform design attains it.
+There is no unrestricted guarantee: Theorem~\ref{p3:phase}
+will lose exactness by changing only the loss. We first describe
+the certificate calculations used to identify the endpoint.
 
 \subsection{Quadratic penalty loadings}
 Use independent standard Gaussian inputs $Z,G$ and choose a real
@@ -745,19 +1000,36 @@ Robinson forms
  H=X^2Y+XY^2+Z^3-3XYZ,\qquad
  P=X^3+Y^3+Z^3-\sum_{\rm sym}X^2Y+3XYZ ,
 \]
-where the sum has six terms. The even symmetric sextic $P$
-belongs to the class characterized by Choi, Lam and Reznick
-\cite{p3:clr}; we give the moments for the radial shift used
-in the selection rule. For this same homogenized Motzkin
+where the sum has six terms. In our notation the interval
+in Reznick \cite[Sec.~18, eq.~(32), p.~10]{p3:cones} gives,
+for $t>0$,
+\[
+ P+tR^3\ {\rm SOS}\iff R^3+t^{-1}P\ {\rm SOS}
+                  \iff t\ge1/48 .
+\]
+This recovers the scalar Robinson endpoint, including its
+normalization. Indeed if $t<1/48$, separation from the closed
+homogeneous SOS cone gives a nonzero functional positive on
+$R^3$ and negative on the shift. Closedness follows by bounding
+the trace of Gram matrices in a sphere-orthonormal cubic basis
+by the integral of the form (in fact they agree); $R^3$ has a
+positive diagonal Gram matrix in monomials and is interior.
+Lemma~\ref{p3:lift} converts separation to a spherical bound.
+Below we give the attaining rank-$(2,2,2,1)$ dual certificate
+explicitly. The distinct algebraic constant
+$K=(A-1)(A+3)\simeq217.5610301$ concerns Motzkin.
+For this same homogenized Motzkin
 form, Kellner \cite[Example 2.4.6]{p3:kellner} reports the numerical
 bound $-0.0045964$ for a unit-ball relaxation ($1-R\ge0$, his
-$\mu(4)$). Here $R=1$ is an equality and the degree refers to
-the highest moment. Agreement of decimals does not identify
-the hierarchies or prove an algebraic optimum.
+$\mu(4)$). Laurent \cite[Example 6.24, Table 3]{p3:laurent}
+reports $-0.0045964$ at order three and $-0.00020329$ at
+order four on the ball. We use the equality $R=1$ and index
+by highest degree. The next result supplies the algebraic value
+and an attaining functional, independently of decimal agreement.
 \begin{theorem}[Spherical values at degrees six and eight]\label{p3:mot}
 The displayed ternary forms have minimum zero on $R=1$.
 For the equality-constrained pseudoexpectations defined above,
-their values are as follows. Let $A$ be the root in
+their values are as follows (Robinson recovered). Let $A$ be the root in
 $(13,14)$ of $27A^3-161A^2-2575A-5483=0$. Then
 \begin{align*}
  \nu_6(H)&=-1/((A-1)(A+3))=-0.0045964114\ldots,\\
@@ -786,7 +1058,8 @@ coefficients $u,v,w$ is
 \[
  \tfrac7{10}(v+w+10u/7)^2+\tfrac3{10}(v-w)^2.
 \]
-Hence the lift is feasible. Dividing $30/7-6+6/5$ by
+The two squares are independent, giving the stated three ranks
+of two and singleton rank one. Hence the lift is feasible. Dividing $30/7-6+6/5$ by
 $30/7+18+12/5$ gives $-1/48$.
 
 The shift $P+R^3/48$ now has a homogeneous cubic-square representation
@@ -838,9 +1111,257 @@ certificate squares is killed by a displayed kernel. Apply
 Lemma~\ref{p3:lift} to attain $-1/K$.
 \end{proof}
 
+\par\smallskip\noindent\textbf{Order three on the ball.}
+The first agreement is exact. In the standard ball relaxation,
+\[
+ H+1/K=(H+R^3/K)+(1-R)(1+R+R^2)/K .
+\]
+The first term is SOS by Theorem~\ref{p3:mot} and its proof,
+and the multiplier is SOS of degree four. Conversely the
+attaining spherical functional is ball-feasible: it annihilates
+$(1-R)g^2$ for $\deg g\le2$. Thus the order-three ball value
+is also $-1/K$. This argument does not identify higher levels.
+
+\subsection{One score panel, from matching to shifted contrasts}
+Keep the same independent standard $Z,G$, score $aZ+b\ip vG$,
+simplex $w_i=x_i^2$ and sphere throughout. Partition the indices
+into three nonempty groups with total weights $X,Y,Z'$; in the
+forms above use $Z'$ in place of $Z$. Copies in group $g$ have
+the same vector
+\[
+ v_g=\sqrt m\,e_0+\sqrt t\,(e_g-\one_3/3),\quad
+ 0<m\le1,\qquad t=3(1-m)/2 ,
+\]
+where $\one_3=e_1+e_2+e_3$ and $e_0$ is perpendicular to them.
+Thus $\norm{v_g}=1$; equal group weights are nearest.
+In this subsection put $w_g$ for group totals and use
+\begin{align*}
+ D&=\sum_g(w_g-1/3)^2,\quad
+ E=\sum_g w_g(w_g-1/3)^2,\\
+ s_m^2&=a^2+b^2m,\qquad \lambda=b^2t/(2s_m^2),\\
+ h&=m+tD,\qquad z=m^2+2mtD+t^2E,\qquad P=3E-D/2 .
+\end{align*}
+These are identities modulo $R-1$ through degree six:
+$\ip{v_g}v=m+t(w_g-1/3)$ and the last identity follows by
+expansion. Equivalently homogenize offsets with $R/3$.
+
+For $\kappa>0$ and $0\le\theta\le1$ replace only the penalty
+in the utility by $c$ times
+\[
+ (1-\theta)\sum_i w_i H_i^2+
+ \theta\,\frac{\kappa}{m}(1+\lambda D+48P)\ip{e_0}G^2 .
+\]
+This is a smooth path of nonnegative losses. On the simplex
+$1+48P=\sum_{\rm cyc} X(7X-5Y-5Z')^2$: a group-weighted
+sum of squares of shifted contrasts. Indeed
+$7X-5Y-5Z'=12(X-1/3)-1$ on the simplex: the coefficients
+sum to $-3$ and the form equals $-1$ at balance. The separate
+$\lambda D$ term compensates the tangent of the score standard
+deviation. The transition below is for this specific path,
+not for general zero-sum contrasts. No score direction
+or feasible design changes with $\theta$. Since
+$\ip{e_0}v=\sqrt m$, regression replaces $z$ by
+\[
+ z_\theta=(1-\theta)z+\theta\kappa(1+\lambda D+48P).
+\]
+The relaxed objective is exactly that of Theorem~\ref{p3:sosc}
+with this substitution, interpreted as infinite at zero.
+The covariance parameter $m=1$ is allowed but not needed for
+the loss of exactness.
+
+\par\smallskip\noindent\textbf{The classical moment region.}
+First use one coordinate per group. Locally write
+$M_j=\sum_{i=1}^3 x_i^j$, $R=M_2$. For
+$G_0=A_0 M_6+B_0 RM_4+C_0 R^3$, the ternary criterion of
+Choi, Lam and Reznick
+\cite[(1.2)--(1.8), Theorem (4.25)]{p3:clr} is
+\[
+ G_0\ \text{SOS}\ \Longleftrightarrow\
+ A_0+B_0 \tau+C_0 \tau^2\ge0\quad(\tau\in\{1\}\cup[2,3]).
+\]
+Divide by $\tau^2$ and put $s=1/\tau$. For top functionals $L$
+nonnegative on cubic squares with $L(R^3)=1$ this yields
+\[
+ \{(L(RM_4),L(M_6))\}
+ =\operatorname{conv}\{(s,s^2):s\in[1/3,1/2]\cup\{1\}\}.
+\]
+Indeed the affine tests $A_0 v_6+B_0 s+C_0\ge0$ on pairs $(s,v_6)$
+valid on the right are exactly the SOS tests. If $G_0$ is not SOS,
+separate it from the closed cone; the separating functional
+normalizes since $R^3$ is interior. The normalized dual base
+is compact for the same reason, so equality of affine tests
+identifies the two compact convex sets. Lemma~\ref{p3:lift}
+identifies the left side with the spherical projection.
+Averaging signs and permutations preserves both coordinates.
+
+For copies use $M_4=\sum_g w_g^2$, $M_6=\sum_g w_g^3$.
+Restriction to one coordinate per group preserves necessity.
+For sufficiency average a ternary SOS over signs to split each
+cubic by parity. Each squared part is a square in the squared
+variables times a square-free product of those variables.
+Replacing each squared variable by its group sum of squares
+preserves SOS, since products of sums of squares are SOS.
+Thus the same affine tests apply in both directions.
+
+With $u=U(D)=s-1/3$ and $e=U(E)=v_6-2s/3+1/9$, the lower
+boundary is $e=u^2$ throughout $0\le u\le1/6$. In particular
+\[
+ P=3M_6-\tfrac52 RM_4+\tfrac12 R^3,\qquad
+ 3s^2-\tfrac52s+\tfrac12=3(s-5/12)^2-1/48 .
+\]
+The whole arc, not just this minimum, is classical. We now
+optimize the compensated Gaussian ratio on it.
+
+\begin{theorem}[A: sharp mismatch transition]\label{p3:phase}
+Write
+\begin{align*}
+ f&=(1-\theta)m^2+\theta\kappa,\quad
+ l=2mt-m^2\lambda,\quad \theta_*=\frac{l}{l+24\kappa},\\
+ \alpha&=(1-\theta)l-24\theta\kappa,\qquad
+ \gamma=(1-\theta)t^2+144\theta\kappa .
+\end{align*}
+For fixed $a,b$, the degree-six threshold is exact precisely
+when $\theta\le\theta_*(m,\kappa)$. For every $\theta$ the true
+threshold maximum and its degree-eight bound both equal
+$T_*=as_m/(2cb^2 f)$. The degree-six maximum $\widehat T$ satisfies
+\[
+ \frac{T_*}{\widehat T}=
+ \min_{0\le u\le1/6}
+ \frac{f(1+\lambda u)+\alpha u+\gamma u^2}
+      {f\sqrt{1+2\lambda u}} .
+\]
+For $\theta>\theta_*$ the minimizing $u$ is the unique positive
+root in $(0,1/6)$ of
+\[
+ \alpha+[\lambda(f\lambda+\alpha)+2\gamma]u+
+                  3\lambda\gamma u^2=0 .
+\]
+For $m<1$ the critical mismatch is interior. Above it the
+first exact even degree retaining the sextic is eight.
+\end{theorem}
+\begin{proof}
+We have $l\ge3mt/2$. At an evaluation, or in degree eight,
+$P$ has nonnegative value by Theorem~\ref{p3:mot}: substitution
+of group sums of squares in the cyclic certificate preserves SOS
+(the factor $XY$ is a sum of squares). Hence with $u=U(D)$
+the denominator is at least $f(1+\lambda u)$, dominating
+$f\sqrt{1+2\lambda u}$. Equal group weights give equality.
+
+At degree six put $e=U(E)$. We have $e\ge u^2$ by taking
+the expected sum of $w_g(w_g-1/3-u)^2$, and $u\ge0$.
+The denominator is exactly
+$f(1+\lambda u)+\alpha u+\gamma e$. If $u\ge1/6$ then
+$3e-u/2\ge0$ and there is no improvement. For $0\le u\le1/6$
+the classical boundary $e=u^2$ minimizes the denominator
+at fixed $u$ since $\gamma\ge0$.
+
+For an explicit lift of that boundary, keep one coordinate per
+group, setting all others to zero. On ternary sextics define
+a permutation-invariant
+functional $L$ vanishing on monomials odd in any coordinate.
+Prescribe its three even orbits by
+\[
+ L(R^3)=1,\quad L(R\sum_g w_g^2)=s=1/3+u,\qquad
+ L(\sum_g w_g^3)=s^2 .
+\]
+Indeed $L(X^3)=s^2/3$, $L(X^2Y)=(s-s^2)/6$ and
+$L(XYZ')=(1-s)(1-2s)/6\ge0$. In the parity block with first
+coordinate odd, use the basis $xR,xX,x(Y-Z')$. Reflection
+decouples the last entry. The first two give
+\[
+ \frac13\begin{pmatrix}1&s\\s&s^2\end{pmatrix},
+ \qquad L(X(Y-Z')^2)=(1-s)(3s-1)/3\ge0 .
+\]
+The other two blocks are permuted copies. Together with the
+singleton this permits Lemma~\ref{p3:lift}, with $U(D)=u$
+and $U(E)=s^2-2s/3+1/9=u^2$. At $s=5/12$ the three orbits
+are $(25/432,35/864,7/432)$, the normalized Robinson witness.
+
+This proves the minimum formula, even at a zero denominator.
+If $\alpha\ge0$ the minimum is one by the tangent inequality;
+if $\alpha<0$ the derivative at zero is negative. Its sign
+elsewhere is the sign of the displayed quadratic, obtained by
+differentiation. With negative constant and positive leading
+coefficient (or positive linear slope when $\lambda=0$) it has
+just one positive root. The value at $1/6$ is at least one, so
+that root lies strictly inside. Finally $l>0$ if $m<1$.
+\end{proof}
+
+Theorem~\ref{p3:phase} also gives a sharp integer test.
+For $n=L(T_*)$, a degree-six overcount occurs exactly when
+$T_*/\widehat T<T_*/r_n$. A small positive gap need not change
+a decision. Conversely, for any strict gap one can tune $c$
+so that $r_{j-1}<T_*<r_j<\widehat T$ for any fixed $j\ge2$:
+the ratio is independent of price. Thus there is an open
+interval of strict errors, not only a boundary tie.
+
+\subsection{Implementing the same continuum with integer rows}
+The generic bound in Theorem~\ref{p3:frontier} does not use
+grouping. Here spare slots can correct the score without
+removing informative rows. This gives a different, sharp
+dependence on the left margin.
+
+\begin{theorem}[Balanced completion and lattice obstruction]\label{p3:complete}
+Let $m<1$ in Theorem~\ref{p3:phase} and let a design $p$ with
+equal group totals have full measurement rank. For $M\ge192d$
+one schedule has $F(J)/F(\mathcal I)\ge1/8$ and
+\[
+ 0\le T_*/T(w)-1\le \frac{2B_\theta}{3M^2},\qquad
+ B_\theta=\lambda+(|\alpha|+2\gamma/3)/f .
+\]
+If $3\mid M$ the loss can be zero. Otherwise every schedule
+satisfies $T_*/T(w)-1\ge2b_\theta/(3M^2)$ for an explicit
+$b_\theta>0$ given below.
+\end{theorem}
+\begin{proof}
+Take $M'=\lfloor M/2\rfloor$ determinant-biased slots from $p$.
+Conditional on the special block, ordinary counts in a given
+group are binomial with mean at most $M/6$ and variance at most
+$M/8$. To exceed $\lfloor M/3\rfloor$ the ordinary count must
+exceed its mean by at least $M/8$, since $d\le M/192$.
+Chebyshev and a union bound cost at most $24/M$ for the three
+groups. Also $Z_0>2$ costs at most $1/2$ in probability.
+Thus some schedule has no excess and efficiency at least
+$(1-(d-1)/M')/2$. Fill to totals differing by at most one.
+The final information dominates $M'/M$ times the initial average,
+giving the price by homogeneity. Here $D=0$ or $2/(3M^2)$;
+$E\le2D/3$ follows from
+$\sum_{\rm cyc} X(Y-Z')^2=2D-3E\ge0$. Substituting proves
+the upper bound.
+
+Conversely balancing integers minimizes $D$ by pair transfers.
+For $D\le1/144$ we have
+$E=D/3+\sum_g(w_g-1/3)^3\ge D/3-D^{3/2}$,
+so $P\ge D/4$. For larger $D$ use
+\[
+ 1+\lambda D-\sqrt{1+2\lambda D}
+ =\frac{\lambda^2 D^2}{1+\lambda D+\sqrt{1+2\lambda D}} .
+\]
+With $s=\sqrt{1+4\lambda/3}$, $D\le2/3$, either case yields
+$T_*/T(w)-1\ge b_\theta D$ for
+\[
+ b_\theta=\frac1s\min\left\{
+ \frac{(1-\theta)l+12\theta\kappa}{f},
+ \frac{\lambda^2}{144(1+2\lambda/3+s)}\right\}>0 .
+\]
+This proves the obstruction independently of measurement rank.
+\end{proof}
+
+For $n=L(T_*)\ge3$ use $\delta=T_*/r_{n-1}-1$ as in
+\S3. For $n=2$ there is no left-margin constraint.
+When $n\ge3$, $M\ge192d$ and $3\nmid M$, the sufficient
+test $2B_\theta/(3M^2)<\delta$ and necessary test
+$2b_\theta/(3M^2)<\delta$ match in order at fixed parameters;
+multiples of three escape the lattice penalty by Theorem~\ref{p3:complete}. Together with the
+right-margin test this separates the cost of implementing a
+stop from the degree needed to certify it.
+
 \subsection{A longer plateau from signed incidence}
 
-Following the parity arguments of \cite{p3:grig,p3:schoen},
+For contrast with low-degree norm certificates such as
+\cite{p3:bbhksz}, consider a longer failure of the general loading
+relaxation in Theorem~\ref{p3:realize}, outside the three-group
+path. Following the parity arguments of \cite{p3:grig,p3:schoen},
 we construct spherical moments and separately bound the true
 minimum. Index $n$ real coordinates by variables. A row
 $e=(i,j,k,l)$ with four distinct indices and prescribed sign
@@ -937,6 +1458,42 @@ $q=2,u=1$. The shift $1/(16\cdot160^2)$ leaves a positive
 minimum.
 \end{proof}
 
+\par\smallskip\noindent\textbf{Why fourteen is only a sufficient cutoff.}
+A stronger cut test, suggested in review, gives a zero witness for
+$RH_0$ through degree thirty on this same graph. Let $i,j$ count
+points and lines on the smaller side, $i+j\le40$, and $e$ the
+number of internal edges. For the line indicator $y$,
+$\norm{By}^2\le6j+j^2/4$ by splitting off constants. Distributing
+the $e$ incidences among $i$ points and the rest among $40-i$
+points gives the necessary condition
+\[
+ 4[D(i,e)+D(40-i,4j-e)]\le24j+j^2 ,
+\]
+and its transpose. Here $D(k,s)$ is the least sum of integer
+squares of $k$ entries of sum $s$. Balancing gives
+$ka^2+(2a+1)b$ for $s=ka+b$, $0\le b<k$; use zero for
+$D(0,0)$ and infinity for other empty cases. The finite
+calculation is reproducible by this complete loop:
+\begin{quote}\small\ttfamily
+best = 0\\
+for i = 0,...,40; for j = 0,...,40-i:\\
+\hspace*{1em}for e = 0,...,4 min(i,j):\\
+\hspace*{2em}if 4(i+j)-2e <= 30 and both tests pass:\\
+\hspace*{3em}best = max(best,i+j)\\
+return best \quad (result: 24)
+\end{quote}
+The graph is connected by simplicity of the top eigenvalue.
+For a parity support of size at most thirty that is a cut,
+use the sign product of its unique side of size at most 24;
+otherwise use zero. In composing witnesses for parity indices
+of size at most fifteen their symmetric difference has size
+at most 48, with boundary at most thirty. Its complement has
+at least 32 vertices, so the difference itself must be the
+small side. This proves the same multiplicative sign and PSD
+argument as in Theorem~\ref{p3:inc}, without assuming expansion
+through sixty. Neither the first positive nor the first exact
+degree follows.
+
 \subsection{A comparison at common signal and noise levels}
 The table lists the forms $Q$ in Theorem~\ref{p3:realize},
 before multiplication by $cb^2/(a^2+b^2)$. For $j\ge3$ the same
@@ -971,39 +1528,18 @@ upper limit at degree fourteen. This is a comparison with the
 same $a,b,c$ and the same scalar score distribution. The change
 is in the admissible loadings, not the tails of the score.
 
-In contrast, Theorem~\ref{p3:sosc} permits singular panel Gram
-matrices; exactness there needs the common weight in each
-cubic square. It does not follow from Gaussianity, polynomial
-degree or the existence of a sum-of-squares representation
-alone.
+The sharp transition in Theorem~\ref{p3:phase} concerns its
+specified family only. The general loading example shows why
+there is no automatic repair at degree eight.
 
-\section{Full-slot service costs and the inverse budget}
-The stopping rule gives a workload in draws. We now determine
-which workloads fit a spending cap. In this section $m$ counts
-processors, $m_{\rm hull}$ denotes the squared hull distance,
-and $D$ is a reset cost parameter.
-
-\subsection{The reset model}
-For a reset of positive scaled length $d_i$ in time $t_i$,
-assume the minimum excess work is $d_i^2/t_i$ and is attained.
-For instance, translating a distribution at constant mobility
-$\mu_i$ by a vector $b_i$ gives $d_i=\norm{b_i}/\sqrt{\mu_i}$
-in the quadratic velocity model: the mean displacement fixes the
-average velocity and constant translation attains Jensen's bound.
-In the transport formulation \cite{p3:bb}, unrestricted minimization
-uses $d_i=W_{2,i}/\sqrt{\mu_i}$. No assumption is made that a
-particular actuator realizes all such transports.
-For serial resets with these lengths, use the entire time.
-For positive available time $x$ and total squared length parameter
-$D=(\sum_i d_i)^2$, Cauchy--Schwarz gives
-\[
- \sum_i d_i^2/t_i\ge D/x,\qquad \sum_i t_i=x,
-\]
-attained at proportional times when all positive-length resets
-can attain their bounds. Omit free zero lengths.
-With baseline $B$ and constant power $P>0$ the resulting
-attainable price model is $E(x)=B+Px+D/x$. If the motion
-bounds cannot be attained this remains only a lower envelope.
+\section{Operational corollary: pricing a certified stop}
+For a batch of $j$ draws let serial resets have total scaled
+length $jd_0$, $d_0>0$. Assume an attainable work law $d_i^2/t_i$
+for each positive length $d_i$ run in time $t_i$. This is a model
+assumption, motivated by quadratic transport \cite{p3:bb}.
+Sharing a slot of length $x$, proportional times attain the
+Cauchy--Schwarz minimum $(\sum d_i)^2/x=D/x$, $D=j^2d_0^2$.
+Power and baseline charges are additional assumptions.
 
 \begin{proposition}[Integer service optimum]\label{p3:service}
 For $P>0$, $D>0$, require a mandatory full-slot charge
@@ -1031,23 +1567,11 @@ $(2Px_k-(\mathcal B-B))^2\le(\mathcal B-B)^2-4PD$ by completing the square.
 Even a nonnegative discriminant need not leave a feasible integer.
 \end{proof}
 
-\par\smallskip\noindent\textbf{Counterexample: free idling.}
-If the operator may choose any $0<x\le k\tau-g$ and pay only
-for time used, the minimizer is $\min(k\tau-g,\sqrt{D/P})$.
-For $B=g=0$, $P=D=1$ and $\tau=2$, one processor can choose
-$x=1$. The two costs satisfy $E(1)=2<5/2=E(2)$. Every
-larger count can also pay two. The tie rule in
-Proposition~\ref{p3:service} therefore needs compulsory charging.
-
-\subsection{Converting a peak to a price}
-Suppose a job consists of a batch of $j$ draws. Each entails the
-same serial resets, of total scaled length $d_0>0$ per draw.
-The overhead $g$ and the fixed charge $B$ are per job.
-Thus $D=j^2d_0^2$, not $jd_0^2$: the reset durations share
-one slot. Define $C_j=\min_{k:\,x_k>0}E_j(x_k)$ and
-$J(\mathcal B)=\max(\{j\ge1:C_j\le \mathcal B\}\cup\{0\})$,
-where $\mathcal B$ denotes the spending cap (distinct from the
-design weights $w_i$).
+With free idling, paying only for time used gives $x=\min(x_k,
+\sqrt{D/P})$. For $B=g=0$, $P=D=1$, $\tau=2$, every count
+can pay $E(1)=2<5/2=E(2)$; the tie rule fails. Under compulsory
+billing put $C_j=\min_{k:x_k>0}E_j(x_k)$ and
+$J(\mathcal B)=\max(\{j\ge1:C_j\le\mathcal B\}\cup\{0\})$.
 
 \begin{theorem}[Integer envelope and inverse]\label{p3:price}
 At fixed $P,\tau,d_0>0$, $C_j$ is strictly increasing and
@@ -1064,7 +1588,7 @@ It is zero for $\mathcal B\le B$. In the setting of
 Theorem~\ref{p3:robust}, if at least one draw fits, the largest
 guaranteed length under the spending cap is exactly
 $\min(J(\mathcal B),N(\Lambda))$. With unbiased standard inputs,
-as the squared hull distance $m_{\rm hull}\downarrow0$,
+as the squared hull distance $m_{\rm hull}=m\downarrow0$,
 \[
  \log C_{N^*}\sim\frac{a^4}{8c^2b^4}\,m_{\rm hull}^{-4}.
 \]
@@ -1089,63 +1613,60 @@ Theorem~\ref{p3:robust}. Finally $C_j/j\to2d_0\sqrt P>0$
 and Theorem~\ref{p3:hull} gives the logarithmic equivalent.
 \end{proof}
 
-For an integer measurement constraint as well, suppose the
-calibration schedule is already paid for and its only effect
-is to restrict $w_i$ to empirical frequencies. Under the
-hypotheses of Theorem~\ref{p3:joint}, for sufficiently many
-measurements one can attain this same capped first optimum in
-the unbiased case while retaining the stated measurement
-efficiency. The assertion is for each fixed panel. As
-$m_{\rm hull}$ vanishes, the necessary number of measurements
-need not stay bounded.
+If a measurement costs $p_0>0$ and the combined budget is
+$\mathcal B$, a target $j$ leaves at most
+$\lfloor(\mathcal B-C_j)/p_0\rfloor$ slots. For example, on the
+three-group panel one can fund the continuous count $n$ at
+efficiency $1/8$ if this allowance at $n$ contains a multiple
+of three at least $192d$ by Theorem~\ref{p3:complete}.
+With an externally fixed, nonmultiple slot count the lattice
+test applies instead. For matched panels, Theorem~\ref{p3:frontier}
+gives sufficient slots uniform in the rare mass; its lower bound
+concerns a fixed slot count, not optimization over all smaller
+budgets.
 
-\subsection{A price at which degree matters}\label{p3:end}
-Fix standard inputs and the quadratic loadings of
-Theorem~\ref{p3:realize}. Set $a=b=1$ and choose
-$c=24\sqrt{2}/r_3$, where $r_3$ is the explicit tilt in
-the counterexample following Theorem~\ref{p3:hull}. This makes
-$48C=r_3$ exactly. Use the shifted
-Robinson penalty $Q=P+R^3/48$. Its true first optimum is three,
-with an exact tie at four (under the least-stopping tie
-convention, stopping at three is optimal). The degree-eight
-certificate in Theorem~\ref{p3:mot} certifies the exact positive
-curvature floor and recovers stopping at three, whereas the
-degree-six relaxation yields a zero lower curvature bound and
-therefore fails to certify optimality at three---it permits
-purchasing four draws (a failure of the degree-six relaxation to
-rule out a fourth draw, rather than a proof that a true fourth
-draw strictly helps). Under $B=g=0$ and $P=\tau=d_0=1$ in the
-service model (now $P$ denotes power), $C_j=2j$ by
-Proposition~\ref{p3:service}.
-Formula~\eqref{p3:inverse} of Theorem~\ref{p3:price} gives $J(8)=4$.
-Consequently a spending cap of $\mathcal B=8$ does not override
-the degree-six relaxation: the relaxed rule permits spending eight
-on four draws, whereas three draws already attain the true optimum
-at charge six.
+\subsection{A strict loss from optimistic purchasing}\label{p3:end}
+Now fix the service allowance after calibration. Define the
+\emph{optimistic policy} to buy $\min\{J(\mathcal B),L(\widehat T)\}$
+using the relaxed upper threshold, with an infinite count at
+zero relaxed denominator. The bound alone prescribes no purchase.
+Take $a=b=1$, $B=g=0$, power $P=1$, $\tau=d_0=1$.
+By Proposition~\ref{p3:service} and the inverse
+\eqref{p3:inverse} in Theorem~\ref{p3:price}, $C_j=2j$ and $J(8)=4$.
 
-With the same coefficients and the shifted Motzkin penalty the
-true threshold is $Kr_3/48>r_3$ since $A>13$ gives $K>192$. Here
-the fourth draw genuinely and strictly improves the objective, so
-spending eight on four draws is strictly optimal. Thus the two
-experiments have identical score laws, identical degree-six lower
-curvature bounds, and different true purchase decisions under the
-same spending cap $\mathcal B=8$ and least-stopping tie rule.
-With the incidence penalty, Theorem~\ref{p3:inc} shows why raising
-the degree by two does not provide a general repair. For any fixed
-score coefficients choose an integer cap exceeding
-$L(8\cdot160^2C)$ and fund it at twice that integer. The
-degree-fourteen relaxation still permits spending the full cap
-even though an earlier stop already attains the true optimum.
+Use Theorem~\ref{p3:phase} with $m=\theta=1$, $\kappa=1/48$:
+the denominator is the shifted Robinson form, $T_*=48C$ and
+$\widehat T=\infty$. At $c=24\sqrt{2}/r_3$ we have $48C=r_3$:
+three and four tie, and stopping first saves two. Instead set
+\[
+ c=30\sqrt{2}/r_3,\qquad
+ r_2<4r_3/5=48C<r_3< KC=Kr_3/60 .
+\]
+Indeed the integrations following Theorem~\ref{p3:hull} give
+$d_2=1/(2\sqrt\pi)$ and $r_2=\sqrt3/(2\sqrt\pi)$, hence
+$r_2/r_3=6\arcsin(1/3)/\pi<1/\sqrt2$. At a true maximizing
+threshold the fourth gain is $-d_3/(4\sqrt2)$; at every
+other design it is no larger. The optimistic policy buys four
+at cost eight, while the unique optimal count at the equal
+design is three at cost six. Degree eight certifies this.
+For the shifted Motzkin loading at its minimizing direction,
+$Kr_3/48>r_3$ at the tie price and $Kr_3/60>r_3$ at the strict
+price. Its fourth gain is positive in both cases. Thus no policy
+using only the score law, cost and scalar degree-six lower bound
+can distinguish these two optimal capped counts.
 
-\subsection{Limits and questions}
-For an ellipsoid of means the adverse term in
-Theorem~\ref{p3:robust} uses the dual norm of $q$. Which
-ellipsoids preserve a common optimizer across prices? For dependent
-proposals the maximum need not have distribution $\Phi^j$;
-when do the corresponding tilts still increase? Finally,
-Theorem~\ref{p3:inc} leaves open the first exact degree for the
-signed quadrangle. Failure through degree fourteen concerns only
-the stated relaxation.
+The strict error also occurs inside the path. Keep the strict
+price and $\kappa=1/48$ but take $m=99/100$, $\theta=999/1000$.
+Then $T_*/r_3=\sqrt{199/200}/(60f)$ lies between $3/4$ and
+$4/5$ by squaring. At $u=1/12$, $e=u^2$ the Robinson contribution
+$1+48(3e-u/2)$ vanishes. The relaxed denominator is
+\[
+ (1-\theta)(m+t/12)^2+\theta\kappa\lambda/12<1/500 ,
+\]
+so $\widehat T>r_3$. The score is now design-dependent, and the
+same mistaken fourth purchase persists with both loss terms
+active. These are comparisons of gains within a fixed design,
+not of unconditional utility across different penalties.
 
 % === END_BODY ===
 \begin{thebibliography}{99}
@@ -1161,6 +1682,21 @@ more nonnegative polynomials than sums of squares,
 \arx{math/0309130}.
 \bibitem{p3:clr} M.-D. Choi, T. Y. Lam and B. Reznick, Even
 symmetric sextics, Math. Z. \textbf{195} (1987), 559--580.
+\bibitem{p3:cones} B. Reznick, Cones of convex forms,
+\href{https://www.birs.ca/workshops/2010/10w5007/files/reznick.pdf}{BIRS workshop notes}, Sec.~18, p.~10.
+\bibitem{p3:dg} H. A. David and J. Galambos, The asymptotic theory
+of concomitants of order statistics, J. Appl. Probab.
+\textbf{11} (1974), 762--770.
+\bibitem{p3:dwh} M. Derezi\'nski, M. K. Warmuth and D. Hsu,
+Unbiased estimators for random design regression,
+\href{https://www.jmlr.org/papers/v23/19-571.html}{J. Mach. Learn. Res.}
+\textbf{23} (2022), 1--46.
+\bibitem{p3:ff} K. Fang and H. Fawzi, The sum-of-squares hierarchy
+on the sphere, and applications in quantum information theory,
+\arx{1908.05155}.
+\bibitem{p3:gui} C. Gui, Y. Shao, L. Li, J. Guo and M. Wang,
+Whether or where? Tail calibration signals finite-budget reward
+hacking in best-of-$N$ selection, preprint, \arx{2610.34375v1}.
 \bibitem{p3:gao} L. Gao, J. Schulman and J. Hilton, Scaling laws
 for reward model overoptimization, Proc. Mach. Learn. Res.
 \textbf{202} (2023), 10835--10866.
@@ -1174,6 +1710,13 @@ Goethe University Frankfurt, 2015,
 \bibitem{p3:lasserre} J. B. Lasserre, Global optimization with
 polynomials and the problem of moments, SIAM J. Optim.
 \textbf{11} (2001), 796--817.
+\bibitem{p3:laurent} M. Laurent, Sums of squares, moment matrices
+and optimization over polynomials, IMA Vol. Math. Appl.
+\textbf{149} (2009), 157--270,
+\href{https://homepages.cwi.nl/~monique/files/moment-ima-update-new.pdf}{updated version, 2010}, pp.~103--104.
+\bibitem{p3:mir} V. Mirrokni, R. Paes Leme, A. Vladu and S. C. Wong,
+Tight bounds for approximate Carath\'eodory and beyond,
+Proc. Mach. Learn. Res. \textbf{70} (2017), 2440--2448.
 \bibitem{p3:nst} A. Nikolov, M. Singh and U. Tantipongpipat,
 Proportional volume sampling and approximation algorithms for
 A-optimal design, \arx{1802.08318} (2018).

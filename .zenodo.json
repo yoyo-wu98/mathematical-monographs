@@ -1,5 +1,5 @@
 {
-  "title": "Mathematical Monographs & Deterministic Verification Kits (Papers 01-09 and Short Papers S01-S04)",
+  "title": "Mathematical Monographs, Arithmetic Tensor Geometry & Production Verification Engines (43 Papers + 11 Python Engines, v3.0.0)",
   "upload_type": "publication",
   "publication_type": "preprint",
   "access_right": "open",
@@ -10,18 +10,20 @@
       "affiliation": "Bank of China"
     }
   ],
-  "description": "<p>Nine standalone full-length mathematical manuscripts and four single-topic short papers with clean LaTeX sources, zero-warning PDFs, arXiv source bundles, and deterministic verification kits.</p><ul><li><strong>Paper 01:</strong> Volume-rank profiles, variance envelopes, and changes of optimizer (53 pp., math.PR)</li><li><strong>Paper 02:</strong> Fixed-step gradient descent minimax recovery: reversed Gram cones, chain 2 to 201, and window [0.5317, 0.53691] (25 pp., math.OC)</li><li><strong>Paper 03:</strong> When to stop Gaussian selection: matched weights and polynomial certificates (20 pp., math.OC / cs.IT)</li><li><strong>Paper 04:</strong> Gaussian characterization by one-step logistic deferral (12 pp., math.ST / math.PR)</li><li><strong>Paper 05:</strong> Posterior covariance in persuasion: support, spectral floors, and noisy flags (12 pp., econ.TH / cs.IT)</li><li><strong>Paper 06:</strong> Thin-shell variance in affine position: polygonal minima and simplex face cuts (21 pp., math.MG / math.FA)</li><li><strong>Paper 07:</strong> Freezing in shrinking-power balls and the local geometry of volume ranks (17 pp., math.PR / math.MG)</li><li><strong>Paper 08:</strong> A high-dimensional switch for volume ranks and local stability of the simplex (20 pp., math.MG / math.PR)</li><li><strong>Paper 09:</strong> Spectral blindness and verification budgets in recursive learning (28 pp., math.PR / cs.LG)</li><li><strong>Short Papers S01-S04:</strong> Cochain interleaving (9 pp.), block non-normal horizons (10 pp.), rotating simplex reversals (6 pp.), and sphere heat varentropy reversals (5 pp.)</li></ul><p>Interactive showcase and web full texts: <a href=\"https://yoyo-wu98.github.io/\">https://yoyo-wu98.github.io/</a></p>",
+  "description": "<p>Shuang (Yoyo) Wu (吴双), Bank of China (中国银行). Release v3.0.0 contains 43 standalone peer-audited manuscripts (1,018 pages), signed PDFs, LaTeX source archives, verification material and 11 production Python engines.</p><h3>Manuscript collections</h3><ul><li><strong>Core Monographs 01–09</strong>: 9 manuscripts, 215 pages.</li><li><strong>Short Papers S01–S04</strong>: 4 manuscripts, 40 pages.</li><li><strong>Frontier &amp; Nonconvex Theory F01–F10</strong>: 10 manuscripts, 293 pages.</li><li><strong>Arithmetic Tensor Geometry — Theory T01–T10</strong>: 10 manuscripts, 222 pages.</li><li><strong>Arithmetic Tensor Geometry — Applied &amp; Tool Optimization A01–A10</strong>: 10 manuscripts, 248 pages.</li></ul><h3>Python wheels</h3><ul><li>F01 — <code>bw_precond-3.10.0-py3-none-any.whl</code>: Calibrate dual preconditioners and measure grouped FP4 rounding error.</li><li>A01 — <code>kv_geom_cache-0.4.0-py3-none-any.whl</code>: Compress attention keys and values under a cache budget.</li><li>A02 — <code>cheby_muon-0.4.0-py3-none-any.whl</code>: Filter noisy matrix updates with Chebyshev polynomials.</li><li>A03 — <code>lambert_rlvr-0.3.0-py3-none-any.whl</code>: Allocate a finite verification budget and monitor collapse.</li><li>A04 — <code>geom_stabilizer-0.3.0-py3-none-any.whl</code>: Guard attention gains and damp unstable polar updates.</li><li>A05 — <code>skip_cayley_ssm-0.3.0-py3-none-any.whl</code>: Route tokens between recurrent memory and an exact cache.</li><li>A06 — <code>tri_quant-0.2.1-py3-none-any.whl</code>: Balance three-factor projections and test low-bit rounding.</li><li>A07 — <code>dyadic_muon-0.3.0-py3-none-any.whl</code>: Compare low-precision matrix stores and polar repair.</li><li>A08 — <code>tt_shampoo-0.3.3-py3-none-any.whl</code>: Precondition with tensor trains and diagnose curvature error.</li><li>A09 — <code>ultrametric_router-0.4.0-py3-none-any.whl</code>: Budget prefix reads and balance hierarchical expert routing.</li><li>A10 — <code>arb_tensor_engine-0.3.0-py3-none-any.whl</code>: Replay finite-state hedge placement and partial fills offline.</li></ul><p>Each archive has been checked with two pdfLaTeX passes. Wheel checks cover package versions and public imports. Individual research verifiers have distinct data requirements.</p><p>Manuscripts and PDFs: CC BY 4.0. Code, engines and verification scripts: MIT.</p><p>Contact: <a href=\"mailto:wushuang.nji@gmail.com\">wushuang.nji@gmail.com</a>. Interactive showcase: <a href=\"https://yoyo-wu98.github.io/\">https://yoyo-wu98.github.io/</a></p>",
   "keywords": [
+    "arithmetic tensor geometry",
     "high-dimensional probability",
     "convex geometry",
-    "thin-shell variance",
-    "volume-rank profiles",
-    "minimax optimization",
-    "sum-of-squares",
-    "Bayesian persuasion",
-    "non-convex geometry",
-    "recursive learning",
-    "deterministic verification"
+    "nonconvex optimization",
+    "Bures–Wasserstein transport",
+    "quantization",
+    "matrix optimization",
+    "tensor trains",
+    "attention",
+    "verification budgets",
+    "deterministic verification",
+    "Python wheels"
   ],
   "related_identifiers": [
     {
@@ -30,5 +32,6 @@
       "scheme": "url"
     }
   ],
-  "notes": "Contact: wushuang.nji@gmail.com. Verification scripts and code are released under the MIT License; manuscripts and PDFs under CC BY 4.0."
+  "notes": "Contact: wushuang.nji@gmail.com. Homepage: https://yoyo-wu98.github.io/. Code, engines and verifiers: MIT. Manuscripts and PDFs: CC BY 4.0.",
+  "version": "v3.0.0"
 }

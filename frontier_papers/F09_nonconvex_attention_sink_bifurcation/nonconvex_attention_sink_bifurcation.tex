@@ -1,0 +1,1362 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1.03in,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\setlength{\emergencystretch}{2em}
+\setlength{\parskip}{2pt}
+\raggedbottom
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Scope}
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\prto}{\xrightarrow{\mathrm{p}}}
+\newcommand{\law}{\Rightarrow}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\PD}{\mathrm{PD}}
+\newcommand{\sech}{\operatorname{sech}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\poly}{\operatorname{pol}}
+\newcommand{\defeq}{:=}
+\newcommand{\ee}{\mathrm{e}}
+\newcommand{\arx}[1]{\texttt{arXiv:#1}}
+\pagestyle{myheadings}
+\markright{\small Attention sinks under learned gain}
+\title{\bfseries Attention sinks under learned gain:\\
+freezing, optimizer clocks and the soft-cap fold}
+\author{Shuang (Yoyo) Wu\\[-2pt]\small Bank of China}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+A null token can win a training task while every individual background token
+loses mass on fresh contexts. We determine when this happens in a bilinear
+attention model. The common variable is the gain of a one-dimensional
+contrast. For independent Gaussian probes, a cap $c\log N$ changes the
+freezing parameter from $a$ to $a\sech^2(2a/c)$, where the raw standard
+deviation is $a\sqrt{2\log N}$. Above a cap threshold there are two
+transitions: increasing the gain first freezes and then disperses the row.
+We derive the critical entropy and top-weight laws, including the
+$(\log N)^{-1/4}$ gain window at the merger of the two transitions.
+On the training side the raw margin grows logarithmically for gradient
+descent and quadratically for exact sign or polar updates on two balanced
+factors. For bias-corrected Adam with zero stabilizer and
+$0\leq\beta_1<\sqrt{\beta_2}<1$, the raw margin is
+$-t\log(\beta_2)/(2p)+O(\sqrt t)$ for loss-gradient tail exponent $p$.
+Under a shared squared loss, uncapped gradient descent synchronizes
+head margins up to vanishing additive error. The normalized updates
+give explicit decay calibrations and a counterexample
+to interpreting background dispersion as protection against a learned sink.
+These are conditional row and structured training results, not a theory of
+unrestricted transformer training.
+\end{abstract}
+
+\section{What can a gain control?}
+
+An attention weight near one has two different explanations. A particular
+token may serve as a learned null output. Alternatively, the largest of
+many exchangeable scores may win, with a different winner on each row.
+A decay coefficient cannot be interpreted without saying which competition
+it controls. We study the following experiment throughout.
+
+Train a query $q$ and two projected key rows $k_+,k_-$ in dimension $d$.
+The two token types have orthogonal input codes. For a token with contrast
+coordinate $X$, extend the key map linearly to the input
+$((1+X)/2,(1-X)/2)$. Its raw score is
+\begin{equation}\label{eq:bridge}
+ s(X)=B+R X,\qquad B=\frac{q^\top(k_++k_-)}{2\sqrt d},\qquad
+ R=\frac{q^\top(k_+-k_-)}{2\sqrt d}.
+\end{equation}
+Training uses $X=1$ for a null token and $X=-1$ for its competitors.
+Evaluation uses fresh standard normal contrasts, with or without a marked
+contrast. This distribution shift is explicit: the Gaussian sample is
+\emph{not} assumed independent after fitting on that same sample.
+The two experiments share all score parameters. The uncapped common
+shift cancels; in the capped experiment we specify when $B=0$.
+We use one null output to generate the gain, then ask whether that gain
+also retrieves a signal and avoids freezing on noise.
+
+\paragraph{Three observables.}
+Write $L=\log N$, $u=\sqrt{2L}$, and $a=R/u$ for $R\geq0$.
+For scores $S_i$ let $Z=\sum_i e^{S_i}$, $w_i=e^{S_i}/Z$,
+$M=\max w_i$, $P_r=\sum_i w_i^r$ and $H=-\sum_i w_i\log w_i$.
+We reserve \emph{background freezing} for a nonvanishing random partition
+of mass, \emph{retrieval} for a designated token taking mass tending to one,
+and \emph{sink} for repeated selection of a particular low-value token.
+In particular exchangeability gives $\E w_i=1/N$ even in the glass.
+A head frozen on independent rows need not produce any positional sink.
+
+\paragraph{Results and provenance.}
+The Gaussian random energy model (REM) transition is classical.
+We use it as a benchmark, not a novelty claim. The main deductions here
+are the two-branch cap diagram with its critical window, the discrete Adam
+clock on the same contrast, and their transfer through an explicitly
+solvable, coupled loss. Theorem~\ref{th:edge} gives the probability calculation needed
+for every gain in the paper. Theorem~\ref{th:clock} supplies gains from training.
+Theorem~\ref{th:cap} computes the actual cap and signal boundaries. Theorem~\ref{th:basin} closes
+the calculation using \eqref{eq:bridge}. All limits in training time hold
+at fixed task size unless a joint limit is stated.
+
+\subsection{Prior work and distinctions}
+
+\paragraph{Extremes and temperature.}
+Derrida's REM, Ruelle's Poisson description, stable normalized jumps and
+limit theorems for random exponential sums
+\cite{derrida,ruelle,pitman,ben} underlie the first theorem.
+At linear criticality $Z/\E Z\to1/2$ in probability
+(Bovier, Kurkova and L\"owe \cite{bkl}); here $\E Z=e^{2L}$, so
+this is exactly $A(1,0)=1/2$ below. Monthus and Garel \cite{monthus}
+distinguish typical from average critical participation. We use the
+point-process method \cite{resnick}. In attention, Giorlandino and
+Goldt \cite[Result 1, Eq.~12]{gg} already give the off-critical
+mean inverse participation ratio: zero below $\beta_c$ and
+$1-\beta_c/\beta$ above. Setting $a=\beta/\beta_c$ recovers our
+linear $\E P_2$ limit. The additional calculation here is for a moving
+nonlinear profile: curvature $k$ and detuning $h$ determine both the
+typical law and the rare-row constant $1/[(r-1)A(k,h)]$.
+
+Anson et al.\ \cite{scale} consider a distance-dependent scale and bias;
+Hilton-Jones et al.\ \cite{hilton} give a Gaussian necessary scale.
+Hayase and Karakida \cite[Def.~3.4 and Thm.~3.6]{hayase} use counts of
+scores within each gap of the maximum to separate vanishing top-two
+weight gap below scale from vanishing entropy above scale. Ratios
+tending to zero or infinity do not resolve finite multipliers. Here
+$a$ also changes the shape of the gaps, producing two crossings
+and a merger with a quadratic drift. Chen et al.\ \cite{chen} study a
+different long-context regime. Bruno et al.\ \cite[Thm.~3.2]{bruno}
+obtain nonzero ordered critical weights from Poisson distances
+(scale $N^{2/(D-1)}$ for a uniform sphere of fixed $D$). Our Gaussian
+critical maximum vanishes; the cosine comparison requires growing $D$.
+
+\paragraph{Signal versus background.}
+Lucibello and M\'ezard \cite[Eqs.~5--7]{luc} already compare a
+distinguished pattern with REM noise in dense associative memory.
+With their load $\alpha$, norm $\rho_0$ and inverse temperature
+$\lambda_0$, set $a=\lambda_0\rho_0/\sqrt{2\alpha}$. Multiplying their
+Gaussian noise free energy by $\lambda_0/\alpha$ gives exactly our
+$F=1+a^2$ below one and $2a$ above. We resolve equality for the
+transformed mark, including the frozen shift $-b\log D_L$, and
+calibrate the gain by training.
+
+\paragraph{Sinks and interventions.}
+Xiao et al.\ \cite{xiao} exploit persistent early-token attention for
+streaming. Bondarenko et al.\ \cite{bond} study heads that need to do
+nothing; Gu et al.\ \cite{gu}, Guo et al.\ \cite{guo}, and Barbero et al.\
+\cite{bar} connect sinks to bias, low-value states or suppression of mixing.
+Ran-Milo \cite{ran} studies necessity on trigger-conditional tasks;
+Chen et al.\ \cite{grad} analyze backward concentration.
+Varre et al.\ \cite{varre} study polarization under value-softmax gradient
+flow. We fix values and train the two sides of a bilinear map in discrete
+time. The null value is available by construction. The open basin
+already favors that token; we also exhibit a uniform start.
+Henry et al.\ \cite{henry} normalize both sides with a learned scale.
+Softmax dilution and sharpening have been studied in
+\cite{vel,ssmax,yarn}; Gemma 2 uses tanh soft-capping \cite{gemma}.
+Gemma 2 fixes the attention cap at 50. For any fixed cap our range
+bound alone forces dilution as $N$ grows. The two-branch diagram
+instead concerns $C=c\log N$; it is not a claim about a production
+model at its deployed context length.
+
+\paragraph{Optimization.}
+Separable logistic descent and homogeneous margins
+\cite{soudry,lyu}, Adam \cite{adam}, and implicit-bias analyses of
+adaptive and spectral methods \cite{zhang,fan} motivate our analysis.
+Li et al.\ \cite{lisign} study the stages of SignGD with trainable
+queries and keys on noisy classification data. Vasudeva et al.\
+\cite{vasu} bound token separation and attention sparsification with
+normalized GD and Polyak steps. Gronich and Vardi \cite{gron} study
+margin directions under decaying steps in homogeneous networks.
+Vaswani et al.\ \cite{vaswani} give linear convergence rates for
+Adam variants under nonuniform smoothness, including a class of
+two-layer networks. Fan and Szepesv\'ari \cite{fansz} quantify the
+positive-stabilizer crossover for linear classifiers with decreasing
+steps. We do not estimate that crossover time. On a balanced bilinear
+ray we identify the raw margin itself at fixed step: slope
+$-\log\beta_2/(2p)$ with $O(\sqrt t)$ error for zero stabilizer.
+Separately, under a shared squared loss the common scalar cancels for
+normalized steps but persists for GD, forcing \emph{additive} gap
+synchronization across heads.
+
+Decoupled decay \cite{losh}, the
+infinity-norm interpretation of AdamW \cite{xie} and spectral constraints
+for Muon \cite{muon} precede our norm bounds. We use exact partial polar
+steps, not an assertion that a production orthogonalization routine
+implements them. Entropy collapse, logit growth and practical controls
+are documented in \cite{zhai,anson,kimi}; Kimi K2 explicitly introduces
+QK-Clip in MuonClip. We make no priority claim for a link between
+optimization and growing logits.
+
+\section{The Gaussian background and its critical layer}
+
+If $k_i$ are independent $\mathcal N(0,\Sigma)$, independent of $q$,
+then conditional on $q$ the raw scores $\beta q^\top k_i$ have exactly
+the law $R X_i$ with $R=|\beta|\sqrt{q^\top\Sigma q}$ and independent
+standard normals $X_i$. Include $1/\sqrt d$ in $\beta$ when appropriate.
+Only this product is to be scaled. The reduction holds for growing
+dimension, singular covariance and random independent queries, row by
+row; for $R=0$ the weights are uniform. For \eqref{eq:bridge} use the
+same representation with $B=0$. A deterministic scalar score transform
+allows us to treat caps without replacing their outputs by Gaussian noise.
+
+\begin{theorem}[Edge rule and critical layer]\label{th:edge}
+Let $N\geq2$, $L=\log N$, $u=\sqrt{2L}$,
+$X_1,\dots,X_N\stackrel{\mathrm{i.i.d.}}{\sim}\mathcal{N}(0,1)$ and
+$S_i=L f(X_i/u)$ for $1\leq i\leq N$. Every score map ($f$ or
+any $f_N$ in part 3) is deterministic, globally Lipschitz and
+\emph{strictly increasing on all of $\mathbb R$}. Separately, each
+map is $C^3$ and concave on $[0,\infty)$, vanishes at zero and has
+positive right derivative there. For a fixed map put
+\[
+ \Phi(x)=1-x^2+f(x),\quad
+ b=f'(1)/2,\quad D_L=\sqrt{4\pi L},\quad
+ F=\max_{0\leq x\leq1}\Phi(x),\quad x_*=\arg\max_{[0,1]}\Phi.
+\]
+With weights padded by zeros and ranked decreasingly:
+\begin{enumerate}
+\item If $b<1$, $f'(x_*)=2x_*$ and $0<x_*<1$. With
+$K=(1-f''(x_*)/2)^{-1/2}$,
+\[
+ Ze^{-LF}\prto K,\quad H/L\prto1-x_*^2,\qquad
+ K D_L^b e^{L(F-f(1))} M\law e^{bG},
+ \qquad \PP(G\leq x)=e^{-e^{-x}}.
+\]
+\item If $b>1$, let $\{Y_j\}$ be the decreasing points of a Poisson
+process of intensity $e^{-y}dy$ on $\R$. Jointly,
+\[
+ D_L^b e^{-Lf(1)} Z\law T_b=\sum_j e^{bY_j},\qquad
+ w^\downarrow\law p=(e^{bY_j}/T_b)_j\ \text{in }\ell^1,\quad H\law H(p)<\infty .
+\]
+The law of $p$ is $\PD(1/b,0)$. For $r>1$,
+$\E P_r\to\Gamma(r-1/b)/[\Gamma(r)\Gamma(1-1/b)]$.
+\item Allow $f=f_N$ with the same shape, uniformly bounded Lipschitz
+constants, converging in $C^3$ near $1$ to a function with $f'(1)=2$.
+If $b_N=f_N'(1)/2$ and $\sqrt L(b_N-1)\to h\in\R$, put $k=1-f''(1)/2$ for the limit function and
+\[
+ A_j=\frac{1}{\sqrt\pi}\int_0^\infty z^j e^{-kz^2-2hz}\,dz,\qquad A=A(k,h)=A_0.
+\]
+Then
+\begin{align*}
+ Ze^{-Lf_N(1)}&\prto A,\qquad H/\sqrt L\prto 2A_1/A,\\
+ (D_L M,D_L^r P_r)&\law
+ (e^{Y_1}/A,\ \sum_j e^{rY_j}/A^r),\qquad
+ D_L\,\E P_r\longrightarrow \frac{1}{(r-1)A}\quad(r>1).
+\end{align*}
+In particular this includes a fixed critical score map. The typical
+and mean participation have different orders.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Proof of the edge rule}
+
+\paragraph{A common extreme coordinate.}
+Set $x=X/u$, $y=2L(x-1)+\log D_L$. The intensity (sample size
+times one-point density) in the two coordinates is exactly
+\begin{equation}\label{eq:int}
+ \sqrt{L/\pi}\,e^{L(1-x^2)}dx
+  =e^{-y}\exp\left[-(y-\log D_L)^2/(4L)\right]dy.
+\end{equation}
+The multinomial generating function for the counts on finitely many
+disjoint bounded intervals tends to the product of Poisson generating
+functions, by integrating \eqref{eq:int}. The upper tail beyond $T$
+has probability at most $e^{-T}$. Consequently the maximum $y$ tends
+in law to $G$, and on every compact set of $y$,
+\[
+ L(f_N(x)-f_N(1))=b_N(y-\log D_L)+O((|y|+\log D_L)^2/L).
+\]
+For fixed $f$ take $b_N=b$. Global increase gives $f_N(x)<0$ for $x<0$,
+so negative $x$ contribute at most $N$ to $Z$ and cannot reorder
+the maximum.
+All the relevant normalizations here have an exponential rate strictly
+larger than 1: in the interior $\Phi'(0)>0$, and at or near the
+critical or supercritical edge, $f_N(1)\geq 2b_N$ by concavity.
+Logarithmic marks on the negative side are harmless: for $s\leq0$,
+$|s|e^s\leq1$.
+
+\paragraph{Interior saddle.}
+Strict concavity of $\Phi$ gives the unique maximum and
+$F>f(1)$. Truncate to $0\leq x\leq1$; the probability of any $x>1$
+is at most $1/D_L$ by the normal tail bound. Integrating
+\eqref{eq:int} gives the truncated mean after scaling by $e^{-LF}$.
+Substitute $x=x_*+z/\sqrt L$; the tangent bound
+$\Phi(x)-F\leq-(x-x_*)^2$ dominates, and the Gaussian integral gives
+$K$. For independent nonnegative summands bounded by $m$, the sum
+variance is at most $m$ times the sum mean. Here
+$m=e^{-L(F-f(1))}$. The same argument with mark $f(x)$ gives
+$\sum_i w_i f(x_i)\prto f(x_*)$. Use $H=\log Z-\sum_i w_i S_i$
+and the maximum expansion above. This proves the first part.
+
+\paragraph{Summable edge.}
+For $x\geq0$ concavity bounds the scaled unnormalized weight by $e^{by}$.
+Thus the expected contribution from $y<-T$ is at most
+$e^{-(b-1)T}/(b-1)$. The same tail goes to zero for entropy marks:
+use $|v\log v|\leq C_\gamma v^\gamma$ for $0<v\leq1$ and
+$1/b<\gamma<1$ on the scaled weights. Negative $x$ have already been
+controlled. Truncating first to $[-T,T]$, applying the Poisson limit
+and then removing the truncation proves the joint claims, including
+$\ell^1$ convergence in distribution by the tail bound. The change of
+variable $v=e^{by}$ gives jump intensity $\theta v^{-1-\theta}dv$,
+$\theta=1/b$. Normalized decreasing jumps define $\PD(\theta,0)$.
+In particular $\E e^{-sT_b}=\exp[-\Gamma(1-\theta)s^\theta]$ by
+Poisson integration. Inserting one jump and using the gamma integral for
+$T_b^{-r}$ gives
+\[
+ \E\sum_j p_j^r
+ =\frac{\theta\Gamma(r-\theta)}{\Gamma(r)}
+   \int_0^\infty s^{\theta-1}
+        e^{-\Gamma(1-\theta)s^\theta}\,ds
+ =\frac{\Gamma(r-\theta)}{\Gamma(r)\Gamma(1-\theta)}.
+\]
+Convergence of expectations follows from $0\leq P_r\leq1$.
+
+\paragraph{Critical bulk.}
+Truncate once more to $0\leq x\leq1$. Put $z=\sqrt L(1-x)$;
+the mean measure weighted by $v=\exp[L(f_N(x)-f_N(1))]$ is
+\[
+ \frac{1}{\sqrt\pi}\exp\{L[\Phi_N(1-z/\sqrt L)-\Phi_N(1)]\}\,dz.
+\]
+Its exponent tends to $-kz^2-2hz$ and is bounded above by
+$-z^2+O(z)$. Marks $1$ and $\sqrt L(f_N(1)-f_N(x))$ converge to
+$1$ and $2z$ and are bounded by a constant times $1+z$.
+For either marked sum, the second-moment integral bounding its variance
+has an additional factor $v\leq\exp(-2b_N\sqrt L z)$ and the squared
+mark. It tends to zero by domination. This proves the two limits in
+probability, since $\log(Ze^{-Lf_N(1)})=O_{\PP}(1)$.
+For the extremes use the same truncation in $y$ as in the summable case
+with exponent $r b_N>1$ bounded away from 1; $D_L^{b_N-1}\to1$.
+This proves the distributional assertion.
+
+\paragraph{Rare critical rows.}
+For the mean we cannot take expectations in that distributional limit.
+Delete one token and let $V$ be the sum of the other $N-1$ scaled
+weights $v$. With probability $1-o((ND_L)^{-1})$, $V\geq A/2$.
+Indeed retain only $0\leq x\leq1-4\log L/L$; the limiting mean is still
+$A$ and each retained summand is at most $L^{-6}$ eventually.
+The multiplicative lower-tail Chernoff inequality after rescaling gives
+failure at most $\exp(-c_0 L^6)$ for some $c_0>0$.
+Conditioning on the deleted point, use $s=2L(x-1)$.
+Its contribution to $D_L\E P_r$ after summation is the integral of
+\[
+ e^{-s-s^2/(4L)}\,\E\left[(v/(v+V))^r\right]\,ds.
+\]
+Discard the bad event at cost $o(1)$ and the negative-$x$ region at
+cost $O(D_L N e^{-rLf_N(1)})$. For $s<0$, $x\geq0$, use $v\leq e^{b_Ns}$;
+for $s\geq0$ use the bound one on the ratio. Dominated convergence
+gives $\int_{\R}e^{-s}(e^s/(e^s+A))^r ds=1/[(r-1)A]$.
+This completes the proof. \hfill$\square$
+
+\subsection{The largest atom, finite rows and the Gaussian specialization}
+
+For completeness, the entire frozen largest-atom law can be specified
+by a scalar Laplace transform. Write $U=(1-p_1)/p_1$. The largest jump
+$J$ satisfies $J^{-\theta}\sim{\rm Exp}(1)$; conditional on $J$ the
+smaller jumps are a Poisson process below $J$. Scaling by $J$ and
+integrating out $J^{-\theta}$ yields
+\begin{equation}\label{eq:top}
+ \E e^{-sU}=\left[1+\theta\int_0^1(1-e^{-sv})v^{-1-\theta}dv\right]^{-1}.
+\end{equation}
+For the upper tail there is no need to invert \eqref{eq:top}:
+for $1/2\leq t<1$ at most one jump exceeds fraction $t$. Inserting that
+jump against an independent copy of $T_b$ yields
+\[
+ \PP(p_1>t)=\E T_b^{-\theta}\left(\frac{1-t}{t}\right)^\theta
+ =\frac{\sin(\pi\theta)}{\pi\theta}\left(\frac{1-t}{t}\right)^\theta .
+\]
+The last equality follows by integrating the Laplace transform above for
+$T_b$. In particular freezing at fixed $b$ does not give a deterministic
+unit mass.
+
+\paragraph{Finite-$N$ control without asymptotic notation.}
+Let $\varphi,\mathcal F$ denote the standard normal density and CDF.
+For any $t$, the exact cdf of $\max_i X_i$ is $\mathcal F(t)^N$.
+Take any bounded measurable mark $g$ on $[0,t]$, $t>0$, and define
+\[
+ I_g=N\int_0^t e^{Lf(v/u)}g(v)\varphi(v)\,dv,\quad
+ V_g=N\int_0^t e^{2Lf(v/u)}g(v)^2\varphi(v)\,dv,\quad
+ B_g=\sup_{[0,t]}e^{Lf(v/u)}|g(v)|.
+\]
+For $z>0$, except on probability $2e^{-z}+N(1-\mathcal F(t))$,
+the sum over $X_i\geq0$ differs from $I_g$ by at most
+$\sqrt{2 V_g z}+4 B_g z/3$. This is Bernstein's inequality for the
+independent truncated terms (centered bound $2B_g$) and a union bound.
+Use $g=1,Lf(\cdot/u)$ simultaneously, adding $[0,N]$ and $[-N/e,0]$
+respectively for the omitted terms. If the resulting intervals are
+$[Z_-,Z_+]$ and $[J_-,J_+]$ with $Z_->0$, and the maximum lies in
+$[\ell,t]$, then
+\[
+ \frac{e^{Lf(\ell/u)}}{Z_+}\leq M\leq
+ \frac{e^{Lf(t/u)}}{Z_-},\qquad
+ H\in\log[Z_-,Z_+]-[J_-,J_+]/[Z_-,Z_+]
+\]
+by interval arithmetic, with total failure at most
+$4e^{-z}+N(1-\mathcal F(t))+\mathcal F(\ell)^N$.
+Alternatively for any interval $[l,r]$ of raw normals with probability
+$q_0>0$ and any $v$, counting its occupants gives
+\[
+ M\leq \frac{2\exp[L(f(v/u)-f(l/u))]}{Nq_0}
+\]
+except on probability $e^{-Nq_0/8}+N(1-\mathcal F(v))$.
+These conservative bounds may be vacuous at small size. An exact
+finite moment integral is given in Section~\ref{sec:checks}.
+
+\paragraph{No cap.}
+Here $f(x)=2ax$ and $b=a$. For $0<a<1$,
+\[
+ H/L\prto1-a^2,\quad
+ D_L^a N^{(1-a)^2}M\law e^{aG}.
+\]
+At $a=0$ the claims reduce to $H=L$, $M=1/N$.
+At $a=1$, $A=1/2$, $H/\sqrt L\prto2/\sqrt\pi$ and
+$D_L M\law 2e^G$. For $a>1$, $H=O_{\PP}(1)$ and
+$\E P_2\to1-1/a$. The logit Jacobian $J_w=\mathrm{diag}(w)-ww^\top$
+is positive semidefinite and
+\[
+ M(1-M)\leq\|J_w\|_{\op}\leq\min(M,1/2).
+\]
+Test the largest coordinate, use the diagonal upper bound in quadratic
+form and the absolute row sums $2w_i(1-w_i)$. Thus the liquid exponent
+is also exact for this Jacobian. Gradients in parameter coordinates have
+additional factors. For fixed Gaussian score deviation $R$, ordinary
+sample means of $e^{RX}$ and $RXe^{RX}$ give
+$H=L-R^2/2+o_{\PP}(1)$, not $H-L\to0$ unless $R=0$.
+
+\paragraph{Necessity, and its limits.}
+On a common sample $M$ increases with $a$ and $H$ decreases
+(differentiate to obtain minus temperature times the score variance
+for the latter, with unscaled scores). If $a_N\to1$, sandwich $M$
+above by its value at $1+\delta$ and use $\E M^2\leq\E P_2$ there,
+then let $\delta\downarrow0$. If $a_N\to\infty$, sandwich below at
+any fixed $b>1$ and use $M\geq P_2$. Consequently, defining finite
+nontrivial focus by
+\[
+ \lim_{\epsilon\downarrow0}\limsup_N
+ \PP(M\notin[\epsilon,1-\epsilon])=0,
+\]
+it holds for deterministic nonnegative gains exactly when
+$1<\liminf a_N\leq\limsup a_N<\infty$. Sufficiency follows by the same
+monotonicity and the strictly interior frozen law, necessity by
+subsequences. Mere order $\Theta(u)$ is insufficient.
+Changing a gain back is an immediate counterexample to irreversibility.
+
+The cosine normalization of \cite{henry} with fixed multiplier $g$ has
+bounded scores and $M\leq e^{2|g|}/N$; it need not have Gaussian tails.
+For example, at fixed dimension one with random signs, tied winners
+cannot be resolved by any scalar temperature. For independent
+unit-variance Gaussian base scores, a fixed positive SSMax coefficient
+times $\log N$ \cite{ssmax} sends $a_N$ to infinity. YaRN
+\cite[Eq.~15]{yarn} uses an empirical factor $1+0.1\log s$ on
+\emph{each} side for extension ratio $s$; the corresponding score
+factor is its square, not the SSMax factor. Extrapolating with fixed
+base length gives the same one-winner limit in this Gaussian comparison
+only. Position changes, learned factors and true cosine tails matter.
+For a dependence counterexample let $\Sigma=I$, $d/L\to\infty$ and
+$q=a u k_1/\|k_1\|$, $0<a<1$. Conditional on $k_1$ the other scores
+remain Gaussian, but $s_1=a u\|k_1\|\gg L$ in probability, so $w_1\to1$.
+The scaled norm alone does not settle a coupled row.
+
+\section{The optimizer clock of a null-token contrast}
+
+Use a positive raw gap $z$ and $n\geq1$ identical rivals. Write
+$w(z)=1/(1+n e^{-z})$. Cross-entropy $-\log w$ has negative derivative
+$h=1-w$; half squared output error $(1-w)^2/2$ has
+$h=w(1-w)^2$. The second loss is exactly value matching with zero
+target, a zero value and common unit rival values. A softmax derivative
+by itself is not the gradient of either loss. For symmetric logits
+$\pm z/2$ and cap $C>0$, substitute $g_C(z)=2C\tanh(z/(2C))$
+and multiply the resulting negative derivative by $g_C'(z)$.
+In all cases for fixed $n,C$,
+\begin{equation}\label{eq:tail}
+ h(z)\sim A_0' e^{-pz},\qquad
+ (p,A_0')=
+ \begin{cases}
+ (1,n)&\text{uncapped cross-entropy},\\
+ (2,n^2)&\text{uncapped square},\\
+ (1/C,4h_{\rm uncapped}(2C))&\text{either capped loss}.
+ \end{cases}
+\end{equation}
+The last line describes the \emph{raw} margin, not the observed gap.
+
+\begin{theorem}[Discrete clocks on a bilinear ray]\label{th:clock}
+Let $z=\kappa xy$ with fixed $\kappa>0$, train both factors, and start
+$x=y=x_0>0$. Use constant step $\eta>0$ and no decay. The losses above
+give the following limits for $z_t=\kappa x_t^2$.
+\begin{enumerate}
+\item For gradient descent (GD),
+$e^{p z_t}/z_t\sim2p\eta\kappa A_0't$, hence
+$pz_t=\log t+\log\log t+\log(2\eta\kappa A_0')+o(1)$.
+\item Sign descent and exact scalar partial-polar descent give
+$z_t=\kappa(x_0+\eta t)^2$. With only $x$ trained and fixed $y>0$
+the normalized gap is linear, and GD instead gives
+$e^{p z_t}\sim p\eta(\kappa y)^2 A_0't$.
+\item Use bias-corrected Adam with zero initial moments, denominator
+$\sqrt{\widehat v}+\epsilon$, $0<\beta_2<1$ and
+$0\leq\beta_1<\sqrt{\beta_2}$. For $\epsilon=0$,
+\begin{equation}\label{eq:adam}
+ z_t=\frac{-\log\beta_2}{2p}\,t+O(\sqrt t).
+\end{equation}
+For fixed $\epsilon>0$ the GD equivalent in part 1 holds with
+$\eta/\epsilon$ replacing $\eta$.
+\end{enumerate}
+Here the balanced factors are independent parameters initialized equally,
+not one tied parameter differentiated twice. For uncapped scores the
+off-mass is asymptotic to $n e^{-z_t}$. A quadratic gap gives
+$\exp(-\Theta(t^2))$, not a double exponential in time.
+\end{theorem}
+
+\begin{proof}
+Both partial derivatives have the same negative sign and equal magnitude
+$d_t=\kappa x_t h(z_t)>0$. Symmetry persists. The Hessian at the origin
+has off-diagonals $-\kappa h(0)$ and zero diagonal, so the optimization
+is genuinely nonconvex. GD increases $x_t$ without bound (a finite limit
+would give a positive increment). Squaring the update yields
+$\Delta z_t\sim2\eta\kappa A_0' z_t e^{-pz_t}=o(1)$.
+By the mean value theorem the increments of $e^{pz_t}/z_t$ tend to
+$2p\eta\kappa A_0'$. Summation and taking logarithms give part 1.
+The same argument without the $x_t$ factor gives the fixed-key claim.
+Normalizing a nonzero scalar removes its magnitude exactly.
+
+For Adam write $r=\beta_1$, $b=\beta_2$ locally, and denote the
+positive first and second moment updates using $d_t$ by $m_t,v_t$,
+indexed from $t=0$ with previous moments zero. Cauchy--Schwarz gives
+\begin{equation}\label{eq:boundadam}
+ \frac{m_t}{\sqrt{v_t}}\leq
+ \frac{1-r}{\sqrt{(1-b)(1-r^2/b)}} .
+\end{equation}
+Bias factors are bounded above and away from zero. Therefore $x_t$
+increases by at most a constant. It diverges, since convergence to a
+finite positive limit would make both moment estimates converge to
+those of a positive constant. Consequently $d_t\to0$ and $v_t\to0$.
+
+For $\epsilon>0$, the function $x\mapsto\kappa x h(\kappa x^2)$ is
+$O(e^{-c x^2})$ for some $c>0$. In the first-moment convolution the
+most recent $\lfloor x_t/(2K_0)\rfloor$ steps have $x_j\geq x_t/2$,
+where $K_0>0$ bounds each step. Older terms are $O(e^{-c' x_t})$ by
+geometric decay (zero for $r=0$). Thus $\Delta x_t=O(e^{-c''x_t})$
+and $\Delta z_t=o(1)$. From \eqref{eq:tail}, $d_{t-1}/d_t\to1$.
+Eventually this ratio is below some $s>1$ with $rs<1$.
+Geometric domination of the convolution, including its finite initial
+segment, now gives $m_t/d_t\to1$. The claimed equivalent follows.
+
+For $\epsilon=0$ put $\gamma=-\log b/2$. First,
+$v_t\geq(1-b)d_0^2 b^t$ and, by splitting the first-moment sum at lag
+$j$, the contribution of lags at least $j$ to $m_t/\sqrt{v_t}$ is
+$O((r/\sqrt b)^j)$ by \eqref{eq:boundadam}. Fix a terminal time $T$.
+Let $i\leq T$
+be the first crossing of $p z_i\geq\gamma T+6\log(T+2)$, if any.
+Since the steps of $x$ are bounded, crossing this level has
+overshoot $O(\sqrt T)$ in the margin. For $t=i,\ldots,T-1$ all terms
+from indices at least $i$ contribute $O(T^{-5})$ to the ratio:
+indeed $x_j=O(T+1)$, $d_j=O(T^{-5}e^{-\gamma T})$ for
+$i\leq j\leq t$, and $\sqrt{v_t}\geq\sqrt{1-b}\,d_0 e^{-\gamma T}$.
+Meanwhile
+the older terms contribute $O((r/\sqrt b)^{t-i+1})$ by the lag bound.
+Thus $x_T-x_i=O(1)$, giving $p z_T\leq\gamma T+O(\sqrt T)$.
+
+Finally $d_t$ is eventually decreasing for the explicit losses
+\eqref{eq:tail} (differentiate their formulas). Hence
+$v_{t-1}\geq(1-b)d_t^2$ eventually and
+\[
+ 0\leq \log\frac{v_t}{b v_{t-1}}
+ =\log\left(1+\frac{(1-b)d_t^2}{b v_{t-1}}\right)
+ \leq K_2\frac{d_t}{\sqrt{v_t}}\leq K_3(x_{t+1}-x_t).
+\]
+The first inequality on the right uses boundedness of $d_t^2/v_{t-1}$;
+the second uses $m_t\geq(1-r)d_t$. Telescoping gives
+$\log v_t\leq t\log b+O(\sqrt t)$. Since $v_t\geq(1-b)d_t^2$,
+the tail formula gives $p z_t\geq\gamma t-O(\sqrt t)$.
+\end{proof}
+
+\paragraph{Reversing a sink.}
+In a free scalar gap, flipping the cross-entropy target to the rival
+group gives reverse derivative $w(z)$. For $z\geq0$ this is at least
+$1/(1+n)$; passage to nonpositive gap takes finitely many GD steps.
+In contrast on the balanced ray reverse GD multiplies both factors
+by $1-\eta\kappa w(z)$, positive for $\eta\kappa<1$. They approach
+zero without switching the winner in finite time. No optimizer-independent
+claim of finite-time reversal, or permanent lock-in, survives these two
+examples. In particular a perfectly normalized update can reverse
+direction immediately.
+
+\subsection{Decay is a constraint before it is an equilibrium}
+
+Let $W_{t+1}=\delta W_t-\eta U_t$ with
+$\delta=1-\eta\lambda\in[0,1)$, $\lambda>0$. This envelope includes
+$\delta=0$; the alignment result of Theorem~\ref{th:basin} excludes it.
+In a norm where
+$\|U_t\|\leq1$, iteration gives the sharp envelope
+\begin{equation}\label{eq:decay}
+ \|W_t\|\leq\delta^t\|W_0\|+(1-\delta^t)/\lambda.
+\end{equation}
+Use the entrywise maximum for signs and spectral norm for the partial
+polar factor $U V^\top$ of a compact SVD $G=U S V^\top$
+(the zero gradient maps to zero). Constant aligned steps attain the
+bound. An initial point outside the ball need not be inside at any
+finite time. Alternating unit directions have a limiting two-cycle of
+amplitude $\eta/(1+\delta)$, not a fixed point. With
+$1<\eta\lambda<2$ replace $\delta$ in the geometric sum by
+$|\delta|$; alternating signs attain radius $\eta/(2-\eta\lambda)$.
+At $\eta\lambda\geq2$ suitable forcing is unbounded.
+Adam ratios are not unit steps: e.g., two successive positive gradients
+$1,2$ at $\beta_1=0,\beta_2=1/2,\epsilon=0$ give second step ratio
+$2/\sqrt3$. The constant in \eqref{eq:boundadam} and bias corrections
+give a different envelope. At a converged scalar positive-gradient-magnitude
+state, $\lambda x=d/ (d+\epsilon)$, conditional on convergence and
+$d>0$. This is not a global convergence proof for AdamW.
+
+For a fixed direction $v$ of the sign updates on a free query,
+$q_\infty=v/\lambda$, so for independent Gaussian test keys
+\[
+ \lambda_*=\frac{|\beta|\sqrt{v^\top\Sigma v}}{u}.
+\]
+For nonzero variance this is the uncapped crossing if admissible;
+zero variance gives no positive crossing. Here phases are for
+ratios bounded away from the boundary. A worst-case bound replaces
+$v^\top\Sigma v$ by $\max_{v\in\{-1,1\}^d}v^\top\Sigma v$, by convexity
+in each coordinate. It is attained by constant corner steps. With
+$\Sigma$ the all-ones matrix in dimension two, $(1,1)$ and $(1,-1)$
+have variance factors 4 and 0. No threshold depending only on
+$N,d,\Sigma$ separates \emph{all} histories. For a spectral ball and
+$q=Wv$, the sharp worst-case deviation is
+$|\beta|\|v\|\sqrt{\|\Sigma\|_{\op}}/\lambda$ by rank-one alignment.
+
+\paragraph{A sharp coupled-penalty counterexample.}
+For scalar gap $x$, one rival, and cross-entropy, decoupled sign steps
+tend to $1/\lambda$. Putting $\lambda x$ inside the sign instead makes
+steps point toward the unique root
+$\lambda x_*=1/(1+e^{x_*})$. The two sides are strictly ordered on
+either side of the root, so the step lattice either hits it or cycles
+on its bracketing points. Here $x_*\sim\log(1/\lambda)$ as
+$\lambda\downarrow0$ by taking logs, versus $1/\lambda$. A scalar
+polar step is identical; embedding in a single active row and column
+gives the same matrix example. On the balanced bilinear cross-entropy
+ray, the coupled sign is instead governed by
+$\kappa h(\kappa x^2)-\lambda$ for $x>0$; a positive root exists
+exactly for $\lambda<\kappa n/(1+n)$. These statements use the
+penalized gradient, not weight decay applied after normalization.
+
+\section{The cap fold and a separate retrieval threshold}
+
+A bound on the range of scores and a bound on their derivative near
+the winning background token lead to different thresholds.
+Use $C\tanh(s/C)$ on each logit, not on the final gap.
+
+\begin{theorem}[Range, re-entry and signal]\label{th:cap}
+Use the tanh transform above, with the identity as uncapped comparison.
+In parts 2--3 Gaussian competitors are as in Theorem~\ref{th:edge}.
+\begin{enumerate}
+\item With $N$ competitors the supremal mass of a specified token is
+$(1+N e^{-2C})^{-1}$. It vanishes for $2C-L\to-\infty$,
+tends to $(1+e^{-v})^{-1}$ for $2C-L\to v$, and tends to one
+for $2C-L\to+\infty$. These are limits of the \emph{supremum}.
+\item With fresh Gaussian contrasts, $R=a u$, $B=0$, $C=cL$,
+fixed $a,c>0$, the background is frozen precisely when
+\begin{equation}\label{eq:fold}
+ b(a,c)=a\sech^2(2a/c)>1.
+\end{equation}
+Let $y_0$ solve $2y_0\tanh y_0=1$ on $(0,\infty)$ and put
+$a_0=\cosh^2 y_0$, $c_0=2a_0/y_0$. For $c<c_0$ there is no transition,
+at $c=c_0$ there is one critical contact, and for $c>c_0$ there
+is exactly one bounded open interval $(a_-,a_+)$ of freezing.
+At the fold set $a=a_0+sL^{-1/4}$, $c=c_0+tL^{-1/2}$ for fixed $s,t$.
+The critical laws of Theorem~\ref{th:edge} apply with
+\[
+ h=t/c_0-Ds^2,\quad
+ D=\frac{2\tanh y_0+2y_0\sech^2 y_0}{a_0 c_0},\qquad k=2.
+\]
+\item Add one token of contrast $\rho u$ to the $N$ Gaussian competitors.
+For a fixed profile $f(x)=c\tanh(2ax/c)$ or $2ax$ with positive
+parameters and fixed $\rho$, its weight tends to one
+if $f(\rho)>F$ and zero if $f(\rho)<F$. At equality the respective
+limits for $b<1$, $b=1$, $b>1$ are $1/(1+K)$, $1/(1+A)$ and one.
+For moving profiles of the same family with parameters tending to
+finite positive values, write $f$ for the limit, $b=f'(1)/2$,
+$b_N=f_N'(1)/2$, $F_N=\max_{[0,1]}(1-x^2+f_N(x))$. If the marked
+\emph{transformed} score equals $m_N+v+o(1)$ for fixed $v$, where
+\[
+ m_N=\begin{cases}
+ LF_N & b<1,\\
+ Lf_N(1) & \sqrt L(b_N-1)\to h\in\R,\\
+ Lf_N(1)-b_N\log D_L & b>1,
+ \end{cases}
+\]
+its limiting weight is $(1+Q e^{-v})^{-1}$ in law, with
+$Q=K,A(k,h),T_b$ respectively, evaluated at the limit profile.
+This includes constant sequences. No critical constant is asserted
+from $b_N\to1$ alone.
+\item For the cosine transfer let $D$ now denote dimension, with
+$D/L^3\to\infty$. Conditional on the
+unit query direction $v$, prescribed gain $0\le R\le K_0u$ (deterministic
+$K_0<\infty$) and training sample, the $N$ background keys are mutually
+independent Haar-uniform unit vectors on $S^{D-1}$. Thus the whole
+sample of keys is independent of the query, gain and training data.
+Use raw logits $\sqrt D\,R\,v^\top U_i$, and construct the mark
+separately with cosine $\rho u/\sqrt D$ for fixed $\rho$. Under
+the same gain and profile hypotheses as in parts 2--3, the Gaussian
+background and mark limits transfer conditionally, including the
+critical participation mean.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Each rival contributes at least $e^{-2C}$ relative to the marked token;
+opposite raw extremes approach equality. For growing $C$ one can, for
+example, take symmetric magnitudes $C\log(2+C)$ to make the discrepancy
+in the gap $o(1)$ as $C\to\infty$. A fixed cap never allows exact
+equality at finite scores.
+
+For Gaussian data the exact profile is $f(x)=c\tanh(2ax/c)$, increasing
+on $\R$ and concave for $x\geq0$. Its edge derivative gives \eqref{eq:fold}.
+At fixed $c$, writing $y=2a/c$, the derivative of $b$ with respect
+to $a$ is $\sech^2 y(1-2y\tanh y)$. The factor in parentheses decreases
+strictly from 1 to minus infinity. Also $b$ tends to zero at both
+ends of the positive $a$ axis. The maximum is $c/c_0$. At the contact
+$b_c=1/c_0$, $b_a=0$, $b_{aa}=-2D$, and
+$f''(1)=-4y_0\tanh y_0=-2$. Taylor expansion proves the stated layer.
+Finally the marked mass is exactly $(1+Ze^{-S_{\rm mark}})^{-1}$,
+so all three comparisons follow from Theorem~\ref{th:edge}, including the
+logarithmic centering difference on the frozen side. For moving
+parameters the profiles converge in $C^3$ on compact intervals. If
+$b<1$, the maximizers converge by uniform convergence and uniqueness;
+the centered saddle proof uses $x_{*,N}$, the same Gaussian majorant
+and $F_N-f_N(1)$ bounded below by a positive constant. If $b>1$, use
+$b_N$ in the edge expansion and choose a common $\gamma<1$ with
+$\gamma b_N>1$ bounded away from one. This gives the displayed moving
+centers. For finite detuning use part 3 of Theorem~\ref{th:edge} directly.
+The coupling proof of part 4 follows below.
+\end{proof}
+
+Figure~\ref{fig:fold} shows the two crossings at fixed cap coefficient.
+Approaching either crossing need not enter the critical layer. For
+example, even in the linear case $a_N=1-L^{-1/4}$ gives
+$\sqrt L(b_N-1)=-L^{1/4}$. The saddle is $L^{1/4}$ widths from the
+edge and $L(F_N-f_N(1))=\sqrt L$. Completing the square in
+\eqref{eq:int} gives truncated scaled mean tending to one and
+summand bound $e^{-\sqrt L}$, so $Ze^{-Lf_N(1)}\sim e^{\sqrt L}$
+in probability, not $1/2$.
+
+\begin{figure}[ht]
+\centering
+\setlength{\unitlength}{1pt}
+\begin{picture}(370,148)
+\footnotesize
+\put(28,18){\rule{316pt}{.5pt}}\put(28,18){\rule{.5pt}{120pt}}
+\put(350,15){$a$}\put(13,134){$c$}
+\multiput(88,15)(60,0){5}{\rule{.45pt}{6pt}}
+\put(85,3){1}\put(145,3){2}\put(205,3){3}\put(265,3){4}\put(325,3){5}
+\multiput(25,42)(0,24){4}{\rule{6pt}{.45pt}}
+\put(13,39){4}\put(13,63){5}\put(13,87){6}\put(13,111){7}
+\multiput(28,90)(6,0){51}{\rule{3pt}{.45pt}}
+\qbezier(92.80,131.67)(93.25,124.55)(93.70,119.16)
+\qbezier(93.70,119.16)(94.30,111.98)(94.90,106.75)
+\qbezier(94.90,106.75)(95.95,97.69)(97.00,91.95)
+\qbezier(97.00,91.95)(98.50,83.74)(100.00,78.87)
+\qbezier(100.00,78.87)(102.10,72.02)(104.20,68.24)
+\qbezier(104.20,68.24)(108.10,61.33)(112.00,58.67)
+\qbezier(112.00,58.67)(116.50,55.42)(121.00,54.39)
+\qbezier(121.00,54.39)(126.21,53.13)(131.41,53.20)
+\qbezier(131.41,53.20)(139.71,53.34)(148.00,54.92)
+\qbezier(148.00,54.92)(160.00,57.19)(172.00,60.61)
+\qbezier(172.00,60.61)(190.00,65.71)(208.00,71.63)
+\qbezier(208.00,71.63)(238.00,81.49)(268.00,91.79)
+\qbezier(268.00,91.79)(298.00,102.05)(328.00,112.25)
+\put(131.41,53.20){\makebox(0,0){$\bullet$}}
+\put(97.36,90){\makebox(0,0){$\bullet$}}\put(262.75,90){\makebox(0,0){$\bullet$}}
+\put(145,103){frozen background}
+\put(145,33){dispersed background}
+\put(39,72){liquid}\put(266,72){liquid again}
+\end{picture}
+\caption{The cap diagram, drawn from $c=2a/\operatorname{arcosh}\sqrt a$.
+Increasing the gain along $c=6$ crosses the boundary twice. Points
+denote the fold and the two crossings; the curve is analytic, not fitted.}
+\label{fig:fold}
+\end{figure}
+
+\paragraph{What the range obstruction misses.}
+The bound in part 1 implies the proposed washout for
+$C\leq(1-\epsilon)L/2$ regardless of signal. But even an unbounded
+raw signal cannot retrieve against Gaussian rivals when $c<F$,
+since its transformed score is at most $cL$. For fixed parameters with $c>F$ the
+\emph{strict-comparison boundary} on $\rho$ is
+\[
+ \rho_{\rm cap}=\frac{c}{2a}\operatorname{arctanh}(F/c).
+\]
+Above it the mark retrieves; below it the mass vanishes. At
+$\rho=\rho_{\rm cap}$ the equality laws of part 3 apply: in particular
+if $b>1$ then $\rho_{\rm cap}=1$ and the mark still retrieves.
+For $c=F$ the supremal mass has the equality limit in part 3 (here
+$F=c>f(1)$ forces the interior case). A simple deterministic counterexample
+to automatic lock-in above $L/2$ is a row of equal positive logits:
+all derivatives can be tiny while $M=1/(N+1)$. With all competitors
+zero, even the supremum is only $(1+N e^{-C})^{-1}$.
+The ceiling from part 1 is an upper bound, not a lower bound.
+In the Gaussian model with fixed $c$, making $a$ very large eventually
+\emph{loses} every fixed-strength signal: $F\geq3/4+f(1/2)$ with $3/4+f(1/2)\to3/4+c$
+whereas $f(\rho)\leq c$. This is the dispersed
+side of the second crossing.
+
+\paragraph{Plateau time.}
+Fix $n,C,\eta$ and a free scalar raw gap with symmetric logits. Reverse
+the cross-entropy target toward the competitors starting at $z_0\gg C$.
+Each decrease is $\eta w(g_C(z))\sech^2(z/(2C))$, asymptotic to
+$4\eta w(2C)e^{-z/C}$. Thus the number of steps to reach any fixed
+nonnegative cutoff below the start is asymptotic to
+\[
+ \frac{C}{4\eta w(2C)}e^{z_0/C}.
+\]
+Indeed the decrement of $e^{z/C}$ tends to $4\eta w(2C)/C$ at large
+$z$; sandwich it above a fixed large cutoff, then the remaining compact
+interval costs bounded time. On the forward balanced ray all the methods
+of Theorem~\ref{th:clock} reach the cap supremum in the limit without decay, including
+GD and positive-stabilizer Adam. A scalar sign reversal instead takes
+$\lceil z_0/\eta\rceil$ steps to reach zero or below. These are delay
+statements with fixed task and cap. The range transition at $L/2$ does
+not by itself imply a dynamical transition.
+
+\paragraph{A feasible uncapped design and its cost.}
+Normalize the effective Gaussian score deviation to $a u$, $0<a<1$.
+Then $M_{\rm noise}\to0$ and a signal $\rho u$ retrieves exactly when
+$2a\rho>1+a^2$ for convergence to one. For $\rho>1$ the admissible
+interval is
+\begin{equation}\label{eq:design}
+ \rho-\sqrt{\rho^2-1}<a<1 .
+\end{equation}
+There is no such liquid choice for $\rho\leq1$. In particular
+$a=0.6$, $\rho=1.25$ give a noise entropy fraction $0.64$ and signal
+excess $0.14L$. Here $\E Z=N^{1+a^2}$, so the expected missed mass is
+at most $N^{-0.14}$. For a prescribed entropy floor $H/L\geq h_0+o_{\PP}(1)$
+with $0<h_0<1$, the minimal strict signal threshold over liquid choices
+is $(2-h_0)/(2\sqrt{1-h_0})$, since $(a+a^{-1})/2$ decreases on $(0,1)$.
+This is context-scaled variance normalization, not a guarantee for
+fixed-dimensional cosine scores. It deliberately suppresses background
+focus. A requirement of nonvanishing noise focus would contradict it.
+At the exact critical gain $a=1$, any $\rho>1$ still retrieves and
+$M_{\rm noise}\to0$, but $H/L\to0$ as well.
+
+\paragraph{Proof of the cosine transfer in Theorem~\ref{th:cap}.}
+This readout transfers the gain, not the two-row projection in
+\eqref{eq:bridge}. Condition as in part 4 and couple $U_i=G_i/\|G_i\|$ with independent standard Gaussian
+vectors and $X_i=v^\top G_i$. For any fixed $p>0$, except on probability
+$O(N^{-p})$, uniformly in $i$ we have
+\[
+ |X_i|\leq C_p\sqrt L,\qquad
+ \left|\|G_i\|/\sqrt D-1\right|\leq C_p\sqrt{L/D}.
+\]
+Use a union bound and the Gaussian tail; the second bound follows by
+Chernoff from $\E e^{t\|G_i\|^2}=(1-2t)^{-D/2}$, giving
+$\PP(|\|G_i\|^2/D-1|>r)\leq2e^{-Dr^2/8}$ for $0<r<1$.
+Thus every score changes by at most $\epsilon_N=O(L^{3/2}/\sqrt D)=o(1)$,
+also after the 1-Lipschitz cap. Partition sums change by factors
+$e^{\pm\epsilon_N}$ and weight ratios lie in
+$[e^{-2\epsilon_N},e^{2\epsilon_N}]$. For the changed entropy $H'$,
+$|H'-H|\leq(e^{2\epsilon_N}-1)H+2\epsilon_N$ by comparing the two
+log probabilities term by term. These estimates give the claimed
+limits; for mean participation use the ratio bound to power $r$
+and charge the exceptional probability separately:
+$D_L O(N^{-p})=o(1)$ since $P_r\leq1$. The growth condition
+is sufficient, not claimed necessary. In particular this construction
+does not justify extrapolating a Gaussian law to fixed $D$.
+
+Rotational invariance alone allows one Haar key repeated $N$ times:
+then $M=1/N$. Even independent keys with covariance $I/D$ can fail.
+Take $D=\lceil L^4\rceil$, $v=e_1$ and keys uniform on the signed
+coordinate vectors $\{\pm e_j\}$. With high probability
+$(1+o(1))N/(2D)$ copies of $e_1$ tie at the top, so $M\to0$
+and $H/L\to1$ by $H\geq-\log M$. Independent equiprobable entries
+$\pm D^{-1/2}$ likewise give about $N/2$ ties. Both contradict the
+uncapped Gaussian prediction $\E P_2\to1/2$ at $a=2$, since $P_2\le M$.
+
+\section{Training a shared null output and transferring the gain}
+
+Consider $m$ heads with separate parameters in \eqref{eq:bridge}.
+The null token has input $e_+$ and value zero; each of $n$ ordinary
+tokens has orthogonal input $e_-$ and the same unit value. The input
+codes do not constrain projected keys to stay orthogonal. We allow the projected keys themselves
+to be orthogonal initially. Write $s_{\pm,h}=q_h^\top k_{\pm,h}/\sqrt d$,
+$T$ for identity or the tanh cap, and set
+\[
+ g_h=T(s_{+,h})-T(s_{-,h}),\quad
+ o_h=\frac{n}{e^{g_h}+n},\quad
+ \bar o=\frac{1}{m}\sum_h o_h,\qquad \mathcal L=\tfrac12\bar o^2 .
+\]
+The output is the mean of the heads and the target is zero.
+This loss couples the gradients even though normalization can remove a
+common scalar. With one row $Q=q^\top$ and a two-row matrix $K$,
+the raw logits are $QK^\top/\sqrt d$; the $n$ copies share a key
+parameter. Orthogonal input codes make the two rows independently
+trainable. We take a partial polar step separately on $Q$ and $K$.
+
+\begin{theorem}[An open sink basin and its probe boundary]\label{th:basin}
+For each training run fix positive integers $m,n,d$, a constant step
+$\eta>0$ and constant decay $\lambda\geq0$. Both SignGD and partial
+polar descent require $0\leq\eta\lambda<1$ throughout, including
+calibration; set $\delta=1-\eta\lambda$. Let $k=(k_+-k_-)/\sqrt2$ and
+$\kappa=\sqrt{2/d}$, suppressing the head index.
+\begin{enumerate}
+\item Suppose $q,k_+,-k_-$ lie in the same open coordinate orthant
+per head. With or without a cap, SignGD updates with
+$0\leq\eta\lambda<1$ stay in that orthant. Without decay each raw
+gap is $2\sqrt d\,\eta^2 t^2+O(t)$, and the null mass tends to
+one uncapped or to the cap supremum otherwise. With positive decay,
+$B_\infty=0$, $R_\infty=\sqrt d/\lambda^2$.
+\item For partial polar updates assume $0\leq\eta\lambda<1$ and
+$q^\top k>0$ in each head. Without a cap the two directions align
+and the raw gap is
+$\kappa\eta^2 t^2(1+o(1))$ without decay; with positive decay,
+$R_\infty=1/(\sqrt{2d}\lambda^2)$ and $B_\infty=0$.
+These conclusions extend to a cap on the invariant subspace
+$k_+=-k_-$. Without decay the null mass tends to one uncapped
+or to the cap supremum otherwise.
+\item For uncapped GD without decay, $q^\top k>0$ in every head
+suffices for all null masses to tend to one. In fact the raw gaps
+$z_h=2R_h$ synchronize: $z_h-z_j\to0$ and
+$e^{2z_h}/z_h\sim(4\eta\kappa n^2/m)t$.
+The all-zero parameters
+are stationary, with directions of strict decrease and increase.
+For a single uncapped head with $q=-k\ne0$ and $\eta\kappa<1$,
+GD converges to zero contrast and the mass tends to $1/(1+n)$.
+\item For either normalized rule in its stated basin take
+$0<\eta\lambda<1$ and the training limit first. Intersect every
+decay prescription below with $0<\lambda<1/\eta$; choose an
+admissible step for each task if parameters vary. Put $A_d=\sqrt d$ for signs
+and $A_d=1/\sqrt{2d}$ for partial polar. On fresh Gaussian probes
+the uncapped crossing and cap interval are respectively
+\[
+ \lambda_*=\sqrt{A_d/u},\qquad
+ \sqrt{\frac{A_d}{u a_+}}<\lambda<\sqrt{\frac{A_d}{u a_-}}
+ \quad(c>c_0).
+\]
+The interval describes capped freezing for fixed scaled gains;
+for convergent positive parameters off the boundaries use the limiting
+phase with the moving centers of Theorem~\ref{th:cap}. At a boundary use
+the critical law only if $\sqrt L(b_N-1)\to h\in\R$, with $b_N$
+computed at $a_N=A_d/(\lambda^2 u)$ and the actual cap coefficient
+(or $b_N=a_N$ uncapped). An uncapped liquid retrieval design
+takes $\lambda=\sqrt{A_d/(a u)}$ with \eqref{eq:design}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Write $D_\pm=T'(s_\pm)>0$ and $G=\bar o\,o_h(1-o_h)/(m\sqrt d)>0$.
+The exact negative gradients for one head are
+\begin{equation}\label{eq:matrix}
+ -\nabla_q\mathcal L=G(D_+ k_+-D_- k_-),\qquad
+ -\nabla_K\mathcal L=G(D_+,-D_-)^\top q^\top .
+\end{equation}
+For the sign case all three oriented vectors $q,k_+,-k_-$ update as
+$v\mapsto\delta v+\eta\sigma$ with the same orthant sign $\sigma$.
+Therefore $v_t=\delta^t v_0+\eta\sum_{i=0}^{t-1}\delta^i\sigma$.
+Substitute in \eqref{eq:bridge}. This also works with boundary zeros
+in the keys provided $q$ and $k_+-k_-$ have the strict common signs
+and the oriented keys have the corresponding weak signs. For example,
+$q=\varepsilon(1,1)$, $k_+=\varepsilon(1,0)$,
+$k_-=\varepsilon(0,-1)$ start with orthogonal keys and arbitrarily
+near uniform mass. One may even start the sign dynamics at exactly
+uniform mass with $k_+=k_-=0$ and $q$ strictly positive: the first
+key steps have opposite signs. This selection comes from the
+value loss, not spontaneous symmetry breaking of identical values.
+
+For polar descent $D_+=D_-$ in the stated settings. Removing the
+positive factors in \eqref{eq:matrix} and taking the compact polar
+of the rank-one matrix gives
+\[
+ q'=\delta q+\eta\widehat k,\qquad
+ k'=\delta k+\eta\widehat q,\qquad
+ (k_++k_-)'=\delta(k_++k_-),
+\]
+where hats denote unit directions. The angle stays below $\pi/2$. For clarity,
+let it be $\theta_t$, and write $r=\|q\|$, $s=\|k\|$.
+If $\theta_t=0$ the common direction is preserved. Otherwise both
+updated rays lie strictly inside the old cone: each is a positive
+combination of both boundary directions because $\delta>0$.
+Writing $\theta=\theta_t$, set
+\[
+ A(x,\theta)=\arctan\frac{\eta\sin\theta}{\delta x+\eta\cos\theta},
+ \qquad \alpha_t=A(r,\theta),\qquad \beta_t=A(s,\theta).
+\]
+These rotations from the two boundaries are in $(0,\theta)$, so
+$\theta_{t+1}=|\theta-\alpha_t-\beta_t|<\theta$. For positive decay
+$0<\delta<1$, after one step $r,s\in[\eta,R_{\max}]$ by acuteness
+and \eqref{eq:decay}, with $R_{\max}=\max(r_0,s_0,1/\lambda)$.
+Thus $0<A_-=A(R_{\max},\theta)\leq\alpha_t,\beta_t\leq
+A_+=A(\eta,\theta)<\theta$. Without crossing the decrease is at
+least $2A_-$. If $\alpha_t+\beta_t>\theta$, the decrease is
+$2\theta-\alpha_t-\beta_t\geq2(\theta-A_+)$. In either case
+\[
+ \theta_t-\theta_{t+1}\geq2\min\{A_-,\theta-A_+\}.
+\]
+This continuous lower bound has positive minimum on every
+$[\varepsilon,\theta_0]$ with $0<\varepsilon\leq\theta_0$.
+Hence even persistent crossing forces alignment. At the excluded
+endpoint $\eta\lambda=1$ the directions simply swap: nonparallel
+acute starts give a two-cycle and gain
+$\cos\theta_0/(\sqrt{2d}\lambda^2)$ after one step.
+Without decay the norm increments are between $\eta\cos\theta_0$
+and $\eta$ by projection and the triangle inequality. Thus if the
+limiting angle were positive both rotations would be of order $1/t$,
+eventually not crossing, contradicting summability of angle decreases.
+The two nested direction cones therefore shrink to a common ray.
+Projection gives
+$\delta r+\eta\cos\theta_t\leq r'\leq\delta r+\eta$ and likewise for
+$s$. Iteration gives $r,s\to1/\lambda$ or $r/t,s/t\to\eta$.
+The stated gains follow. Without decay the common shift is $O(t)$,
+so opposite extremes persist. With a cap and asymmetric keys the
+two derivatives can differ; no general polar alignment is claimed there.
+
+For uncapped GD the updates are $q'=q+\xi k$, $k'=k+\xi q$ with
+$\xi=\sqrt2\eta G>0$. Write $p=q+k$, $v=q-k$; these are multiplied
+by $1+\xi$ and $1-\xi$ respectively. Since $\|v_0\|<\|p_0\|$,
+their norm ratio stays below one uniformly. If $\sum_t\xi_t$ were
+finite for some head, both vectors would stay bounded, its off-mass
+and its complement would be bounded below, and $\bar o\geq o_h/m$
+would keep $\xi$ bounded away from zero. Thus the sum diverges.
+The factors $\xi$ are bounded, so $\|p_t\|\to\infty$ and
+$q^\top k=(\|p\|^2-\|v\|^2)/4\to\infty$. We can sharpen this to a common clock. Since $\xi_t\to0$ and
+$\sum_t\xi_t=\infty$, the product of
+$|1-\xi_t|/(1+\xi_t)$ tends to zero, so $\|v_t\|/\|p_t\|\to0$.
+For $z_h=\kappa q^\top k$ this gives
+$\|q\|^2+\|k\|^2\sim 2z_h/\kappa$. The exact update and its equivalent are
+\[
+ \Delta z_h=\kappa\xi(\|q\|^2+\|k\|^2)+\xi^2 z_h
+ \sim (2\eta\kappa n/m)\,z_h\bar o\,e^{-z_h}=o(1).
+\]
+Hence $\Delta(e^{z_h}/z_h)\sim(2\eta\kappa n/m)\bar o$.
+The sum of $\bar o$ diverges since $\sum\xi_t$ does. Summing over time
+shows that $e^{z_h}/z_h$ have pairwise ratios tending to one.
+Taking logs and using that the derivative of $z-\log z$ tends to one
+shows $z_h-z_j\to0$. Thus $\bar o\sim n e^{-z_h}$ for every head,
+and $\Delta(e^{2z_h}/z_h)\to4\eta\kappa n^2/m$ as asserted.
+At zero, opposite and equal
+factor perturbations give opposite signs of the gap and hence of the
+loss change. On $q=-k$ the multiplier $1-\xi$ lies in $(0,1)$
+under the stated step condition and is bounded away from one along
+the bounded orbit. This proves part 3. Finally,
+$a=R_\infty/u=A_d/(\lambda^2 u)$ and the common shift vanishes.
+Substitution in Theorems~\ref{th:edge} and~\ref{th:cap} proves part 4.
+\end{proof}
+
+\paragraph{What cannot be fixed with the same knob.}
+For uncapped scores at equilibrium the training null mass is exactly
+$(1+n e^{-2a u})^{-1}$. If $n$ stays fixed it tends to one even for
+the liquid design \eqref{eq:design}. If $n=N$, it tends to zero for
+every fixed $a$. To train a null token of fixed contrast to mass at
+least $1-\epsilon$ requires
+$2R\geq\log(n(1-\epsilon)/\epsilon)$, which at $n=N$ puts the
+uncapped Gaussian probe in the one-winner regime. Thus the strength
+assumption on a retrievable signal cannot be removed. A finite
+critical decay cannot simultaneously prohibit every learned null
+sink and preserve every needle.
+
+\paragraph{Time and context need not commute.}
+For balanced sign training without decay, $z=2R=\kappa(x_0+\eta t)^2$,
+so $t/\sqrt u\to\tau>0$ gives $a\to\kappa\eta^2\tau^2/2$.
+For zero-stabilizer Adam with fixed uncapped task,
+$t/u\to\tau>0$ gives $a\to-\tau\log\beta_2/(4p)$.
+For GD, $\log t/u\to\tau>0$ gives $a\to\tau/(2p)$.
+These statements are for the contrast ray with $B=0$ and fixed
+training multiplicity, not for a loss changing with $N$.
+In the sign basin with decay one can dispense with sequential limits:
+for fixed $d$, bounded initialization, $\lambda\asymp u^{-1/2}$
+and $0<\eta\lambda<1$,
+$\delta^t=o(L^{-1})$ implies $|a_t-a_\infty|=o(L^{-1})$ and
+$B_t=o(1)$ by the explicit solution. A common $o(1)$ error before
+the cap changes every transformed logit by $o(1)$ since the cap is
+1-Lipschitz. More precisely with this rate $B_t=o(L^{-3/4})$;
+on $\max_i|X_i|=O_{\PP}(u)$ the shift perturbs entropy by
+$o_{\PP}(\sqrt L)$ using $H=\log Z-\sum_i w_i S_i$ and the weight
+ratio bound $e^{\pm2|B_t|}$. The gain error can be absorbed directly
+in the critical-layer hypothesis. At the fold a relative decay change
+of order $L^{-1/4}$ changes $a$ on the same scale, with first-order
+factor $-2a_0$. None of the clock limits for $a$ alone supplies
+the required finite $h=\lim\sqrt L(b_N-1)$; one must check the drift
+at the actual time and decay.
+
+\section{Finite-context checks}\label{sec:checks}
+
+\paragraph{Protocol.}
+The companion verifier uses CPU NumPy and SciPy with one numerical thread,
+a fixed random stream (seed 931249), and log-domain Adam moments.
+For each $N=128,2048,32768$ it generates 1024 rows and evaluates six
+maps on the same draws, including the fold. This gives 3072 independent
+row draws and 18432 map evaluations, not 18432 independent samples.
+With or without a marked token, the code retains separate background
+statistics. It compares finite rows to finite predictions before asking
+about limiting constants.
+
+\subsection{An independent finite-size calculation}
+
+For $Y=e^S$ and $r>1$, independence and the integral for a negative
+power give the exact identity
+\begin{equation}\label{eq:finite}
+ \E P_r=\frac{N}{\Gamma(r)}\int_\R
+ \E[(e^vY)^r e^{-e^vY}]
+ \left(\E e^{-e^vY}\right)^{N-1}dv .
+\end{equation}
+It holds even when moments of $Y$ are large: use Tonelli with
+nonnegative integrands. For all six maps and all three sizes we
+evaluate this at $r=2,3$ by rounding $S=T(RX)$ to a mesh
+$\Delta=1/512$ and convolving bin probabilities with the two scalar
+kernels using a zero-padded FFT. We repeat at $1/256$. Here $T$ is the
+identity or the cap. Set $J=\lceil T(9R)/\Delta\rceil$.
+Retain complete bins centered at $j\Delta$, $-J\le j\le J$, with
+edges $(j\pm1/2)\Delta$. Their probabilities are differences of
+$\mathcal F(T^{-1}(\cdot)/R)$, reflecting by symmetry for accuracy.
+For the cap use $T^{-1}(s)=C\operatorname{arctanh}(s/C)$ inside
+$(-C,C)$ and signed infinity at or beyond the endpoints.
+The second kernel is computed via $1-\E(1-e^{-e^vY})$ for small
+arguments. The following bounds concern the mathematical discretization,
+not machine rounding.
+
+Only mass beyond the outer half-bin edges is placed at logit
+zero (array index $J$). Since the retained range covers $T([-9R,9R])$,
+this costs at most $2N(1-\mathcal F(9))$ by coupling. The floating
+residual includes summation error; we check nonnegativity and total
+mass after correction. From $\partial_{S_i}P_r=r w_i(w_i^{r-1}-P_r)$ the gradient
+has one-norm at most $r/2$ (mean absolute deviation of a variable
+in $[0,1]$ is at most $1/2$). Nearest rounding therefore costs at
+most $r\Delta/4$. Conditional on a realized row, the complete
+integrand including the sum over distinguished indices is
+$P_r g(v+\log Z)$ with $g(x)=\exp(rx-e^x)/\Gamma(r)$.
+Its second derivative has integral in absolute value at most $2r$,
+since for a gamma variable of shape $r$ and unit rate
+$\E[(r-Y)^2+Y]=2r$. The composite trapezoid error is bounded by
+$r\Delta^2/4$ using the integral remainder. With this $J$,
+our endpoints lie at or outside $-J\Delta-\log N-22$ and $J\Delta+5$.
+The omitted tails are bounded by gamma probabilities below $e^{-22}$
+and above $e^5$. Including both endpoints with full weight rather than
+half adds at most $\Delta(g(-22)+g(5))/2$ for $r=2,3$.
+The resulting analytic budget is below $0.0015$ at the finer mesh.
+No interval guarantee is made for the FFT implementation. The
+operational tests require mesh agreement within $0.003$ and agreement
+of simulation with the fine calculation within $0.003$ plus five
+sample standard errors. These are diagnostics, not a multiple-testing
+confidence statement. Across 18 designs and two moments, the largest
+absolute mesh discrepancy was below $3.4\cdot10^{-8}$ and the largest
+simulation discrepancy was below $1.664$ sample standard errors.
+
+\begin{table}[ht]
+\centering\small
+\caption{Background at $N=32768$. Parentheses are Monte Carlo standard
+errors. The finite integral uses the same transformed score as the simulation.
+The last column is the asymptotic mean, not a finite-size target.}
+\label{tab:rows}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+$(a,c)$ & mean $H/L$ & mean $P_2$ (s.e.) & \eqref{eq:finite} & limit $P_2$ mean\\
+\midrule
+$(0.6,\infty)$ & .6493 & .0165 (.0011) & .0159 & .0000\\
+$(1,\infty)$ & .3147 & .1909 (.0061) & .1901 & .0000\\
+$(2,\infty)$ & .1026 & .5568 (.0085) & .5540 & .5000\\
+$(2,6)$ & .1552 & .4128 (.0079) & .4111 & .2428\\
+$(5,6)$ & .2104 & .2558 (.0052) & .2547 & .0000\\
+$(a_0,c_0)$ & .2211 & .2827 (.0067) & .2816 & .0000\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{What has not converged.}
+At $c=6$ the analytic crossings are about $1.1560$ and $3.9125$;
+the contact is $(a_0,c_0)\simeq(1.7235,4.4668)$.
+The re-entrant row at $a=5$ has maximum-weight exponent only about
+$0.0342$. Its mean participation in Table~\ref{tab:rows} is still
+large. Even the uncapped frozen row is measurably above $1/2$.
+The fold Taylor check evaluates the deterministic formula at
+$L=10^{12}$, \emph{not} a simulation of that context.
+
+\paragraph{A separate critical-mean diagnostic.}
+To probe the rare-row constant without simulating enormous rows, put
+$x=1+y/(2L)$, $d\mu=e^{-y-y^2/(4L)}dy/D_L$ and
+$z=\exp(v+L[f_N(x)-f_N(1)])$. In \eqref{eq:finite} change the score
+origin and write $m_0=\int(1-e^{-z})d\mu$, $m_r=\int z^re^{-z}d\mu$.
+We approximate the factor $(1-m_0/N)^{N-1}$ by $e^{-m_0}$ and
+integrate $D_L m_r e^{-m_0}/\Gamma(r)$ over $-28\le v\le8$.
+On $-100\le y\le64$ use the full kernels; on
+$-20\sqrt L\le y<-100$ retain only $z$ in the complement and omit
+the power kernel. Composite Gauss--Legendre orders 6 and 10 test mesh
+sensitivity, not these approximations. At $L=400,10^4,10^6$, the
+fold estimates for $D_L\E P_2$ are $2.9412,2.8522,2.8308$ versus
+$2\sqrt2$; for $(s,t)=(1,1)$ they are $3.1091,2.8513,2.7382$
+versus $2.6927$. These are diagnostics, separate from the finite-row
+error budget.
+
+For a limit-law cross-check we separately sample 24000 size-biased
+stick partitions at $\theta=1/2$ \cite{pitman}, using 256 independent
+$\mathrm{Beta}(1-\theta,j\theta)$ fractions per partition.
+The partial means of $P_2,P_3,P_4$ are about $.4990,.3740,.3116$
+against $.5,.375,.3125$; the average residual-squared correction is
+below $.00005$. Charging the residual to one atom bounds the omitted
+moment above. The frequency of an atom above one half is $.6353$
+against $2/\pi$. The bounds on truncation do not bound sampling error.
+
+\subsection{Testing the clock and the bridge}
+
+For the clock tests $x_0=.25$, $\kappa=1$, $n=7$, $\eta=.025$;
+Adam uses $\beta_1=.9$. At $\beta_2=.98$ the uncapped cross-entropy
+gaps after 32768 steps are about $11.70$ (GD), $671498.30$
+(sign and exact scalar polar), $340.37$ (zero stabilizer) and
+$31.12$ (stabilizer $10^{-8}$). Positive stabilizer is not an
+instantaneous switch to the GD curve. At $T=131072$ the zero-stabilizer
+uncapped slopes $z_T/T$ versus \eqref{eq:adam} are
+\[
+\begin{array}{c|ccc}
+ \beta_2 & .95 & .98 & .999\\\hline
+ \text{observed} & .025714 & .010183 & .000598\\
+ \text{limit} & .025647 & .010101 & .000500
+\end{array}
+\]
+The last relative discrepancy is about 20 percent. The verifier also
+tests the squared loss and a cap of 2. Its absolute margin tolerance of
+25 for these nine cases is a regression threshold, not a proved
+finite-time remainder. Scalar polar and sign trajectories coincide
+by definition; the matrix test uses a separate compact SVD.
+
+For a finite-horizon calibration check, evaluate \emph{every}
+$\eta=2^j$, $-17\leq j\leq2$, for 128 steps, uncapped cross-entropy,
+and minimize squared distance of the terminal mass to $.9$.
+The best grid points are $1/32$ for GD and $1/64$ for the other four
+rules, zero endpoint selections in five scans. All 100 entries including
+saturated runs are retained. This objective asks how well a prescribed
+mass can be set, not which optimizer minimizes training loss fastest.
+Indeed the sign training loss itself decreases with step size on this
+ray and would select the upper endpoint on any finite grid.
+
+Two heads in dimension two use the coupled loss with seven rivals.
+Central differences with step $10^{-5}$ check all twelve coordinates
+with and without a unit cap (maximum absolute discrepancy below
+$2\cdot10^{-10}$). At $\lambda=.5$, $\eta=.06$, after 640 steps
+the uncapped sign and polar gains are $5.65685$ and $2.00000$ to
+five decimals, with corresponding null masses $.99991$ and $.88636$.
+With the cap, sign gives $.51351$, close to its range ceiling.
+The asymmetric capped polar run is exploratory.
+
+A separate unit-cap test starts with $q=(1,.2)$,
+$k_+=-k_-=(.2,1)$ and $\lambda=.5$. After each block SVD step we
+check the key sum to $10^{-12}$ and store the antisymmetric contrast
+to suppress transverse roundoff. With $\delta=.05$ the signed angle
+changes from $1.1760$ to $-1.1170$ radians on the first step and
+shrinks in magnitude below $10^{-10}$ by step 256, with $R$ near 2.
+At $\delta=0$ it alternates without shrinking and $R=10/13$.
+The symmetry restriction matters even numerically. For instance at
+the aligned equilibrium $q=2v$, $k_\pm=\pm\sqrt2\,v$ with unit $v$,
+perturb both keys by $bv$. The new common coordinate is
+$\delta b+\eta(D_+-D_-)/(2\sqrt{D_+^2+D_-^2})$ by the polar
+factor in \eqref{eq:matrix}. Since $D_\pm=\sech^2(\pm2+\sqrt2 b)$,
+its derivative at zero is $\delta-2\eta\tanh 2<-1$ for $\eta=1.9$.
+Exact invariance need not mean transverse stability.
+
+For uncapped GD, at 32768 steps the two gaps are about $8.52$ and
+$8.53$, with $e^{2z_h}/(98 t z_h)$ about $.915$ and $.942$ versus
+the common limit one. The reduced recurrence is checked against the
+full matrix at step 640. Separately a sign head is trained
+for 2048 steps with one rival using the full matrix-loss gradient
+at each calibrated decay, with the same transform in training and
+evaluation. We project eight fresh Gaussian rows per size through
+the two-row key map, reusing them across four gains and two transforms
+(192 evaluations over three sizes). The untransformed scores agree
+with the analytic calibration to within $10^{-6}$. A separate sphere check at $D=\lceil L^5\rceil$ samples
+the orthogonal squared length as an independent chi-square variable
+with $D-1$ degrees of freedom and checks the uniform coupling inequality.
+These are fixed test designs, not trials on a language corpus.
+
+\paragraph{Integrity checks.}
+The verifier compiles one changed source expression per kernel
+via the Python syntax tree and temporarily replaces the live function
+binding. Only the specified invariant failure counts; the original
+is restored even on error. All six changes (edge, cap range, signed
+step, Adam slope, partition moment and polar rank cutoff) are detected.
+The certificate records source hashes, seeds, summaries, grid entries
+and residual checks. The verifier compares every numeric column of
+Table~\ref{tab:rows} with the JSON values formatted once to four
+decimal places.
+These tests measure sensitivity, not proof completeness.
+
+\paragraph{Anonymous replay.}
+Exact target: CPython 3.13.5, NumPy 2.5.5 (Accelerate), SciPy 1.18.1,
+Darwin 24.6.0 arm64, CPU only. Before numerical imports the script
+sets the following variables to one and clears both CUDA and HIP
+device visibility:
+\begin{verbatim}
+OMP_NUM_THREADS OPENBLAS_NUM_THREADS VECLIB_MAXIMUM_THREADS
+MKL_NUM_THREADS NUMEXPR_NUM_THREADS BLIS_NUM_THREADS
+\end{verbatim}
+With the verifier in \texttt{code/}, the certificate in
+\texttt{evidence/} and this source in \texttt{blind/}, run
+\begin{verbatim}
+python -B code/verify_attention_sink.py --check
+python -B code/verify_attention_sink.py --check-numeric
+\end{verbatim}
+For the same three files in one directory omit \texttt{code/}.
+Both checks regenerate in memory without writing the reference.
+The first compares bytes. The second reruns the invariants and
+requires the same structure, source digests, discrete data and
+table, allowing floating differences up to the larger of $10^{-8}$
+absolute and $10^{-7}$ relative. It does not promise agreement for
+different random streams. Only explicit \texttt{--write} replaces
+the certificate.
+
+\section{Interpretation and limits}
+
+The background law is controlled by the slope of the transformed score
+at its extreme, whereas a marked token competes against the total
+partition sum. A cap can reduce that slope without preserving a signal.
+The learned gain maps these two comparisons to decay only after a
+direction and a training basin are specified. In particular the same
+decay can permit a null-output sink and rule out freezing of fresh
+noise. The results do not cover changes to trained values, cancellation
+between opposed head outputs, dependence created by training on the
+probe, stochastic minibatches, approximate polar iterations, or a
+fixed-dimensional sphere in place of the Gaussian background.
+Those changes can affect the phase boundary itself. No claim of
+empirical superiority or automatic reversibility follows.
+
+\begingroup\small\raggedright
+\begin{thebibliography}{99}
+\setlength{\itemsep}{3pt}
+\bibitem{derrida} B. Derrida. Random-energy model: An exactly solvable model of disordered systems. \emph{Phys. Rev. B} 24, 2613--2626, 1981.
+\bibitem{ruelle} D. Ruelle. A mathematical reformulation of Derrida's REM and GREM. \emph{Commun. Math. Phys.} 108, 225--239, 1987.
+\bibitem{pitman} J. Pitman and M. Yor. The two-parameter Poisson-Dirichlet distribution derived from a stable subordinator. \emph{Ann. Probab.} 25, 855--900, 1997.
+\bibitem{ben} G. Ben Arous, L. V. Bogachev and S. A. Molchanov. Limit theorems for sums of random exponentials. \emph{Probab. Theory Relat. Fields} 132, 579--612, 2005.
+\bibitem{bkl} A. Bovier, I. Kurkova and M. L\"owe. Fluctuations of the free energy in the REM and the $p$-spin SK models. \arx{cond-mat/0007175}.
+\bibitem{monthus} C. Monthus and T. Garel. On the critical weight statistics of the random energy model and of the directed polymer on the Cayley tree. \arx{cond-mat/0703017}.
+\bibitem{resnick} S. I. Resnick. \emph{Extreme Values, Regular Variation, and Point Processes}. Springer, 1987.
+\bibitem{gg} A. Giorlandino and S. Goldt. Two failure modes of deep transformers and how to avoid them: a unified theory of signal propagation at initialisation. \arx{2505.24333}.
+\bibitem{scale} B. Anson, X. Wang and L. Aitchison. Scale-invariant attention. \arx{2505.17083}.
+\bibitem{hilton} S. Hilton-Jones, T. J. Norman and Z. Zhu. Modelling attention with Aitchison geometry: token distinguishability and temperature scaling. \emph{PMLR} 306, 2026.
+\bibitem{hayase} T. Hayase and R. Karakida. A model-agnostic scaling rule behind the critical inverse temperature in softmax self-attention. \arx{2605.12697v2}.
+\bibitem{chen} S. Chen, Z. Lin, Y. Polyanskiy and P. Rigollet. Critical attention scaling in long-context transformers. \arx{2510.05554}.
+\bibitem{bruno} G. Bruno, S. Chen, Z. Lin, Y. Polyanskiy and P. Rigollet. Scaling limits of long-context transformers. \arx{2605.08505}.
+\bibitem{luc} C. Lucibello and M. M\'ezard. The exponential capacity of dense associative memories. \arx{2304.14964}.
+\bibitem{xiao} G. Xiao et al. Efficient streaming language models with attention sinks. \arx{2309.17453}.
+\bibitem{bond} Y. Bondarenko, M. Nagel and T. Blankevoort. Quantizable transformers: removing outliers by helping attention heads do nothing. \arx{2306.12929}.
+\bibitem{gu} X. Gu et al. When attention sink emerges in language models: an empirical view. \arx{2410.10781}.
+\bibitem{guo} T. Guo et al. Active-dormant attention heads: mechanistically demystifying extreme-token phenomena in LLMs. \arx{2410.13835}.
+\bibitem{bar} F. Barbero et al. Why do LLMs attend to the first token? \arx{2504.02732}.
+\bibitem{ran} Y. Ran-Milo. Attention sinks are provably necessary in softmax transformers: evidence from trigger-conditional tasks. \arx{2603.11487}.
+\bibitem{grad} Y. Chen, Z. Lin and Q. Yao. Attention sinks induce gradient sinks: massive activations as gradient regulators in transformers. \arx{2603.17771}.
+\bibitem{varre} A. Varre, M. Rofin and N. Flammarion. Gradient flow polarizes softmax outputs towards low-entropy solutions. \arx{2603.06248}.
+\bibitem{henry} A. Henry et al. Query-key normalization for transformers. \arx{2010.04245}.
+\bibitem{vel} P. Veli\v{c}kovi\'{c} et al. Softmax is not enough (for sharp size generalisation). \arx{2410.01104}.
+\bibitem{ssmax} K. M. Nakanishi. Scalable-softmax is superior for attention. \arx{2501.19399}.
+\bibitem{yarn} B. Peng et al. YaRN: efficient context window extension of large language models. \arx{2309.00071}.
+\bibitem{gemma} Gemma Team. Gemma 2: improving open language models at a practical size. \arx{2408.00118}.
+\bibitem{soudry} D. Soudry et al. The implicit bias of gradient descent on separable data. \arx{1710.10345}.
+\bibitem{lyu} K. Lyu and J. Li. Gradient descent maximizes the margin of homogeneous neural networks. \arx{1906.05890}.
+\bibitem{adam} D. P. Kingma and J. Ba. Adam: a method for stochastic optimization. \arx{1412.6980}.
+\bibitem{zhang} C. Zhang, D. Zou and Y. Cao. The implicit bias of Adam on separable data. \arx{2406.10650}.
+\bibitem{fan} C. Fan, M. Schmidt and C. Thrampoulidis. Implicit bias of spectral descent and Muon on multiclass separable data. \arx{2502.04664}.
+\bibitem{lisign} B. Li et al. On the optimization and generalization of two-layer transformers with sign gradient descent. \arx{2410.04870}.
+\bibitem{vasu} B. Vasudeva, P. Deora and C. Thrampoulidis. Implicit bias and fast convergence rates for self-attention. \arx{2402.05738}.
+\bibitem{gron} E. Gronich and G. Vardi. The implicit bias of Adam and Muon on smooth homogeneous neural networks. \arx{2602.16340}.
+\bibitem{vaswani} S. Vaswani, Y. Sun and R. Babanezhad. Convergence of steepest descent and Adam under non-uniform smoothness. \arx{2605.30648}.
+\bibitem{fansz} C. Fan and C. Szepesv\'ari. On the two faces of Adam in separable linear classification. \arx{2609.33904}.
+\bibitem{losh} I. Loshchilov and F. Hutter. Decoupled weight decay regularization. \arx{1711.05101}.
+\bibitem{xie} S. Xie and Z. Li. Implicit bias of AdamW: $\ell_\infty$ norm constrained optimization. \arx{2404.04454}.
+\bibitem{muon} L. Chen, J. Li and Q. Liu. Muon optimizes under spectral norm constraints. \arx{2506.15054}.
+\bibitem{zhai} S. Zhai et al. Stabilizing transformer training by preventing attention entropy collapse. \arx{2303.06296}.
+\bibitem{anson} B. Anson and L. Aitchison. Controlling changes to attention logits. \arx{2511.21377}.
+\bibitem{kimi} Kimi Team. Kimi K2: open agentic intelligence. \arx{2507.20534}.
+\end{thebibliography}
+\endgroup
+\end{document}

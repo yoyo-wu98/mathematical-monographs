@@ -1,0 +1,1954 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+% Monograph R4b | Shuang (Yoyo) Wu, Bank of China
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm,headheight=16pt,headsep=8mm,footskip=12mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,array}
+\ifx\XeTeXversion\undefined
+\newcommand{\paperfigure}[2]{\leavevmode\pdfximage width #1\linewidth{#2}\pdfrefximage\pdflastximage}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfinfo{/Title (Bures-Wasserstein transport for microscaled bilinear maps) /Author <536875616e672028596f796f292057752c2042616e6b206f66204368696e61>}
+\else
+\usepackage{graphicx}
+\newcommand{\paperfigure}[2]{\includegraphics[width=#1\linewidth]{#2}}
+\AtBeginDvi{\special{pdf:docinfo << /Title (Bures-Wasserstein transport for microscaled bilinear maps) /Author <536875616e672028596f796f292057752c2042616e6b206f66204368696e61> >>}}
+\fi
+\newcommand{\R}{\mathbb R}
+\newcommand{\Pd}{\mathbb S_{++}}
+\newcommand{\F}{\mathcal F}
+\newcommand{\mx}{\mathcal E_{\mathrm{MX}}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prb}{\mathbb P}
+\newcommand{\KL}{\operatorname{KL}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\claim}[1]{\par\medskip\noindent\textbf{#1.}\ }
+\newcommand{\fin}{\hfill$\square$\par}
+\newcommand{\pf}{\par\noindent\textit{Proof.}\ }
+\newcommand{\tp}{^{\mathsf T}}
+\newcommand{\itp}{^{-\mathsf T}}
+\newcommand{\ms}{M^*}
+\newcommand{\mr}{M_\rho^*}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\Var}{Var}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlength{\emergencystretch}{2.5em}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\parskip}{1.6pt}
+\AtBeginDocument{\setlength{\abovedisplayskip}{9pt plus 2pt minus 4pt}
+\setlength{\belowdisplayskip}{9pt plus 2pt minus 4pt}}
+\allowdisplaybreaks[2]
+\raggedbottom
+\pagestyle{myheadings}
+\markright{\small\sffamily BILINEAR TRANSPORT\quad / \quad R4b\hfill Shuang Wu\quad}
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\small\scshape Optimization, information and numerical evidence \quad / \quad Revision R4b}\\[12pt]
+{\LARGE\bfseries Bures--Wasserstein transport for\\[4pt] microscaled bilinear maps\par}
+\medskip
+{\large Robust metrics, finite scale grids and projection error}\\[14pt]
+Shuang (Yoyo) Wu\quad$\cdot$\quad Bank of China
+\end{center}
+\begin{abstract}
+A dual change of coordinates preserves an inner product, but what does
+it optimize after quantization? We separate a metric, a choice of output
+blocks and a finite codebook. In a closed Bures--Wasserstein ball the
+optimal trace-product metric is the nominal transport plus a scalar
+identity. For equal blocks we classify every minimizer, including
+independent block scalings. A missing rotation can reverse the ranking
+even before rounding. We derive a spectrum-dependent Gaussian
+two-message converse and certify finite-grid errors by interval
+arithmetic. On independent standard normal blocks a shell-minimax RMS
+policy beats maximum scaling for MXFP4 and loses for unit-gain NVFP4.
+In historical CPU replay on Qwen2.5-0.5B, a rank-64 approximation improves on
+a signed local rotation in all 168 English projections in each format.
+The corresponding unrefitted improvement predictions have $R^2=-.2174$
+and $.9019$. The difference between ranking and calibration matters:
+neither a small trace product nor a sharp information converse certifies
+deployed loss.
+\end{abstract}
+
+\section{Three objectives and a common convention}
+% CONTRACT
+All vectors supplied to a linear layer are rows. For $X\in\R^{m_x\times d}$
+and $W\in\R^{m_w\times d}$, set
+\begin{equation}
+ T=T_W,\quad T_X=T^{-\mathsf T},\quad T_XT_W\tp=I_d,\quad
+ (XT_X)(WT_W)\tp=XW\tp,\qquad M=TT\tp .
+\tag{1}
+\end{equation}
+Testing coordinate rows proves necessity of duality for all operands.
+Write $A=H_X,\ B=H_W\in\Pd^d$ unless explicitly relaxed. For raw
+sums they are $X\tp X,W\tp W$; for mean entry error divide by $m_x,m_w$
+respectively. Population moments and a weighted pullback will be identified
+where used. Rescaling either Gram rescales the score and changes the
+canonical representative of a ray. Set
+\begin{equation}
+ \begin{aligned}[b]
+ \F&=\|A^{1/2}B^{1/2}\|_*=\tr\big((B^{1/2}AB^{1/2})^{1/2}\big),\\
+ J(M)&=a_M b_M,\qquad a_M=\tr(AM^{-1}),\quad b_M=\tr(BM).
+ \end{aligned}
+\tag{2}
+\end{equation}
+The trace in the fidelity is taken \emph{after} the matrix root.
+Let $P_b$ project onto block $b$ of $G$ lanes, $d=KG$. Write
+$x_b=\tr(P_b T^{-1}AT^{-\mathsf T})$, $y_b=\tr(P_b T\tp BT)$.
+With bars denoting block averages,
+\begin{equation}
+ \mx(T)=\sum_b x_by_b=J(M)/K+\sum_b(x_b-\bar x)(y_b-\bar y).
+\tag{3}
+\end{equation}
+A constant trace vector on either side suffices for equality with the
+balanced proxy. The correction may have either sign. Neither number
+is itself a rounded mean squared error (MSE). Under the conditional
+law in B4, the multiplier on (3) is $\eta/G$ before the Taylor half,
+so a balanced mean-entry proxy is $\eta J/d$. B1 instead bounds total
+inner-product error; divide by $d$ for a per-lane value.
+
+\clearpage
+% DELTA
+\subsection*{Prior-art delta table}
+The comparisons below specify the domain of each claim. They do not
+establish first-publication priority. Reference keys are given at the end.
+\begin{center}\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}L{.10\linewidth}L{.235\linewidth}L{.26\linewidth}L{.335\linewidth}@{}}
+\hline
+Result & Precedent & Change of assumptions or target & What follows here\\\hline
+A1 & Bhatia--Jain--Lim [BJL], Thms.\ 1, 2(ii) & SPD trace product; also allow a singular second Gram & Classical value and ray; rank limits and a dense-read obstruction. No new fidelity identity.\\[4pt]
+A2 & WUSH [W] (5)--(8), (20)--(21), (28)--(29); Horn, Davies--Higham [H] & From one joint balance to every real $d$, $K\mid d$ and independent block units & Full equality set and slack; WUSH has the same ray, a different raw gauge for $m_x\ne m_w$.\\[4pt]
+A3.1 & Schur--Horn, Haar moments [H,Q]; QuaRot, SpinQuant [R] & Same rotation on two Grams; actual block sum & Finite correction, sharp separate-spectrum wall and fixed-pair obstruction.\\[4pt]
+A3.2 & SmoothQuant [R]; Cauchy & Fixed axes, channel peaks versus moments & Correlation test and exact crest penalty.\\[4pt]
+A3.3 & Truncated spectral transforms; Kantorovich inequality & Nested transport modes after diagonal balancing; minimize $J$, not distance & Weighted RMS tail, exact gain ordering and counterexamples.\\[4pt]
+A3.4 & FlatQuant [R]; Wiesel, Zhang, Franks et al. [K] & Trace product rather than matrix-normal likelihood; exact half steps & Unique normalized limit and unbounded pure tensor versus diagonal gap.\\[4pt]
+A3.5 & Nuclear norm duality & One input, weighted PSD output Grams & Sharp sharing interval with equality cases.\\[4pt]
+A4 & [BJL], WUSH, quadratic Wasserstein DRO [DRO] & Adversarial covariance in a closed BW ball; optimize metric as well & Unique adverse covariance, shifted metric ray; two proofs including augmented A1.\\[4pt]
+A5/B4 & Sao et al.\ [S], Thm.\ 3.3, Cor.\ 3.4; gauge sharing &
+Entry variances and weighted outputs in [S]; here allow dependence within each operand &
+A5: full conditional second moments, isotropic reduction and contraction axes. B4: grouped metric attainment and loss budgets.\\[4pt]
+A5 & Smooth SGD [GL], separable moments & Independent conditional errors on the contracted axis & Exact variance coefficient and limits of the resulting descent certificate.\\[4pt]
+B1 & Ordentlich--Polyanskiy [OP]: finite $n,R_1,R_2$, posterior decoder and error; [Z] & Heterogeneous weighted singular modes with private information constraints & Exact relaxation and sharp spectrum-free obstruction; no new iid transition.\\[4pt]
+B2 & Gamma proportions, Hanson--Wright [Q] & Condition on input; compare global Haar and signed block mixing & Finite constants and a spike diagnostic; background tools.\\[4pt]
+B3 & [MX,NV], Fasoli et al., Four Over Six, OSFP4 [FP] & Exact scale grids, two raw-target domains, fixed gain & Certified shell minimax and Gaussian moments; policy reversal, not optimal hardware scaling.\\[4pt]
+B4 & BRECQ [BR], Taylor and Fisher identities & Two noisy operands, frozen weights and explicit bias budget & Grouped attainment, conditional loss interval and failure of naive substitution.\\\hline
+\end{tabular}
+\end{center}
+The empirical comparisons test layer reconstruction, not a new optimizer
+for language-model likelihood. Sections A1--A5 concern a surrogate;
+B1 is invariant to changing the metric, B2--B3 study directions and
+rounding, and B4 specifies when the surrogate measures loss.
+
+\clearpage
+\section{Geometry of paired transforms}
+% A1
+\subsection{A1. A ray, not a choice of blocks}
+For $P,Q\succ0$ write $P\#_tQ=P^{1/2}(P^{-1/2}QP^{-1/2})^tP^{1/2}$
+and $\#=\#_{1/2}$. The affine-invariant metric
+$g_M(U,V)=\tr(M^{-1}UM^{-1}V)$ is invariant by congruence.
+Its connection is $D V[U]-(UM^{-1}V+VM^{-1}U)/2$: the correction
+is symmetric and the two derivatives of the inverses in $g$ give
+metric compatibility. Thus $M^{-1}\dot M$ is constant along geodesics.
+Whiten the initial point to see that the unique joining path is
+$P\#_tQ$. In log coordinates the whitened exponential differential
+multiplies entry $ij$ by $\sinh(u)/u\ge1$, $u=(z_i-z_j)/2$ in the
+eigenframe of the log, by integrating $e^{(1-s)Z}Ue^{sZ}$ over $[0,1]$.
+The continuous value at zero is one. Length therefore dominates log
+displacement from identity, attained radially. Closed balls are compact
+and the log chart is global. Substituting constant fields into the
+connection at identity gives $R(U,V)W=-[[U,V],W]/4$ and sectional
+numerator $g(R(U,V)V,U)=-\|[U,V]\|_F^2/4$ for independent directions.
+This Hadamard geometry is background, distinct from the covariance
+distance in A4.
+
+\claim{Theorem A1 (trace variational principle [BJL])}
+The only stationary metrics, all globally minimizing, are $c\ms$ for
+$c>0$, with
+\begin{equation}
+ \ms=B^{-1}\# A=B^{-1/2}(B^{1/2}AB^{1/2})^{1/2}B^{-1/2},
+ \qquad \ms B\ms=A,\qquad J(\ms)=\F^2 .
+\tag{4}
+\end{equation}
+At $T=(\ms)^{1/2}$ both Grams equal $S=(\ms)^{1/2}B(\ms)^{1/2}$.
+More generally $T=M^{1/2}O$ for orthogonal $O$. The transformed
+Gram product is $T^{-1}ABT$, so $S$ has eigenvalues equal to the
+singular values of $A^{1/2}B^{1/2}$.
+
+\pf Along $P^{1/2}e^{tZ}P^{1/2}$ with log eigenvalues $z_i$, the traces
+are $\sum \alpha_i e^{-tz_i}$ and $\sum\beta_i e^{tz_i}$ with positive
+diagonals of the corresponding congruences in the eigenframe. The
+second derivative of $\log J$ is the sum of the variances of $z_i$
+under these two normalized weights. It vanishes only on scalar paths
+relative to $P$. Stationarity gives $B/b_M=M^{-1}AM^{-1}/a_M$;
+conjugate by $B^{1/2}$ and take the unique positive root to obtain
+the ray. Both canonical traces equal $\F$. Geodesic convexity proves
+the minimum. The differential of $T\mapsto TT\tp$ maps
+$U T^{-\mathsf T}/2$ to any symmetric $U$, so there are no additional
+stationary transforms. \fin
+
+For $d>1$ neither parameterization has an everywhere positive
+semidefinite Euclidean Hessian. Degree zero gives
+$\nabla^2 f(x)x=-\nabla f(x)$ and $x\tp\nabla^2 f(x)x=0$; positivity
+would force zero gradient everywhere, contradicted by stretching one
+axis to infinity on either component. For $d=1$ the cost is constant.
+The scalar case $B=1,A=4$ has transport $2$ but BW midpoint $9/4$.
+
+% A1_BOUNDARY
+\claim{Boundary and cost}
+With $A\succ0$ and $B\succeq0$ nonzero singular, the infimum is
+$\F^2$ and is unattained. Apply (4) to $B+\epsilon I$, pass to the
+limit at fixed $M$ for the lower bound, and use its minimizers in the
+original problem for the upper bound. Rank excludes stationarity.
+At $B=0$ every metric minimizes and $\log J$ is undefined.
+With both singular, $A=B=\diag(1,0)$ attains at $I$. The infimum
+formula still follows by regularizing both. If $B=VV\tp$, then
+$\F=\tr((V\tp AV)^{1/2})$ by the nonzero singular spectrum.
+
+For $B=\alpha I+VV\tp$, $\alpha>0$, $V\in\R^{d\times m}$, $m\le d$,
+the economy SVD $V=U\diag(s_i)R\tp$ gives
+$B^q=\alpha^q I+U\diag((\alpha+s_i^2)^q-\alpha^q)U\tp$ including
+zero singular values. For $A=aI$, $\ms=\sqrt a\,B^{-1/2}$ and
+$\F=\sqrt a((d-m)\sqrt\alpha+\sum_i\sqrt{\alpha+s_i^2})$.
+On a supplied common invariant frame of width $O(m)$ containing
+the range of $V$, solve the small equation and use $\sqrt{a/\alpha}I$
+on the complement if $A=aI$ there. The converse for this complementary
+action follows by (4). Without prescribing a frame, a scalar plus
+symmetric rank-$k$ representation requires and suffices that some
+eigenvalue have multiplicity at least $d-k$.
+Setup costs $O(dm^2)$ in the compressed dense-factor model, application
+$O(dm)$. Woodbury gives only an inverse. For arbitrary dense $A$,
+take $V=e_1$ and change an unread symmetric off-diagonal pair of $I$
+outside coordinate one to $h$, $0<|h|<1$. Its fidelity contribution
+changes from $2\sqrt\alpha$ to
+$\sqrt\alpha(\sqrt{1+h}+\sqrt{1-h})$. Exact worst-case access thus
+requires $\Omega(d^2)$ reads even with one column, absent preprocessing.
+
+% A2
+\subsection{A2. Classification for microscaled blocks}
+\claim{Theorem A2}
+For every positive integer $K\mid d$,
+\begin{equation}
+ \min_T\mx(T)=\F^2/K,\quad
+ T=(\ms)^{1/2} O D,\quad
+ D=\bigoplus_{b=1}^K d_b I_G,\quad d_b>0,\quad
+ \tr(P_b O\tp SO)=\F/K
+\tag{5}
+\end{equation}
+describes all minimizers ($O$ orthogonal). Their metrics are on the
+A1 ray exactly when all $d_b$ agree.
+
+\pf Put $p_b=\sqrt{x_by_b}$ and $C=\bigoplus_b (x_b/y_b)^{1/4}I_G$.
+Right multiplication by $C$ gives both traces $p_b$ within each block.
+Consequently
+\[
+ K\mx(T)-\F^2=\sum_{b<c}(p_b-p_c)^2+J(TC^2T\tp)-\F^2.
+\]
+Zero forces equal products and the A1 ray. Equal total traces of the
+new pair fix its ray scale at one, proving necessity. Conversely $D$
+cancels in every product. For singular nonzero $B$ with $A\succ0$,
+regularization as in A1 gives the infimum. When all $y_b>0$, strictness
+follows from A1. If some vanish, let their rescaling diverge and
+equalize the others. Then $\F^2\le(\sum p_b)^2\le\#\{y_b>0\}\mx(T)
+<K\mx(T)$. At $B=0$ the score is zero. \fin
+
+\claim{Finite real construction [H]}
+Diagonalize $S$ once. With $m$ directions left the compression has
+trace $mh$, $h=\tr S/d$. If scalar, keep its basis. Otherwise its
+extreme eigenvalues satisfy $\ell<h<u$. Put $w=(h-\ell)/(u-\ell)$.
+Take $\sqrt{1-w}\,v_\ell+\sqrt w\,v_u$ as the next column, and retain
+$\sqrt w\,v_\ell-\sqrt{1-w}\,v_u$. This partner has quotient
+$\ell+u-h$ and zero cross terms with all remaining directions in the
+compression. Thus only a diagonal list remains. Dimension falls by one,
+so at most $d-1$ plane choices after the eigenbasis change suffice;
+a column sign can adjust orientation. Every resulting block has trace
+$Gh$. The witness costs a dense $O(d^3)$ decomposition plus $O(d^2)$
+work and storage with linear scans. It is not an $O(d\log d)$ online
+kernel. The verifier normalizes by maximum absolute entry before
+solving, treats zero separately and measures normalized residuals;
+$10^{-16}\diag(1,2,3,6)$ gives four threes in units of $10^{-16}$.
+Tied bases need not agree bytewise.
+
+% WUSH
+\claim{What WUSH already achieves [W]}
+Chen et al., Eqs.~(5)--(8) and Algorithm~1, use mean moments.
+For full column rank and zero damping, factor
+$L_XL_X\tp=X\tp X/m_x$ and $L_WL_W\tp=W\tp W/m_w$.
+With $L_W\tp L_X=U\Sigma V\tp$ and normalized Hadamard $H$,
+their activation transform transposes to our row convention:
+\[
+ T_X=L_W U\Sigma^{-1/2}H\tp,\qquad
+ T_W=L_X V\Sigma^{-1/2}H\tp .
+\]
+The SVD gives $T_X\tp T_W=I$, hence (1); both transformed
+\emph{means} equal $H\Sigma H\tp$ with constant diagonal
+$\tr(\Sigma)/d$. Thus $M(B/m_w)M=A/m_x$ for raw $A,B$:
+\[
+ M_{\rm WUSH}=\sqrt{m_w/m_x}\,M^*_{\rm raw}.
+\]
+Multiplying $T_W$ by $(m_x/m_w)^{1/4}$ and $T_X$ reciprocally
+gives the raw gauge. Both choices attain the same raw optima in
+(2)--(3) for every equal subdivision; using means divides both
+values by $m_xm_w$. For $X=I_2$ and $W$ padded from $I_2$ to eight
+rows, the two metrics are $2I_2$ and $I_2$. This ray equivalence
+need not preserve grid codes. Damping changes the problem; local
+blocks need not solve the coupled problem. Equation (5) also permits
+nonflat orientations and nonuniform block scales. We claim neither
+the first joint balance nor a new constant-diagonal algorithm.
+
+% C1
+\claim{A missing rotation can reverse an ordering}
+At canonical scale $x_b=y_b$, so (3) contains a sum of squares.
+For $A=B=\diag(16I_{32},I_{32})$, $G=32$, identity yields
+$263168$ versus $147968$ after a two-block sum/difference rotation.
+For a strict inversion let $a,b$ be the two $2\times2$ draws from
+NumPy \texttt{default\_rng(3).normal(size=(2,2,2))}. Tensor
+$aa\tp+.01I$ and $bb\tp+.01I$ with $I_{32}$. Before postrotation:
+\[
+\begin{array}{lrr}
+ &J/2&\mx\\\hline
+ \text{CS diagonal (A3.2)}&4992.364074&5017.850718\\
+ \text{Full symmetric root}&4923.389031&5502.075896
+\end{array}
+\]
+Balancing the weight Gram of any candidate by a common right rotation
+of both maps realizes $J/K$. For the full root this is necessary
+in the sense of equal block traces to reach (5); for general metrics
+it only constructs a score. Charge dense application and storage
+($O(d^2)$ each) unless a structured implementation is supplied.
+Within-block mixing cannot change block traces.
+
+\section{Constraints and covariance uncertainty}
+% A31
+\subsection{A3.1. The orthogonal wall}
+\claim{Theorem A3.1}
+On $O(d)$ the raw product is fixed. The actual score for Haar $O$,
+$d>1$, satisfies
+\begin{equation}
+ \E\mx(O)=\frac{\tr A\,\tr B}{K}
+ +\frac{2(d-G)}{(d-1)(d+2)}
+ \left(\tr(AB)-\frac{\tr A\,\tr B}{d}\right).
+\tag{6}
+\end{equation}
+Let $L_b,H_b$ be consecutive $G$-sums of descending eigenvalues of
+$A$ and ascending eigenvalues of $B$, respectively. Then
+$\mx(O)\ge\sum_b L_bH_b$ sharply over orientations. For $d=1$
+use $\tr A\,\tr B$.
+
+\pf A uniform unit column has fourth moment tensor equal to the sum of
+the three Kronecker pairings divided by $d(d+2)$, by normalizing a
+Gaussian and using $\E\|g\|^4=d(d+2)$. Thus a same-column product
+averages $m=(\tr A\tr B+2\tr AB)/(d(d+2))$. Distinct columns average
+$(\tr A\tr B-dm)/(d(d-1))$ by summing all pairs. Count $d$ same
+and $d(G-1)$ distinct ordered terms. For the lower wall order blocks
+by increasing $y_b$. Ky Fan bounds give
+$U_j=\sum_{b\le j}(L_b-x_b)\ge0$ and
+$V_j=\sum_{b\le j}(y_b-H_b)\ge0$: occupation numbers of a rank-$jG$
+projector in either eigenbasis lie in $[0,1]$ and sum to $jG$. Then
+\[
+ \mx-\sum_b L_bH_b=
+ \sum_{j<K}(y_{j+1}-y_j)U_j+
+ \sum_{j<K}(L_j-L_{j+1})V_j .
+\]
+Only positive jumps require saturated cutoffs; tied boundary eigenspaces
+allow partial occupation. Oppositely ordered diagonal Grams attain the
+bound. \fin
+
+\claim{Orientation obstruction}
+By (5), orthogonality requires $O\tp\ms O=D^{-2}$. Hence each
+eigenspace $E$ of $\ms$ must have dimension divisible by $G$ and
+$\tr(S|_E)/\dim E=\F/d$ (compression). Conversely balance each
+compression to construct the planes and use the corresponding
+$D$. For $G=1$, $A=\diag(h,1)$, $B=\diag(1,h)$, $h>1$, identity
+achieves $2h$, below Haar by $(h-1)^2/4$. With $B=A$ the same separate
+spectra give minimum $(h+1)^2/2$ by (5).
+
+For $K>1$ the score is constant exactly when one Gram is scalar.
+Indeed rotate any orthonormal pair $u,v$ placed in different blocks.
+The varying parts of their two traces for $A$ are opposite copies of
+$a\cos2\theta+b\sin2\theta$, with
+$a=(u\tp Au-v\tp Av)/2,\ b=u\tp Av$. Write $c,e$ for $B$.
+The squared fourth-harmonic amplitude of the score is
+$(a^2+b^2)(c^2+e^2)$. If $A$ is nonscalar, any two unit vectors
+from distinct eigenspaces force equal $B$ quotients and zero cross term.
+Polarization gives scalar $B$. Sufficiency is immediate, and $K=1$
+is always constant. Haar's full support makes constancy equivalent
+to equality of the minimum and mean.
+
+Put $r=(\tr(A^{1/2}))^2/\tr A$, $\kappa=\kappa(B)$.
+Then $K\min_O\mx(O)/\F^2\ge\max(1,d/(\kappa r))$, exactly $d/r$
+for scalar $B$: use $\mx\ge G\lambda_{\min}(B)\tr A$ and
+$\F\le\sqrt{\lambda_{\max}(B)}\tr(A^{1/2})$ by eigenvalue monotonicity.
+For nonscalar $B$, $\mx(O)>G\lambda_{\min}(B)\tr A$:
+all $x_b>0$ and at least one $y_b>G\lambda_{\min}(B)$.
+The upper $\lambda_{\max}$ bound need not be strict in general
+(equality for scalar $B$, or for $A\succeq0$ supported on the top eigenspace).
+The maximum with 1 can be attained even for $A=B=\diag(4,1)$:
+take $G=1$ and rotate by $45^\circ$. At fixed $G$ the
+multiplier $1/\kappa$ is sharp as $d$ grows: take $A$ with first
+entry $d^{3/2}$ and all other diagonal entries one, $B$ equal to one
+on the first block and $\kappa$ elsewhere, both diagonal. Identity
+attains the spectral wall, $\mx(I)/(G\tr A)\to1$ while
+$\F/\tr(A^{1/2})\to\sqrt\kappa$.
+
+% A32
+\subsection{A3.2. Diagonal equilibration}
+\claim{Theorem A3.2}
+For positive diagonal $T$, let $p_i=\sqrt{A_{ii}B_{ii}}$,
+$D_0=\diag((A_{ii}/B_{ii})^{1/4})$, $w_i=p_i/\sum p_i$,
+$u_i=(T_{ii}/D_{0,ii})^2$. Then
+\[
+ \frac{J}{(\sum p_i)^2}=
+ \Big(\sum w_i u_i\Big)\Big(\sum w_i/u_i\Big)
+ =1+\sum_{i<j} w_iw_j\frac{(u_i-u_j)^2}{u_iu_j}.
+\]
+Indeed expand the traces and pair opposite terms. Thus CS ($D_0$)
+minimizes, uniquely up to scale. For $\mx$, apply the same argument
+within blocks: the minimum is $\sum_b(\sum_{i\in b}p_i)^2$ with
+blockwise constant $u_i$. Reaching (5) further requires equal block
+sums and $\sum p_i=\F$. The latter holds iff the correlation matrices
+match: (4) then reads $A=D_0^2 B D_0^2$. Noncommutation is allowed;
+conversely commuting unit-diagonal pairs with opposite off-diagonals
+$\pm t$ in dimension two have diagonal/full ratio $1/(1-t^2)$.
+For a SmoothQuant-type rule $T_{ii}=m_{Xi}^\beta/m_{Wi}^{1-\beta}$
+with positive peaks, substitute these peaks in $u_i$; at $\beta=1/2$
+it is the ratio of peak-to-RMS factors for mean Grams. Moments do
+not fix these factors.
+
+% A33
+\subsection{A3.3. Tail scaling and mode selection}
+\claim{Theorem A3.3}
+Let $A'=D_0^{-1}AD_0^{-1}, B'=D_0BD_0$ and diagonalize
+$(B')^{-1}\#A'=U\diag(\nu)U\tp$. Write $b_i=(U\tp B'U)_{ii}$;
+then $(U\tp A'U)_{ii}=b_i\nu_i^2$. Retain a nested prefix of $r$
+modes and put $Z=cI+U_r\diag(\nu_i-c)U_r\tp$,
+$T_W=D_0 Z^{1/2}, T_X=D_0^{-1}Z^{-1/2}$.
+Let $s=\sum_{\rm kept} b_i\nu_i$, $a=\sum_{\rm tail} b_i\nu_i^2$,
+$b=\sum_{\rm tail}b_i$. Then
+\begin{equation}
+ J=(s+a/c)(s+bc),\qquad c_r^2=a/b,\qquad
+ J_r=(s+\sqrt{ab})^2 .
+\tag{7}
+\end{equation}
+For $0<r<d$ this is the unique optimal tail scale. At zero all scales
+tie; equal traces give canonical $c_0=1$. At $d$ no tail remains.
+
+\pf Congruence cancels $D_0$ in both traces, giving (7) by scalar
+AM--GM. After retaining mode $j$ let $a',b'$ be the residual sums.
+Then
+\begin{equation}
+ ab-(b_j\nu_j+\sqrt{a'b'})^2=b_j(\sqrt{a'}-\nu_j\sqrt{b'})^2 .
+\tag{8}
+\end{equation}
+Thus all nested paths are nonincreasing, with a tie just when
+$\nu_j=c_{r+1}$ for a nonempty residual and always on the last step.
+Maximizing (8) chooses the largest immediate drop in $J_r$, since
+the retained $s$ is common and square roots preserve order.
+This is a greedy rule, not a globally optimal subset claim. \fin
+
+For $z_i=0$ on kept modes and $\log(\nu_i/c)$ elsewhere,
+$\pi_i=b_i\nu_i/\F$, the ratio is
+\[
+ J/\F^2=(\sum\pi_i e^{z_i})(\sum\pi_i e^{-z_i})
+ =1+4\sum_{i<j}\pi_i\pi_j\sinh^2((z_i-z_j)/2)
+ \le\cosh^2((\max z-\min z)/2).
+\]
+Indeed for $x=e^z\in[l,u]$, $x+lu/x\le l+u$; average and use AM--GM.
+For nonzero range equality needs half the mass at each endpoint.
+If a nonconstant tail is optimized with positive retained mass,
+zero is interior, so the uniform bound is then strict.
+
+% DLR_EXAMPLES
+\claim{Three failure modes}
+Diagonal eigenframe examples are feasible after balancing
+$\diag(b_i(\nu_i^2-1))$ to zero diagonal by A2; its trace is zero
+in each case.
+\begin{enumerate}
+\item For $\nu=(100,3,1/2,1/2)$ and
+$b_i=(10^{-6},1,h,h)$, $h=2(8.009999)/3$, the cost falls from
+$136.42239$ toward $69.55726$. Largest $|\log\nu_i|$ picks 100
+and pays $136.30792$; (8) picks 3 and pays $69.72234$.
+That closes $0.1712\%$ versus $99.7531\%$ of the gap.
+\item For $\nu=(1/4,2,2)$, $b_i=(6.4,1,1)$, fixing $c=1$ gives
+$34.56\to34.96$ at ranks one and two; (7) gives $31.36$ at both.
+For $P=\mathbf1\mathbf1\tp/32$, $A=4I+2.2P$, $B=I+98.2P$,
+fixed one gives $8303.04\to8338.24$; (7) gives $7534.24$ at
+every positive rank in this order.
+\item For $\nu=(1,1/2,1,2)$, $b_i=(1000,4,100,1)$ the geometric
+tail mean changes from 1 to $\sqrt2$; cost increases from $1105^2$
+to $(1002+104/\sqrt2)(1002+101\sqrt2)$.
+\end{enumerate}
+Apply $Z^q$ by replacing $c,\nu_i$ by their powers. The $O(d(r+1))$
+online count excludes setup and any extra balancing. For a fixed
+approximation with unequal retained traces $s_x,s_w>0$, minimization
+of $(s_x+a/c)(s_w+bc)$ gives $c^2=s_wa/(s_xb)$.
+Compute positive complementary masses directly if subtraction cancels.
+Independently resketched ranks have no nested guarantee.
+
+% A34
+\subsection{A3.4. Tensor constraints}
+\claim{Theorem A3.4}
+For $d=pq$ the pure Kronecker family $M=L\otimes R$ of SPD
+factors is totally geodesic. Exact alternating minimization of $J$,
+normalizing each factor to determinant one, converges from any SPD
+start to the unique normalized global optimum.
+
+\pf Logarithms have the form $U\otimes I+I\otimes V$ by simultaneous
+diagonalization of the two summands. The kernel on pairs is
+$(cI,-cI)$; the determinant gauges remove that redundancy and overall
+scale without losing a ray. Functional calculus gives the joining
+geodesic as $(L_0\#_t L_1)\otimes(R_0\#_t R_1)$, including every
+tangent by differentiating factor curves. Thus A1 gives strict
+geodesic convexity of $\log J$ on the normalized product.
+It is $J$, not $\log J$, that satisfies
+\[
+ J\ge\lambda_{\min}(A)\lambda_{\min}(B)\tr(M^{-1})\tr M
+ \ge\lambda_{\min}(A)\lambda_{\min}(B)\kappa(L)\kappa(R).
+\]
+Hence sublevels are compact: each factor has bounded condition
+number and determinant one. Holding $R$ fixed, the two partial Grams
+are $[\tr(A_{ij}R^{-1})]_{ij},[\tr(B_{ij}R)]_{ij}$ in $q$-blocks.
+Testing a nonzero vector contracts the original SPD matrix onto
+a full-rank copy of $\R^q$, so both are positive definite. Apply
+(4) then normalize. Exchange axes for the other half step.
+Both maps are continuous and each strictly decreases $J$ unless fixed.
+For a cluster point $z$ of full sweeps with map $\mathcal S$,
+continuity and convergence of costs give $J(z)=J(\mathcal S z)$.
+Both half steps therefore fix the same point. Their differentials
+of the objective vanish on complementary tangent spaces, hence jointly.
+Strict convexity gives a unique such point; compactness forces convergence
+of the entire sequence. No rate or exactness after fixed sweeps follows. \fin
+
+On an $n\times n$ grid take $B=I$ and diagonal $A$ with value $a=n^4$
+on grid coordinates $(i,i)$ and one elsewhere. Equal row and column
+sums fix both identity factors, so
+\[
+ \frac{\min_{\rm pure\ Kron} J}{\min_{\rm diagonal} J}
+ =\frac{n(a+n-1)}{(\sqrt a+n-1)^2}\sim n.
+\]
+Conversely $A=L^2\otimes I,B=I$ with nondiagonal SPD $L$ attains
+(4) in the tensor family but not diagonally. The larger family
+$D(L\otimes R)D$ with positive diagonal $D$ contains both. Normalize
+$\det M=1$ and absorb factor diagonals into $D$ so both factors are
+correlation matrices. On compact metric sublevels $D^2=\diag(\diag M)$
+is bounded above and below; normalized factors are principal submatrices
+of $D^{-1}MD^{-1}$ up to index order. Limits stay feasible, giving
+existence. Fixed $D$ reduces to changed Grams; a moving diagonal
+has no such convergence assertion.
+
+% A35
+\subsection{A3.5. Several outputs sharing one input}
+\claim{Theorem A3.5}
+Let $A\succ0$ and $B=\sum_i\omega_i B_i$ for PSD $B_i$ and
+nonnegative weights. Discard zero contributions. Put
+$C_i=\omega_i A^{1/2}B_i A^{1/2}$ and $f_i=\tr(C_i^{1/2})$.
+For $k>0$ active terms the ratio of shared to separate infima is
+\begin{equation}
+ 1\le P_{\rm share}=\frac{\F(A,B)^2}{\sum f_i^2}
+ \le\min\left(d,\frac{(\sum f_i)^2}{\sum f_i^2}\right)
+ \le\min(d,k).
+\tag{9}
+\end{equation}
+An empty ratio is undefined. Linearity gives the aggregate Gram;
+A1 specifies attainment, including the singular boundary.
+
+\pf Write $Y=[C_1^{1/2}\ \cdots\ C_k^{1/2}]$.
+By pairing singular vectors and testing the partial polar factor we get
+\[
+ \F(A,B)=\|Y\|_*=\max_{\|Z\|_{\rm op}\le1}\tr(YZ\tp).
+\]
+For the lower bound take the contraction
+$Z=[f_1 I\ \cdots\ f_k I]/\sqrt{\sum f_i^2}$. Equality forces $Zv=u,\ Z\tp u=v$ on every
+positive singular pair, hence $Y=(YY\tp)^{1/2}Z$: precisely proportional
+active Grams. Conversely proportionality gives equality.
+Each block of an optimizing contraction is contractive, yielding
+the sum bound with equality exactly for pairwise orthogonal ranges
+of $C_i$: equality fixes each range pointwise in its block, and
+$\sum Z_iZ_i\tp\preceq I$ annihilates the other adjoints there.
+Conversely choose the range projectors. Finally
+$\|Y\|_*^2\le d\tr(YY\tp)\le d\sum f_i^2$ with equality exactly for
+rank-one terms summing to a scalar identity. The scalar Cauchy step
+to $k$ requires equal $f_i$. Equal orthogonal rank-one terms attain
+$k\le d$; split the coordinate projections into $k\ge d$ nonzero pieces
+to attain $d$. Positive ridges approach these examples. \fin
+
+% A4
+\subsection{A4. Distributionally robust Bures--Wasserstein transport}
+For centered Gaussian laws, the squared quadratic transport cost between
+covariances $A,C$ equals
+$d_{\rm BW}^2(A,C)=\tr A+\tr C-2\F(A,C)$ [BJL].
+Indeed any coupling has cross moment $A^{1/2}K C^{1/2}$ for a
+contraction $K$ by scalar Cauchy on linear forms (restrict to supports).
+Its trace is bounded by fidelity; an orthogonal polar choice using
+the same latent normal realizes it. Our uncertainty concerns the
+activation covariance only. Neither weight shift nor arbitrary
+changes of rounding law are covered.
+
+\claim{Theorem A4}
+Let $A,B\succ0$, $\rho\ge0$ and
+$\mathcal B_\rho=\{C\succeq0:d_{\rm BW}(C,A)\le\rho\}$.
+Writing $j(M,C)=\tr(CM^{-1})\tr(BM)$, we have
+\begin{align}
+ \min_{M\succ0}\max_{C\in\mathcal B_\rho}j(M,C)
+ &=\left(\F+\rho\sqrt{\tr B}\right)^2,\notag\\
+ \mr&=B^{-1}\# A+\frac{\rho}{\sqrt{\tr B}}I,\qquad
+ C_\rho=\mr B\mr .
+\tag{10}
+\end{align}
+All saddles are $(c\mr,C_\rho)$, $c>0$. In particular the inner
+maximum equals the displayed value \emph{only} on that ray.
+At $\rho=0$ this recovers the undamped WUSH ray, with the gauge of A2.
+
+% LIFT
+\claim{Proof by lifts and attainment}
+Write $X_0=A^{1/2}$. All square lifts $YY\tp=C$ are
+$C^{1/2}O$ by SVD, also for singular $C$. Orthogonal Procrustes
+maximizes $\tr(X_0\tp Y)$ at $\F(A,C)$, so optimizing over the ball
+is exactly optimizing over $\|Y-X_0\|_F\le\rho$.
+For $H=M^{-1}$ and $\gamma>\lambda_{\max}(H)$ completing the square
+in $\tr(Y\tp HY)-\gamma(\|Y-X_0\|_F^2-\rho^2)$ gives
+\begin{equation}
+ \gamma\rho^2+\gamma\tr(AH(\gamma I-H)^{-1})
+ -\|(\gamma I-H)^{1/2}(Y-Y_\gamma)\|_F^2,\quad
+ Y_\gamma=\gamma(\gamma I-H)^{-1}X_0 .
+\tag{11}
+\end{equation}
+For $\rho>0$ the squared displacement
+$\sum_i (U\tp AU)_{ii}(h_i/(\gamma-h_i))^2$ in the eigenframe
+$H=U\diag(h)U\tp$ decreases strictly from infinity to zero.
+At the unique radius root the lift attains the upper bound uniquely.
+
+Set $t=\rho/\sqrt{\tr B}$, $M=\mr$, $\gamma=1/t$ for positive radius.
+Then $H\prec\gamma I$ and $Y=(I+t(\ms)^{-1})X_0$ solves
+$HY=\gamma(Y-X_0)$. Its covariance is $C_\rho$ by (4), and
+$\|Y-X_0\|_F^2=t^2\tr B$. Moreover
+$X_0\tp Y=A+tX_0(\ms)^{-1}X_0\succ0$ is the positive root of
+$X_0 C_\rho X_0$. Thus alignment is exact without commutation,
+$d_{\rm BW}(A,C_\rho)=\rho$, and $C_\rho$ is positive definite.
+For this covariance A1 gives
+\[
+ j(\mr,C)\le j(\mr,C_\rho)=(\tr B\mr)^2\le j(M,C_\rho)
+ \quad(C\in\mathcal B_\rho,\ M\succ0).
+\]
+Outer equality forces the ray; inner equality forces the covariance.
+For zero radius take $C=A$ and use (4) directly. \fin
+
+% AUGMENT
+\claim{Second proof by one extra dimension}
+This $(d+1)$-dimensional reduction was suggested in the Codex R1
+referee report, section 2 (A4).
+For $\rho>0$, minimize the tight dual in (11) jointly over the metric
+and multiplier. Put $s=1/\gamma$ and $P=M-sI\succ0$. The objective is
+\begin{equation}
+ \left(\tr(AP^{-1})+\rho^2/s\right)
+ \left(\tr(BP)+s\tr B\right).
+\tag{12}
+\end{equation}
+This is precisely A1 on $P\oplus s$ for $A\oplus\rho^2$ and
+$B\oplus\tr B$. The unrestricted optimizer
+$\ms\oplus(\rho/\sqrt{\tr B})$ is already feasible.
+Fidelities add and $M=P+sI$, proving (10) again. No minimax interchange
+is required. For $A=B=I_2,\rho=1,M=\diag(2,1)$ the feasible
+$C=\diag(1,4)$ alone pays $13.5>(2+\sqrt2)^2\simeq11.657$.
+
+\claim{Alternative sets and numerical checks}
+A Loewner ceiling with matching trace is a singleton by positivity
+of the deficit; without trace matching the feasible ceiling is worst
+by monotonicity. On a definite segment $C(u)=C_0+uD$, $0\le u\le1$,
+maximize $\F(C(u),B)^2$ instead. This is the lower envelope of affine
+payoffs normalized by $\tr(BM)=1$. Differencing against the continuous
+normalized A1 optimizer at either end of a short increment squeezes
+the derivative to $\tr(DM(u)^{-1})$. At a maximum its tangent is
+nonincreasing into the feasible interval (right-end derivative
+nonnegative), proving the saddle. Shrinking a nonscalar $A=B$
+toward $\tr(A)I/d$ strictly reduces fidelity squared for any positive
+shrink by strictness of A1 at identity for the new pair.
+
+For a computed SPD $P$ let $E=PBP-A$. If
+$\|A^{-1/2}EA^{-1/2}\|_{\rm op}\le\epsilon<1$, order monotonicity
+of the positive square root after congruence by $B^{1/2}$ gives
+$\sqrt{1-\epsilon}\ms\preceq P\preceq\sqrt{1+\epsilon}\ms$.
+The order follows, for instance, by integrating
+$x^{1/2}=\pi^{-1}\int_0^\infty x(x+s)^{-1}s^{-1/2}\dd s$.
+This is an a posteriori test, not a stability claim for a particular
+eigensolver. Clipping $B^{1/2}AB^{1/2}$ can change the problem even
+when $A=B$: $\diag(1,10^{-8},\ldots)$ has squared small eigenvalues
+$10^{-16}$. Use singular values of $L_B\tp L_A$ for Cholesky factors
+$A=L_AL_A\tp,B=L_BL_B\tp$, check the original center and report
+regularizations separately. Floating residuals alone are not rigorous
+bounds.
+
+% A5
+\section{A5. When a product is a variance}
+\claim{Theorem A5}
+Let $R,V$ be clean matrices contracting along $n$ columns,
+$U=RT_X,\ Z=VT_W$. Conditional on the clean operands, let $E,D$
+be independent centered perturbations with finite second moments,
+$K_E=\E E\tp E$, $K_D=\E D\tp D$ (expectations here conditional).
+The squared Frobenius error in $(U+E)(Z+D)\tp$ has expectation
+\begin{equation}
+ \tr(K_E Z\tp Z)+\tr(K_D U\tp U)+\tr(K_EK_D)
+ =\frac{\alpha_x+\alpha_w+\alpha_x\alpha_w}{n}J(M)
+\tag{13}
+\end{equation}
+where the last equality assumes $K_E=\alpha_x\|U\|_F^2 I/n$ and
+$K_D=\alpha_w\|Z\|_F^2 I/n$ and uses raw Grams $R\tp R,V\tp V$.
+\pf Expand $EZ\tp+UD\tp+ED\tp$; mixed terms vanish by conditioning
+on the repeated variable. Independence factors the third square.
+Unnormalized coefficients $\alpha=\alpha_x/n,\beta=\alpha_w/n$
+give $\alpha+\beta+n\alpha\beta$. For scalar moment matrices
+with variable coefficients, a constant-multiple law holds iff the
+combined coefficient is constant on nonzero norm products, by division.
+To include zero products one must also require zero loss there:
+$U=0,Z=1,E=\pm1$ equiprobably, $D=0$ gives loss one. For $D=0$
+and the same $K_E$ for all partners, testing single-row $Z$ forces
+isotropy if the proportional law holds universally. \fin
+
+In [S], independent centered entry errors give diagonal $K_E,K_D$.
+Summing entry variances over the free indices in their Theorem 3.3
+recovers the three traces on the left of (13). A5 allows full conditional
+second-moment matrices within each operand. Sao et al.\ also treat
+weighted outputs (Corollary 3.4) and discuss gauge sharing. These results do not give the A2 equality classification,
+the A4 robust saddle or the B3 interval certificates.
+
+For $X$ with $m_x$ rows, $W$ with $m_w$ rows and output derivative $P$,
+the three pairs $(R,V;n)$ are
+\[
+ (X,W;d),\qquad(X\tp,P\tp;m_x),\qquad(P,W\tp;m_w).
+\]
+They produce forward, transposed weight gradient and input gradient.
+The middle Grams are $XX\tp,PP\tp$. Uncorrected feature changes give
+$L\tp(P\tp X)R'$ in place of $P\tp X$; testing every rank-one gradient
+forces reciprocal scalars. If both Grams vary across terms, a positive
+sum of definite products is strictly geodesically convex off rays by
+A1 and has compact normalized sublevels by A3.4; multiplying two sums
+would introduce extra terms. Deterministic nearest integer rounding
+(clipped to $[-8,7]$) for $X=\diag(1,2),W=I$ gives error $0\to1$
+at the symmetric canonical transform although $J$ falls $10\to9$.
+
+\claim{Budgets and coupling}
+For $H\succ0$ minimize $\tr(HL^{-1})$ with $\det L=\delta$,
+$\tr L=s$, or $0\prec L\preceq sI$ separately ($s,\delta>0$).
+Unique solutions are respectively $(\delta/\det H)^{1/n}H$,
+$sH^{1/2}/\tr(H^{1/2})$, and $sI$, by AM--GM on $L^{-1/2}HL^{-1/2}$,
+A1 and inverse order. For a random matrix $Z_0$ with marginals
+$H_L=\E Z_0Z_0\tp,H_R=\E Z_0\tp Z_0$ and $0<v=\tr H_L<\infty$,
+$\E\tr(L^{-1}Z_0 R^{-1}Z_0\tp)$ factors into the two marginal
+inverse traces divided by $v$ for all positive $L,R$ iff
+$\E Z_0 S Z_0\tp=H_L\tr(SH_R)/v$ for every symmetric $S$.
+This follows by linearity since SPD matrices span that space.
+A random sign times identity or swap in dimension two gives identical
+marginals but $5/4$ versus $1$ at $L=R=\diag(1,2)$.
+
+% DESCENT
+\claim{Descent corollary [GL]}
+Let $f$ have $L$-Lipschitz gradient, $L>0$, finite positive initial
+gap bound $\Delta$, and $\E[g_i\mid\mathcal H_i]=\nabla f(x_i)$
+given the full past. If conditional squared noise is at most
+$V=cJ(M)$ with fixed common Grams and $c\ge0$, then for $n$ steps
+$x^+=x-\eta g$,
+\[
+ \frac1n\sum_{i<n}\E\|\nabla f(x_i)\|^2
+ \le\frac{2\Delta}{n\eta}+L\eta V
+ \le\frac{2L\Delta}{n}+2\sqrt{2L\Delta V/n}
+\]
+at $\eta=\min(1/L,\sqrt{2\Delta/(nLV)})$ (use $1/L$ at zero variance).
+Indeed smoothness bounds the conditional increment by
+$-\eta\|\nabla f\|^2/2+L\eta^2 V/2$ for $0<\eta\le1/L$.
+Telescope and bound the maximum in $1/\eta$ by a sum.
+For $c>0$ the leading bound changes by
+$\F/\sqrt{\tr A\tr B}$, strictly below one iff $A,B$ are
+nonproportional, by testing identity in A1.
+
+For $x^+=x-\eta M^{-1/2}g$ explicitly retain
+$\E[g_i\mid\mathcal H_i]=\nabla f(x_i)$,
+$\operatorname{Cov}(g_i\mid\mathcal H_i)\preceq A$ and
+$0<\eta\le\sqrt v/L$ with $v,u$ the least and greatest eigenvalues
+of fixed $M$. The same calculation using
+$M^{-1}\preceq M^{-1/2}/\sqrt v$ and $M^{-1/2}\succeq I/\sqrt u$
+bounds the average by $\sqrt u(2\Delta/(n\eta)+L\eta a_M)$.
+Replacing $u$ by $b_M/\lambda_{\min}(B)$ relaxes this bound;
+$u a_M\ge\tr A$ itself is minimized only at scalar $M$.
+Without unbiasedness, $f=x^2/2,x_0=1,g=0,A=B=M=1$,
+$\eta=.1,n=100$ gives $1>.2$ despite zero covariance.
+No iteration or optimizer dominance follows.
+
+% B1
+\section{B1. A two-message information benchmark}
+Let $g,h$ be independent standard Gaussian vectors. Form the rows $g\tp A^{1/2},h\tp B^{1/2}$. Their product is
+$g\tp A_0 h$, $A_0=A^{1/2}B^{1/2}$, with singular values
+$a_1\ge\cdots\ge a_d>0$ and $\lambda_i=a_i^2$.
+The private-coin channel is exactly
+\[
+ p(g,h,U,V)=p(g)p(h)p(U\mid g)p(V\mid h),\qquad
+ I(g;U)\le dR_x,\quad I(h;V)\le dR_w
+\]
+in bits, with only $U,V$ seen by the decoder. Fixed-length and
+expected prefix budgets imply these constraints. Public coins require
+conditional information accounting; masked messages under an
+unconditional cap would be a different problem.
+
+\claim{Theorem B1}
+For nonnegative finite rates let $u(r)=2^{-2r}$,
+$f(r,s)=u(r)+u(s)-u(r)u(s)$. The operational lower bound on
+\emph{total} squared error, exact in this information relaxation, is
+\begin{equation}
+ D\ge D_*=\min_{\substack{r_i,s_i\ge0\\\sum r_i\le dR_x,\ \sum s_i\le dR_w}}
+                 \sum_i\lambda_i f(r_i,s_i).
+\tag{14}
+\end{equation}
+The spectrum is unchanged by (1). Ordentlich--Polyanskiy [OP],
+Sections II--III, (17)--(22) and Propositions 2--3, already formulate
+finite $n,R_1,R_2$ inner-product coding and derive the posterior
+decoder and error expression. Neither separate rates nor their iid
+transition is new. Here heterogeneous weighted singular modes give
+a sharp equality for private information channels and a spectrum-free
+obstruction, without one-shot finite-alphabet achievability.
+
+\pf Put $P=\E[\hat g\hat g\tp]$, $\hat g=\E[g\mid U]$,
+and similarly $Q$ for $h$. Conditional means factor, so the
+projection error is $\sum\lambda_i-\tr(PA_0 QA_0\tp)$.
+The averaged residual covariance is $I-P$. It is definite: otherwise
+a non-atomic coordinate is known exactly, violating finite information
+by arbitrarily fine equiprobable partitions. Averaging conditional
+relative entropy against normals with mean $\hat g$ and common
+covariance $I-P$ gives
+$I(g;U)+\tfrac12\log_2\det(I-P)\ge0$: expand the log density ratio
+against the standard normal and use the two expected quadratic forms
+$d$. No constant posterior covariance is assumed.
+
+Let $p_i,q_i$ be descending eigenvalues of $P,Q$. For projections
+$E,F_0$, the quantity $\|EA_0F_0\|_F^2$ is bounded by the sum
+of the first $\min(\operatorname{rank}E,\operatorname{rank}F_0)$
+squared singular values by dropping either projection. Integrate
+over spectral levels $P=\int_0^1{\bf1}_{P>t}\dd t$ and similarly
+for $Q$ to bound captured energy by $\sum\lambda_i p_i q_i$.
+Set $r_i=-\log_2(1-p_i)/2$ and likewise for $s_i$.
+Conversely use the two singular frames and split each source
+coordinate as an independent sum of a message and residual of
+variances $1-u(r_i),u(r_i)$, both Gaussian. Sample the message
+conditional on the coordinate, with zero message at zero rate.
+This costs exactly $r_i$ bits of information and realizes any
+allocation with the paired decoder. Compactness gives a minimum. \fin
+
+% FLAT
+\claim{Useful regimes}
+For one side write $L_x=\sum\min(\lambda_i,\theta_x)$,
+$\sum_i[\log_2(\lambda_i/\theta_x)]_+/2=dR_x$; at zero rate take
+$\theta_x=\lambda_1$. These are the one-sided minima by matching
+convex marginal derivatives on active coordinates. With $L=L_x+L_w$,
+\[
+ L-L^2/\lambda_d\le D_*\le L.
+\]
+Indeed at the optimizer each sum $\sum\lambda_i u_i$ or
+$\sum\lambda_i v_i$ is at most $D_*$, writing $u_i=u(r_i)$,
+$v_i=u(s_i)$. Their product bounds
+$\lambda_d\sum\lambda_i u_iv_i$. For the upper bound use independent
+water fillings. Near singularity the lower estimate may be useless.
+
+For equal rates and flat spectrum,
+$D_*=(\F^2/d)g_0(R)$, $g_0(z)=2u(z)-u(z)^2$,
+whenever $R\ge R_c$, the positive root of
+$2^{2R_c}=1+4R_c\log 2$. Thus $R\ge0.90632354$ suffices
+($R_c=0.90632353695\ldots$).
+Indeed $f(r,s)\ge g_0((r+s)/2)$ by AM--GM.
+Above $1/2$ the function is convex; below, concave.
+The tangent at $R$ minorizes the concave part by its endpoints iff
+$g_0(R)-Rg_0'(R)\le1$ on this upper branch. Sum the tangents and
+use equal allocation. This is the convex-envelope transition:
+below it a mixture of zero and $R_c$ beats uniform allocation for
+$0<R<R_c$ in the divisible limit, by strict decrease of
+$(g_0(z)-1)/z$ up to $R_c$. No identical finite-$d$ necessity is
+asserted (in dimension one uniformity is forced).
+
+% OBSTRUCTION
+\claim{Why fidelity alone is insufficient}
+Over all spectra the sharp statement is only
+\[
+ D_*\ge\F^2/(d-1+1/f(dR_x,dR_w)).
+\]
+Think of $f$ as the union probability of two independent failure
+types. In two independent trials failure of the same type in both
+implies each trial fails. Thus $f(r+r',s+s')\le f(r,s)f(r',s')$,
+making $1/f-1$ superadditive. Apply Cauchy to $\sum a_i$ with
+weights $f_i$ and bound $\sum1/f_i$ by the denominator. Spending
+both budgets on one coordinate and choosing singular values
+$(1/f(dR_x,dR_w),1,\ldots,1)$ realizes equality; a zero budget uses
+flat values. This worst-case obstruction is exponentially vacuous
+for ordinary high-dimensional spectra. At $R=4.25$, $a_i=1$, $d=32$,
+(14) gives $.17653$ against roughly $2.70\,10^{-79}$; at $d=4096$
+it gives $22.60$ against about $7.34\,10^{-10474}$.
+At $d=32,R=4.5$ one-sided $.0625$ differs from two-message
+$.1248779296875$. Independent unit signs admit lossless one-bit
+coding, excluding a positive covariance-only floor at these rates.
+
+% SCALAR
+\claim{Fixed-cardinality scalar limit}
+For density $p$ standard normal or the spherical marginal below ($n\ge4$), the best
+$m_0$-point squared error satisfies
+\[
+ \lim_{m_0\to\infty}m_0^2 D_{m_0}=Q(p)=\frac1{12}\left(\int p^{1/3}\right)^3,
+ \qquad Q(\phi)=\frac{\pi\sqrt3}{2}.
+\]
+\pf
+Restrict to a compact interior interval and divide into $m$ pieces of
+lengths $h_j$. The $m_0$ nearest-neighbor cells cut them into $k_j$ intervals
+per piece with $\sum k_j\le m_0+m$. Each piece costs at least
+$(\inf_j p)h_j^3/(12 k_j^2)$ by integration about midpoints and convexity.
+H\"older's inequality gives the lower Riemann sum cubed divided by
+$12(m_0+m)^2$. Take limits in order: $m_0$, mesh refinement, exhaustion.
+On bounded support the matching upper construction uses uniform subcells
+within each piece in proportions $h_j(\sup_j p)^{1/3}$, rounded with
+fixed $m$. For the normal reserve two endpoints at $\pm A$,
+$A=\sqrt{5\log m_0}$, and split the interior into $m_0-2$ equal masses of
+$p^{1/3}$. The largest width is at most
+$(\int p^{1/3}) (2\pi)^{1/6}m_0^{5/6}/(m_0-2)$, so each density ratio is at
+most the exponential of $A$ times that width, tending to one. The tails
+cost at most $2(A+1/A)\phi(A)$ by integration by parts. Integrating
+the Gaussian cube root gives the value displayed.
+\fin
+This Bennett--Panter--Dite scalar case of Zador's limit [Z] is not a
+four-bit lower bound. In independent Gaussian singular lanes, centroid
+codes replace $u_i,v_i$ in B1 by their scalar distortions exactly.
+
+
+
+% B2
+\section{B2. Conditional shells and structured mixing}
+Assume $G\mid d$, $K=d/G$, and let $P_b$ select one block by orthogonal
+projection. Set $p=G/d$, $e_b=\norm{P_b Q^Tu}^2/\norm u^2$.
+The maximal absolute block mean-square deviation from the overall mean is $\norm u^2/d$ times $\max_b|e_b/p-1|$.
+At zero set the deviation to zero. At $K=1$ the fraction is one; assume $K>1$ below. All random mixers are independent
+of the input. Coherence and normalized kurtosis are defined for
+$u\ne0$ only. In the confidence bounds $t>0$ denotes the confidence
+exponent, $\delta>0$ the relative deviation and $0<\eta<1$ a failure probability.
+
+\claim{Theorem B2 (Haar)}
+For arbitrary fixed $u\ne0$, the energies have the Dirichlet law with
+all parameters $G/2$. For $\delta>0$,
+\[
+ \Prb\{\max_b|e_b/p-1|>\delta\mid u\}
+ \le \min\left(1,K\sum_{q=p(1\pm\delta)\in(0,1)}
+ e^{-d\,\KL(p\Vert q)/2}\right).
+\]
+Here $\KL(p\Vert q)=p\log(p/q)+(1-p)\log((1-p)/(1-q))$.
+The variance of $e_b/p$ is $2(d-G)/(G(d+2))$.
+\pf
+Rotational invariance gives a normalized standard Gaussian direction.
+Integration in polar coordinates gives independent squared block radii
+with densities $x^{G/2-1}e^{-x/2}/(2^{G/2}\Gamma(G/2))$. Changing to their
+sum and proportions factors the density, giving the Dirichlet law and
+the beta marginal with parameters $G/2,(d-G)/2$. Integrating two moments
+gives the variance. For independent block and complement energies $A,B$,
+the gamma integral gives the displayed exponential as the moment
+generating function of $(1-q)A-qB$ at $\lambda_q=(q-p)/(2q(1-q))$.
+For $q<p$, $\lambda_q<0$, so on $(1-q)A-qB<0$ apply Markov's inequality
+to $\exp(\lambda_q[(1-q)A-qB])$, which exceeds one there.
+For $q>p$ both signs reverse. Take the union bound over tails and blocks.
+\fin
+This conditional statement includes $u=\tau e_1+g$, any covariance and even
+infinite fourth moments. An isotropic Gaussian needs no mixer. These are
+bounds relative to the realized energy, not concentration of that energy.
+
+\claim{Radial information}
+For $u=S^{1/2}g$ and standard Gaussian $g$,
+$\Prb\{|\norm u^2-\tr S|>2\norm S_F\sqrt t+2\norm S_{\rm op}t\}\le2e^{-t}$.
+Diagonalize and use $-\log(1-z)-z\le z^2/(2(1-|z|))$ for $|z|<1$ in the
+gamma integral. The centered log moment generating function is bounded by
+$\lambda^2\norm S_F^2/(1-2|\lambda|\norm S_{\rm op})$.
+In general a bound $v\lambda^2/(2(1-c|\lambda|))$ gives threshold
+$\sqrt{2vt}+ct$ by inserting $|\lambda|=\sqrt{2t/v}/(1+c\sqrt{2t/v})$.
+For the sub-Gaussian assumption $\E e^{h^Tu}\le e^{h^TSh/2}$, integrating
+over $h=\sqrt{2\lambda}\,g$ proves the same upper tail for $\lambda>0$.
+The conditional Haar bound remains two-sided with no such assumption.
+This linear-MGF hypothesis is upper-only: $u=0$ with a positive proxy
+already defeats a matching lower assertion at large $d$. For $d=4096$,
+$G=128$ and $\delta=.5$, the beta and KL union bounds are .00528809
+and .05821884, respectively; neither is the joint probability.
+
+
+\subsection{Fast transforms and outliers}
+\claim{Signed orthogonal mixer}
+Write $Q^T=O\diag(\epsilon)$, $O$ fixed orthogonal, with independent
+uniform signs. Set $A_b=\diag(u)O^TP_bO\diag(u)$ and
+$B_b=A_b-\diag(\diag A_b)$, with the inner diagonal denoting extraction.
+With probability at least $1-2Ke^{-t}$, simultaneously,
+\[
+ |\norm{P_bQ^Tu}^2-p\norm u^2|\le
+ |\tr A_b-p\norm u^2|+\sqrt{32t}\norm{B_b}_F+4t\norm{B_b}_{\rm op}.
+\]
+\pf
+Suppress $b$. For a uniformly random subset $J$ obtained by independent
+fair coins, $\epsilon^TB\epsilon=4\E_J \epsilon_J^TB_{J,J^c}\epsilon_{J^c}$.
+Apply Jensen, then $\cosh x\le e^{x^2/2}$ to the first signs. With
+$C=B_{J,J^c}$ the moment generating function is bounded by the subset
+average of $\E\exp(8\lambda^2\norm{C\epsilon_{J^c}}^2)$.
+Introduce an independent standard Gaussian $g$ by writing the latter as
+$\E\exp(4\lambda g^TC\epsilon_{J^c})$. Apply the same sign inequality
+and integrate $g$ to obtain $\det(I-16\lambda^2CC^T)^{-1/2}$.
+Its logarithm is bounded by
+$8\lambda^2\norm B_F^2/(1-4|\lambda|\norm B_{\rm op})$
+for positive denominator, by the power series and submatrix norm bounds.
+Apply the preceding tail rule and union bound.
+\fin
+
+For a flat Walsh matrix the bias vanishes, $\norm B_F^2\le\tr A^2
+\le\norm u_\infty^2p\norm u^2$ and $\norm B_{\rm op}\le\norm u_\infty^2$
+by subtracting two positive matrices bounded by the same scalar identity.
+Thus relative errors are bounded by $\sqrt{32\mu t/G}+4\mu t/G$,
+$\mu=d\norm u_\infty^2/\norm u^2$. A first independent flat signed stage
+makes $\mu\le2\log(2d/\eta)$ except with probability $\eta$, by the
+same sign inequality and a union bound. Condition on that stage for a
+second one. A butterfly with insufficient support need not be flat:
+two pairwise stages spread a basis spike to at most four lanes.
+The signed bound is loose at native sizes: $\mu=4,t=3$ gives
+$7.899$ at $G=16$ and $4.96$ at $G=32$, both above one.
+A width-32 butterfly mixes locally, not globally [Q].
+
+\claim{Outlier tests}
+For a flat signed row the conditional fourth moment divided by its variance
+squared is $3-2\sum u_i^4/(\sum u_i^2)^2$ by pairing signs. It is
+\emph{one} for a pure spike, although every block energy is then exact.
+For independent centered unit-variance coordinates of common fourth
+moment $\kappa$, pairing instead gives $3+(\kappa-3)\sum O_{ji}^4$,
+hence $3+(\kappa-3)/d$ for flat rows. A scalar multiple of the identity
+in covariance cannot justify independence or this conclusion.
+
+Nearest E2M1 includes zero, so normalized squared error never exceeds
+one. A single uniformly placed, randomly signed unit spike has marginal
+kurtosis $d$ and zero MX maximum-rule loss. Conversely, a block of ones
+is exact until a single entry becomes 32: then $s=8$, all remaining
+ones round to zero and the loss is $G-1$ per block. These witnesses
+exclude universal divergent lower bounds or universal improvement.
+For sub-Gaussian lanes with $\Prb(|u_i|>t)\le2e^{-t^2/(2\sigma^2)}$,
+integrating the union bound above $2\sigma^2\log(2G)$ for the squared
+maximum yields $\E\max_i u_i^2\le 2\sigma^2(1+\log(2G))$.
+An interior MX block has lane error at most $2s\le\max_i|u_i|/2$.
+This logarithmic upper estimate is not a matching distortion law.
+A unit spike has zero MX loss before rotation but SSE
+$32(1/\sqrt{32}-3/16)^2\simeq.003680$ after Walsh-32.
+
+
+\subsection{From a block law to a design price}
+Let $Z$ be uniform on the sphere of radius $\sqrt n$, $n=G$,
+$M_n=\max|Z_i|$. Its square proportions $Z_i^2/n$ have Dirichlet
+parameters $1/2$. For $0<t<1$, set $v=t^2$ and $m=\min(n,\lfloor1/v\rfloor)$.
+Then
+\[
+ \Prb(M_n/\sqrt n\le t)=1+\sum_{j=1}^m(-1)^j \binom nj I_j(v),
+\quad
+ I_j(v)=
+ \frac{\Gamma(n/2)\int_{\mathcal D_j}
+  (1-\sum x_i)^{(n-j)/2-1}\prod_{i=1}^j x_i^{-1/2}\dd x}
+ {\Gamma((n-j)/2)\Gamma(1/2)^j},
+\]
+where $\mathcal D_j=\{x_i>v,\sum x_i<1\}$, $j<n$. For $j=n$ integrate
+the original Dirichlet density on the simplex (equivalently return CDF
+zero for $t\le1/\sqrt n$). This follows by inclusion--exclusion and
+integration of the remaining simplex. In particular it does not assume
+independence of the maximum and a selected lane.
+
+\claim{Exact decision rule}
+For scale policy $s_n$, element decoder $q_s$ and physical RMS $r$, define
+\[
+ d_n(r)=\E_Z\,n^{-1}\sum_i (Z_i-q_{s_n(rZ)}(rZ_i)/r)^2,\qquad
+ D_n=\frac{\E[r^2 d_n(r)]}{\E r^2}.
+\]
+For this normalized rule require $0<\E[r^2]<\infty$; assign
+zero cost at $r=0$. The conditional Haar law needs no such moment. This is exact for independent uniform direction
+conditional on the radius. Mixing both operands with one matrix does not make their directions independent. For a Haar block, $r^2=\norm u^2 e_b/n$;
+hence the beta law integrates the finite-energy fluctuations, including
+their dependence on $n$. For Gaussian input with spectrum $\sigma_i$
+of $S$, $\norm u^2$ has law $\sum_i\sigma_i g_i^2$. For a general
+source replace this law by the actual radial law; the spectrum alone
+is insufficient. The joint Dirichlet integral implements the crest policy.
+The variance is already in the integral and should not be added twice.
+
+For price $\lambda\ge0$ minimize $D_n+\lambda(b_{\rm elem}+b_{\rm scale}/n)$
+over feasible $n$. A pair $i<j$ exchanges order at
+$(D_j-D_i)/(b_{\rm scale}(1/i-1/j))$. With a hard rate ceiling,
+minimize distortion over feasible groups instead. For the specific
+\emph{worst interior RMS phase} risk of B3, using eight scale bits,
+the adjacent prices are as follows (rounded):
+\begin{center}
+\begin{tabular}{lrrr}
+\hline
+Grid & $16\to32$ & $32\to64$ & $64\to128$\\
+\hline
+E8M0 & .0025335469 & .0027619007 & .0028776538\\
+E4M3 (Def.\ 1) & .0009537599 & .0013105323 & .0014920927\\
+E4M3 (Def.\ 2) & .0009637314 & .0013193694 & .0015000220\\
+\hline
+\end{tabular}
+\end{center}
+All three crossings increase in each row, so all four candidates occur
+on that lower envelope. Sizes off the native format are hypothetical.
+For blocks of equal unit magnitudes the maximum rules can have entirely
+different trade-offs; in particular MX is exact at every size and positive
+price selects the largest. No universal size follows from a bit count.
+These prices exclude tensor storage and do not optimize average Gaussian
+error, for which NV16 maximum scaling wins below.
+
+
+
+% B3
+\section{B3. Finite-grid risk}
+\subsection{Codebooks and the spherical response}
+Use exact real arithmetic up to rounding. Let $\ell=(0,1/2,1,3/2,2,3,4,6)$.
+At positive scale $s$, $q_s(x)$ restores the sign and rounds $|x|$ to
+the closest $s\ell_i$, breaking ties to the even zero-based index.
+Set $q_0=0$. The following policies specify the reference model.
+\begin{itemize}\renewcommand{\labelitemi}{$\bullet$}
+\item[$\bullet$] MX, $n=32$: the bytes $0,\ldots,254$ mean $2^{j-127}$.
+Map $a>0$ to $2^{\lfloor\log_2 a\rfloor-2}$ with clipped exponent;
+use the smallest scale at zero. This is the OCP v1.0 maximum convention
+for $a=\max|x_i|$ [MX], not a claim about all rotation libraries.
+\item[$\bullet$] NV, $n=16$: fix the external tensor factor to one. Round $a/6$
+to nearest finite nonnegative E4M3 with saturation and ties to even.
+In byte order these are $j/512$ for $0\le j<8$, then
+$2^e(1+m/8)$ for $-6\le e\le8$, $0\le m\le7$, omitting $(8,7)$.
+The maximum is 448. For tensor gain $g>0$, quantize $gx$ and divide
+the result by $g$ [NV]. If an FP32 factor is stored per $L$ entries,
+add $32/L$ bits to the nominal rate; a data-dependent gain also changes
+the probability law.
+\end{itemize}
+In each case \emph{std} uses the absolute maximum, \emph{RMS} uses
+$a=c\norm x/\sqrt n$, and \emph{opt} minimizes sample squared error over
+\emph{all} available scales (lowest byte on ties). Use scale byte zero for the zero block in both formats, with zero decoded
+lanes; for an all-zero NV tensor let the external gain be one.
+These are mathematical conventions, not wire or kernel parity claims.
+For example, on $[6,8,\ldots,8]$ (sixteen entries, gain one), the
+NV max byte 59 and its four-neighbor search on each side give best
+SSE $1.1875$; exhaustive byte 64 gives zero. On MX,
+$[4,.25\times16,0\times15]$ has five minimizing bytes 126--130.
+
+% NV_DOMAIN
+\claim{Phase domains}
+For a nonzero block with RMS $r$, let $a$ be its physical target
+(maximum for std, $cr$ for RMS). MX interior is
+$4\cdot2^{-127}\le a<8\cdot2^{127}$.
+For NV put $y=ga/6$ \emph{before} E4M3 rounding.
+\begin{enumerate}
+\item Definition 1 (normal bracketing): $8/512\le y\le448$.
+An exact normal level can bracket itself.
+\item Definition 2 (full first normal output cell):
+$7.5/512\le y\le448$. The lower tie goes to even byte 8;
+the neighboring byte 7 is subnormal.
+\end{enumerate}
+Apply each test to its own policy's raw target. An oracle compared
+to both uses the intersection of their events; it still searches the
+whole alphabet. For a fixed radius, a uniform bound obtained by averaging
+over all directions for std requires the std event for almost every
+direction, not conditioning the sphere on its maximum. RMS depends
+only on the radius for fixed gain.
+
+% NV_GAIN
+The Gaussian table fixes $g=1$. A per-tensor rule
+$g=2688/\max_{\rm tensor}|x|$ shifts all phases jointly; a block of
+ones reconstructs as one alone and $1.03125$ next to a 2688 anchor.
+If $cr$ exceeds the tensor peak, the RMS target clips at 448.
+Using $\max(\max|x|,\max_b cr_b)$ in the denominator prevents
+this clipping but defines a different policy. Neither inherits the
+unit-gain integrals. Target clipping is distinct from arithmetic
+overflow: never clamp an encoding reciprocal independently of
+decoding. In particular $2688/10^{-37}$ is not finite in FP32.
+The reference uses exact rational scale witnesses and widened RMS
+after normalization. The format definitions [MX,NV] do not prescribe
+our minimax or oracle policy.
+
+\claim{Single-lane law}
+For $b=(n-1)/2$, $C=2/B(1/2,b)$, $Z_1$ has density
+$p_n(x)=C(1-x^2/n)_+^{b-1}/(2\sqrt n)$ for $n\ge 4$, by the beta law.
+Its fourth moment is $3n/(n+2)$. The normalizing integral converges
+by domination by $e^{-x^2/4}$ for $n\ge6$, hence the limit is normal.
+The derivative of $\log(p_n/\phi)$ is $x(3-x^2)/(n-x^2)$ on the
+interior. Two sign changes on the positive axis, isolated in the
+verifier, give total variation by subtracting the two absolute-tail
+discrepancies. Here and below decimals are rounded unless brackets
+indicate outward bounds.
+\begin{center}
+\begin{tabular}{rrrrr}
+\hline
+$n$& TV & $\Prb(|Z_1|>2)$ & $Q(p_n)$ & $\min_t D_n^{\rm fix}(t)$\\
+\hline
+16 & .0235933527 & .0409689560 & 2.25270688 & .0121213392\\
+32 & .0113464133 & .0435481207 & 2.47623886 & .0123426179\\
+64 & .0055690468 & .0445931488 & 2.59582186 & .0124980826\\
+128& .0027594398 & .0450629061 & 2.65759681 & .0125875390\\
+\hline
+\end{tabular}
+\end{center}
+The scalar coefficient uses
+$\int p_n^{1/3}=(C/(2\sqrt n))^{1/3}\sqrt n\,B(1/2,(b+2)/3)$.
+
+
+\subsection{Minimax RMS in the normal exponent range}
+Let $P(x)=\Prb(|Z_1|>x)$ and $H(x)=\E[|Z_1|;|Z_1|>x]$.
+For $v=(1-x^2/n)_+$, $x\ge0$,
+\[
+ P(x)=I_v(b,1/2),\qquad H(x)=\frac{C\sqrt n}{n-1}v^b,\qquad
+ \E[Z_1^2;|Z_1|>x]=P(x)+(n-1)xH(x)/n .
+\]
+These follow by substitution or differentiation at the upper endpoint.
+Here $I$ is the regularized incomplete beta integral. For successive
+levels let $k=(\ell_i+\ell_{i-1})/2$, $l=\ell_i-\ell_{i-1}$, and sum over
+the seven pairs. The step functions for magnitude and its square telescope:
+\[
+ A_s(t)=\sum 2klP(kt),\quad B_s(t)=\sum lH(kt),\quad
+ D(t)=D_n^{\rm fix}(t)=1+t^2 A_s(t)-2tB_s(t).
+\]
+The relative scale is $t=s/r$ in physical units (divide the NV grid scale by $g$ first). Since the squared errors agree at each
+boundary, $D'=2(tA_s-B_s)$, $D''=2(A_s-tU)$ with
+$U=\sum lk^2\,2p_n(kt)$ and $A_s'=-2U$, $B_s'=-tU$. 
+
+% PHASE
+\claim{Theorem B3 (spherical RMS minimax)}
+For each listed $n$, let $t_0$ minimize $D$ and solve $D(a)=D(\rho a)$,
+$a<t_0<\rho a$. The interior minimax multiplier is $8a$ for MX
+($\rho=2$) and $51a/8$ for NV ($\rho=9/8$ for Definition 1, $17/15$ for Definition 2). The phase infimum and
+supremum are $D(t_0)$ and $D(a)$.
+\pf
+For MX the closure of possible $t$ is $[c/8,c/4]$.
+For NV, adjacent normal scales have largest ratio $9/8$.
+The two sides of their arithmetic midpoint give rounding factors
+$16/17,18/17$; continuity up to each endpoint fills the intervening
+range. Thus the closure is $[16c/102,18c/102]$ in Definition 1.
+In Definition 2 byte 8 also supplies factors through $16/15$,
+so the interval becomes $[(16/17)c/6,(16/15)c/6]$, ratio $17/15$.
+At the Definition 1 multiplier with $n=16$, $y=7.51/512$ gives risk
+$.01218796292227$; $7.5/512$ gives $.01219010058034$.
+Both exceed the Definition 1 worst risk. Thus the two optima cannot
+be interchanged.
+On $[1/8,2]$ the verifier proves a single valley. On each dyadic
+subinterval with midpoint $m$ and half-width $h$ it encloses $A_s$
+by $A_s(m)\pm2hU(m-h)$ and $U$ by its endpoint values. It accepts
+if $D''>0$ or $D'(m)+[-h,h]D''(\text{interval})$ excludes zero;
+otherwise it bisects. Every stationary point therefore crosses upward,
+and a sign bracket ensures existence. For $t\le1/8$, the triangle
+inequality gives $D\ge(1-6t)^2\ge1/16$. For $t\ge2$ the zero cell
+alone costs more than .02 by the second-tail formula. All reported
+minimax costs are below .02. Sliding the interval toward the valley
+until its endpoint costs agree proves uniqueness and optimality.
+\fin
+\begin{center}
+\begin{tabular}{rrrrr}
+\hline
+$n$ & $c_{\rm MX}$ & MX worst & $c_{\rm NV}$ & NV worst\\
+\hline
+16&2.7216308139819&.0147368970&2.6202729976050&.0121785737\\
+32&2.8371223993264&.0153702837&2.7818401533521&.0124170137\\
+64&2.8971421649729&.0157155213&2.8586973687232&.0125808302\\
+128&2.9277699910848&.0158953747&2.8970960433444&.0126740860\\
+\hline
+\end{tabular}
+\end{center}
+The NV column above uses Definition 1. For Definition 2 the independently
+bracketed endpoints give:
+\begin{center}
+\begin{tabular}{rrr}
+\hline
+$n$ & $c_{\rm NV,2}$ & NV worst\\\hline
+16 & 2.6130210752336 & .0121856819\\
+32 & 2.7730039178556 & .0124266147\\
+64 & 2.8493470728372 & .0125915359\\
+128 & 2.8875219053351 & .0126852873\\\hline
+\end{tabular}
+\end{center}
+Holding $n=32$ under Definition 1 fixed, the worst-risk ratio is $1.23784060$.
+The scale penalties above the fixed-scale minimum are .0030276659
+and .0000743958. These are not sample-optimal or average-risk claims.
+
+
+% GAUSSIAN
+\subsection{Deterministic Gaussian block integrals}
+Take $n$ independent standard normals, $Y=|X_1|$, and a statistic $T$
+equal to the maximum or the Euclidean radius. Let $P_R(h),H_R(h)$
+be the probability and first $Y$-moment on $\{Y>h,T\le R\}$. They vanish
+for $R\le h$. For each scale cell $L<T\le R$ with scale $s$, add
+\[
+ \Delta B_q=s^2\sum 2kl(P_R-P_L)(ks),\qquad
+ \Delta C_q=s\sum l(H_R-H_L)(ks).
+\]
+This computes $B_q=\E q^2,C_q=\E X_1q$. Use cell edges $4s_{\rm next}$
+for MX, $3(s+s_{\rm next})$ for NV, exterior edges $0,\infty$,
+and multiply finite edges by $\sqrt n/c$ for the radius rule.
+For the maximum put $F(x)=\operatorname{erf}(x/\sqrt2)$. Independence gives
+\[
+ (P_R,H_R)=F(R)^{n-1}\left(F(R)-F(h),\,2(\phi(h)-\phi(R))\right).
+\]
+
+\claim{Radius primitive}
+Write $V=R^2-h^2>0$, $K_n=1/(2^{n/2-1}\Gamma(n/2))$. With
+$\mathcal G_\nu$ the unit-scale gamma CDF of shape $\nu$, one has
+\begin{align*}
+ H_R(h)&=2\phi(h)\mathcal G_{b+1}(V/2),\\
+ P_R(h)&=K_n\sum_{j\ge0}\frac{(-1/2)^j}{j!}
+ \frac{R^{n+2j}I_{V/R^2}(b,1/2)-ChJ_j}{n+2j},\\
+ J_0&=V^b/(n-1),\qquad
+ J_j=\frac{R^{2j}V^b+2jh^2J_{j-1}}{n-1+2j}\quad(j\ge1).
+\end{align*}
+\pf
+In the first moment, changing variable to $(Y^2-h^2)/2$ adds an
+independent exponential to the complementary gamma radius. For the
+probability, condition on radius $r$ and expand $e^{-r^2/2}$ on $[h,R]$.
+Integrating powers against the angular tail by parts differentiates
+$I_{1-h^2/r^2}(b,1/2)$ to $Ch(1-h^2/r^2)^{b-1}/r^2$.
+The remaining $J_j=\int_h^R r^{2j+1}(r^2-h^2)^{b-1}\dd r$ obeys the
+recursion by differentiating $r^{2j}(r^2-h^2)^b$.
+\fin
+
+For $R^2\le192$ the omitted probability after 464 terms is bounded by
+$96^{n/2+464}/((n/2)!\,464!)$ by Taylor's remainder times ball volume
+in normalized Gaussian units. Beyond that cutoff the per-lane energy is
+$1-\mathcal G_{n/2+1}(96)$. For maximum cells omitted above 16 it is
+at most $n(1-F(16))+32\phi(16)$ by a union bound.
+Multiply energy bounds by four and two for $B_q,C_q$ since $|q|\le2Y$.
+The script uses 512-bit balls in this sum, refining multiplier brackets
+before cancellation. For a rational raw cell edge $v$, compare
+$n v^2$ with $192c^2$ using exact rational inputs and outward balls;
+fail if order is undecided. Use $z=\min(nv^2/c^2,192)$ directly
+as the squared argument and compare to $h^2$ before integrating.
+The cap represents $\sqrt{192}$ without resquaring its enclosure.
+No unresolved comparison is accepted. No empirical error bar enters these integrals.
+
+
+\subsection{Gap audit and the adaptive minimum}
+% PAIRED
+Assume independent identically distributed unit-second-moment blocks,
+invariance of each law under every individual sign flip and all
+permutations, and equivariance of the quantizer under both actions.
+Then sign flips kill off-diagonal moments and permutations equalize
+diagonals. Global sign symmetry alone fails (a common sign times all ones). Expanding the squared error therefore gives
+$D=1+B_q-2C_q$ per scalar and $L=1+B_q^2-2C_q^2$ per inner-product
+lane. In the tables, $u=2^{-2R}$, $v=2u-u^2$.
+\begin{center}
+\begin{tabular}{rrrr}
+\hline
+$R$ & $u$ & $v$ & floor ratio\\
+\hline
+4.00 & .003906250000 & .007797241211 & 1\\
+4.25 & .002762135864 & .005516642333 & 1\\
+4.50 & .001953125000 & .003902435303 & 1\\
+\hline
+\end{tabular}
+
+\medskip
+\begin{tabular}{lrrrrr}
+\hline
+Policy & $R$ & $D$ & $D/u$ & $10\log_{10}(D/u)$ & $L/v$\\
+\hline
+Lloyd--Max &4&.0095010080&2.43225805&3.86009649&2.42544079\\
+MX std &4.25&.0132187623&4.78570313&6.79945755&4.77524409\\
+MX RMS &4.25&.0126931777&4.59542120&6.62325323&4.57270625\\
+NV std &4.50&.0090452628&4.63117455&6.65691150&4.62528983\\
+NV RMS (1) &4.50&.0121325674&6.21187453&7.93222675&6.18022869\\
+\hline
+\end{tabular}
+\end{center}
+The percentage above floor is $100(D/u-1)$. The smaller scale step
+does not make the RMS policy universally preferable. On this Gaussian
+law NV std beats both NV RMS variants, while the ordering reverses for MX.
+For Definition 2 the full-grid Gaussian RMS result is
+$D\simeq .0121323313$, $L\simeq .0241174695$ per lane.
+The Definition 1 RMS scalar penalty versus NV std is about $34.1\%$.
+These are comparisons between the specified policies, not proofs
+of a best policy. The nominal bit count is $4+8/n$ before external storage.
+
+% NATIVE_BALLS
+\claim{Reading the enclosure}
+Each numeric cell denotes its printed center $\pm 10^{-21}$.
+Here $D$ integrates the full Gaussian
+grid including exceptional phase cells; $D_{\max}$ is the spherical
+interior supremum, not a Gaussian quantile. The JSON holds tighter balls.
+\begin{center}\small
+\begin{tabular}{lrr}
+\hline
+Policy & $D_{\max}$ & $D$\\\hline
+MX32 RMS & .015370283724889364186 & .012693177699677844274\\
+NV16 RMS (1)& .012178573741681103099 & .012132567447935515185\\
+NV16 RMS (2)& .012185681900404874203 & .012132331282257574442\\
+MX32 std & --- & .013218762253583507924\\
+NV16 std & --- & .009045262796679519272\\\hline
+\end{tabular}
+\end{center}
+% END_NATIVE_BALLS
+\noindent\textbf{Table 1.} Spherical and Gaussian errors. The extra digits
+identify the mathematical policy, not a precision requirement for deployed coefficients.
+
+\claim{Why Lloyd--Max is optimal here [Z]}
+A minimizing sequence of ordered scalar codebooks has a convergent
+subsequence in the extended real line. Fatou's lemma bounds the error of
+the finite limiting centers by the infimum. There must be sixteen
+distinct finite centers: otherwise adding a center on an open interval
+of positive error strictly improves it. Nearest cells and conditional
+means are necessary by separate minimization. The centroid map is
+monotone in all ordered centers since interval means increase with either
+endpoint. For a common translation of the cells by $t$, differentiating
+the translated Gaussian density gives derivative $1-\Var(X\mid
+\text{translated cell})<1$ for each mean. Two distinct fixed points
+would contradict this at a coordinate of maximal positive difference
+(interchange the two vectors if needed). The script traps a fixed point
+between opposite translations by $10^{-34}$ of the numerical seed:
+both images point inward by ball arithmetic. Iteration from below is
+monotone and bounded, and the box has separated centers. This certifies
+the unique optimum, with $B_q=C_q$ by conditional expectation.
+
+\claim{Gaussian sample oracle}
+For $S_s=\sum_i(X_i-q_s(X_i))^2$, take $\beta>0$ and
+$t\in\R$ with $a=1+2\beta(1-t)>0$. Let
+$M_s=\E\exp[-\beta((X_1-q_s(X_1))^2-tX_1^2)]$. Then
+\[
+ t-\frac{\log\sum_s M_s^n}{\beta n}\le \E\min_s S_s/n
+ \le\min(D_{\rm std},D_{\rm RMS}).
+\]
+Subtract the common energy term, majorize the maximum exponential by
+its sum and apply Jensen to the logarithm. The lower bound includes
+the full finite scale alphabet; the upper is pointwise policy comparison
+before averaging.
+
+
+\subsection{What the enclosures certify}
+Complete the square on each positive Voronoi interval $[l,h]$ of
+reproduction $y$, with $\mu=2\beta y/a$. For $a\le0$ the unbounded
+last cell would diverge. For $a>0$ the contribution to $M_s$ is
+\[
+ \frac{e^{-\beta y^2(1-2\beta/a)}}{\sqrt a}
+ \left[\operatorname{erf}\big(\sqrt{a/2}(z-\mu)\big)\right]_{z=l}^{h}.
+\]
+For MX choose $(\beta,t)=(9,.01)$, for NV $(56,.005)$, simply as
+feasible witnesses. The bounds below are rounded out, not estimates.
+\begin{center}
+\begin{tabular}{lrr}
+\hline
+Sample oracle & Gaussian scalar MSE & ratio to $u$\\
+\hline
+MX & $[.01046136,.01269318]$ & $[3.78741831,4.59542120]$\\
+NV & $[.00481954,.00904527]$ & $[2.46760765,4.63117456]$\\
+\hline
+\end{tabular}
+\end{center}
+Even the MX lower endpoint exceeds $2.5$ times Shannon. Eight-place
+oracle point values do not follow from these intervals.
+
+\claim{All interior spherical phases}
+A decoded vector lies on one of at most $15^n$ rays, including all sign
+patterns and allowing arbitrary positive scales. Relative squared error
+below $z<1$ requires cosine at least $\sqrt{1-z}$ with some ray.
+Integration of the one-sided beta tail bounds this probability by
+$15^n C z^b/(2(n-1)\sqrt{1-z})$. Let $\delta$ set this expression to one.
+Integrating the complementary probability up to $\delta$, replacing
+the denominator by its value at $\delta$, gives the lower bound
+$\delta(n-1)/(n+1)$. The RMS worst case bounds the oracle from above.
+This uses only the RMS interior event.
+For std, write $(\epsilon,\gamma)=(1/4,1/4)$ for MX,
+$(1/5,3/17)$ for NV Definition 1, and $(1/5,8/45)$ for
+Definition 2 by the upper rounding factor. Below $1.25s$ absolute error is at most $s/4$;
+above it the midpoint relative errors are bounded by $\epsilon$,
+including saturation since $\max|x_i|/s\le8$ or $51/8$ respectively.
+Also $s/r\le\gamma M_n$. Hence
+\[
+ d_n(r)\le\epsilon^2+\gamma^2\{z^2+n\E[(Z_1^2-z^2)_+]\}/16,
+ \qquad nP(z)=1 .
+\]
+Indeed the braces bound $\E M_n^2$ by summing excesses.
+\begin{center}
+\begin{tabular}{lrrr}
+\hline
+Grid & std & minimax RMS & sample opt\\
+\hline
+MX 32 & $[.004157,.086003]$ & $[.01234261,.01537029]$ & $[.004157,.015371]$\\
+NV 16 & $[.003707,.049215]$ & $[.01212133,.01217858]$ & $[.003707,.012179]$\\
+\hline
+\end{tabular}
+\end{center}
+The NV row uses Definition 1. Under Definition 2 the same formula
+with $\gamma=8/45$ replaces its std upper endpoint; the std and oracle upper endpoints are .049352 and .012186 rounded out. Only the RMS endpoints are sharp up to rounding. The exact adaptive
+integral is the expectation over Dirichlet proportions of the minimum
+of the per-scale sums, evaluated \emph{inside} the integral.
+Moving the minimum outside changes the problem. At extreme exponents
+the interior bounds need not hold: a sufficiently small nonzero block
+rounds to zero, with relative loss one.
+
+
+
+% B4
+\section{B4. From operand noise to a loss interval}
+Treat perturbations as additive injections into a frozen computation.
+Condition on clean data, weights and relevant labels. Suppose the loss
+is $C^3$ along every perturbation segment, with third differential
+norm bounded there by $K_3$ and all displayed expectations finite.
+Taylor's integral remainder gives, for the clean gradient and Hessian,
+\[
+ |\E\Delta L-\E[\nabla L\tp e+e\tp\nabla^2 L\,e/2]|
+ \le \E[K_3\|e\|^3]/6 .
+\]
+Centering removes the linear term, zero cross-layer conditional
+second moments remove mixed blocks. For softmax at logits $z$ with
+probabilities $p$, label $y$, logit Jacobian $J_z$, the pullback is
+\[
+ J_z\tp(\diag p-pp\tp)J_z+
+ \sum_j(p_j-{\bf1}_{j=y})\nabla^2 z_j .
+\]
+The second term vanishes for affine logits or after averaging over
+model labels with compatible noise conditioning. A label-dependent
+second moment can prevent cancellation. One observed squared gradient
+is not the model Fisher. Kinks may invalidate the Taylor premise [BR].
+
+\claim{Theorem B4 (grouped law)}
+Freeze $H_Y\succeq0$, a transformed input row $x'$ of length $G$,
+and a transformed weight block $V$ with $G$ columns. Let $a,E$ be
+conditionally independent centered activation-row and weight errors
+with finite second moments satisfying
+\[
+ \E a\tp a=\alpha_x\|x'\|^2 I/G,\qquad
+ \E E\tp H_Y E=\alpha_w\tr(V\tp H_YV) I/G.
+\]
+Then $e=Va\tp+E(x')\tp+Ea\tp$ satisfies
+\begin{equation}
+ \tfrac12\E e\tp H_Ye=\frac{\eta}{2G}\|x'\|^2\tr(V\tp H_Y V),
+ \quad \eta=\alpha_x+\alpha_w+\alpha_x\alpha_w .
+\tag{15}
+\end{equation}
+Indeed apply (13) to the metric-weighted second operand or contract
+the three squares. Independence cannot be dropped without substitute mixed-moment conditions.
+In one dimension with
+unit clean inputs and metric, $a=E$ a common fair sign gives
+$\E(2a+1)^2=5$ instead of 3. Opposite block errors can cancel.
+
+With conditionally uncorrelated contributions across blocks, frozen
+weights, common fixed coefficients and metric over the input average,
+$A=\E x\tp x,\ B=W\tp H_YW$ give $S_\ell=\eta\mx/(2G)$.
+Otherwise average products without separating factors. For definite
+Grams and $\eta>0$, A2 gives grouped attainment including the required
+rotation. A1 alone gives only the full product. In the full objective
+the improvement over the unweighted canonical metric is strict iff
+$W\tp H_YW$ is not proportional to $W\tp W$, by (4). Rows
+$e_1,e_1,e_2,e_2$ with $H_Y=\diag(1,3,1,3)$ give proportionality.
+Keep any normalization of $H_Y$ in cross-layer scoring. Singular
+pullbacks require the A1 boundary or explicit regularization.
+
+% BIAS
+\claim{A measured moment mismatch in the Gaussian calculation}
+Deterministic nonzero error equals its own conditional mean.
+For independent copies from B3 the following are per-lane values:
+\[
+\begin{array}{lrrr}
+ &C_q-1&2D+D^2&1+B_q^2-2C_q^2\\\hline
+ \text{MX std}&-.01956403&.02661226&.02634331\\
+ \text{NV std}&-.00450734&.01817234&.01804989
+\end{array}
+\]
+Centering would force $C_q=1$. Inserting scalar MSE into (15) as
+if unbiased therefore fails even here. For non-Gaussian blocks,
+anisotropy, shared scales and cross-layer error can contribute further.
+
+% TOY
+\claim{Controlled two-layer analytical check}
+Take $G=2$, $A=\diag(u^2)$, $W=\diag(v)$ and $H_Y=\diag(s^2)$
+with triples $((1,2),(2,1),(1,3))$ and $((2,3),(1,2),(4,1))$.
+Use $m_i=u_i/v_i$ or $u_i/(v_i s_i)$ on the diagonal of $M$.
+For $\alpha_x=\alpha_w=.001$ construct signed independent output
+errors $e_{\ell i}=\pm v_i\sqrt{.002001\,a_M m_i/2}$ per layer.
+A uniformly sampled binary head $i$ takes logit
+$2\sqrt2\sum_\ell s_{\ell i}e_{\ell i}$ around zero, with fair labels.
+The factor gives the stated diagonal Hessian blocks after averaging
+heads. The label-averaged loss increment at half-logit $z$ is
+$\log\cosh z\in[z^2/2-z^4/12,z^2/2]$, integrating
+$1-z^2\le1-\tanh^2z\le1$. Enumerating two heads and four sign pairs
+gives products $(80,304)$ versus $(64,196)$, quadratic increments
+$.192096$ versus $.130065$, exact means $.1767609475$ versus
+$.1215902047$ (rounded). This construction matches output moments
+by design. It tests algebra, not operand statistics or LLM perplexity.
+
+With $S=\sum S_\ell$ and a bound $b$ on discrepancy
+from the expected linear plus quadratic term, let
+$r=b+\E[K_3\|e\|^3]/6$. Then
+\[
+ {\rm PPL}_0\exp(S-r)\le\exp(L_0+\E\Delta L)
+ \le{\rm PPL}_0\exp(S+r).
+\]
+This exponentiates mean token loss, not a mean of perplexities.
+At zero binary logit, opposite perturbations have equal quadratic
+scores but opposite loss changes for a fixed label. Without a measured
+or proved error budget this is not a calibrated ranking.
+
+\clearpage
+% D_PROTOCOL
+\section{CPU evidence: three different units of observation}
+These frozen historical runs [D,E] predate the locked engine. R4b checks
+Track D summary arithmetic and Track E counts and correlations as printed
+here, using only paper-local copies for the two plots. No checkpoints,
+per-document residuals or device runs are replayed. A projection replay
+does not propagate errors through subsequent layers.
+
+\subsection{Six projections with learned competitors [D]}
+Qwen2.5-0.5B BF16 weights were decoded to FP32. The replay used 32
+fit sequences (28 optimization, four selection), 32 English and 32
+unseen Python sequences of 512 tokens each. No full sequences repeat
+between these sets; this does not establish pretraining independence.
+Use post-norm inputs for query and gate, attention output for the
+output projection. Exclude bias on both sides. Divide squared
+Frobenius error by tokens times output width. All arms use MXFP4
+maximum scaling, $G=32$, ties-to-even E2M1 and FP32 multiplication.
+
+SpinQuant here is a layer-local adaptation with signed seed-0 H32
+initialization, identity straight-through gradients, skew Adam moments,
+Cayley updates and a polar correction every ten steps. The FlatQuant
+stochastic-gradient baseline actually uses AdamW, not plain SGD:
+a log diagonal and invertible $28\times28,32\times32$ factors from
+CS plus H32, decay .01, symmetric inverse-norm penalty $10^{-4}$.
+Both use 256 fit tokens and 512 sampled output rows per step, cosine
+decay to 1\%, 60-step pilots with seed 101, and 240-step final fits.
+Pilot rates are $(.003,.02,.09)/\sqrt d$ for Spin and
+$(.00015,.0008,.004,.015)$ for Flat. Fit-validation selects checkpoints
+including zero. Flat cells average streams 41, 43 and 47. No official
+end-to-end baseline reproduction or convergence is implied.
+
+Full uses a relative $10^{-4}$ ridge and symmetric roots. DLR64
+uses a seed-64 moment-difference sketch after CS, solving in 64
+dimensions. Diag+BW-Kron uses four alternating updates on CS-scaled
+signed moments. Neither inherits the exact global or nested guarantees.
+\begin{center}
+\small
+\begin{tabular}{lrrrrrr}
+\hline
+MSE $\times10^3$ & 00.q&00.gate&11.q&11.o&23.q&23.gate\\\hline
+EN Spin &1.493&4.769&13.520&.241&18.281&32.972\\
+EN Flat &1.458&4.288&13.719&.236&12.519&28.146\\
+EN Full &1.308&3.196&7.626&.101&6.098&22.649\\\hline
+PY Spin &1.606&4.756&17.263&.317&22.468&39.006\\
+PY Flat &1.595&4.210&14.881&.298&13.147&30.014\\
+PY Full &1.527&4.689&9.882&.155&8.947&38.019\\\hline
+\end{tabular}
+\end{center}
+Full wins 12/12 split--projection cells against Spin and 10/12
+against Flat, losing both Python gates. Geometric mean Spin/Full
+is $1.7754$ EN and $1.4631$ PY; zero cells reach $3\times$.
+Flat beats zero-step Kron in all 12 cells. The median per-layer
+Flat/Kron \emph{calibration time} ratio is $75.09$ (range
+$22.46$--$212.6$), not inference speed. Final-fit wall times include
+initialization and validation but exclude pilots, common replay,
+packing and scoring. Kron uses median of three recalculations;
+contention was uncontrolled.
+
+% D_FAILURES
+\begin{center}
+\small
+\begin{tabular}{lrrrrrrr}
+\hline
+Macro MSE & H32 & CS & DLR64 & D+Kron & Full & Spin & Flat\\\hline
+EN &.02027&.01049&.06383&.01045&.00683&.01188&.01006\\
+PY &.02065&.01086&.09230&.01099&.01054&.01424&.01069\\\hline
+\end{tabular}
+\end{center}
+The rank sketch loses to Spin in ten cells. In particular its
+23.gate Python MSE is .30896 versus .03983 for H32. The broad
+study below uses a different sketch and sample. Pooling their
+nominally identical rank labels would hide this failure. Equal layer
+weighting and changing to last iterates also matter: last-iterate
+Spin/Flat macro MSE is .01190/.01011 EN and .01413/.01074 PY.
+The six projections are neither random models nor independent
+replicates. Summary-only data do not provide paired document
+uncertainty or control for layer selection.
+
+% TRAINING
+\subsection{W4A4 training checks [D]}
+Three synthetic realizable teachers used 64 examples and 64 channels,
+input moment condition number $10^4$, seeds 301--303, and 80 paired
+full-batch Adam updates (peak .01, cosine, no decay). Quantize
+forward and reverse products, including attention score and value
+products. Use contraction-specific A5 axes, relative ridge $10^{-3}$
+and H32. Reverse GEMMs are emulated directly without differentiating
+eigensolves; master weights, optimizer, loss and nonlinearities
+remain FP32. True gap evaluates current parameters in FP32 against
+the zero-loss teacher, not the noisy training objective.
+\begin{center}\small
+\begin{tabular}{lrrrrrr}
+\hline
+&\multicolumn{3}{c}{Final true gap}&\multicolumn{3}{c}{Reduction H32 to BW (\%)}\\
+Task & FP32 & H32 & BW & Gap & Forward & Gradient\\\hline
+Bilinear & .003217&.046033&.027893&39.41&40.13&3.88\\
+SiLU MLP & .009004&.024500&.019046&22.26&32.95&2.15\\
+Attention & .001589&.012677&.011058&12.77&17.67&$-3.38$\\\hline
+\end{tabular}
+\end{center}
+Forward and gradient columns concern relative squared error at each
+method's own parameters. Local weight/input contraction errors fall
+on all three tasks, but attention's full gradient error rises and
+every gap exceeds FP32. In a separate 32-dimensional hidden-space
+experiment, let $C=B^{1/2}AB^{1/2}$ and $M(t)=B^{-1/2}C^tB^{-1/2}$.
+The proxy $\tr(C^t)\tr(C^{1-t})$ is minimized at $1/2$ by Cauchy;
+measured initialization products were .015279, .007738, .006261,
+.007738, .015279 on the quarter grid. After 100 updates the best BW
+exponent was .75 for both tasks. With separate six-rate pilots on
+seed 299 and evaluation on 301--303, Shampoo won the bilinear grid
+and Muon the MLP grid. Those small optimizer comparisons do not
+establish a training law.
+
+% E_PROTOCOL
+\subsection{Projection census and shift [E]}
+The census is $168+252+196=616$ projections. Only the first 168,
+all Qwen2.5-0.5B projections, have held-out activation MSE.
+For 128 fit and 32 sequences per held-out split, the FP32 reference
+processed 512 causal positions and retained positions 31, 63, \ldots,
+511 (zero-based): 2048 fit and 512 evaluation rows per split per
+projection. Reference forward time was 988.82 seconds. These are
+sampled positions. The CPU design has $5(168)(4)+144(4)=3936$
+observations including H32; dense Full covers only 144.
+Reported formats use MX G32 or NV G16 with second-level FP32
+scaling per weight tensor and per activation token for NV.
+That is not the unit-gain law in B3.
+
+All maps include H32. SQ uses exponent .5; DLR uses a seeded
+oversampled rank-64 moment-difference subspace with two QR iterations
+and Woodbury inversion; Kron uses two sweeps. Dense solves ridge
+each Gram separately at $10^{-4}$ relative trace scale. Fit Grams
+are $X\tp X/m_x,W\tp W/m_w$. Track E uses an activation-side metric
+$T_XT_X\tp=M^{-1}$; in (1) coordinates its mean-error prediction is
+$cJ(M)/d$ with $c=a+b+ab$ from relative squared errors of untransformed
+fit operands. Thus predicted H32/arm factors cancel the format
+coefficient up to rounding. They are neither (3) measured on the
+actual blocks nor B3 codec errors.
+
+% E_RESULTS
+\begin{center}\small
+\begin{tabular}{llrrrrrr}
+\hline
+Format & Split & DLR wins & Median & P90 & Factor $r$ & OLS $R^2$ & Raw $R^2$\\\hline
+MX & EN &168/168&1.918&3.144&.9320&.8686&$-.2174$\\
+MX & PY &159/168&1.465&2.614&.8817&.7773&$-2.264$\\
+NV & EN &168/168&2.137&4.069&.9778&.9562&.9019\\
+NV & PY &161/168&1.554&3.208&.9128&.8331&$-.1348$\\\hline
+\end{tabular}
+\end{center}
+A win means H32 MSE divided by arm MSE exceeds one. Median and
+P90 use that ratio. Pearson $r$ compares predicted and measured
+factors, not log ratios or absolute MSE. With an intercept and a refit
+on the same points, OLS gives $R^2=r^2$. We intersect each four-place
+rounding interval (half-width $.00005$) with its domain, $[-1,1]$ for
+$r$ and $[0,1]$ for OLS $R^2$, and check that the squared first interval
+meets the second. Raw $R^2=1-\mathrm{SSE}/\mathrm{SST}$ uses no refit
+and is excluded from this check. Negative values mean worse squared
+prediction error than the observed mean. Absolute-MSE correlations
+for English DLR are .9794 and .9913. High correlation does not
+repair calibration, especially under Python shift.
+\begin{center}\small
+\begin{tabular}{lrrrrr}
+\hline
+Wins vs H32 & SQ+H32 & CS & DLR64 & D+Kron & Full\\\hline
+MX English&137&168&168&168&144\\
+MX Python &131&152&159&153&110\\
+NV English&138&168&168&168&144\\
+NV Python &131&159&161&159&115\\\hline
+Denominator &168&168&168&168&144\\\hline
+\end{tabular}
+\end{center}
+Full English median factors were 2.038 and 2.699, but raw $R^2$
+was $-9.384$ and $-2.104$. Full's absent 24 projections are not
+wins. No arm is compared on unmatched subsets as an overall champion.
+
+\paragraph{How to read the envelope.}
+Figure 2 normalizes by the full orthogonal proxy. Its Gaussian RD row
+uses one-sided water filling in the output covariance
+$WAW\tp/m_w$ at $d(4+8/G)$ bits, plus 32 bits per NV activation
+row. It is conditional on a Gaussian model with given weights.
+The GL infimum uses the unregularized trace formula. The rotation
+wall is constant for $J$ and includes the purely orthogonal SpinQuant
+proxy, not a measurement of tuned SpinQuant. The proposed strict
+sequence RD, GL, DLR, Kron, CS, wall, SQ in increasing order holds
+for only 26/168 projections in each format. The displayed medians
+cannot be read as a pointwise inequality.
+
+\clearpage
+% FIG1
+\begin{center}
+\paperfigure{.94}{fig1_layout.pdf}
+\end{center}
+\noindent\textbf{Figure 1. Predicted versus measured improvement.}
+Track E CPU plot [E], legend raised for clearance. Each panel contains 168 MXFP4
+projections. The diagonal represents exact agreement, not a fit.
+The two upper panels concern DLR64 and the lower panels concern
+Diag+BW-Kron. Displayed OLS values describe fitted association.
+On Python, for example, the DLR Pearson correlation remains .8817
+while the raw predictive $R^2$ falls to $-2.264$.
+
+\clearpage
+% FIG2
+\begin{center}
+\paperfigure{.96}{fig2_predictive_envelope_hierarchy.pdf}
+\end{center}
+\noindent\textbf{Figure 2. A distribution of ratios, not a certified hierarchy.}
+Track E [E], 168 projections. The conditional RD and GL rows use
+different assumptions. The horizontal transformation is for display;
+statistics in the tables use untransformed ratios.
+
+% LARGE
+\subsection{What the larger checkpoints establish}
+\begin{center}\small
+\begin{tabular}{lrrrrr}
+\hline
+Model & Count & Structural & Numerical incl.\ structural & Shared & Unshared\\\hline
+Qwen2.5-3B &252&108&112&2.9377\%&3.9900\%\\
+Llama-3.2-3B &196&84&86&2.2827\%&3.4912\%\\\hline
+\end{tabular}
+\end{center}
+These 448 are weight-only diagnostics. Key, value and down projections
+with $m_w<d$ force a nullspace in $W\tp W$. The counts 112 and 86
+include numerical rank loss at $\lambda_{\max}\max(m_w,d)\epsilon_{64}$;
+only 108 and 84 are forced by shape. Singular condition numbers are
+not finite. Median finite and compact condition numbers are respectively
+$1.12\,10^7,489.9$ for Qwen and $7976,3535$ for Llama. Compact
+conditioning drops null directions; ridge conditioning changes the
+problem.
+
+The last columns are counted extra transform FLOPs relative to seven
+projection GEMMs, two FLOPs per multiply-add, $4rd+2d$ for DLR
+($r=64$) and $6d$ for H32. Sharing counts four input transforms per
+block (QKV and gate/up shared). Shared rank terms alone are 2.8486\%
+and 2.2135\%. Only Llama is below 2.5\% after including diagonal,
+residual and butterfly. An additional dense A2 equalizer would
+change the accounting. Packing, Q/DQ, memory traffic and output head
+are excluded. These are not latency or throughput measurements.
+
+\clearpage
+% LIMITS
+\section{Monograph R4b and verifier R4b}
+\claim{Locked companion: \textnormal{\texttt{bw\_precond}} v3.10.0}
+The implementation claims below concern this release alone. The R12
+release record reports 450/450 pytest cases, 280/280 directed mutation
+kills (R3--R12) and 533/533 engine checks. These overlapping suites
+are separate from the direct R4b checks. Artifact SHA-256:
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}
+ZIP & \texttt{72e98335b7170b9eeaa6020b40d0d1db93900ab94ee9dd130f897c513b745868}\\
+Wheel & \texttt{733c7f8167c0c966c98d179766a0a7fc26f96e7f2628af4b1c06e4a185cd29dc}
+\end{tabular}
+\end{center}
+
+% RELEASE
+\claim{Numerical contract}
+R4b imports the pinned CPU sources and tests dual maps, grouped costs,
+DLR tails, singular infima, rank decisions and synthetic replay.
+For MX and both NV policies, absolute errors against certified Arb
+midpoints converted to binary64 must be below $4\cdot10^{-14}$ for
+three coefficients and $2\cdot10^{-15}$ for twenty moment/loss entries.
+These implementation tolerances do not test membership in the much
+narrower proof balls or prove floating-point correctness. In contrast,
+each of Table~1's eight printed intervals must strictly contain the
+entire outward-rounded Arb ball.
+For A4 it checks distances of both the induced and stored covariances
+from the cast center; at zero radius the stored center is copied.
+One of nine small spectral witnesses abstains. A pass does not certify
+that solve.
+
+The planner checks delivery at compute precision before admitting
+options; a good score alone does not guarantee replay. Weight range
+and quantization are checked at replay. Wide standalone DLR sketches
+remain uncertified: their formal factor residual assumes exact scale
+cancellation and need not bound rounded duality error. The additive
+budget frontier can be exponential. Optional fast arithmetic can change
+ties; NV block zero is legal. The stored multiplier costs 32 or 64 bits.
+
+\claim{Evidence boundary}
+Section 9 reports frozen historical measurements, not v3.10.0 results.
+No matched radius sweep, end-to-end 3B loss, device throughput or
+kernel parity is established. Robustness of (10) does not imply a
+smaller held-out error.
+
+% REPRO
+\claim{Verification map}
+Run \texttt{verify\_unified.py} with assertions enabled. The default
+\texttt{--check} compares fresh results and source, figure, PDF and
+release hashes to \texttt{unified\_certificate.json} without writing.
+Only \texttt{--regenerate} writes it. Add
+\texttt{unified\_flagship.tex} to those files for \texttt{--numerical-core}.
+This mode verifies the
+mathematical witnesses and all eight enclosure cells, omitting engine,
+empirical and PDF panels. Use the recorded Python numerical libraries.
+Gaussian QR uses column signs from the diagonal of $R$.
+Arb uses 256 bits for the shell search and 512 for radial cancellation.
+The seeded adaptive
+diagnostic uses radius squared distributed as $\chi^2_{n+2}$: weighting
+$\chi^2_n$ by squared radius divided by $n$ gives this density, so
+averaging relative loss targets scalar Gaussian MSE. It neither
+proves oracle values nor supplies tie semantics.
+
+For a bounded diagnostic $Y\in[0,1]$ under ideal independent sampling,
+use $2m$ draws and $\hat v$ the mean of $m$ disjoint
+$(Y_i-Y_{i+m})^2/2$. These have mean $\sigma^2$ and range $[0,1/2]$.
+The multiplicative Chernoff lower tail gives
+$\sigma^2-\hat v\le\sigma\sqrt{t/m}$ except with probability $e^{-t}$.
+Use the positive quadratic root as upper standard deviation in the
+two-sided Bernstein radius
+$\sigma\sqrt{2t/(2m)}+2t/(6m)$. A union bound at $t=\log3000$
+gives .999 coverage per estimate, not simultaneous interval proof.
+The sharp all-phase extrema for max and adaptive policies, eight-place
+adaptive Gaussian optimum, finite-rate coding equality for arbitrary
+spectra and held-out loss calibration remain open here.
+
+\clearpage
+\section*{References and evidence}
+\small
+\newcommand{\refitem}[2]{\par\noindent\hangindent=3.8em\hangafter=1\makebox[3.8em][l]{\textbf{[#1]}}#2\par}
+\refitem{BJL}{R. Bhatia, T. Jain and Y. Lim (2019).
+On the Bures--Wasserstein distance between positive definite matrices.
+\emph{Expositiones Mathematicae} 37, 165--191. arXiv:1712.01504.}
+\refitem{W}{Chen et al. WUSH. ICML 2026, PMLR 306, paper chen26z;
+arXiv:2512.00956, equations (5)--(8), (20)--(21), (28)--(29) and Algorithm 1.}
+\refitem{H}{A. Horn (1954), Doubly stochastic matrices and the diagonal
+of a rotation matrix. P. Bendel and M. Mickey (1978), Population
+correlation matrices for sampling experiments. Chan and Li
+(1983), Schur--Horn construction. P. I. Davies and N. J. Higham
+(2000), Numerically stable generation of correlation matrices and
+their factors.}
+\refitem{K}{A. Wiesel (2012), Geodesic convexity and covariance
+estimation. A. Wiesel and T. Zhang (2015), Structured robust covariance
+estimation. C. Franks and A. Moitra (2020), Rigorous guarantees for
+Tyler's M-estimator via quantum expansion. C. Franks, R. Oliveira,
+A. Ramachandran and M. Walter (2021), Near optimal sample complexity
+for matrix and tensor normal models via geodesic convexity,
+arXiv:2110.07583.}
+\refitem{DRO}{P. Mohajerin Esfahani and D. Kuhn (2018), Data-driven
+distributionally robust optimization using the Wasserstein metric:
+performance guarantees and tractable reformulations.
+\emph{Mathematical Programming} 171, 115--166. See also Kuhn et al.
+(2019), Wasserstein distributionally robust optimization: theory and
+applications in machine learning, on quadratic losses.}
+\refitem{S}{P. Sao, N. Miniskar, P. Valero-Lara, K. Teranishi and
+S. Seal (2026), Contraction-Gauge Preconditioning for Quantized Matrix
+Multiplication, arXiv:2607.18745, sections 3.2--3.4, Theorem 3.3 and Corollary 3.4.}
+\refitem{GL}{S. Ghadimi and G. Lan (2013), Stochastic first- and
+zeroth-order methods for nonconvex stochastic programming.
+\emph{SIAM Journal on Optimization} 23, 2341--2368.}
+\refitem{OP}{O. Ordentlich and Y. Polyanskiy (2024), Optimal
+quantization for matrix multiplication, arXiv:2410.13780.}
+\refitem{Z}{W. Bennett (1948), Spectra of quantized signals.
+P. Panter and W. Dite (1951), Quantization distortion in pulse-count
+modulation with nonuniform spacing of levels. P. Zador (1982),
+Asymptotic quantization error of continuous signals and the quantization
+dimension. S. Lloyd (1982) and J. Max (1960), least-squares scalar
+quantization; A. Trushkin (1982) and J. Kieffer (1983) on uniqueness.}
+\refitem{Q}{D. Hanson and F. Wright (1971), A bound on tail
+probabilities for quadratic forms in independent random variables.
+F. Mezzadri (2007), How to generate random matrices from the classical
+compact groups.}
+\refitem{R}{Xiao et al., SmoothQuant, arXiv:2211.10438.
+Ashkboos et al., QuaRot, arXiv:2404.00456. Liu et al., SpinQuant,
+arXiv:2405.16406. FlatQuant, arXiv:2410.09426.
+These are methodological antecedents, not sources of the local scores.}
+\refitem{BR}{Li et al. (2021), BRECQ: Pushing the limit of post-training
+quantization by block reconstruction, arXiv:2102.05426.}
+\refitem{FP}{Fasoli et al. (2026), Gaussian quantization appendix,
+arXiv:2601.19026. Four Over Six, arXiv:2512.02010.
+OSFP4, arXiv:2610.08231.}
+\refitem{MX}{Open Compute Project (2023), Microscaling Formats (MX)
+Specification, v1.0, especially sections 5 and 6.3.}
+\refitem{NV}{NVIDIA, Transformer Engine, Low Precision Training:
+NVFP4; NVIDIA cuDNN documentation on FP4 block scaling.
+External gain conventions are specified explicitly in B3.}
+\refitem{D}{S. Wu, CPU W4A4 reconstruction and non-convex training.
+Track D, \texttt{SUMMARY\_D.md}, sections D1--D3b.}
+\refitem{E}{S. Wu, 616-projection CPU audit and MPS protocol.
+Track E, \texttt{SUMMARY\_E.md}, original Figures 1--2 and
+\texttt{LITERATURE\_TABLE.md}. Only completed CPU evidence is used.}
+\end{document}

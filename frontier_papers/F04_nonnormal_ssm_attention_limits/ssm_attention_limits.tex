@@ -1,0 +1,2415 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm,top=24mm,bottom=25mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor}
+\definecolor{ink}{HTML}{18334C}
+\definecolor{sea}{HTML}{04695E}
+\definecolor{grey}{HTML}{486075}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt}
+\renewcommand{\arraystretch}{1.12}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prb}{\mathbb P}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\rk}{\operatorname{rank}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\id}{\mathrm{I}}
+\newcommand{\tn}[1]{\lVert#1\rVert}
+\newcommand{\F}[1]{\tn{#1}_F}
+\newcommand{\kw}[1]{\textcolor{sea}{\textbf{#1}}\enspace}
+\newcommand{\pro}{\textit{Proof.}\enspace}
+\newcommand{\done}{\hfill\(\square\)}
+\newcommand{\partpage}[2]{\newpage{\small\color{sea}\sffamily\bfseries #1\par}
+{\Large\bfseries\color{ink}#2\par}\vspace{3pt}}
+\newcommand{\smallcap}[1]{{\small\color{grey}#1\par}}
+\makeatletter
+\def\@oddhead{\footnotesize\color{grey}RECURRENT MEMORY\hfill STABILITY, CAPACITY AND ROUTING}
+\def\@oddfoot{\footnotesize\color{grey}Shuang (Yoyo) Wu\hfill Bank of China\quad / \quad\thepage}
+\makeatother
+\raggedbottom
+\raggedright
+\begin{document}
+
+{\small\sffamily\bfseries\color{sea} R4 \quad / \quad SEQUENCE MODELS \quad / \quad THEORY AND CONTROLLED TESTS\par}
+\vspace{9pt}
+{\huge\bfseries\color{ink}What a contractive state can remember\par}
+{\large\color{grey}Non-normal products, selective erasure and known-mask routing\par}
+\vspace{6pt}
+Shuang (Yoyo) Wu\quad $\cdot$\quad Bank of China
+\par\medskip
+{\color{sea}\hrule height 1pt}
+\medskip
+
+\kw{Abstract.}
+A memory can return the new value at its write key while retaining a
+copy of the old value elsewhere. We give sharp leakage norms for both orders
+of a key contraction and an orthogonal map. Moving the contraction to
+the right guarantees immediate readback at unit strength; removing the old
+row as well requires an invariant key line. Even then, a rotation can
+damage other reads. For one token in the natural action of $S_5$, a
+coordinate plane plus a reflection, a free finite Cayley plane plus a
+reflection and three reflection-capable delta factors cover respectively
+11, 81 and 96 of 120 elements (identity factors allowed).
+
+For fixed linear features we characterize one-pass interpolation and
+conditional offline risk given the routing design. A marginally independent
+router can violate the naive formula. Freezing a linear predictor before an independent
+uniform cache mask incurs a sharp penalty even offline. For known masks,
+we derive an exact skip-write law and a one-pass lower bound from nested
+Gram row spaces. Zero error is attainable by key-aligned delta sweeps iff
+every nonorthogonal pair has a cached endpoint. These are restricted
+mechanism results, not architecture rankings.
+
+\kw{Paired evidence.}
+Across ten paired $S_3$ seeds at length 512, shifting the initial Cayley
+coordinate raises HC from 2,097 to 5,120 correct out of 5,120.
+For two delta factors, shifting the center of the normal spacing raises
+the count from 3,113 to 4,780. Coupling the normals and cutting the
+spacing variance by a factor of 32 gives 5,120. One seed accounts for
+the entire second gain. On moving slots, the three-factor and complement
+probes implement the same operator. On 24 Frame slots, skipping
+eight known hits and refitting only the gain cuts error from .3113 to
+.2552. Changing which eight are cached permits exact causal recall.
+
+\kw{Model.} Fix $d=d_k\ge2$, $p=d_v\ge1$ and real states $S_t\in\R^{p\times d}$.
+Keys are unit columns unless noted. Write
+\[
+ S_t=S_{t-1}A_t+v_t k_t^\top,\qquad
+ P_{s,t}=A_{s+1}\cdots A_t,\qquad P_{t,t}=I.
+\]
+Matrices are fixed given the input path, independent of the perturbed state.
+Use the spectral norm $\tn{\cdot}=\tn{\cdot}_2$ for matrices, Euclidean norm for vectors,
+and Frobenius norm $\F{\cdot}$ for states. A read is $S_T q$ unless specified.
+All identities concern exact arithmetic unless marked numerical.
+
+\kw{Reading guide.}
+The prior-art tables give source identifiers and the equation conventions.
+S1 concerns products and erasure, S2 fixes the decoder and the information
+available at fit time, S3 concerns state derivatives. R4 reports failed
+seeds alongside successful fits; all measurements below are CPU probes.
+
+\partpage{R4 \quad / \quad RELATED WORK}{Prior-Art Delta Table I: transitions and writes}
+\smallcap{Right action $S^+=SA+B$. Identifiers are arXiv numbers unless noted.
+Write $H_b(u)=I-buu^\top$, $D$ diagonal. Statements concern one head.}
+{\small
+\begin{tabular}{@{}p{.26\linewidth}p{.69\linewidth}@{}}
+\toprule
+Source & Existing mechanism and boundary of this comparison\\ \midrule
+\raggedright Yang, Kautz \& Hatamizadeh, GatedDeltaNet, ICLR 2025, 2412.06464 (10)
+& \raggedright $A=\alpha H_\beta(k)$, $B=\beta vk^\top$. Our $C=I$ recovers
+$A$; our unit write agrees only at $\beta=1$ or after rescaling
+the value for nonzero $\beta$. They already combine gating, delta and
+attention.\tabularnewline[5pt]
+\raggedright Siems et al., DeltaProduct, 2502.10297v7 (2025), Eq.~3
+& \raggedright For $h=2,3$, $A=H_1\cdots H_h$,
+$B=\sum_j\beta_jv_j k_j^\top H_{j+1}\cdots H_h$ by transposing
+the successive substeps. The gated variant scales the old state.
+Two reflections already rotate. Theorem 4 compares finite charts;
+our single final write is a restriction, not their learned forcing.\tabularnewline[5pt]
+\raggedright Li \cite{li}, \emph{Linear Attention Needs State Rotation}, alphaXiv 2612.linear-attention-state-rotation, Thm.~3.1
+& \raggedright CDA has $Rn_-=n_+$ and hence
+$A=\gamma H_b(n_-)R^\top=\gamma R^\top H_b(n_+)$,
+$B=b\ell v n_+^\top$, where $n_\pm=(\hat k\pm mu)/\ell$,
+$\ell^2=1+m^2\tn u^2$ and $b=2r/(\ell^2+r)<2$.
+Adjacent keys determine $u$ and the plane. Rotation, ordering, energy
+and signed exchange (Thm.~2.2(2)) are prior results. We vary the
+plane independently and test common-key leakage, exact $S_5$ counts
+and conditional recall with and without refitting.\tabularnewline[5pt]
+\raggedright Kimi Linear, 2510.26692; Siems et al., Complex KDA, 2609.24797
+& \raggedright $A=DH_\beta(k)$, $B=\beta vk^\top$ in the tied delta convention.
+CKDA allows signed $D$ and extended $\beta$; a coordinate reflection
+and a free one can rotate. Its Thm.~4 concerns one-layer tracking with
+finite reachability, including DeltaProduct through three factors.
+We count individual matrices in a specified representation.\tabularnewline[5pt]
+\raggedright Gated DeltaNet-2, 2605.22791v2 (10); Peng et al., RWKV-7, 2503.14456 (2025)
+& \raggedright The former has $A=D[I-(b\odot k)k^\top]$,
+$B=(w\odot v)k^\top$. RWKV-7 also uses asymmetric diagonal-plus-rank-one
+evolution and a separate write. The shear below does not imply instability
+of either model.\tabularnewline
+\bottomrule
+\end{tabular}\par}
+\kw{Other rotary work.}
+Rose-GDN (OpenReview jYHHPWZOhr, mirrored abstract at acceptodds,
+14003) describes input-dependent block rotations. Oscillatory Delta Networks
+(rKJBCTurUb, PotentialPaper 35419) describes pre-write volume-preserving
+transport. We count both as overlap without inferring a theorem or venue status from mirrors.
+
+\partpage{R4 \quad / \quad RELATED WORK}{Prior-Art Delta Table II: what is being tested}
+{\small
+\begin{tabular}{@{}p{.30\linewidth}p{.65\linewidth}@{}}
+\toprule
+Source & What changes here\\ \midrule
+\raggedright Grazzi et al., \emph{Unlocking State-Tracking}, ICLR 2025 oral, 2411.12537
+& \raggedright Negative eigenvalues and extended delta gates for parity and state
+tracking precede us. Signed diagonal gates can encode reflection parity
+but their products still commute. We test both coordinates of $S_3$.\tabularnewline[5pt]
+\raggedright Merrill, Petty \& Sabharwal, ICML 2024, 2404.08819; Sarrof, Veitsman \& Hahn, 2024, 2405.17394
+& \raggedright Log-precision circuit upper bounds for specified SSMs and formal-language
+results (including star-free and parity distinctions) have different
+quantifiers. No $\mathrm{TC}^0$ versus $\mathrm{NC}^1$ separation or
+language impossibility follows from a missing one-token matrix.\tabularnewline[5pt]
+\raggedright Dao \& Gu, Mamba-2 / SSD, 2405.21060; Yang et al., GLA, 2312.06635
+& \raggedright Structured state-space duality, scalar decay and channel gates
+motivate our scalar and diagonal controls. No kernel throughput,
+end-to-end model or hardware comparison.\tabularnewline[5pt]
+\raggedright Jelassi et al., \emph{Repeat After Me}, ICML 2024, 2402.01032; Arora et al., \emph{Zoology}, ICLR 2024, 2312.04927
+& \raggedright Copying converses, token MQAR and sparse supplements are prior art.
+Our Fano calculation is average indexed error. We distinguish discrete
+query-symbol prediction from last-write vector regression.\tabularnewline[5pt]
+\raggedright Yuan et al., DeepSeek NSA, 2502.11089; Lu et al., MoBA, 2502.13189
+& \raggedright NSA combines compressed, selected and local paths. MoBA selects
+blocks using pooled keys and causal access. Neither has oracle labels
+for fitting misses. Our exact routing law conditions on exogenous lists;
+we distinguish fitting before and after mask disclosure.\tabularnewline[5pt]
+\raggedright HOLA, 2607.02303; \emph{How Linear Attention Remembers}, 2609.33093; \emph{Anatomy of Associative Recall}, 2609.16183
+& \raggedright Residual-driven cache selection and matched-state interventions
+precede this comparison. Value-dependent policies can break the
+conditional Gram assumption. We hold the recurrent budget fixed
+and explicitly count external slots.\tabularnewline[5pt]
+\raggedright \emph{Linear Attention Has Superlinear Capacity}, 2612.03155
+& \raggedright Designed codes and identification need not obey a regression law for
+fixed features with random targets. Theorem 6 is not a universal capacity ceiling.\tabularnewline
+\bottomrule
+\end{tabular}\par}
+\kw{Projection.}
+Zou, Ren and Liu, Kaczmarz Linear Attention \cite{kla}, normalize a
+residual step by key energy plus a stabilizer. With unit keys, unit step,
+no stabilizer and no decay this is the projection in Theorem 6. We study
+terminal error, information timing and subset selection.
+
+\kw{Classical ingredients.}
+Correlation memory (Kohonen, 1972), Hopfield capacity (McEliece et al.,
+1987), orthogonal sequence indexing (Frady et al., 1803.00412) and fast
+weights (Schlag et al., 2102.11174) motivate the interference calculation.
+We use standard Greville-type interpolation, Fano's inequality, observability
+Gramians and product adjoints (Pascanu et al., 1211.5063). Finite Cayley
+limitations are familiar from orthogonal RNNs (Helfrich et al., 1707.09520).
+
+\partpage{S1a \quad / \quad NON-NORMALITY}{A sharp shear example, fixed and switched}
+
+\kw{Proposition 1.}
+In $d=2$ let $N=e_1 e_2^\top$, $U=aI+hN$, $0<a<1$, $h>0$. This is
+$\alpha I-\beta u k^\top$ with $u=-e_1$, $k=e_2$, $\alpha=a$, $\beta=h$.
+Both eigenvalues equal $a$. With $f(x)=\sqrt{1+x^2}+x$,
+\[
+ U^n=a^n I+nha^{n-1}N,\qquad \tn{U^n}=a^n f(nh/(2a)).
+\]
+Indeed $N^2=0$, and the larger singular value of $I+2xN$ for $x\ge0$
+is $f(x)$ by diagonalizing its Gram matrix. The off-diagonal entry gives
+$\tn{U^{\,T}}\ge Th(1-1/T)^{T-1}\ge Th/e$ if $a=1-1/T$ and $T\ge2$,
+using $\log(1+y)\le y$. Here the exponent $T$ means a power.
+Transposes use $\top$. This is a family indexed by the horizon. For fixed $a<1$, the powers tend to zero.
+
+\kw{Exact resolvent.} Put $q=h/[2(1-a)]$. The discrete Kreiss constant is
+\[
+ K(U)=\sup_{|z|>1} (|z|-1)\tn{(zI-U)^{-1}}
+ =\begin{cases}1,&q\le1,\\ (q+q^{-1})/2,&q>1.\end{cases}
+\]
+\pro The inverse is $I/(z-a)+hN/(z-a)^2$.
+Its norm is $f(h/(2|z-a|))/|z-a|$ by a diagonal unitary change of phase.
+At fixed modulus the maximum is at positive real $z$. With $y=(1-a)/(z-a)$
+maximize $(1-y)f(qy)$ on $(0,1)$. Its log derivative is
+$-1/(1-y)+q/\sqrt{1+q^2y^2}$, strictly decreasing. The maximum is a limit
+at zero or occurs at $y=(1-q^{-2})/2$. Substitution proves the formula.
+The resolvent series also gives $K(U)\le\sup_{n\ge0}\tn{U^n}$.
+At the family above with fixed $h$, even this lower bound grows linearly.\done
+
+\kw{Switching.} Set $a=9/10,h=1$, and allow $U,U^\top$.
+Each radius is $0.9$, and each Kreiss constant is $13/5$. Yet
+\[
+ UU^\top=\begin{pmatrix}1.81&0.9\\0.9&0.81\end{pmatrix},
+ \quad \lambda_+=1.31+\sqrt{1.06},\qquad
+ \widehat\rho(\{U,U^\top\})=\sqrt{\lambda_+}\simeq1.529563 .
+\]
+Here $\widehat\rho$ is the limsup of maximum length-$n$ product norms to
+the power $1/n$. Both factors have norm $\sqrt{\lambda_+}$, giving the
+upper bound. Alternation attains it at every even length since the paired
+product is positive definite with top eigenvalue $\lambda_+$. Individual
+Schur stability does not suffice. Repeating a letter of radius at least
+one already rules out uniform exponential decay.
+The same proof gives $\widehat\rho(\{B,B^\top\})=\tn B$ for
+every real square $B$ since $BB^\top$ is symmetric positive semidefinite. Each example letter already
+expands some directions. With $a=.99,h=.021$ the norm is
+$\sqrt{a^2+h^2/4}+h/2\in(1,1.001)$, still enough. No switching
+of Euclidean contractions could give this growth.
+
+\partpage{S1b \quad / \quad ISOMETRIES}{What zero forgetting actually implies}
+
+\kw{Proposition 2.}
+For orthogonal $A_t$ and $S_0=0$, define transported keys
+$w_i=P_{i,T}^\top k_i$. Then $S_T=\sum_i v_iw_i^\top$ and
+\[
+ \F{S_T}^2=\sum_i\tn{v_i}^2+
+        2\sum_{i<j}(v_i^\top v_j)(w_i^\top w_j).
+\]
+The same-input distance between two initial states is preserved exactly:
+$\F{(S_0-S'_0)P_{0,T}}=\F{S_0-S'_0}$. No past perturbation is damped.
+The total state norm, however, can decrease.
+
+\kw{Power law.}
+Take independent isotropic unit keys ($\E k_i k_i^\top=I/d$).
+Let $A_i$ depend only on $i,k_i$ and independent exogenous randomness.
+Independently of these variables, take independent centered values of common
+second moment $\E\tn{v_i}^2=\sigma^2>0$ (total vector energy). Conditional on all keys and transitions,
+$\E_v\F{S_T}^2=T\sigma^2$. For each fixed $j$ and $T>1$,
+\[
+ \frac{\E\tn{v_j}^2}{\E\tn{S_Tw_j-v_j}^2}=\frac{d}{T-1}.
+\]
+\pro Cross terms vanish by centering and independence.
+For $i<j$, $w_i^\top w_j=k_i^\top P_{i,j}k_j$.
+The second factor $P_{i,j}k_j$ is unit and independent of $k_i$.
+The inner product has second moment $1/d$. Reversing indices covers $i>j$.
+Summing the $T-1$ interference powers proves the claim.\done
+
+This is a ratio of expected powers, not an expectation of a random ratio.
+It grants a transported query, requiring the write time and suffix action. An untransported read can lose the signal
+entirely after a quarter-turn. Adaptive rotations using past keys, dependence
+on values, or a nonlinear decoder require a different analysis.
+
+\kw{Counterexample to monotonicity.}
+Choose $A_i=I$, independent uniform signed coordinate keys and independent
+scalar signs. The second write cancels the first with probability $1/(2d)$.
+Even with continuous spherical keys, sufficiently negative inner products
+reduce the norm. The proposed pathwise sum fails under isotropy itself.
+
+\kw{Overwrite example.}
+Write $L$ independent centered values to a single repeated key with $A=I$.
+The unscaled last-value read has MSE $(L-1)\sigma^2$; the optimal constant
+gain $1/L$ gives $(1-1/L)\sigma^2$ by expanding the square.
+The projection $I-kk^\top$ gives zero error. Conversely, when a task calls
+for an exact running rotation, isometry is useful. Neither comparison
+orders trained language models.
+
+\partpage{S1c--d \quad / \quad DISSIPATION}{A finite-window characterization of forgetting}
+
+\kw{Proposition 3.}
+Write $H=I-\beta kk^\top$, $A=\alpha HC$ or $\alpha CH$ for orthogonal $C$,
+$0<\alpha\le1$, $0\le\beta\le2$. The symmetric family has $C=I$.
+The eigenvalues of $H$ are $1-\beta$ along $k$ and $1$ on $k^\perp$.
+Set $l=k$ for $HC$ (also for a key-fixing $C$) and $l=Ck$ for $CH$.
+Squaring $H$ and conjugating where necessary gives
+\[
+ AA^\top=\alpha^2[I-\beta(2-\beta)ll^\top],\qquad \tn A=\alpha .
+\]
+In particular $\F{SA}^2=\alpha^2(\F S^2-\beta(2-\beta)\tn{Sl}^2)$.
+Unit normalization matters: with a nonunit key replace $\beta$ by
+$\beta\tn k^2$ in the eigenvalue condition.
+$P=I$ is a common quadratic Lyapunov metric. Each contraction, even a
+non-normal one, has $K=1$: the Neumann series bounds the resolvent by
+$1/(|z|-1)$, with the scaled norm tending to one at infinity.
+
+\kw{Window law.}
+Let $D_j=(1-\alpha_j^2)I+\alpha_j^2\beta_j(2-\beta_j)l_jl_j^\top$. Then
+\[
+ W_{s,t}=\sum_{j=s+1}^t P_{s,j-1}D_j P_{s,j-1}^\top
+          =I-P_{s,t}P_{s,t}^\top,\qquad
+ \tn{P_{s,t}}^2=1-\lambda_{\min}(W_{s,t}).
+\]
+\pro Substitute $D_j=I-A_jA_j^\top$ and telescope. Taking the smallest
+eigenvalue of the complement gives the norm identity.\done
+
+Uniform exponential forgetting over a collection of paths and all subintervals
+is equivalent to some $L\ge1$, $\eta>0$ satisfying
+$W_{s,s+L}\succeq\eta I$ on every such window.
+Indeed an estimate $C_0 r^L<1$ for $r<1$ supplies $\eta=1-C_0^2r^{2L}$.
+Conversely, split into complete windows and a nonexpansive remainder to
+get $(1-\eta)^{\lfloor(t-s)/L\rfloor/2}$ (one for no complete window).
+With $\alpha_j=1$, fewer than $d$ nonzero rank-one losses in a window
+cannot contract every direction. Their transported directions must span,
+and uniform contraction needs a uniform lower frame bound.
+
+\kw{Forced response.}
+For all these paths,
+\[
+ \F{S_t}\le\F{S_0}\prod_{j=1}^t\alpha_j+
+ \sum_{i=1}^t\tn{v_i}\prod_{j=i+1}^t\alpha_j .
+\]
+Uniform $\alpha_j\le r<1$ bounds the forced part by $\sup_i\tn{v_i}/(1-r)$.
+Merely requiring each $\alpha_j<1$ is insufficient: $\alpha_j=1-1/(j+1)^2$
+has product tending to $1/2$. With $\beta=0,C=I$, aligned unit writes give at least $t/2$, hence
+linear state growth without any product amplification.
+
+\partpage{S1d \quad / \quad ONE-STEP GEOMETRY}{Erasure, rotation and a strict separation}
+
+\kw{Proposition 3 continued: two sharp leakages.}
+Perturbing the old state by $uk^\top$ changes the new state by
+$\tn u E$ in Frobenius norm, where $E=\tn{k^\top A}$. The read
+error $S^+k-v=SAk$ has supremum $L=\tn{Ak}$ over $\F S\le1$;
+one row parallel to $Ak$ suffices when nonzero. Put
+$c=k^\top Ck$, $z=\sqrt{1-\beta(2-\beta)c^2}$, $w=|1-\beta|$.
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Right factor $A/\alpha$ & $E/\alpha$ & $L/\alpha$ & Both zero iff\\
+\midrule
+$HC$ & $w$ & $z$ & $\beta=1,\ Ck=\pm k$\\
+$CH$ & $z$ & $w$ & $\beta=1,\ Ck=\pm k$\\
+$C$ fixing $k$, either order & $w$ & $w$ & $\beta=1$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\pro Apply $H$ to $k,Ck,C^\top k$ and use $\beta(2-\beta)\le1$,
+$c^2\le1$, with equality respectively at $\beta=1$ and $Ck=\pm k$.
+In the latter case the projector commutes with $C$. Thus $HC$ erases
+the old row iff $\beta=1$, but needs both conditions for universal
+readback. For $CH$ these iff statements interchange. At unit strength
+the surviving $CH$ row is $\alpha(k^\top C-ck^\top)$, a ghost in
+$k^\perp$; the annihilated row is $(Ck)^\top$.\done
+
+For $k=e_1$, $C$ sending $e_1$ to $-e_2$ by a quarter-turn,
+$S=e_2^\top$, $\alpha=\beta=1$ and $v=2$, the reads are $1$ and $2$.
+Moving the write itself to $v k^\top C$ would change the address.
+For $d=2$ a nontrivial proper rotation inside $k^\perp$ is unavailable.
+
+\partpage{S1d \quad / \quad CROSSTALK}{What happens to the other keys?}
+\kw{Exact damage.}
+Set $\alpha=\beta=1$. For a plane $(p_1,p_2)$ in $k^\perp$ with
+orthogonal projector $P$ and row quarter-turn generator $J$ below,
+any unit $u\perp k$ obeys
+\[
+ u^\top A-u^\top=(\cos\theta-1)u^\top P+\sin\theta\,u^\top J,\qquad
+ \tn{u^\top A-u^\top}=2|\sin(\theta/2)|\,\tn{Pu}.
+\]
+Thus $p_1$ leaks into $p_2$ by exactly $\sin\theta$ (first order
+near zero); diagonal loss is $(1-\cos\theta)\tn{Pu}^2$. These follow
+by expanding the two-dimensional block. For $S_0=0$, write unit values at orthogonal $u,k$ in
+that order. Then $S_1=v_1u^\top$ and the raw two-query MSE is
+$(1-u^\top A u)^2/2$. Preserving all prior orthogonal reads for arbitrary
+states requires $Au=u$ for each, not merely $Ck=k$.
+
+In contrast for the plane $(k,p_1)$,
+$u^\top CH=u^\top+(\cos\theta-1)(u^\top p_1)p_1^\top$.
+In $u^\top HC$ there is also $-\sin\theta(u^\top p_1)k^\top$.
+The projection in $CH$ kills this first-order term, but not the ghost.
+
+\kw{Finite Cayley chart.}
+For $\Omega^\top=-\Omega$, let $C=(I+\Omega)(I-\Omega)^{-1}$.
+Invertibility follows from $\tn{(I-\Omega)x}^2=\tn x^2+\tn{\Omega x}^2$.
+Commutation of the two factors gives orthogonality, and continuity along
+$t\Omega$ gives determinant one. Since $I+C=2(I-\Omega)^{-1}$,
+$-1$ is excluded. Conversely $(C-I)(C+I)^{-1}$ is skew for any such
+orthogonal $C$ by transposition. Also $\rk(C-I)=\rk\Omega$.
+
+For orthonormal $p_1,p_2$, let $J=p_1p_2^\top-p_2p_1^\top$.
+Then $J^3=-J$ and
+\[
+ C(\gamma J)=I+\frac{2\gamma}{1+\gamma^2}(J+\gamma J^2).
+\]
+It rotates the plane by a signed angle $2\arctan\gamma$ in row convention,
+fixing its complement. No finite parameter makes a half-turn.
+Two dot products and two scaled vector additions cost $O(d)$ per row;
+the matrix update costs $O(pd)$, excluding the input projections.
+
+\kw{Separation from symmetric factors only.}
+In $d=3$ take $k=e_3$, $\beta=1$ and rotate the first plane by
+$0<\theta<\pi/2$. The resulting $A$ overwrites exactly and has distance
+$\alpha\sin\theta$ from the symmetric gated family in operator norm.
+Indeed any symmetric $B$ has $\tn{A-B}\ge\tn{A-A^\top}/2$;
+$B=\alpha\cos\theta(I-kk^\top)$ attains equality. This lower bound also
+applies to diagonal gates. Every orthogonal competitor has distance at
+least one by testing $k$. This separates transitions, not learned predictors.
+
+\partpage{S1d \quad / \quad FINITE GROUPS}{Which elements can one token implement?}
+
+\kw{Theorem 4.}
+Let $Q\in O(d)$, $m=\dim\ker(I+Q)$ and $r=\rk(I-Q)$.
+Allow $\alpha,\beta,k,\Omega$ to be chosen separately for each token, with
+$\rk\Omega\le2$. There is a factorization $Q=\alpha H C(\Omega)$ (equivalently, in reversed order) exactly when
+\[
+                   m\le1,\qquad r-m\le2 .
+\]
+
+\pro Orthogonality forces $\alpha=1$ and $\beta\in\{0,2\}$ by the singular
+values. For $\beta=0$, the finite Cayley chart gives $m=0,r\le2$.
+For a reflection, $\rk(Q-I)\le\rk(H-I)+\rk(C-I)\le3$.
+Also $Q-C$ has rank one, so $\dim\ker(I+Q)\le1$ since $I+C$ is invertible.
+The negative determinant forces an odd number of $-1$ eigenvalues:
+nonreal eigenvalues come in conjugate pairs. Thus $m=1$.
+Conversely if $m=0$, use the inverse Cayley chart. If $m=1$, choose $k$
+in the negative eigenspace and $\beta=2$. Then $HQ$ is the identity on
+that line and equals $Q$ on its invariant complement. It has no $-1$
+eigenvalue and $\rk(I-HQ)=r-1\le2$. Apply the chart to $HQ=QH$.
+Transposition handles the reversed necessity. If $m=0$ choose $k$
+arbitrarily; imposing $Ck=k$ then requires a fixed line, which exists
+for $d\ge3$ in this rank range. A prescribed key is not covered.\done
+
+\kw{Consequences.}
+A single symmetric factor has only real eigenvalues, so cannot act as a
+genuine plane rotation of angle outside $\pi\mathbb Z$. Two reflections in
+lines at angle $\theta/2$ do produce that rotation: multiply
+$2u u^\top-I$ in the plane for $u=(1,0)$ and $u=(\cos(\theta/2),\sin(\theta/2))$,
+in the appropriate order, fixing the orthogonal complement.
+This obstruction concerns an action on a fixed linear code, not every
+multi-layer or nonlinear state tracker.
+
+All elements of the usual planar $\mathbb Z_5$ and $S_3$ fit:
+use fifth-turns, or third-turns $R$ and a reflection $F$ with
+$FRF=R^{-1}$. The six matrices $R^iF^b$ are distinct. Even cyclic groups
+in the standard rotation code include a missing half-turn.
+In the natural permutation representation of $S_5$, exactly 81 of 120 fit:
+identity, 10 transpositions, 20 three-cycles, 20 disjoint three-plus-two
+cycles and 30 four-cycles. A cycle of length $\ell$ contributes $\ell-1$
+to $r$ and one to $m$ precisely when even.
+
+No faithful orthogonal action of $S_5$ fits this chart for all elements: a double
+transposition is a nonidentity involution of positive determinant since
+transpositions are conjugate. It needs at least two negative eigenvalues.
+Generator-only tokens are different: individual swaps are reflections.
+Finally, a finite-order action with $\tn Q<1$ contradicts $Q^n=I$.
+A contracting code with external renormalization is a different model.
+
+\partpage{S1d \quad / \quad REFLECTION LENGTH}{The full one-token hierarchy}
+\kw{Theorem 4 continued (Euclidean Cartan--Dieudonn\'e / Scherk).}
+With freely chosen unit normals and identity padding, $h$ generalized
+delta contractions represent $Q\in O(d)$ iff $r=\rk(I-Q)\le h$.
+For any product, $I-AB=(I-A)+A(I-B)$ proves the rank lower bound
+by induction. Also every factor must have determinant of absolute value
+one, hence be identity or a reflection (and any positive scalar decay must
+be one). For sufficiency take the real orthogonal block decomposition.
+Use one reflection per minus line and two per nontrivial rotation plane,
+by the half-angle construction. These blocks contribute exactly one and
+two to $r$ respectively, including half-turns. This proves minimality.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Cycle type & Size & $m$ & $r$ & Coord. & Free & DP2 & DP3 & DP4\\
+\midrule
+$1^5$ &1&0&0&1&1&1&1&1\\
+$2\,1^3$ &10&1&1&10&10&10&10&10\\
+$2^2\,1$ &15&2&2&0&0&15&15&15\\
+$3\,1^2$ &20&0&2&0&20&20&20&20\\
+$3\,2$ &20&1&3&0&20&0&20&20\\
+$4\,1$ &30&1&3&0&30&0&30&30\\
+$5$ &24&0&4&0&0&0&0&24\\
+\midrule
+Admitted &120&&&11&81&46&96&120\\
+\bottomrule
+\end{tabular}
+\end{center}
+\kw{Coordinate case.}
+Class size is $5!/\prod_i i^{a_i}a_i!$ by removing cyclic shifts and
+equal-cycle reorderings. A coordinate Givens rotation alone giving an unsigned
+permutation is identity: only the pair can move and a swap has negative
+determinant. With one reflection on the left, either no external axis moves
+(only the pair may swap), or some external $e_i$ maps to $e_j\ne e_i$.
+The reflection is then forced: its normal is parallel to $e_i-e_j$, so
+it is the swap $(ij)$. Removing it leaves an unsigned coordinate rotation,
+hence identity. Transpose for the other order. Allowing a coordinate
+half-turn would not change this count.
+
+\kw{Cost boundary.}
+After factoring out scalar decay, both free-plane plus delta and DP3 have
+displacement rank at most three and require $O(3pd)$ state work given
+directions. This is not identical measured cost. DP3 contains the former
+strictly for $d\ge2$ (take a half-turn) and can project at $k$ while
+rotating any complement plane. DP2 and the free chart are incomparable
+in the table. Endpoints $0,2$ are allowed here, not attainable by a
+finite strictly interior sigmoid. The counts do not concern a trained decoder.
+
+\partpage{S2a \quad / \quad SPHERICAL KEYS}{A log factor belongs to a decision criterion}
+
+\kw{Theorem 5.}
+Take iid uniform unit keys, independent centered values as in Proposition 2
+and $S=\sum_i c_i v_i k_i^\top$ for deterministic scalar weights.
+At query $k_j$ the relative MSE is
+\[
+ \frac{\E\tn{Sk_j-v_j}^2}{\sigma^2}=(1-c_j)^2+\frac1d\sum_{i\ne j}c_i^2 .
+\]
+Expand and use $\E(k_i^\top k_j)^2=1/d$. For unit weights the risk is
+$(M-1)/d$, vanishing exactly when $M-1=o(d)$; the SIR is $d/(M-1)$ for $M>1$ and infinite at one.
+For equal fitted weights the optimal population risk is $(M-1)/(d+M-1)$
+by differentiation. A diagonal or key-dependent gate is not covered by
+the scalar formula. Orthogonal keys give zero unweighted interference.
+
+\kw{Concentration.}
+For a spherical coordinate $X$, odd moments vanish and
+$\E X^{2j}=(2j-1)!!/[d(d+2)\cdots(d+2j-2)]$. Indeed write a standard
+Gaussian as radius times independent uniform direction by polar integration;
+integration by parts gives Gaussian moment ratio $2j-1$ and radial ratio
+$d+2j-2$. The exponential series gives $\E e^{tX}\le e^{t^2/(2d)}$.
+Chernoff optimization and a union bound give, for $u\ge0$,
+\[
+ \Prb\{\max_{i<j}|k_i^\top k_j|\ge u\}\le M(M-1)e^{-du^2/2}.
+\]
+On the complementary event every $s$-column Gram matrix has eigenvalues
+within $(s-1)u$ of one: bound its off-diagonal quadratic form by
+$u(\tn x_1^2-\tn x^2)$, where $\tn x_1$ denotes the $\ell_1$ norm.
+This is a sufficient coherence-based isometry estimate, not a sharp threshold.
+
+\kw{Two-sided decision bound.}
+For iid scalar signs, unit weights and sign decoding of one query, put
+$n=M-1>0$. By conditioning on the query and signs, the error is exactly
+$p_n=\Prb\{\sum_{i=1}^n X_i>1\}$ for independent copies of $X$.
+Chernoff at $t=d/n$ gives $p_n\le e^{-d/(2n)}$.
+For $L=\lceil4d/n\rceil\le n$, partition \emph{all} $n$ terms into
+$L$ blocks: $n\bmod L$ have size $\lceil n/L\rceil$, the rest
+$\lfloor n/L\rfloor$. Thus $\sum_b m_b=n$ and $m_b\ge n/(2L)$.
+A block sum $B$ has variance $v=m_b/d$ and $\E B^4\le3v^2$ by expansion.
+Cantelli applied to $B^2$ gives
+$\Prb(B^2>v/2)\ge (v/2)^2/(2v^2+(v/2)^2)=1/9$.
+By symmetry each positive event has probability at least $1/18$.
+Together they exceed $\sqrt{nL/(4d)}\ge1$, giving $p_n\ge18^{-L}$.
+Thus $n$ has scale $d/\log(1/\delta)$ for small target error $\delta$
+with $1\ll\log(1/\delta)\ll\sqrt d$, up to constants. A union bound
+can replace $\delta$ by $\delta/M$ for simultaneous success, only as
+a sufficient condition. No universal MSE jump follows.
+
+\partpage{S2a \quad / \quad SPHERICAL KEYS}{Sharper constants without asymptotics}
+\kw{A radial lower bound.}
+The block proof retains the rare-event scale but can lose many orders of
+magnitude. Let $C_d(x)=\Prb(X>x)$ and $a\in(0,1)$ with $an>1$. Then
+\[
+ p_n\ \ge\
+ \frac{(1-a)^2}{(1-a)^2+2(n-1)/(nd)}
+ C_d\big((an)^{-1/2}\big).
+\]
+\pro Realize each $X_i$ as the first component of an independent uniform
+unit vector $u_i$. The sum vector has a uniform direction independent of
+its radius $R$ by rotational invariance (there is no atom at zero).
+Thus $p_n=\E C_d(1/R)$. In
+$R^2=n+2\sum_{i<j} u_i^\top u_j$ the terms are pairwise uncorrelated
+by conditioning on the common vector. Hence
+$\operatorname{Var}(R^2)=2n(n-1)/d$. Apply the one-sided variance
+inequality to $\Prb(R^2\ge an)$ and use monotonicity.
+For clarity, the one-sided inequality follows by applying Markov to
+$(Z-b)^2$ for centered $Z$ on $Z\le-t$ and taking
+$b=\E Z^2/t$.\done
+
+For $d>3$ the coordinate density on $[-1,1]$ is proportional to
+$(1-x^2)^{(d-3)/2}$ by spherical slicing (equivalently divide independent
+chi-squares of dimensions $1,d-1$ by their sum for $X^2$).
+Its normalizer is at least $\sqrt{(d-3)/(2\pi)}$, since
+$1-x^2\le e^{-x^2}$ and the bounding Gaussian integrates on the real line.
+Consequently, with $x=(an)^{-1/2}$ and $h=(1-x)/256$,
+\[
+ C_d(x)\ge h\sqrt{\frac{d-3}{2\pi}}
+ \sum_{j=1}^{256}\left[1-(x+jh)^2\right]^{(d-3)/2}.
+\]
+This is a lower rectangle sum, not a normal approximation.
+For $a=.8$, both $(d,n)=(16,16)$ and $(64,32)$ give numerical
+lower estimates above $.02$, compared with the proved $18^{-L}$ values
+$9.53\cdot10^{-6}$ and $9.07\cdot10^{-11}$ ($L=4,8$), respectively.
+The certificate evaluates the expression in double precision; the
+inequality itself does not rely on numerical quadrature.
+
+\kw{Logical scope.}
+A wrong sign is one particular failure mode. A small mean interference
+power need not determine simultaneous success. Conversely a downstream
+nonlinear decoder can recover discrete symbols even when the optimal
+linear vector error is positive.
+
+\partpage{S2a \quad / \quad INTERPOLATION}{Optimal storage versus one-pass updates}
+
+\kw{Theorem 6.}
+Let $K=[k_1,\ldots,k_M]$, $V=[v_1,\ldots,v_M]$, $r=\rk K$,
+$\Pi=K^\dagger K$ with $\dagger$ the Moore--Penrose inverse. Then
+\[
+ \min_{S\in\R^{p\times d}}\frac{\F{SK-V}^2}{M}
+     =\frac{\F{V(I-\Pi)}^2}{M},\qquad S_*=VK^\dagger .
+\]
+If $\E[V^\top V\mid K]=\sigma^2 I$, the conditional expected minimum is
+$\sigma^2(1-r/M)$. Thus the lower bound $\sigma^2(1-d/M)_+$ is sharp for
+full-rank keys with a linear read. The minimum is an offline benchmark.
+
+\pro $\Pi$ projects onto the row space of $K$. The error splits into
+$SK-V\Pi$ and $-V(I-\Pi)$, orthogonal row by row. The first term is zero
+at $S_*$. For the second take the conditional trace against $I-\Pi$,
+a projector of rank $M-r$.\done
+
+The formula holds pointwise with the same fraction when $V^\top V=\sigma^2 I$
+(which requires $p\ge M$ for $\sigma>0$). It is not a pointwise lower bound
+for every $V$: choose $V=BK$ to get zero error with $M>d$.
+Even the expected minimum can vanish with $M=d+1$ as $d$ grows.
+A positive constant wall needs overloading by a nonvanishing fraction.
+Full column rank is necessary and sufficient to represent every $V$:
+necessity follows by testing a nonzero $x\in\ker K$ with $Vx\ne0$.
+
+\kw{Failure of the one-pass claim.}
+For $\alpha=\beta=1$ and $C=I$, the update is
+$S^+=S+(v-Sk)k^\top$. It enforces $S^+k=v$ and preserves all reads
+orthogonal to $k$. Hence orthonormal keys admit exact last writes even
+with repetitions. For $k_1=e_1$, $k_2=(3/5,4/5)^\top$ and scalar targets
+$1,0$, starting at zero, the final row is $(16/25,-12/25)$.
+The first read is $16/25$, not one. Even an unrotated exact eraser
+fails for these independent keys. A nontrivial rotation fixing the current
+key can also disturb other, previously orthogonal, stored reads.
+
+\kw{Constructive interpolation.}
+Let $P$ project onto previously imposed key directions. If $h=(I-P)k\ne0$,
+update $S^+=S+(v-Sk)h^\top/\tn h^2$. Old reads remain unchanged and
+$h^\top k=\tn h^2$ enforces the new read. Maintaining $P$ or a dual basis
+costs additional information; near dependence the correction can be large.
+For a fixed full-column-rank dictionary, overwriting item $j$ uses the
+dual row $e_j^\top K^\dagger$ in place of $h^\top/\tn h^2$.
+A dense $P$ costs $d^2$ reals. Neither construction is the plain delta rule.
+
+\partpage{S2a \quad / \quad STREAMING}{Exactly when does one sweep interpolate?}
+\kw{Theorem 6 continued.}
+The unit-key plain delta sweep is cyclic Kaczmarz, one orthogonal
+projection per constraint \cite{kla}. For any fixed $S_0$, ordered unit columns and
+one write per target, put $U=\operatorname{triu}(K^\top K,1)$ (strictly
+upper triangular), $\delta_j=v_j-S_{j-1}k_j$ and $\Delta=[\delta_j]_j$.
+The first identity is the unit-strength triangular solve of Yang et al.\
+\cite[Eqs.~10--11]{solve}, transposed with incoming state subtracted.
+We use it to derive the terminal residual, interpolation test and excess:
+\[
+ V-S_0K=\Delta(I+U),\qquad
+ S_MK-V=\Delta U^\top=(V-S_0K)(I+U)^{-1}U^\top .
+\]
+\pro Before write $j$, the read includes only earlier innovations,
+each weighted by $k_i^\top k_j$. At $j$ the innovation makes that
+read exact. All later innovations give precisely the second identity.
+Unit triangularity implies invertibility.\done
+
+A fixed target succeeds iff the displayed residual is zero, allowing
+cancellation. Every target succeeds iff $U=0$ since $\Delta$ can be
+arbitrary, equivalently the keys are orthonormal. With repeats, first
+form the identity for the whole time-ordered stream and select just the
+last-write columns of the residual if only those are queried. For all
+targets the corresponding columns of $U^\top$ must vanish, not necessarily
+the entire matrix.
+
+\kw{Excess risk for the plain sweep.}
+With $S_0=0$, $\E[V^\top V\mid K]=\sigma^2 I$ and full column rank,
+the conditional excess above the zero offline error is
+\[
+ \frac{\sigma^2}{M}\F{(I+U)^{-1}U^\top}^2
+ \ge\frac{\sigma^2\F U^2}{M(1+\tn U)^2}.
+\]
+Take the trace and use submultiplicativity. For two independent uniform
+unit keys write $c=k_1^\top k_2$. Then $U^2=0$ and
+$\F{(I+U)^{-1}U^\top}^2=c^2+c^4$ by multiplication. In particular averaging over keys gives $\sigma^2[1/d+3/(d(d+2))]/2$.
+
+\kw{Nonlinear boundary.}
+With scalar signs and keys $e_1,e_2,(5,12)^\top/13$, use
+$S=\sum_i v_i k_i^\top$. The decoder returns the sign of $13Sk_j$,
+reversed just at absolute value four. The certificate verifies all 24
+reads despite the linear floor $1/3$. A bias adds a feature;
+adaptive features also change the conditional model.
+
+\partpage{S2a--b \quad / \quad INFORMATION}{Bits and sparse exceptions measure different resources}
+
+\kw{Theorem 7 (finite precision).}
+Let the $M$ values be independent uniform symbols from an alphabet of
+size $Q\ge2$, independent of the dictionary and shared randomness $D$.
+A fixed-length state $Z$ has at most $2^B$ possibilities, $B=bpd$. If its decoder, given $D$ and
+an item index, errs with average probability $e$ over uniform indices, then
+\[
+ B\ \ge\ M[\log_2 Q-h_2(e)-e\log_2(Q-1)] ,
+\]
+where $h_2$ is binary entropy. For a target upper bound on $e$, evaluate
+the right side at that bound when it lies in $[0,1-1/Q]$.
+
+\pro Include all independent decoding coins in $D$. Conditional on $Z,D$,
+the $j$th value is described by its decoding error flag and, on an error,
+one of at most $Q-1$ other symbols. Its conditional entropy is at most
+$h_2(e_j)+e_j\log_2(Q-1)$. Sum using conditional subadditivity and
+concavity, and subtract from $H(V\mid D)=M\log_2 Q$.
+The resulting mutual information is bounded by $H(Z\mid D)\le B$.\done
+
+This argument applies to nonlinear decoders. Exact storage needs
+$B\ge M\log_2 Q$; with free indexing an enumerative code uses
+$\lceil M\log_2 Q\rceil$ bits. An additional cache of $B_c$ bits replaces
+$B$ by $B+B_c$ when it contains all other value-dependent information.
+Continuous unquantized entries and query-time external reads cannot be
+charged as $B$ bits without further assumptions.
+
+\kw{Theorem 8 (offline exception budget).}
+Among $M$ uniform queries let $R$ be $m$ exact hits, $U=[M]\setminus R$.
+Let $\mathcal D$ contain $K$, the partition and all routing information
+used for selection (including any candidate lists or scenarios), not
+the fitted state. For \emph{each} miss set in the claim require
+\[
+ \E[V_U^\top V_U\mid\mathcal D]=\sigma^2 I_{|U|},\qquad \sigma^2>0 .
+\]
+Sufficient: Theorem 6's conditional Gram assumption and joint independence
+of all router information and $V$ conditional on $K$. Condition first,
+then refit one unrestricted real state on just the misses, observing their
+targets. Theorem 6 on $K_U$, with denominator \emph{all} queries, gives
+\[
+ \mathcal R_*(R)=\frac{\sigma^2}{M}(|U|-\rk K_U).
+\]
+For full spark (every subset of size at most $d$ is independent) this is
+$\sigma^2(M-m-d)_+/M$. Thus the minimum deterministic hit count
+for risk at most $\varepsilon\sigma^2$ is
+$m_*=\max(0,\lceil M(1-\varepsilon)-d\rceil)$ for $\varepsilon\ge0$.
+This is not an expected-budget optimization over randomized designs.
+
+\partpage{S2b \quad / \quad CONDITIONING}{What a cache can and cannot remove}
+\kw{Why marginal independence fails.}
+Let $s,v_1,\ldots,v_4$ be independent fair signs and take
+\[
+ K=(se_1,e_2,(3,4)^\top/5,(4,-3)^\top/5),\qquad z=s v_1v_3.
+\]
+The full-spark design alone satisfies the Gram condition. Cache item
+four for $z=+1$, three otherwise. The sign $z$ is independent of the
+whole value vector marginally, but not conditional on $K$.
+For the plus branch the unit null direction of $K_U$ is
+$(-3s/5,-4/5,1)^\top/\sqrt2$. Since $v_1v_3=s$ the expected
+squared projection is $1-3/5=2/5$. Hence the risk is $0.10$, not
+$0.25$. On the minus branch the misses involve $v_1,v_2,v_4$ whose
+conditional Gram is identity, giving $0.25$. The verifier enumerates
+both signs of $s$ and both branches.
+
+\kw{Theorem 8 continued: predictor-specific excess.}
+For any predictor $S$ with a shared linear read and exact hits,
+even if values or masks are dependent, the sample risk satisfies
+\[
+ R_{\rm pred}-R_{\rm refit}
+   =M^{-1}\F{S K_U-V_U\Pi_U}^2,\qquad \Pi_U=K_U^\dagger K_U .
+\]
+This is the orthogonal decomposition of Theorem 6. It remains true
+for a scalar calibration absorbed into $S$. Conditioning on the design
+does not by itself make this excess small.
+
+\kw{Cost of freezing before an unknown mask.}
+Suppose a uniform size-$m$ mask is independent of the entire frozen
+predictor and data, $K$ is full spark, and Theorem 6's moment holds.
+Each item is missed with probability $1-m/M$. Conditional on $K$,
+write $\mathcal E_0$ for the all-query expected excess of the frozen fit
+over the all-item optimum. Subtracting Theorem 8 gives exactly
+\[
+ \E[R_{\rm pred}-R_{\rm refit}\mid K]
+ =(1-m/M)\mathcal E_0+
+ \frac{\sigma^2}{M}\{(1-m/M)(M-d)_+-(M-m-d)_+\}.
+\]
+The second term alone is sharp even allowing all-item least squares
+before the mask: that state attains it. It can be accumulated using
+$VK^\top$ and $KK^\top$ with extra storage for the latter since
+$VK^\dagger=VK^\top(KK^\top)^\dagger$. At $(M,d,m)=(24,16,8)$
+the sharp penalty is $2\sigma^2/9$. Both terms can occur offline;
+neither identifies a cost of streaming. Known prefixes and
+mask-calibrated gains fall outside this identity.
+
+\partpage{S2b \quad / \quad KNOWN MASK}{Which writes should reach the state?}
+\kw{Theorem 8b (known-mask causal skip-write separation).}
+One pass, one write per ID in the given order. Let $H$ be $m$ exact hits,
+$U=H^c$, $n=M-m$. Condition on the ordered keys, mask and any
+value-independent fitted settings. Assume
+$\E[V^\top V\mid\mathcal D]=\sigma^2 I_M$ and $S_0=0$.
+Return hits exactly. Compare write-all with skipping the \emph{entire}
+recurrent update on each hit. In both, a processed event uses
+\[
+ S^+=S(I-\beta kk^\top)+vk^\top,\qquad \hat v=gSk
+ \quad\text{at terminal miss reads}.
+\]
+Here $g$ includes any common write multiplier. Unit Kaczmarz means
+$\beta=g=1$; $\beta=0$ means additive memory. The following parts give
+the exact reduction, mask optimum and one-pass obstruction, respectively.
+
+\kw{(i) Fixed frames: exact signed reduction.}
+For any ordered subsequence $A$, write $G_A=K_A^\top K_A$,
+$T_A=\operatorname{triu}(G_A,1)$, $B_A=(I+\beta T_A)^{-1}G_A$.
+Let $J$ select the miss columns of $I_M$, in order, and $B=B_{[M]}$.
+In units of $\sigma^2/M$ the write-all minus skip risk is
+\[
+ D=\F{(gB-I)J}^2-\F{gB_U-I_n}^2
+  =g^2\F{B_{H,U}}^2+\F{gJ^\top BJ-I_n}^2-\F{gB_U-I_n}^2 .
+\]
+\pro The injected innovations $v_i-\beta S_{i-1}k_i$ form
+$V_A(I+\beta T_A)^{-1}$ by forward substitution. Read out and
+take the conditional trace; split rows into hits and misses.\done
+
+For additive memory this gives $D=g^2\sum_{h\in H,i\in U}(k_h^\top k_i)^2$,
+strict exactly when $g\ne0$ and some cross pair interacts. If on hits
+one keeps the eraser but suppresses only injection, the reduction for
+any $\beta$ is just the first nonnegative term. Full skipping also
+changes propagation. At $\beta=g=1$, use ordered keys
+$(3,4)/5,(1,0),(4,3)/5$ and cache the middle ID. The two squared
+norms in the difference are $634194/390625$ and $691776/390625$:
+skipping hurts. Orthogonal frames tie. A gain fitted separately on each
+training arm must be inserted into its own norm.
+
+\kw{Resource accounting.}
+With ID membership already supplied for cache writes, skip reuses that
+decision: no additional persistent state, cache bits or search.
+This counts lookups, not clock time. Choosing or encoding an arbitrary
+mask, unlike testing a given prefix, can itself be expensive.
+
+\partpage{S2b \quad / \quad KNOWN MASK}{Exact interference reduction for random keys}
+\kw{Theorem 8b (ii).}
+Assume iid unit keys with $\E kk^\top=I/d$, with mask and order fixed
+independently of them. Let $\ell,t$ count processed events before and
+after a particular processed query ID. Define
+\[
+ \lambda=\beta(2-\beta),\quad a=1-\beta/d,\quad r=1-\lambda/d,
+ \quad s_j=\sum_{u=0}^{j-1}r^u,\qquad
+ b_t=\E(k^\top P_t k)^2 ,
+\]
+where $P_t$ is a product of $t$ fresh independent erasers, independent
+of $k$. Empty powers are one. The exact risk for this query divided by
+$\sigma^2$ is
+\[
+ L(\ell,t)=1-2g a^t+g^2\{s_{\ell+t}/d+r^\ell b_t\}.
+\]
+For spherical fourth moments,
+$b_t=r^t/d+(1-1/d)h^t$ with $h=r-\beta^2/(d+2)$.
+Thus, indexing the misses by $i_1<\cdots<i_n$ in arrival order,
+\[
+ \Delta_{\rm skip}=\frac{\sigma^2}{M}\sum_{j=1}^n
+ [L(i_j-1,M-i_j)-L(j-1,n-j)] .
+\]
+For uniform order independent of IDs this becomes a function of counts
+alone (given $g,\sigma^2$): $\sigma^2 n(\bar L_M-\bar L_n)/M$,
+$\bar L_N=N^{-1}\sum_{j=1}^N L(j-1,N-j)$; zero if $n=0$.
+In particular additive unit reads save $\sigma^2 mn/(Md)$.
+A fixed arrival mask generally needs more than the two counts.
+
+\pro Averaging one eraser gives $aI$; averaging its square gives $rI$.
+The query's own write therefore contributes mean coefficient $a^t$
+and power $b_t$. Each independent suffix write contributes its surviving
+power divided by $d$, totaling $s_t/d$. Before this query is written,
+the mean state Gram divided by $\sigma^2$ is $(s_\ell/d)I$ by induction.
+Its contribution to final read power is
+$(s_\ell/d)\E\tn{(I-\beta kk^\top)P_t k}^2
+=(s_\ell/d)(r^t-\lambda b_t)$. Cross terms vanish by the conditional
+Gram. Use $1-\lambda s_\ell/d=r^\ell$ and sum.
+
+For general laws, put $\mathcal A(X)=\E_w[(I-\beta ww^\top)X(I-\beta ww^\top)]$.
+Then $b_t=\E_k k^\top\mathcal A^t(kk^\top)k$.
+For spherical moments,
+$\E[ww^\top Xww^\top]=(2X+I\tr X)/(d(d+2))$ for symmetric $X$
+by polarizing the fourth moment in Theorem 5. Thus $\mathcal A$ acts
+by $r$ on scalar matrices and $h$ on traceless symmetric matrices.
+Decompose $kk^\top$ to obtain the stated powers.\done
+
+\partpage{S2b \quad / \quad KNOWN MASK}{When is the decrease strictly positive?}
+\kw{Theorem 8b (ii), strictness.}
+Take $0<g\le1$ and $0\le\beta\le1$. For iid isotropic unit keys,
+skipping weakly improves every miss in expectation. If $m,n>0$ the
+total improvement is strict for $\beta<1$. At $\beta=1$ with spherical
+fourth moments it is strict except for a single miss arriving last.
+The same conclusions hold through $\beta=2$ for spherical fourth moments.
+
+\pro Start with just the misses and insert hits one at a time. Inserting
+an earlier hit increases $L$ by
+\[
+ g^2 r^\ell(r^t-\lambda b_t)/d\ge0
+\]
+since $b_t\le\E\tn{P_tk}^2=r^t$. This is positive for $\beta\ne1$;
+for spherical moments and $\beta=1$ equality requires $t=0$.
+A later insertion changes $L$ by
+\[
+ 2g\beta a^t/d+g^2r^\ell(r^t/d+b_{t+1}-b_t).
+\]
+Expand the square for one more independent eraser to get
+$b_{t+1}-b_t\ge-2\beta b_t/d$. For $\beta\le1$, $b_t\le r^t\le a^t$,
+so the increase is at least $g^2r^{\ell+t}/d>0$.
+For spherical moments up to $\beta=2$, substitute the explicit powers:
+the bracket is $r^{t+1}/d-(1-1/d)(1-h)h^t$.
+Here $0\le h\le a$, $1-h\le2\beta/d$ and $r\le1$, again giving
+strict positivity. If every hit precedes every miss, the first miss
+still has a successor for $n>1$. This proves the exception.\done
+
+\kw{A finite incoherence certificate.}
+For $g=1$, $0\le\beta\le2$, set $N_A=(1-\beta)T_A+T_A^\top$.
+If $\beta\tn{T_U}<1$, strict improvement follows whenever
+\[
+ \frac{\F{N_{[M]}J}}{1+\beta\tn{T_{[M]}}}
+ >\frac{\F{N_U}}{1-\beta\tn{T_U}} .
+\]
+Indeed $(I+\beta T_A)(B_A-I)=N_A$; use the triangle and reverse
+triangle inequalities. Thus for $G=I+\epsilon W$ with fixed symmetric
+zero-diagonal $W$, small positive $\epsilon$ suffices if any cross
+edge has nonzero weight in the selected columns of $N_{[M]}$:
+after rescaling both numerators by $1/\epsilon$, the left square exceeds
+the right by the sum of squared rescaled cross entries.
+
+\kw{What the formula predicts.}
+The coefficient of the removed noise alone does not give the net change:
+an eraser also changes all earlier signals. Even iid isotropy does not fix
+fourth moments. For uniform coordinate axes, a unit eraser either kills
+the query direction or preserves it, so $b_t=r^t$; hits before every
+miss tie. Random order restores strictness because a later insertion
+has positive probability. For common population calibration over
+$0\le g\le1$, compare both arms at the write-all minimizer and then
+minimize the skip loss. The same strict improvement follows whenever
+that minimizer is positive and the strict case above holds.
+
+The one-pass formula does not cover repeated stale values, a learned
+value-dependent router, or fitting on evaluation labels. Test 2 also
+reports repeated-write controls separately. Its Frame has an orthogonal
+subdictionary and does not have iid keys.
+
+\partpage{S2b \quad / \quad CAUSAL OPTIMUM}{A lower bound that survives retuning}
+\kw{Theorem 8b (iii).}
+Fix the miss order and write $G=G_U$, $T=T_U$. Permit even
+design-dependent, per-event settings
+\[
+ S_i=\alpha_i S_{i-1}(I-\beta_i k_i k_i^\top)+c_i v_i k_i^\top,
+ \qquad |\alpha_i|\le1,\quad 0\le\beta_i\le2.
+\]
+Indices here are local to the misses; $c_i$ are arbitrary finite scalars.
+Use a common linear read $gSk$ and no other value channel. Let
+$W_i$ span rows $i,\ldots,n$ of $G$, $P_i$ its orthogonal projector.
+In units $\sigma^2/M$ every such one-pass risk obeys
+\[
+ {\cal L}\ \ge\ F(U):=\sum_{i=1}^n(1-(P_i)_{ii})
+ \ \ge\ n-\rk K_U .
+\]
+The first bound is exact for the relaxation allowing any upper triangular
+innovation map. In particular $F(U)>0$ for every nonorthogonal miss set.
+
+\pro Each source $v_i$ can contribute only along keys $k_i,\ldots,k_n$:
+a future eraser adds a multiple of its own direction. Thus output is
+$V_U C G$ for upper triangular $C$ including the gain. Projecting
+$e_i^\top$ onto $W_i$ gives the row minimum of $\F{CG-I}^2$, attained
+simultaneously in the relaxation. Since $W_i\subseteq W_1$, summing
+the weaker full-space projections gives the second bound.
+If $j$ is the last vertex incident to a nonzero off-diagonal, all later
+rows are coordinate vectors orthogonal to row $j$. Its term alone is
+$q/(1+q)$, $q=\sum_{i<j}G_{ij}^2>0$.\done
+
+\kw{Sharpness within the family.}
+For two keys with $0<|c|=|k_1^\top k_2|<1$, $F=c^2/(1+c^2)$.
+Use unit erasers and no decay, with injection scales
+$1/(1-c^2),1/(1+c^2)$ and gain one. The first source reads as
+$(1,0)$, the second as $(c,1)/(1+c^2)$, attaining $F$ with known
+dictionary. This extends blockwise to disjoint correlated pairs with
+orthogonal spans, interleaved arbitrarily. Large injection scales near
+dependence are not norm bounds on the forcing.
+
+General complement rotations, dual-key writes, external statistics and
+unrestricted decoders need not preserve the suffix spans. The bound is
+conditional expected loss, not a pointwise error for every target.
+
+\partpage{S2b \quad / \quad CAUSAL OPTIMUM}{Can one eraser serve all earlier writes?}
+\kw{Theorem 8b (iv): exact optimization and a compatibility gap.}
+Allow the entire class in (iii). Parameters may use a prescribed order
+and dictionary in advance, never future values. For $b\in[0,2]^n$ put
+$D_b=\diag(b)$, $L_b=(I+TD_b)^{-1}$ and $A_b=L_bG$.
+The exact infimal one-pass loss over this class is
+\[
+ \inf_b\ \sum_i \left(1-
+ \frac{(A_b)_{ii}^2}{\tn{(A_b)_{i,:}}^2}\right),
+ \qquad 0/0:=0 .
+\]
+For full column rank it is a minimum. Complementing the minimizing
+or maximizing size-$n$ miss sets for this score gives the best or
+worst mask \emph{after} tuning, for the specified order.
+
+\pro Source $i$ acquires the scalar $z_i=g c_i\prod_{j>i}\alpha_j$,
+independently of the erasers. The remaining source row is the
+unit-injection response, giving $C=\diag(z)L_b$ by substitution.
+All $z$ are attainable with no decay. Optimize each row scale against
+$e_i^\top$. Invertible $G$ precludes vanishing rows, giving continuity
+on the compact box.
+
+For invertible $G$, form the unique upper triangular matrix $C_*$ whose
+$i$th row times $G$ is $e_i^\top P_i$. Define the scalar regressions
+\[
+ \eta^2=\sum_{j=2}^n\min_{0\le b\le2}
+ \sum_{i<j}\big[(C_*)_{ij}+b(C_*T)_{ij}\big]^2 .
+\]
+The exact optimum equals $F(U)$ iff $\eta=0$. More generally,
+\[
+ {\cal L}\ \ge\ F(U)+
+ \frac{\sigma_{\min}(G)^2\eta^2}{(1+2\tn T)^2}.
+\]
+Indeed $C(I+TD_b)$ is diagonal. Thus $\eta$ is at most
+$\F{(C_*-C)(I+TD_b)}$. Rowwise Pythagoras gives excess
+$\F{(C-C_*)G}^2$, proving the bound. Conversely zero discrepancy makes
+$C_*(I+TD_b)$ diagonal and hence realizes $C_*$.\done
+
+For a unit Gram with $(G_{12},G_{13},G_{23})=(1/2,1/3,1/2)$
+and determinant $5/9$, row projections give
+$(C_*)_{13}=-3/20$, $(C_*)_{23}=-30/49$ and corresponding
+$(C_*T)$ entries $3/20,4/7$. The last eraser would have to equal
+both $1$ and $15/14$. Thus even the suffix floor can be strictly loose.
+
+\partpage{S2b \quad / \quad CAUSAL OPTIMUM}{Routing by the ordered Gram matrix}
+\kw{Exact objective and its limits.}
+For unit injections, no decay and $D_b=\diag(\beta_1,\ldots,\beta_n)$,
+put $B_b=(I+TD_b)^{-1}G$. Forward substitution as in (i) gives
+\[
+ (I+TD_b)(gB_b-I)=(g-1)I+T(gI-D_b)+gT^\top.
+\]
+Hence the exact optimum over that retuned subclass is
+$\min_{b\in[0,2]^n}[n-(\tr B_b)^2/\F{B_b}^2]$ by optimizing the
+common scalar. This continuous minimum exists for $n>0$ (the last row
+is unchanged); empty loss is zero. It is at least $F(U)$.
+At $g=1,D_b=I$ the exact unit-sweep risk is
+\[
+ Q(U)=\F{(I+T)^{-1}T^\top}^2 .
+\]
+This is Theorem 6's $\Delta T^\top$ residual after deleting hits.
+It is the exact floor with no decay and mandatory immediate
+interpolation for arbitrary incoming states and values at unscaled read:
+in (iii) $S_i k_i=(1-\beta_i)S_{i-1}k_i+c_i v_i$ forces
+$c_i=\beta_i=1$. It is \emph{not} a floor after retuning. Even holding
+the unit sweep fixed for two keys, $Q=c^2+c^4$ and gain
+$(2-c^2)/(2-c^2+c^4)$ strictly improves it for $0<|c|<1$.
+
+\kw{Exact best and worst masks.}
+Complement the minimizing and maximizing size-$n$ subsets for $Q$
+(or the profiled objective above for that subclass). For an explicit
+finite algorithm start with empty $T$ and $L=I$ of size zero. Append
+indices in stream order in each branch. For a new cross column $z$,
+the updated inverse and residual are
+\[
+ L'=\begin{pmatrix}L&-Lz\\0&1\end{pmatrix},\qquad
+ L'T'^\top=\begin{pmatrix}LT^\top-Lzz^\top&0\\z^\top&0\end{pmatrix}.
+\]
+This follows by block multiplication. Keep both extrema at leaves;
+no future values are used. For fixed $K$ but random exogenous order
+unknown at selection, optimize the order-\emph{averaged} score, not
+the average of pathwise optima. Neither procedure is charged as free
+online search. The offline refit, by contrast, simply maximizes or
+minimizes retained rank for its best or worst mask.
+
+\partpage{S2b \quad / \quad CAUSAL OPTIMUM}{When can routing eliminate all interference?}
+\kw{A graph characterization.}
+Connect IDs with $k_i^\top k_j\ne0$. At least one zero-risk mask exists
+iff the graph has a vertex cover of size at most $m$. In fact the
+zero-optimum masks in (iii) are exactly its size-$m$ covers:
+$F>0$ rules out every uncovered edge, and unit delta attains zero for
+orthogonal misses. This criterion is order independent. All masks tie at
+zero iff $n\le1$ or the graph has no edges. The worst is positive
+otherwise: retain the endpoints of any edge.
+
+This zero test already contains vertex cover. Given a simple graph
+of maximum degree $D>0$, use one coordinate per edge shared by its two
+endpoints, then private coordinates to bring every column to $D$ ones,
+and normalize by $\sqrt D$. All other entries vanish. The Gram support
+is the graph exactly. Thus even a dictionary specified by binary
+incidences and a common normalization can require combinatorial search.
+
+\kw{Quantitative routing.}
+Write $w(U)=\sum_{i<j\in U}(k_i^\top k_j)^2$ and let $\rho<1$
+bound $\tn{T_U}$ over feasible sets (for instance
+$\rho=\sqrt{\binom n2}\max_{i\ne j}|k_i^\top k_j|$ if below one).
+Then
+\[
+ w(U)/(1+\rho)^2\le Q(U)\le w(U)/(1-\rho)^2.
+\]
+Multiply the residual by $I+T$ for the lower bound, use the Neumann
+series for the upper. Minimizing induced weight therefore approximates
+the minimum within $((1+\rho)/(1-\rho))^2$, and maximizing gives
+the reciprocal guarantee for the worst. With additive unit memory
+the exact skip loss is $2w(U)$. Marginal coherence scores can double
+count shared edges.
+
+\kw{Frame at $M=24$.}
+IDs 1--16 form an orthonormal basis; the eight independent continuous
+extra directions almost surely interact with every other column.
+Caching 17--24 is therefore the unique eight-hit zero mask. Each unit
+update on a retained basis vector replaces only its own read, even on
+repeated passes. Caching 1--8 leaves eight basis and eight random
+directions: full rank almost surely, yet strictly positive one-pass
+error even after optimizing (iii). The prefix need not be the worst
+realized mask. Linear dependence alone does not decide this question.
+
+\partpage{S2b \quad / \quad TOP-$k$}{A routing law conditional on the index}
+
+\kw{Corollary 9 (block rank quantile).}
+Partition $T$ tokens into searchable blocks. Fix a design-measurable ordering
+of blocks for each query and let $r_i$ be the rank of the first block
+providing the current answer, or $\infty$ if absent. Assume a hit permits
+an exact read, a miss uses only the shared linear state, and the hit set
+is known when fitting that state. A wrong or stale value is not a hit.
+Under Theorem 8 for every cap with full spark, the smallest common cap
+on blocks opened per query is
+\[
+ k_*=\begin{cases}
+ 0,&m_*=0,\\
+ r_{(m_*)},&m_*>0,
+ \end{cases}
+ \qquad r_{(1)}\le\cdots\le r_{(M)} .
+\]
+Indeed the cap $k$ makes exactly $\#\{i:r_i\le k\}$ identities available.
+Apply Theorem 8; infinity means infeasibility. For non-full-spark keys
+use the first $k$ whose miss set $U_k$ has
+$|U_k|-\rk K_{U_k}\le M\varepsilon$. Adding a hit never increases this
+nullity. These are ex ante expected risks over random values.
+
+\kw{Layer allocation.}
+For full spark, under Theorem 8 for every candidate union, consider
+$L$ layers with hit sets $R_\ell(k)$ at cost
+$c_\ell(k)$. Suppose they interact only by pooling hits with one shared
+linear fallback refitted on misses. The optimal cost is
+\[
+ \min_{k_1,\ldots,k_L}\sum_\ell c_\ell(k_\ell)
+ \quad\text{subject to}\quad
+ \left|\bigcup_\ell R_\ell(k_\ell)\right|\ge m_* .
+\]
+If each active layer costs one and can cover any subset up to its cap
+$h\in\mathbb Z_{\ge1}$, the minimum is $\lceil m_*/h\rceil$ given enough layers.
+Identical hit sets do not accumulate. Without full spark, use the terminal
+nullity test below: for $K=[e_1,e_1,e_2]$, a hit on 1 leaves nullity zero,
+but a hit on 3 leaves one. The quota does not apply to independent states.
+
+\kw{Why $T,M,d$ cannot decide.}
+With $M>d$ and unit-token blocks, exact matching can rank every latest
+write first; reverse rankings can put every latest write last.
+The same dimensions then require one versus $T$ blocks for exactness.
+Full dot-product search itself costs $O(Td)$ operations per query.
+A top-one output budget does not pay for this search or for cache storage.
+
+\kw{Softmax comparison.}
+For a unique winner separated in score by $\Delta>0$, inverse temperature
+$\tau\ge0$ and values bounded by $V_{\max}$, the total wrong weight is at most
+$x/(1+x)$ with $x=(T-1)e^{-\tau\Delta}$ by dividing through by the
+winner's exponential. The output error norm is at most $2V_{\max}x/(1+x)$.
+Equal-key stale entries need tie handling. Finite-temperature attention
+does not generically give exact recall.
+
+\partpage{S2b \quad / \quad ROBUST ROUTING}{An exact algorithm for dependent hit patterns}
+\kw{Finite-scenario allocation.}
+Before observing which of $J$ routing scenarios occurs, select one
+option per layer (including off), with additive nonnegative prices
+$c_{\ell a}$. An option specifies a hit mask $R_{\ell a j}$ for each
+scenario $j$; masks may overlap arbitrarily. Require the conditional
+expected error target in \emph{every} scenario. Assume that the
+scenario-specific design satisfies Theorem 8, that the miss fit occurs
+after the union is known, and that layers do nothing else. This permits
+coupled failures of routes; it does not permit conditioning on values
+in violation of the moment assumption.
+
+\kw{Union dynamic program.}
+A state $X=(X_1,\ldots,X_J)$ is a tuple of bit sets on $M$ identities.
+Start at cost zero for the all-empty tuple and infinity elsewhere.
+For each layer use a fresh cost table initially at infinity. For every
+reachable $X$ and available $a$, form $Y_j=X_j\cup R_{\ell a j}$ and set
+\[
+ F_\ell(Y)\leftarrow\min\big\{F_\ell(Y), F_{\ell-1}(X)+c_{\ell a}\big\}.
+\]
+After the final layer minimize over states with
+$|U_j|-\rk K_{j,U_j}\le M\varepsilon$ for all $j$, $U_j=[M]\setminus X_j$.
+For full spark these are just $J$ cardinality comparisons. Infeasibility
+returns infinity.
+
+\pro Two partial decisions with the same tuple admit exactly the same
+future unions, so keeping the cheaper prefix loses no optimum. Induction
+over layers gives the minimum cost for each tuple. Theorem 8 makes the
+terminal tests necessary and sufficient. With $A$ total options the
+updates cost $O(AJM2^{MJ})$ elementary bit visits plus cost arithmetic,
+and two layers of at most $2^{MJ}$ entries suffice; non-full-spark tests
+can precompute $J2^M$ ranks.\done
+
+This exponential dependence is material. With one scenario, a full-spark
+dictionary, zero error, and $d$ extra permanently uncovered identities,
+the quota equals the number of original items. An off/on layer for each
+priced set gives ordinary weighted set cover. There is no polynomial-time
+claim. The verifier compares the dynamic program with brute force on
+40 two-scenario instances. These cost assumptions are not measured
+NSA or MoBA latencies.
+
+\partpage{S3 \quad / \quad DIFFERENTIATION}{The exact adjoint gain and its limits}
+
+\kw{Theorem 10.}
+For fixed input-driven transitions and writes and a terminal loss, use the Frobenius
+inner product and let $G_s=\nabla_{S_s}\mathcal L$. Then
+\[
+ \Delta S_T=\Delta S_s P_{s,T},\quad
+ G_s=G_T P_{s,T}^\top=G_T A_T^\top\cdots A_{s+1}^\top,\qquad
+ \sup_{G_T\ne0}\frac{\F{G_s}}{\F{G_T}}=\tn{P_{s,T}} .
+\]
+\pro Differentiate the affine recurrence. Trace cyclicity moves the product
+to the other argument of the inner product, transposing it and reversing
+factor order. Rowwise Cauchy--Schwarz gives the norm upper bound; put a
+top right singular vector, transposed, in one row of $G_T$ to attain it.\done
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Family & Terminal-to-state gain over $n=T-s$ steps\\
+\midrule
+Diagonal GLA & $\max_i\prod_{j=s+1}^T |A_{j,ii}|$\\
+Asymmetric rank one & $\lambda_+^{n/2}$ on the alternating shear, even $n$\\
+Pure orthogonal & $1$ for every nonzero terminal direction\\
+Symmetric gated & $\sqrt{1-\lambda_{\min}(W_{s,T})}\le\prod_j\alpha_j$\\
+Gated skew & Same equality and bound with its own $W_{s,T}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A gain of one or less is a statement about a normalized terminal adjoint.
+A projection can annihilate gradients, while the expanding shear need
+not amplify every direction. A loss with direct contributions $E_t$ at
+multiple times satisfies
+\[
+ G_s=\sum_{t=s}^T E_t P_{s,t}^\top,\qquad
+ \F{G_s}\le\sum_{t=s}^T\F{E_t}\tn{P_{s,t}} .
+\]
+Thus identical unit local gradients and identity transitions give $T-s+1$;
+with uniform contraction $r<1$ the bound becomes
+$\max_t\F{E_t}/(1-r)$. A cache skip path contributes its own direct term.
+
+\kw{Parameter gradients.}
+Even for one terminal loss, the local transition derivative is
+$S_{t-1}^\top G_t$ and sharing parameters sums terms. In the scalar path
+$S_t=a S_{t-1}$, $S_0=1$ and $\mathcal L=S_T$, the derivative at $a=1$
+is $T$. If the gates or writes depend on $S_{t-1}$, terms such as
+$S_{t-1}\,\mathrm d A_t$ enter the Jacobian and the product-only theorem
+no longer applies.
+
+In particular $a=.9,T=10$ gives state gain $.9^{10}$ but parameter
+derivative $10(.9)^9$. With shared planar rotations, the loss
+$\sin(T\theta)$ has derivative $T$ at zero even though all state gains
+are one. The supremum is over arbitrary terminal adjoints, not necessarily
+those reached by a particular classifier.
+
+\partpage{TEST 1 \quad / \quad PROTOCOL}{Tracking with a common planar state}
+\kw{Experiment.}
+Start from $I_2$; no writes. Multiply on the right for each fair binary
+symbol and classify $\operatorname{vec}(S_t)$ without bias. On $\mathbb Z_5$
+the increments are $+1,-1$; on $S_3$ words multiply by $r,s$ with
+$r^3=s^2=1$, $srs=r^{-1}$. The code $r^a s^b$ has label $a+3b$.
+Explicit solutions are rotations by $\pm2\pi/5$, or by $2\pi/3$ and
+$\diag(1,-1)$ respectively, with the code matrices as classifier columns:
+the correct Frobenius inner product is uniquely maximal. These solutions
+are controls, not training targets for matrices.
+
+\kw{Probes and actual parameter counts.}
+With $c=5,6$ each readout has $4c$ trainable coefficients. Entries below
+are transition parameters across both symbols. Padding has zero gradient.
+{\small\begin{center}
+\begin{tabular}{@{}lrp{.60\linewidth}@{}}
+\toprule
+Name & Count & Map per symbol\\
+\midrule
+GLA / Signed & 4 & Diagonal $\cos^2 x_i$ / $\cos x_i$ (GLA-Signed).\\
+Cayley / Tied & 2 / 1 & Pure planar CayleyDeltaNet, $C(zJ)$; Tied uses $z,-z$ on $\mathbb Z_5$.\\
+Gated & 6 & GatedDeltaNet transition $\alpha H_\beta$ with learned normal angle.\\
+DP2 / DP3 & 8 / 12 & DeltaProduct, two or three learned normal angles and strengths per token; no scalar decay.\\
+HC / CH & 6 & Gated-SkewDelta, normal $e_{x+1}$ for bit $x$; one free Cayley scalar.\\
+CKDA & 8 & Signed cosine diagonal times a learned delta with free angle.\\
+HC-unit / HC-shift & 4 / 6 & Retrain at $\alpha=1$ / uninformed $\beta=1+\tanh(y-2.5)$.\\
+Block & 6 & Hybrid-Block: use the fitted HC checkpoint, no extra learned coefficients.\\
+\bottomrule
+\end{tabular}\end{center}}
+All occupy four state scalars; equal storage does not imply equal features.
+Diagonal products span at most two dimensions, as do planar rotations;
+general planar matrices span at most four. All read the same four entries.
+Block memoizes eight length-four HC products with first bit zero; the other
+three bits directly index a table. On misses do four ordinary steps. This
+costs 32 extra reals and buffering four bits, not access to labels. It
+saves three matrix multiplications per hit for chunk-end inference only.
+It tests numerical parity, not additional tracking power. No previous-state
+skip or cache branch is used in the switching experiment.
+
+\partpage{TEST 1 \quad / \quad IDENTIFICATION}{Initialization and validation}
+\kw{No singular start.}
+Use $\alpha=\cos^2(.1x)$ where present and $\beta=1-\cos y$ unless
+noted. Raw coordinates are shared clipped normal draws (SD .19, clipped
+at .42), with the following offsets. The base condition uses known
+determinant types, not target rotation angles. Gated, HC, CH and HC-unit
+start $y$ near zero for rotations and near $\pi$ for $s$. Signed starts
+one channel negative on $s$. On $r$, DP starts two strengths near two
+and any third near zero. On $s$, DP2 turns its second nearly off;
+DP3 turns its third nearly fully on. CKDA starts a near-reflection
+and a negative first channel except on $s$, where channels start positive.
+Pure rotations cannot reverse orientation. HC-shift gets no type offsets.
+These priors are substantial. Learned keys and gates are not equally
+expressive across probes.
+
+\kw{Selection.}
+Use paired words and readout initializations (SD .2). Minimize all-prefix
+mean cross-entropy by Adam $(.9,.999,10^{-8})$ with per-arm global
+gradient clipping at one. Train 100 updates at each of lengths
+4, 8, 16, 32 and 64 with batch size 32. Compare two schedules:
+$.035$ then $.004$, or $.070$ then $.008$, reducing after step 400.
+Select separately for each arm and task by mean step-500 terminal CE
+on 512 independent length-64 validation words for each of two development
+seeds 701 and 702. Retrain on ten new seeds without further selection.
+The JSON trace records the \emph{pre-update} last minibatch per stage;
+weights, spectra and evaluations are \emph{post-update}. All fits are
+retained. The group cache inherits HC rather than spending extra trials.
+
+\kw{Secondary condition.}
+After seeing base failures we fixed a separate $S_3$ diagnostic with
+development and evaluation seed IDs offset by 1000. For generator $r$,
+initialize the Cayley scalar near one for HC, CH, HC-unit and pure Cayley,
+DP with $w=u+\pi/4+x_2/4$ (spacing variance cut by $32$),
+and CKDA at $x_0+\pi/4$. This targets a quarter-turn, not a third-turn.
+No change for HC-shift or diagonal and symmetric controls. Retune with
+the same validation rule. This exploratory comparison changes seeds,
+rates and angular laws. Tables P1--P5 isolate the paired interventions.
+
+\kw{Reading the tables.}
+Each length uses 512 words per seed, nested prefixes within each seed.
+Values are pooled percent correct out of 5,120. LR is initial rate
+times 1,000. Q1/Med./Q3 are seed quartiles at 512. $\Delta$ and SE are
+paired percentage-point differences versus Gated and their sample SD
+divided by $\sqrt{10}$. The lower panel gives every seed's correct count
+out of 512 at length 512. Test words are not training replications.
+
+\partpage{TEST 1 \quad / \quad BASE}{Cyclic tracking: $\mathbb Z_5$}
+% BEGIN Z5
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{center}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Probe & LR & 64 & 128 & 256 & 512 & Q1 & Med. & Q3 & $\Delta$ & SE\\
+\midrule
+GLA & 35 & 19.0 & 19.7 & 20.0 & 19.4 & 18.9 & 19.1 & 20.9 & -0.6 & 0.8\\
+Signed & 35 & 18.8 & 20.9 & 19.4 & 20.3 & 19.2 & 20.2 & 21.5 & 0.3 & 1.0\\
+Cayley & 70 & 100.0 & 100.0 & 100.0 & 80.0 & 100.0 & 100.0 & 100.0 & 60.0 & 13.5\\
+Gated & 35 & 20.2 & 20.8 & 20.7 & 20.0 & 18.8 & 20.4 & 22.3 & 0.0 & 0.0\\
+DP2 & 35 & 100.0 & 90.0 & 60.0 & 40.0 & 0.0 & 0.0 & 100.0 & 20.0 & 16.6\\
+DP3 & 35 & 99.6 & 70.5 & 60.0 & 20.0 & 0.0 & 0.0 & 0.0 & 0.0 & 13.4\\
+HC & 70 & 100.0 & 100.0 & 100.0 & 80.0 & 100.0 & 100.0 & 100.0 & 60.0 & 13.5\\
+CH & 70 & 100.0 & 100.0 & 100.0 & 80.0 & 100.0 & 100.0 & 100.0 & 60.0 & 13.5\\
+CKDA & 70 & 100.0 & 100.0 & 100.0 & 70.0 & 25.0 & 100.0 & 100.0 & 50.0 & 15.5\\
+HC-unit & 70 & 100.0 & 100.0 & 100.0 & 80.0 & 100.0 & 100.0 & 100.0 & 60.0 & 13.5\\
+HC-shift & 70 & 100.0 & 100.0 & 100.0 & 82.4 & 100.0 & 100.0 & 100.0 & 62.4 & 12.1\\
+Tied & 70 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 80.0 & 0.8\\
+Block & 70 & 100.0 & 100.0 & 100.0 & 80.0 & 100.0 & 100.0 & 100.0 & 60.0 & 13.5\\
+\bottomrule
+\end{tabular}\end{center}}
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{center}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Seed & 17 & 41 & 83 & 109 & 127 & 151 & 179 & 197 & 223 & 251\\
+\midrule
+GLA & 97 & 97 & 97 & 90 & 108 & 111 & 104 & 81 & 110 & 99\\
+Signed & 100 & 111 & 104 & 89 & 117 & 98 & 108 & 103 & 112 & 96\\
+Cayley & 0 & 512 & 0 & 512 & 512 & 512 & 512 & 512 & 512 & 512\\
+Gated & 96 & 84 & 117 & 117 & 116 & 103 & 106 & 81 & 108 & 96\\
+DP2 & 0 & 0 & 0 & 0 & 0 & 0 & 512 & 512 & 512 & 512\\
+DP3 & 0 & 512 & 0 & 0 & 512 & 0 & 0 & 0 & 0 & 0\\
+HC & 0 & 512 & 0 & 512 & 512 & 512 & 512 & 512 & 512 & 512\\
+CH & 0 & 512 & 0 & 512 & 512 & 512 & 512 & 512 & 512 & 512\\
+CKDA & 0 & 512 & 0 & 512 & 512 & 512 & 0 & 512 & 512 & 512\\
+HC-unit & 0 & 512 & 0 & 512 & 512 & 512 & 512 & 512 & 512 & 512\\
+HC-shift & 122 & 512 & 0 & 512 & 512 & 512 & 512 & 512 & 512 & 512\\
+Tied & 512 & 512 & 512 & 512 & 512 & 512 & 512 & 512 & 512 & 512\\
+Block & 0 & 512 & 0 & 512 & 512 & 512 & 512 & 512 & 512 & 512\\
+\bottomrule
+\end{tabular}\end{center}}
+% END Z5
+\kw{Interpretation.}
+Length 64 can hide an inverse-relation error. Tied is an informed
+control: it enforces the inverse relation during training, not the
+fifth-power relation. Its single parameter carries group information.
+An orthogonal state can still have zero correct classifications.
+
+\partpage{TEST 1 \quad / \quad BASE}{Noncommutative tracking: $S_3$}
+% BEGIN S3
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{center}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Probe & LR & 64 & 128 & 256 & 512 & Q1 & Med. & Q3 & $\Delta$ & SE\\
+\midrule
+GLA & 35 & 16.9 & 17.7 & 16.2 & 17.4 & 16.5 & 17.2 & 18.1 & -15.7 & 1.0\\
+Signed & 70 & 33.0 & 33.6 & 35.1 & 32.4 & 31.7 & 32.5 & 33.0 & -0.7 & 0.6\\
+Cayley & 35 & 16.9 & 16.7 & 16.3 & 16.2 & 15.6 & 16.2 & 16.7 & -16.9 & 0.7\\
+Gated & 70 & 34.2 & 33.4 & 33.8 & 33.1 & 31.6 & 32.9 & 33.9 & 0.0 & 0.0\\
+DP2 & 70 & 47.0 & 47.8 & 47.1 & 47.1 & 32.4 & 33.9 & 37.0 & 14.0 & 9.0\\
+DP3 & 70 & 45.6 & 46.5 & 46.6 & 47.2 & 33.3 & 34.5 & 35.8 & 14.1 & 8.9\\
+HC & 70 & 33.8 & 33.6 & 34.3 & 33.6 & 32.8 & 33.7 & 34.6 & 0.5 & 0.6\\
+CH & 70 & 33.0 & 33.6 & 33.7 & 33.4 & 32.7 & 33.4 & 34.0 & 0.3 & 0.6\\
+CKDA & 70 & 34.3 & 34.0 & 34.1 & 33.6 & 32.6 & 34.0 & 34.4 & 0.5 & 0.6\\
+HC-unit & 35 & 32.7 & 32.8 & 33.8 & 33.1 & 32.7 & 33.2 & 34.0 & 0.0 & 0.5\\
+HC-shift & 35 & 66.9 & 66.2 & 66.2 & 65.9 & 33.6 & 67.4 & 100.0 & 32.8 & 11.7\\
+Block & 70 & 33.8 & 33.6 & 34.3 & 33.6 & 32.8 & 33.7 & 34.6 & 0.5 & 0.6\\
+\bottomrule
+\end{tabular}\end{center}}
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{center}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Seed & 17 & 41 & 83 & 109 & 127 & 151 & 179 & 197 & 223 & 251\\
+\midrule
+GLA & 92 & 103 & 85 & 80 & 87 & 84 & 89 & 97 & 81 & 93\\
+Signed & 168 & 169 & 174 & 175 & 157 & 168 & 163 & 162 & 165 & 158\\
+Cayley & 79 & 84 & 84 & 87 & 73 & 82 & 75 & 82 & 96 & 86\\
+Gated & 159 & 159 & 174 & 189 & 178 & 172 & 169 & 161 & 168 & 164\\
+DP2 & 512 & 190 & 512 & 172 & 172 & 187 & 175 & 163 & 164 & 162\\
+DP3 & 512 & 167 & 512 & 184 & 170 & 172 & 182 & 165 & 172 & 181\\
+HC & 157 & 159 & 177 & 182 & 168 & 173 & 172 & 168 & 177 & 187\\
+CH & 174 & 170 & 177 & 178 & 168 & 166 & 174 & 172 & 164 & 167\\
+CKDA & 153 & 163 & 174 & 177 & 167 & 192 & 174 & 167 & 174 & 177\\
+HC-unit & 153 & 167 & 175 & 177 & 171 & 169 & 172 & 160 & 168 & 183\\
+HC-shift & 512 & 512 & 176 & 117 & 512 & 170 & 178 & 512 & 512 & 171\\
+Block & 157 & 159 & 177 & 182 & 168 & 173 & 172 & 168 & 177 & 187\\
+\bottomrule
+\end{tabular}\end{center}}
+% END S3
+\kw{A weak baseline.}
+Counting reflections recovers $b$ exactly; guessing $a$ then gives
+$1/3$ in expectation. Accuracy near that level alone does not establish
+a parity mechanism. Base HC and CH do not reliably solve the task.
+The controls below distinguish label success from exact group laws.
+
+\partpage{TEST 1 \quad / \quad SECONDARY}{Noncommutative tracking: angular initialization}
+% BEGIN S3-warm
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{center}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Probe & LR & 64 & 128 & 256 & 512 & Q1 & Med. & Q3 & $\Delta$ & SE\\
+\midrule
+GLA & 35 & 16.0 & 16.6 & 16.3 & 16.7 & 15.6 & 16.2 & 17.4 & -17.5 & 1.0\\
+Signed & 70 & 33.3 & 33.6 & 33.8 & 33.9 & 33.1 & 34.0 & 35.4 & -0.3 & 0.4\\
+Cayley & 35 & 16.9 & 16.6 & 17.1 & 15.4 & 14.7 & 15.2 & 16.7 & -18.8 & 0.8\\
+Gated & 70 & 32.8 & 33.1 & 32.2 & 34.2 & 32.7 & 33.9 & 35.6 & 0.0 & 0.0\\
+DP2 & 70 & 93.3 & 93.2 & 93.3 & 93.2 & 100.0 & 100.0 & 100.0 & 59.0 & 7.2\\
+DP3 & 70 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 65.8 & 0.6\\
+HC & 70 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 65.8 & 0.6\\
+CH & 70 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 65.8 & 0.6\\
+CKDA & 70 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 65.8 & 0.6\\
+HC-unit & 70 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 65.8 & 0.6\\
+HC-shift & 70 & 86.6 & 86.5 & 85.8 & 85.9 & 100.0 & 100.0 & 100.0 & 51.7 & 9.8\\
+Block & 70 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 65.8 & 0.6\\
+\bottomrule
+\end{tabular}\end{center}}
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{center}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Seed & 1017 & 1041 & 1083 & 1109 & 1127 & 1151 & 1179 & 1197 & 1223 & 1251\\
+\midrule
+GLA & 90 & 80 & 103 & 86 & 74 & 80 & 80 & 79 & 87 & 95\\
+Signed & 169 & 187 & 153 & 173 & 162 & 185 & 183 & 175 & 171 & 177\\
+Cayley & 76 & 92 & 62 & 93 & 68 & 78 & 75 & 78 & 81 & 87\\
+Gated & 167 & 183 & 165 & 164 & 169 & 190 & 186 & 180 & 171 & 176\\
+DP2 & 512 & 512 & 512 & 512 & 512 & 162 & 512 & 512 & 512 & 512\\
+DP3 & 512 & 512 & 512 & 512 & 512 & 512 & 512 & 512 & 512 & 512\\
+HC & 512 & 512 & 512 & 512 & 512 & 512 & 512 & 512 & 512 & 512\\
+CH & 512 & 512 & 512 & 512 & 512 & 512 & 512 & 512 & 512 & 512\\
+CKDA & 512 & 512 & 512 & 512 & 512 & 512 & 512 & 512 & 512 & 512\\
+HC-unit & 512 & 512 & 512 & 512 & 512 & 512 & 512 & 512 & 512 & 512\\
+HC-shift & 512 & 512 & 512 & 512 & 512 & 154 & 150 & 512 & 512 & 512\\
+Block & 512 & 512 & 512 & 512 & 512 & 512 & 512 & 512 & 512 & 512\\
+\bottomrule
+\end{tabular}\end{center}}
+% END S3-warm
+\kw{Interpretation.}
+In this exploratory R2 cohort HC, CH, CKDA and DP3 classify all
+random test words at 512. DP2 scores 162/512 on seed 1151.
+Neither the failure nor the ceiling identifies an architectural effect:
+the warm rule changes the joint distribution of the DP normals.
+These historical fits do not enter the paired analysis.
+
+\partpage{TEST 1 \quad / \quad DIAGNOSTICS}{Measure the group law, not only accuracy}
+\kw{Cyclic diagnostic.}
+For HC let $\theta_i=2\arctan z_i$. With rotation alone the common phase
+accumulates as $T(\theta_0+\theta_1)/2$, plus a count-dependent term.
+An error beyond $\pi/5$ can change every nearest-angle decision in
+the standard code. With nonzero anisotropy or a learned readout this
+threshold is diagnostic only. The table gives drift at 512 (radians),
+$\F{A_0A_1-I}$, $\F{A_i^5-I}$, median terminal Frobenius norm and
+median true-minus-best-other logit margin. The last three counts are
+original, frozen $\alpha=1$ and frozen mean-angle removal (out of 512).
+% BEGIN phase
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{center}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+Seed & Drift & Inv. & Fifth 0 & Fifth 1 & State & Margin & Hits & Unit & Ctr.\\
+\midrule
+17 & -0.7843 & 0.0043 & 0.0112 & 0.0105 & 1.4142 & -0.9779 & 0 & 0 & 512\\
+41 & -0.2251 & 0.0012 & 0.0034 & 0.0028 & 1.4142 & 4.2410 & 512 & 512 & 512\\
+83 & -0.9856 & 0.0054 & 0.0144 & 0.0128 & 1.4142 & -3.0222 & 0 & 0 & 512\\
+109 & 0.1270 & 0.0007 & 0.0016 & 0.0019 & 1.4142 & 4.9765 & 512 & 512 & 512\\
+127 & 0.4224 & 0.0023 & 0.0059 & 0.0058 & 1.4139 & 2.4122 & 512 & 512 & 512\\
+151 & -0.1664 & 0.0009 & 0.0025 & 0.0021 & 1.4142 & 4.6785 & 512 & 512 & 512\\
+179 & 0.6159 & 0.0034 & 0.0082 & 0.0088 & 1.4142 & 0.6694 & 512 & 512 & 512\\
+197 & -0.2059 & 0.0011 & 0.0025 & 0.0032 & 1.4142 & 4.4871 & 512 & 512 & 512\\
+223 & -0.4910 & 0.0027 & 0.0075 & 0.0060 & 1.4142 & 1.8770 & 512 & 512 & 512\\
+251 & 0.1151 & 0.0006 & 0.0016 & 0.0015 & 1.4123 & 5.0523 & 512 & 512 & 512\\
+\bottomrule
+\end{tabular}\end{center}}
+% END phase
+At seeds 17 and 83 centering alone recovers the failed labels. In exact
+arithmetic positive scalar rescaling cannot change frozen rankings with
+no writes or bias: logits scale by $\prod_t\alpha_t$. It can affect
+optimization. HC-unit retrains separately. The stress test below uses
+different matrices.
+
+\kw{Order diagnostic.}
+Percent correct at 512 for $a$ and $b$ separately (5,120 words), then
+both labels correct on pairs sharing 510 bits and ending in $rs$ versus
+$sr$ (5,120 pairs). Each pair has equal counts and distinct products.
+Commuting transitions give identical logits in exact arithmetic; near-ties
+can expose rounding.
+% BEGIN adversary
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{center}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Probe & Base a & Base b & Both & Warm a & Warm b & Both\\
+\midrule
+GLA & 33.2 & 50.2 & 0.0 & 33.5 & 49.4 & 0.0\\
+Signed & 32.4 & 100.0 & 0.0 & 33.9 & 100.0 & 0.0\\
+Cayley & 33.0 & 49.7 & 0.0 & 32.5 & 48.5 & 0.0\\
+Gated & 33.1 & 100.0 & 16.5 & 34.2 & 100.0 & 16.1\\
+DP2 & 47.1 & 100.0 & 27.7 & 93.2 & 100.0 & 90.9\\
+DP3 & 47.2 & 100.0 & 36.3 & 100.0 & 100.0 & 100.0\\
+HC & 33.6 & 100.0 & 5.0 & 100.0 & 100.0 & 100.0\\
+CH & 33.4 & 100.0 & 23.1 & 100.0 & 100.0 & 100.0\\
+CKDA & 33.6 & 100.0 & 3.9 & 100.0 & 100.0 & 100.0\\
+HC-unit & 33.1 & 100.0 & 1.5 & 100.0 & 100.0 & 100.0\\
+HC-shift & 67.1 & 96.3 & 51.1 & 87.0 & 97.1 & 81.9\\
+\bottomrule
+\end{tabular}\end{center}}
+% END adversary
+
+\partpage{TEST 1 \quad / \quad LEARNED SPECTRA}{Learning curves and eigenvalue phases}
+\smallcap{Mean pre-update minibatch CE at steps 100 through 500 across
+ten fits. Arg.~$j$: median over fits of the maximum absolute principal
+eigenvalue argument in radians for symbol $j$ at the final checkpoint.
+A negative real eigenvalue gives $\pi$, not a planar rotation. Base Signed Arg.~0 is bimodal:
+five fits at $0$, five at $\pi$; $1.5708$ is their median, not a fitted phase.}
+% BEGIN learning
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{center}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Fit & Probe & 100 & 200 & 300 & 400 & 500 & Arg. 0 & Arg. 1\\
+\midrule
+Cyclic & Signed & 1.3657 & 1.4451 & 1.5164 & 1.5602 & 1.5854 & 3.1416 & 3.1416\\
+Cyclic & Gated & 1.3976 & 1.4626 & 1.5313 & 1.5681 & 1.5891 & 0.0000 & 0.0000\\
+Cyclic & HC & 0.0251 & 0.0095 & 0.0052 & 0.0977 & 0.0043 & 1.2563 & 1.2569\\
+Cyclic & CH & 0.0250 & 0.0094 & 0.0052 & 0.1696 & 0.0046 & 1.2565 & 1.2566\\
+Cyclic & DP2 & 0.0989 & 0.0360 & 0.0434 & 0.1570 & 0.0213 & 1.2584 & 1.2551\\
+Cyclic & DP3 & 0.0985 & 0.0430 & 0.0429 & 0.1866 & 0.0351 & 1.2575 & 1.2551\\
+Cyclic & CKDA & 0.0237 & 0.0089 & 0.0052 & 0.2130 & 0.0042 & 1.2565 & 1.2572\\
+Base & Signed & 0.8520 & 0.9447 & 1.0168 & 1.0557 & 1.0797 & 1.5708 & 3.1416\\
+Base & Gated & 0.6090 & 0.8345 & 0.9674 & 1.0366 & 1.0683 & 3.1416 & 3.1416\\
+Base & HC & 0.7069 & 0.8239 & 0.9690 & 1.0380 & 1.0705 & 3.1416 & 3.1416\\
+Base & CH & 0.6218 & 0.8063 & 0.9712 & 1.0367 & 1.0700 & 3.1416 & 3.1416\\
+Base & DP2 & 0.7614 & 0.7907 & 0.8337 & 0.8579 & 0.8690 & 0.0135 & 3.1416\\
+Base & DP3 & 0.4527 & 0.6464 & 0.7757 & 0.8256 & 0.8550 & 3.1416 & 3.1416\\
+Base & CKDA & 0.5523 & 0.7960 & 0.9662 & 1.0360 & 1.0698 & 3.1416 & 3.1416\\
+Warm & Signed & 0.8237 & 0.9283 & 1.0098 & 1.0565 & 1.0777 & 3.1416 & 3.1416\\
+Warm & Gated & 0.6115 & 0.8476 & 0.9730 & 1.0373 & 1.0695 & 3.1416 & 3.1416\\
+Warm & HC & 0.0125 & 0.0055 & 0.0032 & 0.0022 & 0.0021 & 2.0952 & 3.1416\\
+Warm & CH & 0.0122 & 0.0054 & 0.0032 & 0.0021 & 0.0020 & 2.0949 & 3.1416\\
+Warm & DP2 & 0.1171 & 0.1100 & 0.1115 & 0.1112 & 0.1115 & 2.0939 & 3.1416\\
+Warm & DP3 & 0.0122 & 0.0054 & 0.0032 & 0.0021 & 0.0020 & 2.0940 & 3.1416\\
+Warm & CKDA & 0.0123 & 0.0055 & 0.0032 & 0.0021 & 0.0020 & 2.0941 & 3.1416\\
+\bottomrule
+\end{tabular}\end{center}}
+% END learning
+\kw{Why inspect the spectrum?}
+The noncommuting solution requires a third-turn for $r$ in the explicit
+planar code, whereas a reflection alone can store only its own parity.
+On the cyclic problem even phases near a fifth-turn leave room for
+a length-dependent error. Exact complex pairs, raw parameters, learned
+gate values, group-relation defects and all stage traces are retained
+per fit, including the controls not shown here. The loss entries are
+not validation curves and not averages over the whole training stage.
+
+\kw{What the comparisons establish.}
+All classifiers see the same matrix entries but only some operators can
+move mass between the two coordinates. The two schedules give equal
+trial counts, not equal computation, convergence guarantees or an
+exhaustive search. The warm and base conditions must not be combined
+by taking the better test result per seed.
+
+\partpage{TEST 1 \quad / \quad PAIRED DESIGN}{Which random variables change?}
+\kw{Joint law.}
+For symbol $j=0,1$ draw independent rows $x=(x_0,\ldots,x_5)$,
+$x_i=\max(-.42,\min(.42,.19Z_i))$, $Z_i$ iid standard normal.
+Draw a separate $4\times c$ readout with iid $N(0,.2^2)$ entries.
+Share both across arms and rules; apply no further clipping.
+Put $d_s=1$ only on
+$S_3$ symbol $s$ and zero otherwise, $p=\pi d_s$, $a(x)=\cos^2(.1x)$,
+$k(t)=(\cos t,\sin t)^\top$, $H(t,y)=I-(1-\cos y)k(t)k(t)^\top$.
+$R(z)$ turns rows by $2\arctan z$. Only the displayed inputs are active.
+
+{\small
+\kw{Commuting.} GLA uses $\diag(\cos^2 x_0,\cos^2 x_1)$,
+Signed $\diag(\cos x_0,\cos(x_1+p))$.
+
+\kw{Symmetric.} Gated uses $a(x_0)H(x_2+j\pi/2,x_1+p)$.
+
+\kw{Rotation-capable.} With $u=x_0$ and $H_j=H(j\pi/2,x_1+p)$:
+\begin{align*}
+ \mathrm{DP2}&=H(u,x_1+\pi)H(w,x_3+\pi+p),\\
+ \mathrm{DP3}&=H(u,x_1+\pi)H(w,x_3+\pi)H(x_4,x_5+p),\\
+ \mathrm{HC}&=a(x_2)H_j R(z),\qquad \mathrm{CH}=a(x_2)R(z)H_j,\\
+ \mathrm{CKDA}&=\diag(\cos(x_2+\pi-p),\cos x_3)H(t,x_1+\pi).
+\end{align*}
+The second DP2 factor on $s$ and third DP3 factor elsewhere are near
+inactive, not identically off. Pure Cayley uses $R(z)$; cyclic Tied uses
+the first symbol's $x_0$ and its negative. HC-unit drops $a$. HC-shift
+keeps $a$ and $z=x_0$ with strength $1+\tanh(x_1-2.5)$, no $p$.
+Block reuses HC.
+}
+
+\kw{Four rules.} Base also applies to every non-$r$ row. For $S_3$
+generator $r$, write $\phi=\arctan(1+x_0)$:
+{\small\begin{center}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Rule & $z$ & $w$ & $t$ & $\operatorname{Var}(w-u)$\\ \midrule
+B: base & $x_0$ & $x_2$ & $x_0$ & $2v$\\
+S: DP center shift & $1+x_0$ & $\pi/4+x_2$ & $\pi/4+x_0$ & $2v$\\
+N: common nominal & $1+x_0$ & $x_0+\phi$ & $\phi$ & $\operatorname{Var}(\phi)$\\
+W: concentrated (R2 warm) & $1+x_0$ & $x_0+\pi/4+x_2/4$ & $\pi/4+x_0$ & $v/16$\\
+\bottomrule
+\end{tabular}\end{center}}
+Here $v=\operatorname{Var}(x_0)$ after clipping. The covariance of $u,w$
+is zero in B and S, $v$ in W and $v+\operatorname{Cov}(x_0,\phi)$ in N.
+W gives correlation $4/\sqrt{17}$ and $1/32$ of the B spacing variance.
+Two ideal reflections turn by $2(w-u)$; N matches this to the nominal
+$2\phi$ of Cayley and CKDA, not to a fixed mean, polar angle or spectrum.
+
+\partpage{TEST 1 \quad / \quad PAIRED DESIGN}{Initial geometry of the rotation generator}
+\kw{Table P1.} For the initial $r$ matrix $A=U\Sigma V^\top$ take
+$Q=UV^\top$, $\theta=\operatorname{atan2}(Q_{12},Q_{11})$ in radians.
+Each row gives median determinant, quartiles and sample SD of $\theta$,
+and median ordered singular values over ten fits. $r$ has positive
+determinant throughout. For $s$, the JSON also records the first polar
+row's angle; when orientation reverses that is not a rotation angle.
+% BEGIN polar
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{center}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Probe & Rule & Det. & Q1 & Med. & Q3 & SD & $s_1$ & $s_2$\\
+\midrule
+DP2 & B & 0.9567 & -0.4988 & -0.2516 & 0.6174 & 0.6687 & 0.9998 & 0.9577\\
+DP2 & S & 0.9567 & 1.0720 & 1.3191 & 2.1881 & 0.6688 & 0.9981 & 0.9647\\
+DP2 & N & 0.9567 & 1.4849 & 1.7134 & 1.8045 & 0.2171 & 0.9964 & 0.9624\\
+DP2 & W & 0.9567 & 1.5544 & 1.5989 & 1.6577 & 0.0846 & 0.9971 & 0.9629\\
+DP3 & B & 0.9423 & -0.4988 & -0.2516 & 0.6174 & 0.6686 & 0.9997 & 0.9435\\
+DP3 & S & 0.9423 & 1.0719 & 1.3190 & 2.1881 & 0.6689 & 0.9889 & 0.9533\\
+DP3 & N & 0.9423 & 1.4849 & 1.7134 & 1.8046 & 0.2172 & 0.9948 & 0.9553\\
+DP3 & W & 0.9423 & 1.5541 & 1.5989 & 1.6578 & 0.0847 & 0.9928 & 0.9562\\
+HC & B & 0.9824 & -0.1544 & 0.3054 & 0.5227 & 0.4453 & 0.9999 & 0.9829\\
+HC & SNW & 0.9824 & 1.4852 & 1.7134 & 1.8048 & 0.2172 & 0.9999 & 0.9829\\
+CH & B & 0.9824 & -0.1544 & 0.3054 & 0.5227 & 0.4453 & 0.9999 & 0.9829\\
+CH & SNW & 0.9824 & 1.4852 & 1.7134 & 1.8048 & 0.2172 & 0.9999 & 0.9829\\
+HC-unit & B & 0.9832 & -0.1544 & 0.3054 & 0.5227 & 0.4453 & 1.0000 & 0.9832\\
+HC-unit & SNW & 0.9832 & 1.4852 & 1.7134 & 1.8048 & 0.2172 & 1.0000 & 0.9832\\
+CKDA & B & 0.9509 & -0.1554 & 0.3078 & 0.5368 & 0.4593 & 0.9923 & 0.9569\\
+CKDA & SW & 0.9509 & 1.4153 & 1.8786 & 2.1077 & 0.4593 & 0.9954 & 0.9549\\
+CKDA & N & 0.9509 & 1.4851 & 1.7135 & 1.8051 & 0.2172 & 0.9936 & 0.9558\\
+HC-shift & BSNW & 0.9892 & -0.1544 & 0.3054 & 0.5227 & 0.4453 & 0.9999 & 0.9899\\
+\midrule
+Cayley & B & 1.0000 & -0.1544 & 0.3054 & 0.5227 & 0.4453 & 1.0000 & 1.0000\\
+Cayley & SNW & 1.0000 & 1.4852 & 1.7134 & 1.8048 & 0.2172 & 1.0000 & 1.0000\\
+GLA & BSNW & 0.9003 & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.9760 & 0.9262\\
+Signed & BSNW & 0.9487 & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.9879 & 0.9624\\
+\midrule
+Gated & BSNW & 0.9817 & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.9996 & 0.9824\\
+\bottomrule
+\end{tabular}\end{center}}
+% END polar
+\kw{How to read combined rows.}
+Letters grouped in one cell indicate identical inputs and fits for
+that arm, verified before combining. Each letter still denotes ten
+fits, never a larger sample. Below the first divider, pure planar Cayley
+commutes, as do the diagonal GLA and Signed controls. Gated, below the
+second divider, is symmetric but its generators need not commute.
+HC-shift keeps the same initialization throughout.
+A polar angle describes the orthogonal factor, not a learned eigenphase.
+
+\kw{What is matched.}
+The first DP normal and the reference Cayley coordinate use the same
+$x_0$. In N the second normal is determined by the first; in W the gap
+is independent of it. The sample polar SD for DP2 changes from 0.6688
+in S to 0.0846 in W. In N it is 0.2171, close to HC's 0.2172. The exact
+variance ratio concerns normal spacing, not these sample SDs.
+
+\partpage{TEST 1 \quad / \quad PAIRED OUTCOMES}{Fresh words and structured failures}
+\kw{Table P2.} Correct counts out of 5,120 per column except Full:
+number of fits with all 512 random words correct at length 512, out of ten.
+Both counts pairs correct on both $rs$ and $sr$ extensions of the same
+510-symbol prefix. Powers tests $r^j$, $1\le j\le512$; One s tests all
+$r^j s r^{511-j}$, $0\le j\le511$. Structured words repeat across fits.
+% BEGIN paired
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{center}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+Probe & Rule & 64 & 128 & 256 & 512 & Full & Both & Powers & One s\\
+\midrule
+DP2 & B & 3066 & 3055 & 3041 & 3113 & 4 & 2287 & 2676 & 2664\\
+DP2 & S & 4792 & 4790 & 4792 & 4780 & 9 & 4617 & 4687 & 4546\\
+DP2 & N & 5120 & 5120 & 5120 & 5120 & 10 & 5120 & 5120 & 5120\\
+DP2 & W & 5120 & 5120 & 5120 & 5120 & 10 & 5120 & 5120 & 5120\\
+DP3 & B & 3129 & 3034 & 3062 & 3101 & 4 & 2595 & 2998 & 2951\\
+DP3 & S & 4795 & 4774 & 4780 & 4785 & 9 & 4729 & 4728 & 4693\\
+DP3 & N & 5120 & 5120 & 5120 & 5120 & 10 & 5120 & 5120 & 5120\\
+DP3 & W & 5120 & 5120 & 5120 & 5120 & 10 & 5120 & 5111 & 5066\\
+HC & B & 2091 & 2047 & 2026 & 2097 & 1 & 808 & 1901 & 1832\\
+HC & SNW & 5120 & 5120 & 5120 & 5120 & 10 & 5120 & 5120 & 5120\\
+CH & B & 1737 & 1680 & 1698 & 1761 & 0 & 1053 & 1705 & 1722\\
+CH & SNW & 5120 & 5120 & 5120 & 5120 & 10 & 5120 & 5120 & 5120\\
+HC-unit & B & 2100 & 2024 & 2051 & 2074 & 1 & 630 & 1853 & 1775\\
+HC-unit & SNW & 5120 & 5120 & 5120 & 5120 & 10 & 5120 & 5120 & 5102\\
+CKDA & B & 2059 & 2045 & 2051 & 2098 & 1 & 700 & 1905 & 1860\\
+CKDA & SW & 5120 & 5120 & 5120 & 5120 & 10 & 5120 & 4922 & 4849\\
+CKDA & N & 5120 & 5120 & 5120 & 5120 & 10 & 5120 & 5120 & 5120\\
+HC-shift & BSNW & 3611 & 3577 & 3584 & 3550 & 6 & 3101 & 3612 & 3241\\
+\midrule
+Cayley & B & 1004 & 793 & 904 & 772 & 0 & 0 & 1064 & 170\\
+Cayley & SNW & 869 & 842 & 948 & 818 & 0 & 0 & 1167 & 340\\
+GLA & BSNW & 799 & 874 & 807 & 813 & 0 & 0 & 1702 & 0\\
+Signed & BSNW & 1710 & 1694 & 1712 & 1696 & 0 & 0 & 1710 & 1710\\
+\midrule
+Gated & BSNW & 1719 & 1685 & 1710 & 1717 & 0 & 835 & 1703 & 1727\\
+\bottomrule
+\end{tabular}\end{center}}
+% END paired
+\kw{Sensitivity, not selection.}
+At length 512 HC and CH move from 2,097 and 1,761 to 5,120 with
+$z$ shifted by one. All three informed conditions implement the same
+intervention on these arms. For DP2 and DP3 the center-only shift gives
+4,780 and 4,785. Both N and W reach 5,120 on this random test.
+They need not agree on structured inputs: DP3 under W misses nine powers
+and 54 one-reflection words. CKDA's S and W also fail structured tests
+despite perfect random-word counts. The seed-level comparison follows.
+
+\partpage{TEST 1 \quad / \quad PAIRED OUTCOMES}{How closely do the generators satisfy the relations?}
+\kw{Table P3.} With fitted $R=A_r$, $F=A_s$, each pair of columns gives
+the median then maximum Frobenius residual across ten fits. Cube:
+$R^3-I$; Square: $F^2-I$; Mixed: $FRFR-I$. Values are rounded to
+three significant digits, using e for scientific notation.
+% BEGIN laws
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{center}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Probe & Rule & Cube & Max & Square & Max & Mixed & Max\\
+\midrule
+DP2 & B & 0.105 & 1.02 & 0.452 & 0.977 & 0.949 & 0.997\\
+DP2 & S & 0.00388 & 0.0828 & 2.43e-16 & 0.938 & 2.88e-16 & 0.938\\
+DP2 & N & 0.00229 & 0.0054 & 2.24e-16 & 3.17e-16 & 4.4e-16 & 6.31e-16\\
+DP2 & W & 0.0027 & 0.00596 & 2.31e-16 & 4.69e-16 & 4.25e-16 & 7.18e-16\\
+DP3 & B & 1.02 & 1.03 & 5.01e-10 & 0.000588 & 0.924 & 0.933\\
+DP3 & S & 0.00397 & 1.03 & 5e-16 & 9.09e-09 & 4.76e-16 & 0.927\\
+DP3 & N & 0.00257 & 0.00558 & 3.03e-16 & 9.75e-16 & 4.01e-16 & 1.11e-15\\
+DP3 & W & 0.00383 & 0.00958 & 4.39e-16 & 1.11e-15 & 5.37e-16 & 1.06e-15\\
+HC & B & 1.03 & 1.04 & 1.66e-14 & 2.66e-13 & 0.926 & 0.937\\
+HC & SNW & 0.00316 & 0.00752 & 2.22e-16 & 3.15e-16 & 3.15e-16 & 6.48e-16\\
+CH & B & 1.03 & 1.03 & 1.61e-14 & 5.83e-12 & 0.931 & 0.941\\
+CH & SNW & 0.00301 & 0.00646 & 7.13e-17 & 3.16e-16 & 3.68e-16 & 6.48e-16\\
+HC-unit & B & 1.04 & 1.06 & 1.57e-16 & 4e-16 & 0.885 & 0.899\\
+HC-unit & SNW & 0.00376 & 0.00781 & 2.82e-16 & 3.16e-16 & 2.74e-16 & 6.38e-16\\
+CKDA & B & 1.03 & 1.04 & 1.19e-06 & 0.939 & 0.932 & 0.999\\
+CKDA & SW & 0.00311 & 0.017 & 1.93e-16 & 5.02e-16 & 2.97e-16 & 4.76e-16\\
+CKDA & N & 0.00156 & 0.00519 & 2.23e-16 & 6.02e-16 & 3.41e-16 & 7.16e-16\\
+HC-shift & BSNW & 0.00893 & 1.12 & 0.018 & 0.718 & 0.0166 & 1.57\\
+\midrule
+Cayley & B & 0.34 & 2.8 & 0.45 & 2.23 & 2.07 & 2.71\\
+Cayley & SNW & 0.29 & 0.572 & 0.299 & 0.829 & 2.18 & 2.31\\
+GLA & BSNW & 1.08 & 1.41 & 1 & 1 & 1.41 & 1.41\\
+Signed & BSNW & 1.02 & 1.02 & 0.0168 & 0.939 & 0.931 & 0.997\\
+\midrule
+Gated & BSNW & 1.02 & 1.02 & 1.01e-09 & 0.000429 & 0.93 & 0.938\\
+\bottomrule
+\end{tabular}\end{center}}
+% END laws
+\kw{Two limitations of the label test.}
+A trained readout can tolerate small violations of the relations on a
+finite test set. Conversely, even exact relations allow a trivial action
+that identifies different group elements. Thus neither finite accuracy
+nor the law residual alone certifies faithful representation.
+For example, under W, DP3 seed 3005 gets all 512 random words right
+but misses nine powers and 48 one-reflection words. Its cube residual
+is 0.00958. Seed 3003 accounts for the other six one-reflection errors.
+Every residual is retained with its checkpoint.
+
+\partpage{TEST 1 \quad / \quad ATTRIBUTION}{Paired changes by training seed}
+\kw{Table P4.} Difference in correct words out of 512 at length 512,
+first rule minus second. Positive means improvement. Rows with the same
+treatment on both sides are zero. For HC, CH, HC-unit and pure Cayley,
+$\mathrm S=\mathrm N=\mathrm W$ as interventions; for CKDA,
+$\mathrm S=\mathrm W$. All contrasts for Signed, GLA, Gated and HC-shift
+are identically zero. The JSON retains all six contrasts for every arm.
+% BEGIN deltas
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{center}
+\begin{tabular}{@{}lrrrrrrrrrrr@{}}
+\toprule
+Probe & Diff. & 3001 & 3002 & 3003 & 3004 & 3005 & 3006 & 3007 & 3008 & 3009 & 3010\\
+\midrule
+DP2 & S-B & 0 & 0 & 338 & 324 & -340 & 320 & 340 & 344 & 341 & 0\\
+DP2 & N-B & 0 & 0 & 338 & 324 & 0 & 320 & 340 & 344 & 341 & 0\\
+DP2 & W-B & 0 & 0 & 338 & 324 & 0 & 320 & 340 & 344 & 341 & 0\\
+DP2 & N-S & 0 & 0 & 0 & 0 & 340 & 0 & 0 & 0 & 0 & 0\\
+DP2 & W-S & 0 & 0 & 0 & 0 & 340 & 0 & 0 & 0 & 0 & 0\\
+DP2 & W-N & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0\\
+DP3 & S-B & 0 & 0 & 335 & 346 & 1 & 325 & 340 & 337 & 0 & 0\\
+DP3 & N-B & 0 & 0 & 335 & 346 & 336 & 325 & 340 & 337 & 0 & 0\\
+DP3 & W-B & 0 & 0 & 335 & 346 & 336 & 325 & 340 & 337 & 0 & 0\\
+DP3 & N-S & 0 & 0 & 0 & 0 & 335 & 0 & 0 & 0 & 0 & 0\\
+DP3 & W-S & 0 & 0 & 0 & 0 & 335 & 0 & 0 & 0 & 0 & 0\\
+DP3 & W-N & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0\\
+CKDA & S-B & 339 & 343 & 340 & 0 & 342 & 324 & 344 & 332 & 326 & 332\\
+CKDA & N-B & 339 & 343 & 340 & 0 & 342 & 324 & 344 & 332 & 326 & 332\\
+CKDA & N-S & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0\\
+HC & S-B & 339 & 355 & 334 & 340 & 337 & 315 & 344 & 332 & 327 & 0\\
+CH & S-B & 321 & 335 & 350 & 340 & 342 & 305 & 340 & 344 & 335 & 347\\
+HC-unit & S-B & 343 & 352 & 341 & 341 & 351 & 303 & 347 & 334 & 334 & 0\\
+Cayley & S-B & -2 & -2 & -7 & 46 & 5 & 5 & 4 & -1 & 0 & -2\\
+\bottomrule
+\end{tabular}\end{center}}
+% END deltas
+\kw{Pairing.}
+For each seed 3001--3010 we ran all 11 arms under all four rules.
+NumPy streams keyed by (seed, 6, role) use roles 0--4 for initialization,
+training, validation, test and gradient checks. We compare digests of
+ordered training inputs, test words, initial readouts and initial $s$
+coordinates within each quartet. Fitted $s$ matrices can differ.
+In the order GLA, Signed, pure Cayley, Gated, DP2, DP3, HC, CH, CKDA,
+HC-unit and HC-shift the initial rates in thousandths are
+$35,70,35,70,70,70,70,70,70,35,35$.
+These base choices (development seeds 701 and 702) were fixed in advance.
+We reduce all by the same factor $4/35$ after 400 updates. No retuning,
+early stopping, replacements or pooling with the exploratory cohorts.
+
+\kw{One reversal.}
+Seed 3005 drops from 512 to 172 for DP2 under S, while DP3 goes
+from 176 to 177. Changing S to W recovers 340 and 335 respectively.
+The remaining nine pairs tie on that contrast.
+
+\partpage{TEST 1 \quad / \quad ATTRIBUTION}{What ten pairs can establish}
+\kw{Table P5.} Linear quartiles, mean and sample standard error
+(SD divided by $\sqrt{10}$) of the ten count differences in P4.
+Up, Tie and Down count positive, zero and negative changes. The unit
+of replication is a fitted seed, not a word. No population interval
+or multiple-comparison decision is inferred.
+% BEGIN uncertainty
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{center}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+Probe & Diff. & Q1 & Med. & Q3 & Mean & SE & Up & Tie & Down\\
+\midrule
+DP2 & S-B & 0.00 & 322.00 & 339.50 & 166.7 & 75.2 & 6 & 3 & 1\\
+DP2 & N-B & 0.00 & 322.00 & 339.50 & 200.7 & 54.7 & 6 & 4 & 0\\
+DP2 & W-B & 0.00 & 322.00 & 339.50 & 200.7 & 54.7 & 6 & 4 & 0\\
+DP2 & N-S & 0.00 & 0.00 & 0.00 & 34.0 & 34.0 & 1 & 9 & 0\\
+DP2 & W-S & 0.00 & 0.00 & 0.00 & 34.0 & 34.0 & 1 & 9 & 0\\
+DP2 & W-N & 0.00 & 0.00 & 0.00 & 0.0 & 0.0 & 0 & 10 & 0\\
+DP3 & S-B & 0.00 & 163.00 & 336.50 & 168.4 & 56.1 & 6 & 4 & 0\\
+DP3 & N-B & 0.00 & 330.00 & 336.75 & 201.9 & 55.0 & 6 & 4 & 0\\
+DP3 & W-B & 0.00 & 330.00 & 336.75 & 201.9 & 55.0 & 6 & 4 & 0\\
+DP3 & N-S & 0.00 & 0.00 & 0.00 & 33.5 & 33.5 & 1 & 9 & 0\\
+DP3 & W-S & 0.00 & 0.00 & 0.00 & 33.5 & 33.5 & 1 & 9 & 0\\
+DP3 & W-N & 0.00 & 0.00 & 0.00 & 0.0 & 0.0 & 0 & 10 & 0\\
+CKDA & S-B & 327.50 & 335.50 & 341.50 & 302.2 & 33.7 & 9 & 1 & 0\\
+CKDA & N-B & 327.50 & 335.50 & 341.50 & 302.2 & 33.7 & 9 & 1 & 0\\
+CKDA & N-S & 0.00 & 0.00 & 0.00 & 0.0 & 0.0 & 0 & 10 & 0\\
+HC & S-B & 328.25 & 335.50 & 339.75 & 302.3 & 33.8 & 9 & 1 & 0\\
+CH & S-B & 335.00 & 340.00 & 343.50 & 335.9 & 4.3 & 10 & 0 & 0\\
+HC-unit & S-B & 334.00 & 341.00 & 346.00 & 304.6 & 34.1 & 9 & 1 & 0\\
+Cayley & S-B & -2.00 & -0.50 & 4.75 & 4.6 & 4.8 & 4 & 1 & 5\\
+\bottomrule
+\end{tabular}\end{center}}
+% END uncertainty
+\kw{Separating effects.}
+For HC and CH, S minus B shifts a Cayley coordinate with the rest fixed.
+For DP it translates the nominal angle at fixed spread. DP2 gains on
+six seeds, ties on three and loses on one. W minus S then changes
+both spread and dependence, not variance alone. Its mean gain for
+DP2 is 34 words and for DP3 is 33.5; each equals its own SE and all
+three quartiles are zero. N offers a different coupling with the
+same random-word ceiling: N minus S also changes only seed 3005
+on this endpoint. In N, $2\arctan(1+x_0)$ varies with $x_0$; by strict
+concavity its mean is below $\pi/2$. Equality of counts need not imply
+equivalent priors or robustness. These data do not rank architectures.
+The original R2 failure on a different warm seed remains in the
+secondary table. It was not replaced by this cohort.
+
+\partpage{TEST 1 \quad / \quad SUPPLEMENT}{How coarse was the cyclic rate search?}
+\kw{Development only.}
+As a separate sensitivity check on $\mathbb Z_5$, keep the original
+development words and initializations and insert a midpoint and two
+outer rates. All five rates use the same 400/100 split and late multiplier
+$4/35$. This check does not change any selection, use evaluation words
+or refit a test cohort. It is not part of the paired $S_3$ intervention.
+
+\kw{Table D1.} Mean terminal cross-entropy for 512 length-64 validation
+words per seed, averaged over development seeds 701 and 702. Column
+headers are initial rates times 1,000. Only 35 and 70 were used for
+selection. The certificate contains the two individual scores per cell.
+% BEGIN cyclicdev
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{center}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Probe & 17.5 & 35 & 52.5 & 70 & 87.5\\
+\midrule
+GLA & 1.6094 & 1.6094 & 1.6094 & 1.6094 & 1.6094\\
+Signed & 1.6094 & 1.6094 & 1.6094 & 1.6094 & 1.6094\\
+Cayley & 0.0298 & 0.0108 & 0.0058 & 0.0049 & 0.0038\\
+Gated & 1.6094 & 1.6094 & 1.6094 & 1.6094 & 1.6094\\
+DP2 & 0.0685 & 0.0249 & 0.0741 & 0.1493 & 1.0141\\
+DP3 & 0.0747 & 0.0383 & 0.0450 & 0.0408 & 0.0343\\
+HC & 0.0319 & 0.0110 & 0.0062 & 0.0038 & 0.0033\\
+CH & 0.0301 & 0.0117 & 0.0062 & 0.0037 & 0.0031\\
+CKDA & 0.0359 & 0.0116 & 0.0064 & 0.0047 & 0.8064\\
+HC-unit & 0.0306 & 0.0112 & 0.0058 & 0.0046 & 0.0034\\
+HC-shift & 0.0303 & 0.0110 & 0.0068 & 0.0040 & 0.1880\\
+Tied & 0.0342 & 0.0116 & 0.0061 & 0.0040 & 0.0029\\
+\bottomrule
+\end{tabular}\end{center}}
+% END cyclicdev
+\kw{Interpretation.}
+The two-rate comparison selected .035 for both delta products.
+On the wider grid, .035 still gives the lowest mean for DP2; at .0875
+its loss rises to 1.0141. For DP3, .0875 instead lowers the mean from
+0.0383 to 0.0343. These are validation losses at length 64. They do
+not identify the best schedule for length 512, where even a small phase
+error can accumulate. The test results use the original choices.
+
+\partpage{TEST 2 \quad / \quad PROTOCOL}{Static, moving and discrete addresses}
+\kw{Inputs.}
+The recurrent budget is $8\times16=128$ reals. All arms see unit
+keys, unit values and supplied plane directions. No transition receives
+target reads. Start at zero, add $vk^\top$ after each transition and
+query all $M$ identities at the end. Static vector MQAR-like regression
+uses $M=8,16,24,32$ independent sphere keys or a frame (orthonormal
+first $\min(M,16)$, independent sphere extras), one or three shuffled
+passes and fresh spherical values. Only the latest write counts.
+
+\kw{Joint erase and rotate.}
+The paired Fixed and Moving tasks use the same three passes through
+16 coordinate slots. At every write to $k$, choose a different adjacent
+even--odd pair $(p,q)$ uniformly among the seven other pairs, orienting
+$q$ by a fresh sign. Moving first replaces the two contents by
+$(-sY,sX)$ in unsigned slot order for sign $s$ and then overwrites
+$k$; Fixed ignores the move. Li \cite[Thm.~2.2(2)]{li} gives this
+local signed exchange up to orientation. We repeat it at random
+locations and overwrite a third slot. A discrete simulator generates targets
+independently of the matrix update. A predictor ignoring movement
+cannot in general recover a displaced value. The plane is given, not
+discovered. DP3 and Perp can implement this teacher exactly. HC and CH
+instead use $(k,p)$ to probe noncommutation; this restriction, not order
+alone, denies them the teacher plane. On $(p,q)$ both orders are Perp.
+
+\kw{Token MQAR.}
+A controlled version of Zoology's repeated-key query: one shuffled
+context of 24 distinct key symbols paired with independent uniform
+symbols from a disjoint eight-value alphabet, then one query per key.
+Score next-symbol predictions at those 24 queries. The fixed binding
+front end supplies each key's consistent random spherical code and a
+centered unit simplex value. Decode by argmax. We fit transitions and gain
+on train episodes by squared loss on codes, not a token-level language
+model. There is no learned parsing of raw bigrams or detection of absent
+keys. This discrete test is separate from stale-write vector regression.
+
+\kw{Parameter search.}
+For each seed, arm and design fit 24 parameter tuples and a least-squares
+scalar $g=\langle P,Y\rangle/\F P^2$ per setting on 32 training episodes.
+Select minimum training MSE, evaluate once on 64 independent test
+episodes. Ten paired seeds give 640 test episodes per design. Ties go
+to the first grid point. The JSON includes all train grid scores and
+the selected coefficients. This is supervised grid fitting of probes;
+no input projection or routing network is trained.
+
+\partpage{TEST 2 \quad / \quad PROBES}{What is matched and what is not}
+\kw{Grids.}
+Except pure Cayley, $\alpha\in\{1,.99\}$. For HC, CH, Perp, DP2
+and DP3 cross $\beta\in\{.25,.5,.75,1\}$ with $\gamma\in\{0,-1,1\}$.
+Zero disables rotation and auxiliary reflections. Gated uses 12
+evenly spaced strengths from $.1$ to one. GLA uses the same strengths
+on the diagonal $1-\beta k_i^2/\max_j k_j^2$. Signed uses
+$.1,.2,\ldots,.8,1,1.25,1.5,2$ so entries can be negative.
+CKDA combines that diagonal form at strength $0,.5,2$ with the
+four-strength delta. Pure Cayley crosses $1,.99,.975,.95$ decay with
+$0,\pm.125,.5,\pm1$ rotation and has no eraser. Absent coordinates
+are not fitted knobs. Distinct tuples can give identical operators:
+on coordinate keys CKDA has only 18 decay--multiplier pairs.
+
+\kw{Plane conventions.}
+For sphere and frame designs each block $(a,b,c,d)$ of $k$ contributes
+$(-b,a,-d,c)$ and $(-c,d,a,-b)$ to $p,q$, so $k,p,q$ are orthonormal.
+For coordinate tasks the supplied pair replaces these directions.
+Pure Cayley and Perp rotate $(p,q)$; HC and CH rotate $(k,p)$.
+When enabled, DP2 reflects about normal
+$n=(p+\gamma q)/\sqrt{1+\gamma^2}$ before its delta. DP3 first
+reflects about $p$, then $n$, then applies the delta. Their product on
+the plane is exactly the Cayley rotation. Thus DP3 and Perp here are
+two implementations of the same grid, not independent evidence.
+These are tied-direction restrictions on DeltaProduct with one
+unscaled final write. The general architecture has more options,
+including a second reflection for DP2 if it gives up dedicated erasure.
+
+\kw{Hybrid-Stream (write-all control).}
+Slot IDs are given as metadata (at least $\lceil\log_2 M\rceil$
+bits per ID); the cache holds the first $m$ slots by direct index,
+updated online at every step. Moving uses complete pairs only and
+updates cached pairs by the supplied signed swap. The prefix is
+known at write time but Perp still sees every write. Extra storage is
+$8m$ reals; membership and addressing take constant time and copying a
+slot takes eight scalar entries. This assumes IDs, not sublinear
+content search. A raw dictionary scan would cost $O(Md)$ per query.
+Cache hits are returned with gain one. Only misses use a scalar fitted
+on corresponding training misses. Oracle-Refit instead projects the
+actual test targets on the miss features, with access to labels and a
+pseudoinverse; it is not a runnable prediction policy.
+
+\partpage{TEST 2 \quad / \quad RESULTS}{When does rotation help?}
+\smallcap{Per-query squared vector error, not divided by value width. Each of
+Frame and Sphere equally weights eight designs. Fixed, Moving and Token
+each use one design. Correct counts are token queries out of 15,360.
+SE: paired Moving MSE difference versus Gated, over ten seed means.}
+% BEGIN recall
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{center}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Probe & Frame & Sphere & Fixed & Moving & Token & Correct & SE\\
+\midrule
+GLA & 0.3343 & 0.5524 & 0.0000 & 0.8041 & 0.5937 & 12098 & 0.0000\\
+Signed & 0.3349 & 0.5526 & 0.0000 & 0.8040 & 0.5937 & 12098 & 0.0001\\
+Gated & 0.2617 & 0.4944 & 0.0000 & 0.8041 & 0.5534 & 12643 & 0.0000\\
+Cayley & 0.3605 & 0.5748 & 0.2296 & 0.3223 & 0.5869 & 12325 & 0.0053\\
+DP2 & 0.2627 & 0.4964 & 0.0000 & 0.8040 & 0.5537 & 12679 & 0.0001\\
+DP3 & 0.2627 & 0.4964 & 0.0000 & 0.0000 & 0.5537 & 12679 & 0.0035\\
+HC & 0.2627 & 0.4964 & 0.0000 & 0.8040 & 0.5537 & 12679 & 0.0001\\
+CH & 0.2627 & 0.4964 & 0.0000 & 0.7907 & 0.5537 & 12679 & 0.0013\\
+Perp & 0.2627 & 0.4964 & 0.0000 & 0.0000 & 0.5537 & 12679 & 0.0035\\
+CKDA & 0.2627 & 0.4964 & 0.0000 & 0.8042 & 0.5537 & 12679 & 0.0001\\
+Stream & 0.1688 & 0.2727 & 0.0000 & 0.0000 & 0.3700 & 13559 & 0.0035\\
+Refit & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 15360 & 0.0035\\
+\bottomrule
+\end{tabular}\end{center}}
+% END recall
+\smallcap{Stream and Refit use $m=M-16$ when overloaded, $M/2$ otherwise;
+no shrinkage on hits. Refit uses test values. Zeros are rounded.
+The other probes have no external slots.}
+\kw{Static versus moving.}
+On static frame and sphere data Perp selected zero rotation throughout
+the tested grid. The grid does not resolve small nonzero angles.
+Matching Gated at a shared setting is an algebraic control, not a
+guarantee that two separately tuned grids give equal test risk.
+On Moving, exact teacher realizability explains the near-zero DP3 and
+Perp results; their success does not rank general architectures.
+
+\kw{Separate forced intervention.}
+Recreate the seed-17, 16-slot orthonormal R1 design, one pass,
+128 training and 256 evaluation episodes. Fix $\alpha=\beta=1$.
+Columns are mean last-step $E,L$, squared change of the previous address
+row, raw $\F{X-Y}^2/M$ for the full write-to-query transfer and target
+incidence matrices, train gain and calibrated test MSE. Here
+$X_{ti}=k_t^\top P_{t,T}k_i$; integrating out independent values gives
+the transfer loss. All rows use the same episodes.
+% BEGIN cross
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{center}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Plane & Order & $\gamma$ & Old & Read & Past & Transfer & Gain & MSE\\
+\midrule
+kp & HC & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 1.0000 & 0.0000\\
+kp & HC & -0.2500 & 0.0000 & 0.4706 & 0.0149 & 0.1175 & 0.9416 & 0.1149\\
+kp & HC & 0.2500 & 0.0000 & 0.4706 & 0.0149 & 0.1175 & 0.9435 & 0.1149\\
+kp & CH & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 1.0000 & 0.0000\\
+kp & CH & -0.2500 & 0.4706 & 0.0000 & 0.0009 & 0.0072 & 1.0583 & 0.0042\\
+kp & CH & 0.2500 & 0.4706 & 0.0000 & 0.0009 & 0.0072 & 1.0584 & 0.0042\\
+perp & HC & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 1.0000 & 0.0000\\
+perp & HC & -0.2500 & 0.0000 & 0.0000 & 0.0286 & 0.2358 & 0.9207 & 0.2324\\
+perp & HC & 0.2500 & 0.0000 & 0.0000 & 0.0286 & 0.2362 & 0.9194 & 0.2321\\
+perp & CH & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 1.0000 & 0.0000\\
+perp & CH & -0.2500 & 0.0000 & 0.0000 & 0.0286 & 0.2358 & 0.9207 & 0.2324\\
+perp & CH & 0.2500 & 0.0000 & 0.0000 & 0.0286 & 0.2362 & 0.9194 & 0.2321\\
+\bottomrule
+\end{tabular}\end{center}}
+% END cross
+\smallcap{At $+.25$, changing from the complement to CH on $(k,p)$
+reduces MSE about 55-fold. Reversing a commuting product does nothing.
+This diagnostic is not a tuned benchmark.}
+
+\partpage{TEST 2 \quad / \quad COST}{Write-all predictor versus miss refit}
+\smallcap{All-query means over 640 episodes per row. Hits cost eight
+additional reals each. Frozen: same all-training gain on misses at
+all budgets. Stream: fit only the miss gain at each budget. Refit:
+test-miss least squares. Gap: Stream minus Refit. Acc.: Stream token
+fraction correct, including unscaled hits. The JSON includes every
+prefix budget (whole pairs on Moving).}
+% BEGIN curves
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{center}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Design & M & Stale & Hits & Frozen & Stream & Refit & Gap & Acc.\\
+\midrule
+frame & 24 & 0 & 0 & 0.4156 & 0.4156 & 0.3320 & 0.0835 & --\\
+frame & 24 & 0 & 8 & 0.3136 & 0.3113 & 0.0000 & 0.3113 & --\\
+frame & 24 & 0 & 18 & 0.1570 & 0.1466 & 0.0000 & 0.1466 & --\\
+frame & 24 & 2 & 0 & 0.4781 & 0.4781 & 0.3314 & 0.1466 & --\\
+frame & 24 & 2 & 8 & 0.3500 & 0.3489 & 0.0000 & 0.3489 & --\\
+frame & 24 & 2 & 18 & 0.1702 & 0.1640 & 0.0000 & 0.1640 & --\\
+frame & 32 & 0 & 0 & 0.5741 & 0.5741 & 0.5007 & 0.0734 & --\\
+frame & 32 & 0 & 16 & 0.3357 & 0.3302 & 0.0000 & 0.3302 & --\\
+frame & 32 & 0 & 24 & 0.1672 & 0.1646 & 0.0000 & 0.1646 & --\\
+frame & 32 & 2 & 0 & 0.6337 & 0.6337 & 0.5011 & 0.1326 & --\\
+frame & 32 & 2 & 16 & 0.3630 & 0.3601 & 0.0000 & 0.3601 & --\\
+frame & 32 & 2 & 24 & 0.1816 & 0.1800 & 0.0000 & 0.1800 & --\\
+sphere & 24 & 0 & 0 & 0.5587 & 0.5587 & 0.3342 & 0.2244 & --\\
+sphere & 24 & 0 & 8 & 0.3737 & 0.3737 & 0.0000 & 0.3737 & --\\
+sphere & 24 & 0 & 18 & 0.1390 & 0.1391 & 0.0000 & 0.1391 & --\\
+sphere & 24 & 2 & 0 & 0.6114 & 0.6114 & 0.3341 & 0.2774 & --\\
+sphere & 24 & 2 & 8 & 0.4090 & 0.4091 & 0.0000 & 0.4091 & --\\
+sphere & 24 & 2 & 18 & 0.1544 & 0.1544 & 0.0000 & 0.1544 & --\\
+sphere & 32 & 0 & 0 & 0.6348 & 0.6348 & 0.4993 & 0.1355 & --\\
+sphere & 32 & 0 & 16 & 0.3185 & 0.3185 & 0.0000 & 0.3185 & --\\
+sphere & 32 & 0 & 24 & 0.1586 & 0.1586 & 0.0000 & 0.1586 & --\\
+sphere & 32 & 2 & 0 & 0.6905 & 0.6905 & 0.5028 & 0.1877 & --\\
+sphere & 32 & 2 & 16 & 0.3447 & 0.3447 & 0.0000 & 0.3447 & --\\
+sphere & 32 & 2 & 24 & 0.1709 & 0.1710 & 0.0000 & 0.1710 & --\\
+token & 24 & 0 & 0 & 0.5537 & 0.5537 & 0.3316 & 0.2220 & 0.8255\\
+token & 24 & 0 & 8 & 0.3700 & 0.3700 & 0.0000 & 0.3700 & 0.8827\\
+token & 24 & 0 & 18 & 0.1381 & 0.1382 & 0.0000 & 0.1382 & 0.9569\\
+\bottomrule
+\end{tabular}\end{center}}
+% END curves
+\kw{Interpretation.}
+At $M=24,m=8$ full spark gives zero refit error in exact arithmetic.
+The gap is specific to this write-all predictor, including its
+calibration. Its prefix was known before any write. Neither the
+unknown-mask penalty nor a lower bound on online algorithms is measured.
+At $m=M$ a cache with the answers gives zero error by construction.
+No row measures a learned top-$k$ policy. The frozen curve is monotone
+because the remaining item errors are nonnegative; a recalibrated
+test curve has no such universal guarantee.
+
+\partpage{TEST 2 \quad / \quad KNOWN MASK}{Does suppressing hit writes matter?}
+\smallcap{Post-review diagnostic on the original splits, not a new holdout.
+Cell suffix: stale passes. Each row pairs the same ten seeds; each seed
+uses 32 training and 64 test episodes. MSE averages all 24 queries,
+including eight exact hits, not value components. State $8\times16$,
+cache $8\times8$ reals. Supplied IDs 1--8 are hits throughout this page.}
+
+\kw{Nested controls.}
+A is Stream, writing all events. H (Skip-Shared) copies A's Perp
+transition and miss gain, but updates only the cache on hits. K
+(Skip-Stream) keeps H's transition and refits the scalar on training
+misses. R (Skip-Stream-Retuned) fits all 24 Perp settings and their
+gains on skipped training streams, minimizing training miss MSE with
+first-index ties. Changed counts R transitions differing from K.
+Hits never advance decay or rotation in H, K or R.
+% BEGIN skipmeans
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{center}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Cell & A & H & K & R & Changed\\
+\midrule
+Frame 0 & 0.311265 & 0.259582 & 0.255166 & 0.249563 & 10\\
+Sphere 0 & 0.373714 & 0.305235 & 0.296453 & 0.292442 & 10\\
+Token 0 & 0.370016 & 0.302768 & 0.292980 & 0.289228 & 10\\
+Frame 2 & 0.348945 & 0.292587 & 0.290935 & 0.288359 & 8\\
+Sphere 2 & 0.409065 & 0.335872 & 0.332403 & 0.332403 & 0\\
+\bottomrule
+\end{tabular}\end{center}}
+% END skipmeans
+\smallcap{Saved = first minus second; SE = sample SD of ten paired seed
+differences divided by $\sqrt{10}$. Up/Tie/Down count positive, zero
+and negative savings. No independent-tests interpretation.}
+% BEGIN skippairs
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{center}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Cell & Saved & Mean & SE & Up & Tie & Down\\
+\midrule
+Frame 0 & A-H & 0.051683 & 0.000943 & 10 & 0 & 0\\
+Frame 0 & A-K & 0.056099 & 0.000963 & 10 & 0 & 0\\
+Frame 0 & A-R & 0.061702 & 0.000888 & 10 & 0 & 0\\
+Frame 0 & K-R & 0.005603 & 0.000286 & 10 & 0 & 0\\
+\midrule
+Sphere 0 & A-H & 0.068478 & 0.000722 & 10 & 0 & 0\\
+Sphere 0 & A-K & 0.077261 & 0.001039 & 10 & 0 & 0\\
+Sphere 0 & A-R & 0.081271 & 0.000928 & 10 & 0 & 0\\
+Sphere 0 & K-R & 0.004010 & 0.000200 & 10 & 0 & 0\\
+\midrule
+Token 0 & A-H & 0.067249 & 0.001210 & 10 & 0 & 0\\
+Token 0 & A-K & 0.077037 & 0.001111 & 10 & 0 & 0\\
+Token 0 & A-R & 0.080788 & 0.001221 & 10 & 0 & 0\\
+Token 0 & K-R & 0.003751 & 0.000454 & 10 & 0 & 0\\
+\midrule
+Frame 2 & A-H & 0.056358 & 0.001621 & 10 & 0 & 0\\
+Frame 2 & A-K & 0.058010 & 0.001612 & 10 & 0 & 0\\
+Frame 2 & A-R & 0.060586 & 0.002119 & 10 & 0 & 0\\
+Frame 2 & K-R & 0.002576 & 0.000691 & 8 & 2 & 0\\
+\midrule
+Sphere 2 & A-H & 0.073193 & 0.000734 & 10 & 0 & 0\\
+Sphere 2 & A-K & 0.076663 & 0.001044 & 10 & 0 & 0\\
+Sphere 2 & A-R & 0.076663 & 0.001044 & 10 & 0 & 0\\
+Sphere 2 & K-R & 0.000000 & 0.000000 & 0 & 10 & 0\\
+\bottomrule
+\end{tabular}\end{center}}
+% END skippairs
+\kw{Attribution.}
+With no stale pass, K saves .056099, .077261 and .077037
+(SE .000963, .001039 and .001111) on Frame, Sphere and Token.
+A--H isolates the write decision without any gain change. Even this
+contrast favors skipping in every seed. K--R measures only incremental
+grid selection; it vanishes on Sphere with two stale passes. None is
+a lower bound on streaming.
+
+\partpage{TEST 2 \quad / \quad KNOWN MASK}{From paired seeds to a different route}
+\smallcap{Savings in thousandths of MSE. F, S, T = Frame, Sphere, Token;
+0 or 2 = stale passes. Seed IDs head the columns.}
+% BEGIN skipseeds
+{\footnotesize\setlength{\tabcolsep}{2pt}\begin{center}
+\begin{tabular}{@{}lrrrrrrrrrrr@{}}
+\toprule
+Cell & Diff. & 17 & 41 & 83 & 109 & 127 & 151 & 179 & 197 & 223 & 251\\
+\midrule
+F0 & A-K & 61.65 & 56.17 & 56.90 & 53.72 & 55.29 & 55.72 & 60.43 & 56.07 & 51.78 & 53.26\\
+F0 & K-R & 5.40 & 5.44 & 4.04 & 7.22 & 4.39 & 5.95 & 5.42 & 5.93 & 6.13 & 6.09\\
+S0 & A-K & 78.95 & 74.83 & 72.78 & 76.50 & 77.09 & 82.37 & 80.27 & 72.99 & 80.83 & 76.01\\
+S0 & K-R & 4.24 & 4.61 & 5.05 & 4.41 & 4.35 & 3.32 & 3.30 & 3.97 & 3.69 & 3.15\\
+T0 & A-K & 80.48 & 71.72 & 74.96 & 72.32 & 76.05 & 78.60 & 80.25 & 76.47 & 76.96 & 82.55\\
+T0 & K-R & 5.84 & 4.82 & 1.11 & 4.86 & 3.10 & 4.15 & 2.11 & 4.06 & 2.88 & 4.58\\
+F2 & A-K & 66.48 & 59.50 & 59.13 & 51.64 & 54.31 & 52.15 & 59.84 & 64.11 & 59.98 & 52.96\\
+F2 & K-R & 6.99 & 4.01 & 0.00 & 2.51 & 1.75 & 2.48 & 2.02 & 4.85 & 1.15 & 0.00\\
+S2 & A-K & 73.17 & 80.29 & 82.02 & 73.48 & 72.01 & 76.47 & 78.43 & 79.32 & 75.35 & 76.08\\
+S2 & K-R & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00\\
+\bottomrule
+\end{tabular}\end{center}}
+% END skipseeds
+
+\kw{One-pass check with values integrated out.}
+Replace each test value by its ID indicator to recover the linear map;
+compute its squared residual divided by 24. This evaluates conditional
+risk at $\sigma^2=1$ for the actual keys, order and training gains.
+All one-pass A, H and K use $(1,.25,0)$; R uses $(1,.5,0)$.
+Floor is the order-specific $F(U)/24$ averaged over the same paths.
+It bounds the three skip arms with no rotation, not A, repeated
+passes or arbitrary Perp settings. The last column gives paired SE.
+% BEGIN skiprisk
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{center}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Cell & A & H & K & R & Floor & SE A-K\\
+\midrule
+Frame 0 & 0.311492 & 0.258407 & 0.253910 & 0.248528 & 0.168657 & 0.000446\\
+Sphere 0 & 0.371519 & 0.303268 & 0.294553 & 0.290593 & 0.190281 & 0.000561\\
+Token 0 & 0.369738 & 0.303617 & 0.294412 & 0.290662 & 0.190448 & 0.000505\\
+\bottomrule
+\end{tabular}\end{center}}
+% END skiprisk
+\smallcap{Token correct counts. H and K differ only by positive scaling
+on misses; fitting for vector loss does not optimize classification.}
+% BEGIN skiptokens
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Queries & A & H & K & R\\
+\midrule
+15360 & 13559 & 14437 & 14437 & 14154\\
+\bottomrule
+\end{tabular}\end{center}}
+% END skiptokens
+
+\kw{Change only the mask.}
+On Frame, compare two skip paths with \emph{unit} plain delta and
+gain one, without fitting. Prefix caches 1--8, Suffix caches 17--24.
+Savings and paired SE are in MSE units. The second policy uses the
+known design, not a search over evaluation errors.
+% BEGIN skiproute
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{center}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Cell & Prefix & Suffix & Saved & SE & Up\\
+\midrule
+Frame 0 & 0.332304 & 1.34e-31 & 0.332304 & 0.002898 & 10\\
+Frame 2 & 0.380561 & 2.60e-31 & 0.380561 & 0.003365 & 10\\
+\bottomrule
+\end{tabular}\end{center}}
+% END skiproute
+Theorem 8b predicts exactly zero for Suffix in exact arithmetic,
+including stale passes. The residuals here are roundoff. Prefix has
+the same cache budget and no offline rank deficit. Its strictly positive
+one-pass obstruction concerns the retained geometry and the write
+class, not the fact that values arrived online.
+
+\partpage{TEST 3 \quad / \quad SWITCHING}{Forward products and reverse adjoints}
+\kw{Untrained check.}
+Alternate $U,U^\top$ for Shear. Let $H=\diag(1,0)$,
+$C=C(.5J)$ so $\cos\theta=.6$, and alternate $C,C^\top$ wherever
+a rotation occurs. Use $.95I$ for GLA, $.95\diag(-1,1)$ for Signed,
+$.95H$ for Gated, pure rotations for Cayley and their two-reflection
+realizations for DP2. HC and CH multiply the corresponding ordered
+factors by $.95$; DP3 uses $HC$ without decay. Perp embeds the
+plane in three dimensions, projects out the third axis and scales by
+$.95$. The table gives matrix spectral norms, not CE gradients.
+% BEGIN switch
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Pair & 2 & 64 & 256 & 512\\
+\midrule
+Shear & $2.34\cdot 10^{0}$ & $6.49\cdot 10^{11}$ & $1.78\cdot 10^{47}$ & $3.15\cdot 10^{94}$\\
+GLA & $9.02\cdot 10^{-1}$ & $3.75\cdot 10^{-2}$ & $1.98\cdot 10^{-6}$ & $3.93\cdot 10^{-12}$\\
+Signed & $9.02\cdot 10^{-1}$ & $3.75\cdot 10^{-2}$ & $1.98\cdot 10^{-6}$ & $3.93\cdot 10^{-12}$\\
+Cayley & 1 & 1 & 1 & 1\\
+Gated & $9.02\cdot 10^{-1}$ & $3.75\cdot 10^{-2}$ & $1.98\cdot 10^{-6}$ & $3.93\cdot 10^{-12}$\\
+HC & $5.41\cdot 10^{-1}$ & $3.96\cdot 10^{-16}$ & $5.32\cdot 10^{-63}$ & $1.70\cdot 10^{-125}$\\
+CH & $5.41\cdot 10^{-1}$ & $3.96\cdot 10^{-16}$ & $5.32\cdot 10^{-63}$ & $1.70\cdot 10^{-125}$\\
+DP2 & 1 & 1 & 1 & 1\\
+DP3 & $6.00\cdot 10^{-1}$ & $1.06\cdot 10^{-14}$ & $2.68\cdot 10^{-57}$ & $4.32\cdot 10^{-114}$\\
+Perp & $9.02\cdot 10^{-1}$ & $3.75\cdot 10^{-2}$ & $1.98\cdot 10^{-6}$ & $3.93\cdot 10^{-12}$\\
+\bottomrule
+\end{tabular}\end{center}}
+% END switch
+At even $T$, Shear has gain $\lambda_+^{T/2}$. Pure rotations give one.
+GLA, Signed, Gated and Perp yield $.95^T$. From $HCH=HC^\top H=.6H$,
+DP3 yields $.6^{T-1}$ and both orders with decay give
+$.95^T .6^{T-1}$. The verifier checks both directions at six horizons
+including 16 and 128. None of these numbers measures a learned transition.
+
+\kw{Evidence boundary.}
+Run the CPU benchmark, verifier, then table renderer. The verifier
+checks symbolic and finite witnesses and numerical residuals.
+Evaluation replays checkpoints and selected recall grids, checks labels
+by permutation composition and requires complete cells and matching
+source digests. Training provenance separately replays Adam, traces and
+weights, and refits 45,600 scores and gains from 6,080 logged episodes.
+A separate dense implementation checks 1,200 skip settings and the
+50 paired seed cells. Reference replay uses one CPU thread per library;
+caller settings take precedence. The portable mode checks only routing
+with tolerances, not optimizer identity. See the protocol for commands.
+Same-code replay is not an independent proof.
+
+\kw{Conclusion.}
+Immediate readback, annihilation of an old row and protection of other
+addresses are different requirements. Mask disclosure, write suppression and route choice
+have distinct effects. Even with complete knowledge of the keys, a
+causal key-aligned writer may have to apply incompatible corrections
+to two sources with one eraser. Neither this obstruction nor exact
+one-token coverage ranks trained systems.
+
+\newpage
+{\footnotesize
+\begin{thebibliography}{99}
+\setlength{\itemsep}{4pt}
+\bibitem{li} Xiaoyu Li. \emph{Linear Attention Needs State Rotation}.
+alphaXiv 2612.linear-attention-state-rotation, 2026. Preprint.
+\bibitem{kla} Jiaxuan Zou, Ruifeng Ren, Yong Liu.
+\emph{Kaczmarz Linear Attention}. Preprint, 2026. arXiv:2605.08587.
+\bibitem{solve} Songlin Yang, Bailin Wang, Yu Zhang, Yikang Shen, Yoon Kim.
+\emph{Parallelizing Linear Transformers with the Delta Rule over Sequence Length}.
+NeurIPS 2024. arXiv:2406.06484.
+\bibitem{a2412.06464} Songlin Yang, Jan Kautz, Ali Hatamizadeh. \emph{Gated Delta Networks: Improving Mamba2 with Delta Rule}. ICLR 2025. arXiv:2412.06464.
+\bibitem{a2502.10297v7} Julien Siems, Timur Carstensen, Arber Zela, Frank Hutter, Massimiliano Pontil, Riccardo Grazzi. \emph{DeltaProduct: Improving State-Tracking in Linear RNNs via Householder Products}. Preprint, 2025. arXiv:2502.10297v7.
+\bibitem{a2510.26692} Kimi Team: Yu Zhang, Zongyu Lin, Xingcheng Yao, Jiaxi Hu, Fanqing Meng, Chengyin Liu, Xin Men, Songlin Yang, Zhiyuan Li, Wentao Li, Enzhe Lu, Weizhou Liu, Yanru Chen, Weixin Xu, Longhui Yu, Yejie Wang, Yu Fan, Longguang Zhong, Enming Yuan, Dehao Zhang, Yizhi Zhang, T.Y. Liu, Haiming Wang, Shengjun Fang, Weiran He, Shaowei Liu, Yiwei Li, Jianlin Su, Jiezhong Qiu, Bo Pang, Junjie Yan, Zhejun Jiang, Weixiao Huang, Bohong Yin, Jiacheng You, Chu Wei, Zhengtao Wang, Chao Hong, Yutian Chen, Guanduo Chen, Yucheng Wang, Huabin Zheng, Feng Wang, Yibo Liu, Mengnan Dong, Zheng Zhang, Siyuan Pan, Wenhao Wu, Yuhao Wu, Longyu Guan, Jiawen Tao, Guohong Fu, Xinran Xu, Yuzhi Wang, Guokun Lai, Yuxin Wu, Xinyu Zhou, Zhilin Yang, Yulun Du. \emph{Kimi Linear: An Expressive, Efficient Attention Architecture}. Preprint, 2025. arXiv:2510.26692.
+\bibitem{a2609.24797} Julien Siems, Riccardo Grazzi, Korbinian P\"{o}ppel, Jaisidh Singh, Arber Zela, Timur Carstensen, Jenia Jitsev, Frank Hutter, Volkan Cevher, Antonio Orvieto, Aaron Klein. \emph{Complex KDA: Understanding and Enhancing the Expressivity of Kimi Delta Attention}. Preprint, 2026. arXiv:2609.24797.
+\bibitem{a2605.22791v2} Ali Hatamizadeh, Yejin Choi, Jan Kautz. \emph{Gated DeltaNet-2: Decoupling Erase and Write in Linear Attention}. Preprint, 2026. arXiv:2605.22791v2.
+\bibitem{a2503.14456} Bo Peng, Ruichong Zhang, Daniel Goldstein, Eric Alcaide, Xingjian Du, Haowen Hou, Jiaju Lin, Jiaxing Liu, Janna Lu, William Merrill, Guangyu Song, Kaifeng Tan, Saiteja Utpala, Nathan Wilce, Johan S. Wind, Tianyi Wu, Daniel Wuttke, Christian Zhou-Zheng. \emph{RWKV-7 "Goose" with Expressive Dynamic State Evolution}. Preprint, 2025. arXiv:2503.14456.
+\bibitem{a2411.12537} Riccardo Grazzi, Julien Siems, Arber Zela, J\"{o}rg K.H. Franke, Frank Hutter, Massimiliano Pontil. \emph{Unlocking State-Tracking in Linear RNNs Through Negative Eigenvalues}. ICLR 2025. arXiv:2411.12537.
+\bibitem{a2404.08819} William Merrill, Jackson Petty, Ashish Sabharwal. \emph{The Illusion of State in State-Space Models}. ICML 2024. arXiv:2404.08819.
+\bibitem{a2405.17394} Yash Sarrof, Yana Veitsman, Michael Hahn. \emph{The Expressive Capacity of State Space Models: A Formal Language Perspective}. Preprint, 2024. arXiv:2405.17394.
+\bibitem{a2405.21060} Tri Dao, Albert Gu. \emph{Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality}. ICML 2024. arXiv:2405.21060.
+\bibitem{a2312.06635} Songlin Yang, Bailin Wang, Yikang Shen, Rameswar Panda, Yoon Kim. \emph{Gated Linear Attention Transformers with Hardware-Efficient Training}. ICML 2024. arXiv:2312.06635.
+\bibitem{a2402.01032} Samy Jelassi, David Brandfonbrener, Sham M. Kakade, Eran Malach. \emph{Repeat After Me: Transformers are Better than State Space Models at Copying}. ICML 2024. arXiv:2402.01032.
+\bibitem{a2312.04927} Simran Arora, Sabri Eyuboglu, Aman Timalsina, Isys Johnson, Michael Poli, James Zou, Atri Rudra, Christopher R\'{e}. \emph{Zoology: Measuring and Improving Recall in Efficient Language Models}. ICLR 2024. arXiv:2312.04927.
+\bibitem{a2502.11089} Jingyang Yuan, Huazuo Gao, Damai Dai, Junyu Luo, Liang Zhao, Zhengyan Zhang, Zhenda Xie, Y. X. Wei, Lean Wang, Zhiping Xiao, Yuqing Wang, Chong Ruan, Ming Zhang, Wenfeng Liang, Wangding Zeng. \emph{Native Sparse Attention: Hardware-Aligned and Natively Trainable Sparse Attention}. Preprint, 2025. arXiv:2502.11089.
+\bibitem{a2502.13189} Enzhe Lu, Zhejun Jiang, Jingyuan Liu, Yulun Du, Tao Jiang, Chao Hong, Shaowei Liu, Weiran He, Enming Yuan, Yuzhi Wang, Zhiqi Huang, Huan Yuan, Suting Xu, Xinran Xu, Guokun Lai, Yanru Chen, Huabin Zheng, Junjie Yan, Jianlin Su, Yuxin Wu, Neo Y. Zhang, Zhilin Yang, Xinyu Zhou, Mingxing Zhang, Jiezhong Qiu. \emph{MoBA: Mixture of Block Attention for Long-Context LLMs}. Preprint, 2025. arXiv:2502.13189.
+\bibitem{a2607.02303} Wanyun Cui. \emph{A Hippocampus for Linear Attention: An Exact Memory for What the Recurrent State Forgets}. Preprint, 2026. arXiv:2607.02303.
+\bibitem{a2609.33093} Kichang Lee, JaeYeon Park, Songkuk Kim, JeongGil Ko. \emph{How Linear Attention Remembers}. Preprint, 2026. arXiv:2609.33093.
+\bibitem{a2609.16183} Julian Boesch, Andrew Wee. \emph{Anatomy of Associative Recall in Fixed-State Recurrences: A Matched-State Decomposition, an Interference Wall, and a Curriculum That Breaks It}. Preprint, 2026. arXiv:2609.16183.
+\bibitem{a2612.03155} Hao Guo, Sudhaunshu Hardikar, Simon Dennis, Rivaan Patil, Kevin Shabahang. \emph{Linear Attention Has Superlinear Capacity}. Preprint, 2026. arXiv:2612.03155.
+\bibitem{a1803.00412} E. Paxon Frady, Denis Kleyko, Friedrich T. Sommer. \emph{A theory of sequence indexing and working memory in recurrent neural networks}. Preprint, 2018. arXiv:1803.00412.
+\bibitem{a2102.11174} Imanol Schlag, Kazuki Irie, J\"{u}rgen Schmidhuber. \emph{Linear Transformers Are Secretly Fast Weight Programmers}. ICML 2021. arXiv:2102.11174.
+\bibitem{a1211.5063} Razvan Pascanu, Tomas Mikolov, Yoshua Bengio. \emph{On the difficulty of training Recurrent Neural Networks}. ICML 2013. arXiv:1211.5063.
+\bibitem{a1707.09520} Kyle Helfrich, Devin Willmott, Qiang Ye. \emph{Orthogonal Recurrent Neural Networks with Scaled Cayley Transform}. ICML 2018. arXiv:1707.09520.
+\bibitem{koh} Teuvo Kohonen. \emph{Correlation Matrix Memories}.
+IEEE Transactions on Computers, 1972.
+\bibitem{hop} Robert J. McEliece, Edward C. Posner, Eugene R. Rodemich, Santosh S. Venkatesh.
+\emph{The Capacity of the Hopfield Associative Memory}.
+IEEE Transactions on Information Theory, 1987.
+\bibitem{grev} T. N. E. Greville. \emph{Some Applications of the Pseudoinverse of a Matrix}.
+SIAM Review, 1960.
+\bibitem{fano} Robert M. Fano. \emph{Transmission of Information: A Statistical Theory of Communications}.
+MIT Press and Wiley, 1961.
+\end{thebibliography}
+\kw{Mirror-only leads (not archival references).}
+\emph{Rotary-state Gated DeltaNet: Enhancing State Tracking through Rotation}
+(Rose-GDN), OpenReview jYHHPWZOhr, AcceptOdds iclr2027-14003.
+\emph{Oscillatory Delta Networks: Phase-Addressed Associative Memory},
+OpenReview rKJBCTurUb, PotentialPaper 35419.
+Only mirrored abstract descriptions support the overlap on p.~2.
+Canonical PDFs, authorship, detailed results and venue status remain unverified.
+\par}
+
+\end{document}

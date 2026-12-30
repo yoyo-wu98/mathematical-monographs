@@ -1,0 +1,25 @@
+{
+  "scipy": "1.18.1",
+  "conditional": 2688,
+  "regret": 48,
+  "lex": 48,
+  "cycle_boxes": 1344,
+  "cycle_pools": 1344,
+  "max_error": 1.7763568394002505e-14,
+  "cpu_seconds": {
+    "box": 1.033251,
+    "merge": 0.141213,
+    "highs": 3.900831,
+    "minimax": 1.149533,
+    "polygon": 0.392024,
+    "cycle_box": 1.146799,
+    "cycle_single": 1.64759,
+    "cycle_pool": 1.024803,
+    "cycle_augmented": 1.002366,
+    "cycle_highs": 1.994062,
+    "cycle_mask_highs": 2.496654,
+    "legacy_lp": 0.497911,
+    "legacy_direct": 0.034342
+  },
+  "legacy_equal": 1280
+}

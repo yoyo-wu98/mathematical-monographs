@@ -1,0 +1,1274 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=.95in,headheight=14pt,headsep=17pt,footskip=27pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,array,booktabs,xcolor}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Spectral selection and curvature drift in damped polar descent},
+pdfauthor={Shuang (Yoyo) Wu}}
+\definecolor{ink}{RGB}{20,54,75}
+\definecolor{accent}{RGB}{136,64,30}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\sg}{\operatorname{sign}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\nn}[1]{\lVert #1\rVert}
+\newcommand{\fro}[1]{\nn{#1}_F}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\lead}[1]{\textbf{\textcolor{ink}{#1}}\enspace}
+\newcommand{\pagepart}[2]{\clearpage{\small\sffamily\bfseries\color{accent}#1\par}
+\vspace{3pt}{\Large\bfseries\color{ink}#2\par}\vspace{5pt}}
+\newcommand{\claim}[1]{\par\smallskip{\color{accent}\bfseries #1.}\enspace}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\tagline}[1]{{\small\sffamily\bfseries\color{accent}#1\par}}
+\makeatletter
+\def\ps@paper{\def\@oddhead{\small\sffamily\color{ink}NONCONVEX OPTIMIZATION\hfil DISCRETE DYNAMICS}
+\let\@evenhead\@oddhead\def\@oddfoot{\small\sffamily\color{ink}Polar descent\hfil\thepage}
+\let\@evenfoot\@oddfoot}
+\makeatother
+\pagestyle{paper}
+\begin{document}
+\thispagestyle{plain}
+\tagline{NONCONVEX OPTIMIZATION \quad / \quad DISCRETE DYNAMICS}
+\vspace{8pt}
+{\huge\bfseries\color{ink} Spectral selection and curvature drift\\[3pt]
+in damped polar descent\par}
+\vspace{8pt}
+{\large Shuang (Yoyo) Wu}\quad Bank of China
+\par\vspace{5pt}\hrule\vspace{7pt}
+\lead{Abstract.}
+How many unstable curvature modes survive polar normalization?
+On a positive definite matrix quadratic, almost every start selects
+exactly the leading supercritical modes that fit in the right dimension.
+Every sign-folded orbit converges. The direction has nonzero curl, but
+a change of metric and sign gives an exact descent identity. We classify
+the limiting frames and compute the complete return spectrum, including
+a geometric-mean law for alignment. In a slowly varying nonconvex ravine,
+the selected modes determine an explicit spectral penalty. A vector
+and a wide matrix can drift in opposite directions on the same ravine.
+A coupled example also shows why minimizing the reduced potential
+need not imply stability. For factorized losses we derive projected
+noise risks, classify signed lattice resets and bound the fixed step
+for geometric convergence from a scalar boundary. Paired experiments
+show sensitivity to the selection grid and reporting seeds.
+
+\medskip
+\lead{Two nonconvex models.}
+For $U\in\R^{m\times k}, V\in\R^{n\times k}$ and a rank-$r$ target $M$,
+put $E=UV^\top-M$ and
+\[
+ L=\tfrac12\fro{\Sigma^{1/2} E}^2,\qquad
+ G_U=\Sigma E V,\quad G_V=E^\top\Sigma U,\qquad \Sigma\succ0 .
+\]
+LoRA notation is $B=U,\ A=V^\top$. The other model is
+$g(X)+\tr(Y^\top H(X)Y)/2$, $H\succ0$, with scalar case $g(x)+\lambda(x)y^2/2$. Even $g=0$ and
+positive affine $\lambda$ give Hessian determinant $-(\lambda' y)^2$
+away from the floor when $\lambda'\ne0$. A general $g$ need not give
+a manifold of minima.
+
+\lead{Algorithm.}
+Simultaneously subtract $\eta D(G+Z)$ from each block, $\eta>0$.
+Use $D(G)=G$ for gradient descent (GD), or apply the following response
+to the singular values of a compact SVD:
+\[
+ h_0(s)={\bf1}_{s>0},\qquad h_\tau(s)=\frac{s}{\sqrt{s^2+\tau^2}},
+ \qquad \Psi_\tau(G)=G(G^\top G+\tau^2 I)^{-1/2}\quad(\tau>0).
+\]
+Pure polar means the zero-preserving, exact, momentum-free core of Muon.
+Damping uses the Tikhonov response above. The scalar extension is odd, with value zero
+at zero. We never normalize the two factors jointly. The distinctions
+between a factor and a product, a stationary point and a regular minimum,
+and a frozen and a moving coordinate determine the results.
+
+\pagepart{01 \quad / \quad POSITIONING}{What follows by specialization?}
+We compare specific results, without asserting priority for a filter,
+a quadratic cycle or a stability criterion. Here and below, full
+observation and $k\ge r$ make $M$ the unique optimal product; factors
+need not be unique. For $M=I_2$, $k=1$, $\Sigma=I$, either coordinate
+projector is optimal (a unit kernel vector forces loss at least $1/2$).
+This differs from selection among interpolants \cite{gun,arora}.
+
+\lead{Positive factors versus the boundary.}
+For aligned $p,q>0$, Rhee et al.\ \cite{rhee}, Eqs.~(10)--(11),
+give equal increments $\eta\sg(c-pq)$; the aligned flow preserves the
+difference. Their Sections 3.1--3.2 discuss halving near a solution and
+traps from opposite signs. Fixed-step oscillation itself is not our
+distinction. At $p=0<q$ only $p$ moves. The positive-sector reduction
+cannot be iterated through that boundary: Theorem 2 derives the signed
+return $(0,q)\mapsto(0,q-\eta)$ on overshoot, including absorption,
+repeated resets and period four, then quantifies the lattice gap.
+
+\lead{The same smoothing and even a zero factor.}
+Kang et al.\ \cite{kang}, Eqs.~(5)--(7), use precisely $\Psi_\tau$
+with $\beta=\tau^2$ by SVD. Their Theorem 4.1 treats continuous flow
+at target rank with factors $0,\gamma\Xi$, invertible $\Xi V_r$
+($V_r$ the target right frame), $\gamma,\beta/\gamma^2\to0$:
+product modes grow quadratically up to saturation. Corollary B.4 also
+gives exponential convergence for sufficiently small fixed $\gamma$ and $\beta/\gamma^2$.
+We take neither smoothing \cite{milsom} nor convergence from one zero
+factor as new. For any positive scalar starting amplitude, Theorem 2b
+controls the simultaneous finite-step cross term $F(a)F(b)$, absent in
+the flow, under an explicit step condition. Theorem 2c is local for
+matrices; its Morse--Bott to PL step is standard \cite{rebjock}.
+
+\lead{Noise and signal.}
+Stochastic smoothing and spectral learning order \cite{jacobs,bene}
+do not specify the projected second moment after updating two factors.
+Liu et al.\ \cite{liu}, Eq.~(6), already average the loss over Gaussian
+factor perturbations. Theorem 1 projects the product error at a fit
+and allows filtered directions. Our pairing bound alone does not imply
+the trajectory-level escape guarantee studied by Long et al.\ \cite{long}.
+
+\lead{Scope of the ravine model.}
+Work on GD, self-stabilization, normalized descent and central flows
+\cite{cohen,damian,edge,central} motivates comparing averaged motion.
+Theorems 3b--3c require separate scalar blocks. They make no universal
+sharpness prediction for other geometries or large networks
+\cite{islam,chen,covic}.
+
+\pagepart{01 \quad / \quad POSITIONING}{Quadratic baselines and their limits}
+\lead{Length and gain.}
+On an isotropic quadratic Gonon et al.\ \cite{gon}, Eqs.~(4)--(5),
+give the scalar sign recursion. Phase-dependent cycling and lattice
+hits are baseline facts. For bounded positive spectral gains in
+$[c,C]$ on the relevant gradient range, Jawanpuria et al.\ \cite{jaw},
+Theorem 1 and Proposition 2, give linear convergence on positive
+definite quadratics for $\eta C\lambda_{\max}<2$. In one dimension
+our gain has $C=1/\tau$ and a positive minimum on bounded sets.
+For full row rank and a positive definite left Hessian, Shulgin et al.\
+\cite{shul}, Eqs.~(14)--(17), analyze line search and nuclear-norm
+scaling of a polar step. On a nonzero scalar these respectively
+annihilate the error and give the GD multiplier $1-\gamma\lambda$.
+
+\lead{The frozen scalar theorem is prior work.}
+Put $\xi=\tau/\lambda>0$. Then
+\[
+ \phi_\xi(y)=\sqrt{\xi^2+y^2}-\xi,\qquad
+ T(y)=y-\eta\phi_\xi'(y),\qquad
+ \phi_\xi''(y)=\xi^2(\xi^2+y^2)^{-3/2}.
+\]
+This even strictly convex function has strictly decreasing curvature
+in $|y|$ tending to zero. Ma, Kunin, L.~Wu and Ying \cite{ma},
+Lemma 1 and Theorem 1, therefore give the flip at $2/\phi_\xi''(0)=2\xi$
+and global capture. Their proof already treats equality and excludes
+starts eventually hitting zero above threshold. Each point has finitely
+many preimages here by the monotonicity branches of $T$, so that set
+is countable. We claim no novelty for non-hit capture. Their Section 4.4,
+Eqs.~(6)--(8), also derives quasistatic flattening for GD on $f(h(x)y)$.
+Our slow block filters a different partial derivative.
+
+Song and Yun \cite{song}, Eq.~(4), Lemma 2.1 and the square-root
+example, give the local bifurcation with $p=y/\xi$, $q=2\xi/\eta$,
+$r(p)=(1+p^2)^{-1/2}$. The same scalar update is the zero-memory,
+inside-root RMSProp specialization (offset $\tau^2$) on the original
+quadratic. Loh et al.\ \cite{loh}, Sections 3--4, distinguish this
+convention from the outside-root rule; their main analysis uses
+positive memory. Theorem 3 records the critical constant.
+Theorems 3b--3c separate stopped tracking from a coupled repeller.
+
+\lead{What changes for a matrix?}
+Arora et al.\ \cite{edge}, Theorem 3.1, already study top alignment
+for undamped normalized GD on a vector quadratic. Bartlett, Long and
+Bousquet \cite{sam}, Lemma 8, use alternating signs to obtain GD for
+quadratic sharpness-aware minimization and study spectral-norm drift.
+Neither alignment nor folding alone is our distinction. In Theorem 4
+the trace square root couples right directions even in the transformed
+metric. Independent scalar GD results do not give the width cap,
+the competing frame orbits, their basins or the alignment spectrum.
+
+\pagepart{02 \quad / \quad STOCHASTIC FACTORIZATION}{The cost of a noise step at a fit}
+Set $\Sigma=I$, $1\le k\le\min(m,n)$, $r\le k$ and $UV^\top=M$.
+The data gradients now vanish. Take independent $m\times k$ and $n\times k$
+noise blocks with iid $N(0,\nu^2)$ entries, $\nu^2=\sigma^2/B_{\rm batch}>0$.
+Ordinary interpolating minibatches may give zero noise here.
+
+\claim{Theorem 1 (projected product risk)}
+Let $P,Q$ be fixed (before sampling) orthogonal projectors on the two output spaces,
+$p=\tr(P)/m$, $q=\tr(Q)/n$. Write $R_U,R_V$ for the two random directions,
+$a=\E\fro{R_U}^2/k,\ b=\E\fro{R_V}^2/k$.
+After one simultaneous step, the expected squared error is
+\begin{equation}
+ \E\fro{P E^+ Q}^2 =
+ \eta^2\big(pa\fro{QV}^2+qb\fro{PU}^2\big)+
+ \eta^4 k pq ab . \label{eq:risk}
+\end{equation}
+For the identity projectors this is twice expected loss.
+For an $\ell\times k$ block $Z$, $k\le\ell$, the energy $a_\ell=\E\fro{D(Z)}^2/k$ is $\ell\nu^2$ for
+SGD, one for pure polar, and for damping satisfies
+\begin{equation}
+ \frac{\ell\nu^2}{\tau^2+(\ell+k+1)\nu^2}
+ \ \le\ a_\ell\ \le\
+ \min\left(1,\frac{\ell\nu^2}{\tau^2}\right). \label{eq:q}
+\end{equation}
+\begin{proof}
+The response commutes with left and right orthogonal actions. Symmetry
+gives mean zero and $\E R_U^\top P R_U=pa I_k$: right invariance makes
+the expectation scalar, and $\E R_U R_U^\top=(ka/m)I_m$ fixes its trace. Similarly
+for $R_V$. Expand
+\[
+ E^+=-\eta(R_U V^\top+U R_V^\top)+\eta^2 R_U R_V^\top .
+\]
+Every cross term in the squared norm is odd in at least one independent block. Taking traces
+and conditioning twice gives \eqref{eq:risk}. This uses independence and the stated moments. Gaussian blocks have full column rank almost surely
+(a nonzero minor polynomial vanishes on a null set), giving the polar case.
+
+For $W=Z^\top Z$ let $s_i^2$ be its eigenvalues. Average both over $Z$
+and a uniform index, writing $X=s_i^2$. Then $\E X=\ell\nu^2$ and
+$\E X^2=\ell(\ell+k+1)\nu^4$: the $k$ diagonal squares of $W$
+have mean $\ell(\ell+2)\nu^4$ and the $k(k-1)$ others $\ell\nu^4$.
+Cauchy--Schwarz gives
+$(\E X)^2\le\E[X/(X+\tau^2)]\,\E[X(X+\tau^2)]$.
+The upper bound is pointwise.
+\end{proof}
+
+\lead{What the spectral scale buys.}
+For $m=n=k=d$, $\tau=2\nu\sqrt d$ yields
+$d/(6d+1)\le a_d\le1/4$.
+This uses a square noise-edge scale, not a finite-sample cutoff.
+The response energy of a small mode is asymptotic to $(s/\tau)^2$;
+there are $d^2$ noisy entries. Per draw, $\eta^2\fro{\Psi_\tau(Z)}^2\le\eta^2\min(d,\fro Z^2/\tau^2)$. Expected step energy is bounded by
+$\eta^2 d^2\nu^2/\tau^2$ per factor, not universally by
+$\eta^2 d\nu^2/\tau^2$. By both bounds in \eqref{eq:q},
+$a_d\to0$ if and only if $\tau/(\nu\sqrt d)\to\infty$.
+
+\pagepart{02 \quad / \quad STOCHASTIC FACTORIZATION}{Rank, null energy and a signal test}
+\lead{Same product, different powers.}
+Take the square case and $M=\diag(I_r,0)$, $P=Q=I-M$, $p=1-r/d$.
+For equal energy $a=b$ the null-block risks are
+\[
+\begin{array}{c|c|c}
+ (U,V)&\E\fro{PE^+P}^2 & \E\fro{E^+}^2\\ \hline
+ (M,M)&\eta^4 d p^2 a^2&2\eta^2 r a+\eta^4 d a^2\\
+ (M,I)&\eta^2 d p^2 a+\eta^4 d p^2 a^2&\eta^2(d+r)a+\eta^4 d a^2 .
+\end{array}
+\]
+For pure polar, the second null risk is $\Omega(\eta^2(d-r))$ for
+$r\le d/2$, since $dp^2\ge(d-r)/2$. In the first geometry total
+squared risk divided by $\eta^2(d-r)$ ($r<d$) equals
+$[2(r/d)a+\eta^2a^2]/(1-r/d)$, vanishing as $r/d,\eta\to0$ for
+bounded $a$ (both polar rules). SGD need not have bounded $a$.
+A null vector of $M$ does not generally annihilate
+the gradient away from a fit: a spurious diagonal factor pair $(x,x)$
+has gradients $(x^3,x^3)$.
+
+\claim{Rank obstruction}
+In the first geometry pure polar almost surely gives at least $d-2r$ singular values
+of the updated product \emph{at least} $\eta^2$ when $d>2r$.
+Indeed the product is $\eta^2 R_U R_V^\top$ plus a matrix of rank at most
+$2r$ (group terms with left or right $M$); on the latter's kernel the
+norm ratio is $\eta^2$. Apply the min--max principle. This is inflation
+when $d>3r$, yet no uniform $\Omega(\eta^2(d-r))$ loss bound holds
+here; the pure expected loss still includes $r\eta^2$.
+
+With fresh Gaussian noise, $\tau>0$ and square width, the product is
+full rank almost surely at every finite positive time, for any fixed start independent of future noise.
+Condition on the past: $\Psi_\tau$ is a smooth bijection onto the open
+operator unit ball, with smooth inverse
+$D\mapsto\tau D(I-D^\top D)^{-1/2}$ by SVD. The translated scaled
+directions have densities; singular factors form a null set. Take a
+countable union. Damping alone preserves input rank only in the
+direction: noiseless $M=0$, $U=V=\tau=1$, $\eta=\sqrt2$ sends both
+factors to zero.
+Covariance alone does not even ensure full-rank noise: $Z=\nu uv^\top$
+for two independent vectors of iid fair signs has isotropic covariance
+and rank one.
+
+\claim{Signal retention, not automatic escape}
+For a singular triple $(u,s,v)$ of the \emph{current gradient} $G$, $s>0$,
+and $\nn{N}_{\op}\le\delta$, both polar rules satisfy ($\tau=0$ for pure polar)
+\[
+ 1\ge u^\top D(G+N)v\ge 1-(2\tau^2+8\delta^2)/s^2 .
+\]
+Indeed $w=(u,v)/\sqrt2$ has residual at most $\delta$ at $s$ for
+the symmetric dilation of $G+N$ (off-diagonal blocks $G+N$ and its
+transpose). Its spectral mass below $s/2$ is at most $4\delta^2/s^2$
+by squaring the residual. The odd response loses at most two there,
+and at most $2\tau^2/s^2$ elsewhere by $(1+t)^{-1/2}\ge1-t/2$.
+Its Rayleigh quotient is the stated pairing by SVD. This bound holds
+simultaneously for all such triples. Outlier separation \cite{bg} is
+a different question. At $U=V=0$ no noiseless step escapes; even for a
+large $c>0$ at $u=v=x\downarrow0$ with unit weight, the damped direction magnitude is asymptotic to $cx/\tau$.
+
+\pagepart{03 \quad / \quad ONE-SIDED INITIALIZATION}{Exact hits, chatter and resets}
+In the deterministic LoRA problem start at $B_0=0$, $A_0\ne0$.
+Define the latent defect $\mathcal I_t=(B_t^\top B_t)^{1/2}-(A_tA_t^\top)^{1/2}$.
+For either polar rule, set $C=\Sigma M A_0^\top$. Then $A_1=A_0$,
+$B_1=\eta D(C)$. Thus
+\[
+ \mathcal I_1-\mathcal I_0=\eta\,h_\tau((C^\top C)^{1/2}).
+\]
+The right side uses spectral calculus. For pure polar the multiplier is the projector
+onto the row space of $C$. This follows immediately by compact SVD;
+if $C=0$ the initial state is stationary, even if $M\ne0$.
+
+\claim{Theorem 2 (complete scalar classification)}
+Take $\ell=w(ba-c)^2/2$, $w,c>0$, $b_0=0$, $a_0>0$. For pure polar,
+start each excursion at $(0,a)$ with $h=|a|>0$. Simultaneous sign
+reversal leaves the dynamics equivariant, so work with $a=h$.
+The first point is $(\eta,h)$. There are three possibilities:
+\begin{enumerate}
+\setlength{\itemsep}{2pt}
+\item If $\eta h=c$ the first point is a permanent exact fit.
+\item If $\eta h<c$, set $p_j=j\eta[h+(j-1)\eta]$, $j\ge1$.
+Visit $(j\eta,h+(j-1)\eta)$ until $p_j=c$ (stop), or alternate
+forever between the consecutive points bracketing $c$.
+The defect on this lattice equals $\eta-h$.
+\item If $\eta h>c$, return to $(0,h-\eta)$ after the second step.
+A zero second factor traps both factors at zero. Otherwise repeat
+with amplitude $|h-\eta|$, respecting the sign reversal.
+\end{enumerate}
+Only finitely many resets occur unless $0<h<\eta$ is reached and
+$c<\eta\min(h,\eta-h)$, in which case the signed states have period four.
+
+\begin{proof}
+The simultaneous increments are
+$\eta\sg(c-ba)(\sg a,\sg b)$. Both entries remain positive on the
+lattice until a hit or the first overshoot. Its products increase strictly,
+and an overshoot at index at least two reverses exactly one lattice edge.
+At index one an overshoot instead returns to the boundary. Each reset
+with $h\ge\eta$ reduces $h$ by $\eta$; below $\eta$ two successive
+resets restore the signed starting point. The four states are distinct
+because the nonzero first coordinates have opposite signs and the two
+boundary states have second coordinates $h>0>h-\eta$ (up to reversal).
+\end{proof}
+
+In particular, from $h=2\eta$ with $0<c<\eta^2$ the defect at times $0,1,2,3$ is $-2\eta,-\eta,-\eta,0$, so the first-step
+formula is not a global conservation law. These scalar laws apply independently to diagonal factors, targets
+and weights by zero-preserving spectral calculus. They need not describe
+rotating singular frames. For example $a_0=c=\eta=1$ hits, while
+$a_0=\eta=1,c=1/2$ stalls at a nonoptimal saddle. Small step size alone
+does not exclude lattice hits.
+
+\pagepart{03 \quad / \quad ONE-SIDED INITIALIZATION}{A loss floor or geometric convergence?}
+\lead{The precise floor.}
+After orienting a strict bracket positively, let $(b,a)$ denote its lower positive point and
+$H=p_{j+1}-p_j=\eta(a+b+\eta)$, $z=c-p_j$. Then
+\[
+ \overline\ell=\frac{w}{4}\{z^2+(H-z)^2\}
+ \in [wH^2/8,wH^2/4).
+\]
+For fixed $a_0,c,w>0$ and sufficiently small $\eta$, the first excursion
+has no reset. On brackets, $b\le c/a_0$, $a\ge a_0$ and $a-b=a_0-\eta$.
+Hence the cycle mean and maximum are $\Theta(\eta^2)$ along non-hit
+stepsizes, but no phase-independent positive lower bound applies to
+the smaller loss. Indeed, continuously varying $\eta$ near the unique
+positive root of $p_j=c$ makes one residual arbitrarily small; these
+roots are at most $c/(ja_0)$ and tend to zero. The maximum distance to $\{ba=c\}$ is
+$\Theta(\eta)$: holding $a$ fixed gives an upper bound $H/a_0$, and
+the product is uniformly Lipschitz on a bounded neighborhood containing
+both points and their nearest fits. One residual is at least $H/2$.
+
+\claim{Theorem 2b (damped convergence from the boundary)}
+Keep the scalar setup and take $\tau>0$. Define
+\[
+ \alpha=\eta w/\tau,\qquad K=c/a_0,\qquad J=a_0+K,\qquad
+ \rho=\alpha(J^2+K^2)+\alpha^2 c^2/4.
+\]
+If $\rho\le1$, then $e_t=c-b_ta_t$ satisfies
+\[
+ 0< e_{t+1}\le(1-\kappa)e_t,\qquad
+ \kappa=\frac{\eta w a_0^2}{\sqrt{\tau^2+(wcJ)^2}}>0 .
+\]
+Both factors converge to a fit with $a_\infty>b_\infty$. The limiting loss ratio is
+$[1-\alpha(a_\infty^2+b_\infty^2)]^2$.
+\begin{proof}
+Induct on $e>0$, $a\ge a_0$, $b\ge0$ and $0\le a-b\le a_0$,
+which imply $b\le K$, $a\le J$. The increments are $F(a),F(b)$
+respectively for $b,a$, where
+$F(u)=\eta weu/\sqrt{\tau^2+(weu)^2}$. Its derivative is between
+zero and $\alpha e\le\alpha c<1$ since $J^2\ge4c$.
+Thus $a-b$ stays nonnegative and cannot increase. The product gain is
+\[
+ aF(a)+bF(b)+F(a)F(b)
+ <e[\alpha(a^2+b^2)+\alpha^2 eab]\le e\rho\le e
+\]
+since $aF(a)<\alpha ea^2$ and $ab(c-ab)\le c^2/4$. Thus even
+$\rho=1$ excludes a finite hit. Also $aF(a)\ge\kappa e$, closing
+induction. For $\Delta=a-b$, $\Delta^+\ge(1-\alpha e)\Delta$.
+Since $\sum e_t\le c/\kappa$ and $\alpha c<1$, the monotone limits
+satisfy $\Delta_\infty\ge a_0\prod_t(1-\alpha e_t)>0$ by summability of the logarithms.
+Divide the gain by $e$ and pass to the limit for the ratio.
+\end{proof}
+GD with step $\eta/\tau$ admits the non-strict bounds with $F(u)=\alpha eu$,
+and a stronger guaranteed contraction $\alpha a_0^2$ in this region.
+On any aligned growth interval where each negative factor gradient
+has magnitude at least $K_0\tau$ ($K_0\ge0$), each corresponding damped increment
+lies in $[\eta K_0/\sqrt{1+K_0^2},\eta]$, directly from the response.
+
+\pagepart{03 \quad / \quad LOCAL GEOMETRY}{Where a linear rate survives}
+\claim{Theorem 2c (matrix neighborhood)}
+Let the zero set near a fit $\theta_*=(U_*,V_*)$ be a smooth manifold
+whose tangent equals the kernel of the loss Hessian there. Write $\mu>0$
+for its smallest positive eigenvalue and choose $L_s$ strictly above
+its operator norm. With $\eta L_s\le\tau$, $\tau>0$, all sufficiently
+close starts converge to a fit and satisfy
+\begin{equation}
+ L_t\le(1-\eta\mu/(2\sqrt2\,\tau))^t L_0 . \label{eq:linear}
+\end{equation}
+The time origin can be the first entry into this smaller neighborhood.
+\begin{proof}
+Use Euclidean norms on the stacked variables. In a small ball
+$\|\nabla^2 L\|\le L_s$ and all block gradient operator norms are
+at most $\tau$. For a nearby point let $p$ be a nearest fit and $n$
+the normal displacement. Such $p$ exists by closedness and is local
+by the triangle inequality. Write $H_p=\nabla^2 L(p)$. By continuity
+of the normal spaces and Hessian, $H_p$ on the normal space is bounded
+below by $3\mu/4$; it kills tangents by differentiating stationarity.
+Taylor expansion gives $2L=n^\top H_p n+o(\|n\|^2)$ and
+$\|\nabla L\|^2=n^\top H_p^2 n+o(\|n\|^2)$ uniformly on shrinking balls.
+Hence $\|\nabla L\|^2\ge\mu L$. Also $\|\nabla L\|\le C\sqrt L$
+by the same expansions.
+
+For $G=\nabla L$ and block response $D$, SVD gives
+$\ip GD\ge\|G\|^2/(\sqrt2\,\tau)$ and $\tau\|D\|^2\le\ip GD$.
+The descent lemma on a step segment now yields
+$L^+\le L-\eta\ip GD/2$. To justify all segments, put
+$q=1-\eta\mu/(2\sqrt2\,\tau)$. Start inside half the ball with
+$\eta C\sqrt{L_0}/[\tau(1-\sqrt q)]$ smaller than the remaining radius.
+Since $\eta\|D\|\le\eta C\sqrt L/\tau$, induction bounds the cumulative
+length including the next segment by this geometric sum. Finite length
+and vanishing loss give the claim.
+\end{proof}
+
+\lead{Constants and obstructions.}
+For $k=r\ge1$ at a balanced SVD fit, nearby fits have form
+$(U_*R,V_*R^{-\top})$ for invertible $R$, by equality of column spaces.
+The product differential $J(X,Y)=XV_*^\top+U_*Y^\top$ has kernel
+$(U_*S,-V_*S^\top)$ by projection onto the two column spaces.
+$JJ^\top$ acts by $Z\mapsto U_*U_*^\top Z+ZV_*V_*^\top$; its positive
+eigenvalues are sums of eigenvalues of the two Gram operators and are
+at least $\sigma_r(M)$. Weighting gives
+$\mu\ge\lambda_{\min}(\Sigma)\sigma_r(M)$ by the Rayleigh quotient.
+
+At a fit the update derivative is $I-(\eta/\tau)\nabla^2L$; a normal
+eigenvalue above $2\tau/\eta$ is unstable. With spare width add a disjoint
+unit-weight diagonal zero target and factors $(x,x)$. Then
+$x^+=x-\eta x^3/\sqrt{\tau^2+x^6}$. Small positive $x$ decreases to
+zero and $(x^+)^{-2}-x^{-2}\to2\eta/\tau$, so $t x_t^2\to\tau/(2\eta)$
+and the loss decays only as $t^{-2}$.
+
+\pagepart{04 \quad / \quad RIVER-VALLEY DYNAMICS}{An exact transverse bifurcation}
+Write $F(z)=z$ (GD), $\sg z$ (pure scalar polar), or
+$z/\sqrt{\tau^2+z^2}$ (damped). With separate scalar blocks the map is
+\begin{equation}
+ y^+=y-\eta F(\lambda(x)y),\qquad
+ x^+=x-\epsilon\eta F\big(g'(x)+\lambda'(x)y^2/2\big).
+ \label{eq:map}
+\end{equation}
+Assume $\epsilon\ge0$: $\epsilon=1$ is unscaled, $\epsilon=0$ freezes $x$. Use slow time only for $\epsilon>0$.
+Normalizing the stacked vector would couple the denominators and change
+the dynamics. Assume $\lambda,g$ are $C^2$ on an open interval.
+
+\claim{Theorem 3 (frozen coordinate; self-contained specialization)}
+For damping this is GD on $\phi_\xi(y)=\sqrt{\xi^2+y^2}-\xi$.
+We reprove the capture result of Ma et al.\ \cite{ma} (Lemma 1,
+Theorem 1; see also Section 4.4 for drift), with the local
+and optimizer comparisons of \cite{song,loh} above. The Gaussian
+and local PL comparisons \cite{liu,rebjock} concern Theorems 1 and 2c.
+
+At fixed $\lambda>0$, GD multiplies $y$ by $1-\eta\lambda$.
+Nonzero bounded persistent oscillations occur only at $2/\eta$,
+where every amplitude is neutral. For pure polar, multiples of $\eta$
+hit zero. Otherwise repeated subtraction of the signed step leads to
+$\{r,r-\eta\}$ with $0<r<\eta$, the positive remainder modulo $\eta$.
+Only $r=\eta/2$ gives a centered pair.
+
+For $\tau>0$ put $\lambda_c=2\tau/\eta$ and $\xi=\tau/\lambda$.
+When $\lambda\le\lambda_c$ all orbits converge to zero. At equality
+$t y_t^2\to \xi^2/2$ unless zero is hit. Above threshold every orbit
+not hitting zero approaches the unique nontrivial pair
+\[
+ \{-A,A\},\qquad A=\sqrt{\eta^2/4-\xi^2},\qquad
+ (T^2)'(A)=\big(1-2(\lambda_c/\lambda)^2\big)^2<1
+\]
+where $T$ is the signed transverse map. Zero has derivative $1-\eta/\xi$.
+\begin{proof}
+GD and sign follow by substitution. The damped magnitude map is
+$r\mapsto|r-u(r)|$, $u(r)=\eta r/\sqrt{r^2+\xi^2}$.
+If $\eta\le2\xi$ the magnitude strictly decreases at $r>0$; by continuity
+the limit is zero. At equality $r^+=r-r^3/\xi^2+O(r^5)$ near zero,
+so the inverse square increments tend to $2/\xi^2$.
+
+If $\eta>2\xi$, a magnitude above $R=\sqrt{\eta^2-\xi^2}$ decreases
+by at least $u(R)=R$ until it enters $[0,R]$. Equality at $R$ lands
+at zero. In $(0,R)$ the map is $S(r)=u(r)-r$, with sign reversal.
+Since $u(A)=2A$, $u$ increases and $u(r)/r$ decreases, for $r<A$ one has
+$r<S(r)<2A-r$; for $r>A$ one has $2A-r<S(r)<r$.
+As $2A<R$, the interval is invariant. Distance to $A$ strictly decreases
+off $A$. If always above $A$, continuity gives the limit $A$.
+Otherwise a visit to $r_0<A$ traps it in $[r_0,2A-r_0]\subset(0,R)$, where any limit point must give equality in the distance
+decrease. Finally $T'(A)=1-u'(A)$ gives the multiplier.
+\end{proof}
+
+\pagepart{04 \quad / \quad RIVER-VALLEY DYNAMICS}{Which way does the center move?}
+\lead{The sign before averaging.}
+At the same $x$, the change in the horizontal step relative to $y=0$ is
+\[
+ -\epsilon\eta\{F(g'+\lambda' y^2/2)-F(g')\}.
+\]
+Its product with $\lambda'$ is nonpositive by monotonicity, strictly
+negative for smooth strictly increasing responses when
+$\epsilon>0,\lambda'y\ne0$. This is an incremental tendency toward
+lower curvature. A competing $g'$ can reverse total motion; a finite
+step can overshoot. For $g=0$ and affine $\lambda$, curvature decreases
+exactly whenever the horizontal displacement is nonzero and stays in
+the domain. No universal sharpening arrest follows from GD's multiplier.
+
+\claim{Theorem 3b (frozen drift and moving error)}
+For damping define
+\begin{equation}
+ A(x)^2=\left(\eta^2/4-\tau^2/\lambda(x)^2\right)_+,\qquad
+ W(x)=g(x)+\frac{\eta^2}{8}\frac{(\lambda(x)-\lambda_c)_+^2}{\lambda(x)}.
+ \label{eq:pen}
+\end{equation}
+Evaluated at $|y|=A(x)$ (excluding exceptional zero hits above threshold), the horizontal step is
+exactly $-\epsilon\eta F(W'(x))$. Indeed the derivative of the penalty
+with respect to $\lambda$ is $A^2/2$, including at the join.
+The flip threshold is linear in $\tau$ at fixed $\eta$. As the force
+grows, step magnitude approaches $\epsilon\eta$ per iteration,
+or $\eta$ per unit slow time for $\epsilon>0$.
+
+On a compact interval strictly above threshold, let
+$z^+=z-\epsilon\eta F(W'(z))$ with $z_0=x_0$. For fixed $T_0$ and
+sufficiently small $\epsilon>0$, while $x_t,z_t$ stay in the
+interval, an initial magnitude sufficiently close to $A(x_0)$ gives
+\[
+ \big||y_t|-A(x_t)\big|\le q^t e_0+C\epsilon,\qquad
+ \max_{t\le T_0/\epsilon}|x_t-z_t|\le C_{T_0}\epsilon ,
+ \quad e_0=\big||y_0|-A(x_0)\big|,
+\]
+for some $0<q<1$, with the maximum stopped before exit.
+\begin{proof}
+The derivative of $S$ at $A$ has modulus strictly below one uniformly
+by compactness. In a fixed tube it is bounded in modulus by $q<1$ and
+the sign flips. Since $A$ is Lipschitz and $|x^+-x|\le\epsilon\eta$,
+$e^+\le qe+\epsilon\eta\,\mathrm{Lip}(A)$. Choose $\epsilon$ so the
+tube of radius $b$ is invariant: $\epsilon\eta\,\mathrm{Lip}(A)\le(1-q)b$. Both horizontal velocities are Lipschitz on the
+relevant compact sets. For $d_t=|x_t-z_t|$ this yields
+$d_{t+1}\le(1+C\epsilon)d_t+C\epsilon e_t$.
+Iterating from zero costs at most
+$C\epsilon\exp(CT_0)[e_0/(1-q)+C T_0]$ after increasing constants.
+\end{proof}
+With slow time $s=\epsilon t$, the same order holds relative to
+$\dot Z=-\eta F(W'(Z))$, $Z(0)=x_0$. Stop before the first exit
+of $x_t,z_t$ or $Z(s)$ (including between sample times). Integrating over
+one step gives local Euler error $O(\epsilon^2)$ by Lipschitz continuity.
+The constants are not uniform at the flip.
+
+\pagepart{04 \quad / \quad RIVER-VALLEY DYNAMICS}{When the reduced potential misleads}
+\lead{Two other averages.}
+For GD at the frozen edge with amplitude $a$, the horizontal velocity
+per unit slow time is $-\eta(g'+a^2\lambda'/2)$; the dynamics have
+not selected $a$. For pure sign the exact mean on a frozen pair is
+\[
+ -\frac{\eta}{2}\left[
+ \sg(g'+\lambda'r^2/2)+\sg(g'+\lambda'(\eta-r)^2/2)\right].
+\]
+The mean \emph{force} corresponds at fixed phase to adding
+$[r^2+(\eta-r)^2]\lambda/4$ to $g$, minimized in coefficient at the
+centered phase. Filtering this mean is generally wrong:
+$r=.03$, $\eta=.2$, $g'=-.005$, $\lambda'=1$ give opposite signs
+but positive mean force. Since the transverse sign is independent of
+$\lambda>0$, the same pair persists for moving $x$; for constant slopes
+the two-step drift above is exact after multiplying the mean by
+$2\epsilon$. For variable slopes the second force uses the updated $x$.
+
+\claim{Theorem 3c (coupled stability test)}
+For damping take $\lambda(x_*)>\lambda_c$ and $W'(x_*)=0$.
+Then $(x_*,\pm A(x_*))$ is an exact two-cycle of \eqref{eq:map}.
+At $x_*$ set
+\[
+ d=2(\lambda_c/\lambda)^2-1,\quad
+ b_{xx}=g''+\lambda'' A^2/2,\quad b_{xr}=\lambda' A,\quad \gamma=\epsilon\eta/\tau.
+\]
+The cycle is linearly attracting exactly when, with
+$t_J=1-\gamma b_{xx}+d$ and $\delta_J=d(1-\gamma b_{xx})+\gamma b_{xr}(1-d)A'$,
+\[
+ 1-t_J+\delta_J=\gamma(1-d)W''>0,\qquad 1+t_J+\delta_J>0,\qquad 1-\delta_J>0 .
+\]
+\begin{proof}
+On the flipping branch fold the sign by using $r=|y|$. Differentiating
+$S(x,A(x))=A(x)$ gives $S_x=(1-d)A'$. Thus the one-step Jacobian
+in these coordinates is
+\[
+ J=\begin{pmatrix}1-\gamma b_{xx}&-\gamma b_{xr}\\ (1-d)A'&d\end{pmatrix}.
+\]
+At the positive phase the signed return derivative is $J^2$ by local folding. The trace and determinant of $J$ give
+the stated quadratic test: the first two expressions are its characteristic
+polynomial at $\pm1$. For a conjugate pair the determinant is the
+squared modulus; for real roots the endpoint signs exclude straddling
+either endpoint and $\delta_J<1$ excludes both outside on the same side.
+Necessity follows by factoring. Finally $W''=b_{xx}+b_{xr}A'$.
+\end{proof}
+
+\lead{A strict minimum with a repelling cycle.}
+Take $\eta=2$, $\tau=1$, $\lambda=\sqrt2\,e^x$ and
+$g=-\sqrt2(x/4+x^2/8)+x^4$. At zero, $A=A'=1/\sqrt2$,
+$b_{xr}=1$, $b_{xx}=d=W'=0$, $W''=1/\sqrt2>0$. Yet $t_J=1$ and
+$\delta_J=\epsilon\sqrt2$. At $\epsilon=1$ both multipliers of $J$ have
+modulus $2^{1/4}>1$; at $\epsilon=0.1$ both lie inside the unit disk.
+The strict interval is $0<\epsilon<1/\sqrt2$; at its upper endpoint
+$\delta_J=1$. No nonlinear verdict follows from equality.
+
+\pagepart{05 \quad / \quad MATRIX EDGE OF STABILITY}{How many modes can oscillate?}
+Freeze a positive definite left Hessian and use its eigenbasis:
+\[
+ H=\diag(\lambda_1,\ldots,\lambda_m),\quad
+ \lambda_1>\cdots>\lambda_m>0,\qquad L_H(Y)=\tfrac12\tr(Y^\top H Y).
+\]
+For $Y\in\R^{m\times n}$ take any $n\ge1$, including $n=1$ and $n\ge m$.
+Unless specified otherwise $\tau,\eta>0$. Write
+\[
+ T(Y)=Y-\eta F_H(Y),\quad F_H(Y)=\Psi_\tau(HY)
+ = (GG^\top+\tau^2 I)^{-1/2}G,\qquad G=HY.
+\]
+The two formulas for $\Psi_\tau$ agree by SVD. Set
+$k=\#\{i:\eta\lambda_i>2\tau\}$, $b=\min(k,n)$ and
+$A_i=(\eta^2/4-\tau^2/\lambda_i^2)_+^{1/2}$.
+
+\claim{Theorem 4 (non-conservative polar dynamics and spectral alignment)}
+The following statements hold, with part (d) specifying the moving problem.
+\begin{enumerate}
+\setlength{\itemsep}{4pt}
+\item[(a)] For $m\ge2$ the direction has no Euclidean potential in $Y$.
+Nevertheless every folded trajectory $(-1)^tY_t$ converges to a point.
+There are no periods greater than two.
+\item[(b)] For one column and $k>0$ the unique linearly attracting pair is
+$\{\pm A_1 e_1\}$. It captures exactly the starts for which the top
+coordinate never vanishes. This holds also in a fixed unit right direction.
+\item[(c)] For any width the possible folded limits are exactly the disjoint orbits
+\[
+ \mathcal M_S=\{Y:Y_{i:}=A_i u_i^\top\ (i\in S),\
+ Y_{i:}=0\ (i\notin S),\quad u_i^\top u_j=\delta_{ij}\ (i,j\in S)\},
+\]
+where $S\subseteq\{1,\ldots,k\}$, $|S|\le n$. For Lebesgue almost
+every start the support is $S_*=\{1,\ldots,b\}$. The empty support denotes
+the origin. Away from threshold the selected orbit is normally attracting;
+every other orbit has an expanding direction. The full spectrum is given below.
+\item[(d)] In a slowly varying ravine the selected force adds one curvature
+penalty per selected mode, up to the width cap. Increasing width can
+reverse the horizontal velocity.
+\end{enumerate}
+
+\lead{Proof of (a): the obstruction.}
+On the isometric slice $Y=yu^\top$, $\|u\|=1$, the field is
+$f(y)u^\top$, $f=Hy/(\tau^2+\|Hy\|^2)^{1/2}$. Thus
+\[
+ \partial_2 f_1-\partial_1 f_2=
+ \frac{\lambda_1\lambda_2(\lambda_1-\lambda_2)y_1y_2}
+      {(\tau^2+\|Hy\|^2)^{3/2}} .
+\]
+This is nonzero off the two coordinate hyperplanes. Restricting any
+ambient potential to the slice contradicts symmetry of mixed partials.
+This rules out a direct scalar GD argument, not a change of metric.
+
+\pagepart{05 \quad / \quad MATRIX EDGE OF STABILITY}{A descent identity after folding}
+\lead{Proof of (a), continued.}
+Let $Z_t=(-1)^tH^{1/2}Y_t$ and define
+\[
+ P(Z)=\tr\left[(\tau^2 I_n+Z^\top HZ)^{1/2}-\tau I_n\right],
+ \qquad D(Z)=\fro Z^2-\eta P(Z).
+\]
+The trace derivative gives $\nabla P=HZ(\tau^2 I_n+Z^\top HZ)^{-1/2}$.
+Thus in $H^{1/2}Y$ coordinates the original update is GD on $P$.
+Oddness gives the folded update $Z^+=\eta\nabla P(Z)-Z=Z-\nabla D(Z)$.
+Writing $\Delta=Z^+-Z$ and expanding the quadratic gives the exact identity
+\begin{equation}
+ D(Z)-D(Z^+)=\eta\{P(Z^+)-P(Z)-\ip{\nabla P(Z)}{\Delta}\}.
+ \label{eq:fold}
+\end{equation}
+The leading quadratic of $D$ alone would permit neutral reflection.
+Strict gain comes entirely from the curvature of $P$.
+
+Indeed put $B=H^{1/2}Z$, $K=\left(\begin{smallmatrix}0&B\\B^\top&0\end{smallmatrix}\right)$,
+and $h(s)=\sqrt{\tau^2+s^2}-\tau$. Then $P=\tr h(K)/2$ by SVD.
+In an eigenbasis of $K$ with eigenvalues $\sigma_i$, let $E$ denote the
+dilation of $H^{1/2}U$ in that basis. Differentiating the trace twice gives
+\[
+ \nabla^2 P(Z)[U,U]=\tfrac12\sum_{ij}(h')^{[1]}(\sigma_i,\sigma_j)E_{ij}^2
+ \ \ge\ \lambda_m\min_{|s|\le\nn K_{\op}}h''(s)\,\fro U^2 .
+\]
+Here $f^{[1]}(a,b)=(f(a)-f(b))/(a-b)$ with $f'(a)$ on the diagonal.
+This is the Daleckii--Krein formula \cite{dk}: for a monomial it follows by
+placing the perturbation at every factor; Hermite interpolation matching
+values and first derivatives on the spectrum suffices since the remainder on
+the perturbed spectrum is quadratic by eigenvalue perturbation. The divided
+differences are positive since $h''(s)=\tau^2/(\tau^2+s^2)^{3/2}$.
+
+Now $P$ grows at most linearly, so \eqref{eq:fold} confines the trajectory to
+a compact sublevel of $D$. On a ball containing it the preceding bound
+is uniform. Hence $D_t-D_{t+1}\ge c\fro{\Delta_t}^2$ for some $c>0$.
+In particular $\Delta_t\to0$, every cluster point is critical, and a
+periodic folded trajectory is constant. A periodic signed trajectory folds
+to a periodic one, possibly of doubled period.
+
+For point convergence use the analytic gradient inequality \cite{absil}.
+The square root here is analytic on positive definite matrices. With
+$d_t=D_t-\lim D_t$, eventually $d_t^{1-\theta}\le C\fro{\nabla D(Z_t)}$
+for some $0<\theta<1$: cover the compact cluster set by finitely many
+inequality neighborhoods, taking the smallest exponent $\theta$.
+Unless already stationary, concavity yields
+$d_t^\theta-d_{t+1}^\theta\ge(c\theta/C)\fro{\Delta_t}$.
+Thus the folded path has finite length even at threshold.
+
+\pagepart{05 \quad / \quad MATRIX EDGE OF STABILITY}{Cycle classification and the width constraint}
+\lead{Proof of (b)--(c): all cycles are centered.}
+By (a) only $T(Y)=-Y$ is possible on a periodic orbit.
+Write $R=(\tau^2 I_n+Y^\top H^2Y)^{1/2}$. The equation is
+$YR=(\eta/2)HY$. Hence every nonzero row is an eigenvector of $R$ at
+$s_i=\eta\lambda_i/2$. Distinct rows are orthogonal. Squaring on
+each such row gives $\tau^2+\lambda_i^2\|Y_{i:}\|^2=s_i^2$, forcing
+$i\le k$ and length $A_i$. Conversely these conditions suffice, so every
+point listed is realized by starting on its orbit. Nonempty supports
+give least period two, and zero is the only fixed point.
+
+For $r=|S|$ the orbit is a smooth copy of the Stiefel manifold of ordered orthonormal
+$r$-frames in $\R^n$, namely $O(n)/O(n-r)$. Indeed the row Gram constraint
+on the unit frame $U$ has surjective differential
+$E\mapsto EU^\top+UE^\top$ (use $E=CU/2$ for symmetric $C$).
+Row rescaling and insertion of zeros embed it. For $n\ge m$ the selected set is
+\[
+ \mathcal M_k=\{[\diag(A_1,\ldots,A_k,0,\ldots,0)\ \ 0_{m\times(n-m)}]Q:
+ Q\in O(n)\}.
+\]
+All sign choices belong to this orbit, including the negative phase.
+A single orbit need not be connected.
+
+\lead{Why even separable GD does not suffice.}
+Ma et al.\ \cite{ma}, Theorem 2, also handle sums in orthogonal
+coordinates. For $m\ge2$ the transformed $P$ admits no such basis:
+$\nabla^2 P(0)[E]=HE/\tau$, so every basis vector diagonalizing it
+lies in one row space (distinct $\lambda_i$). Separation would then
+eliminate every mixed derivative between different rows. Yet
+$P(xE_{11}+yE_{21})=\sqrt{\tau^2+\lambda_1 x^2+\lambda_2 y^2}-\tau$
+has nonzero mixed derivative for $xy\ne0$, where $E_{ij}$ are matrix units.
+
+\lead{One available right direction.}
+In the vector case there is room for just one nonzero row. At $\pm A_i e_i$
+the derivative of the signed step is diagonal, with entries
+\[
+ 1-\frac{8\tau^2}{\eta^2\lambda_i^2}\quad\text{on }i,\qquad
+ 1-\frac{2\lambda_j}{\lambda_i}\quad\text{on }j\ne i .
+\]
+Differentiate $y_j^+=(1-\eta\lambda_j/\sqrt{\tau^2+\|Hy\|^2})y_j$.
+Oddness makes the two Jacobians identical, so the actual two-step Floquet
+multipliers are the squares. At $i=1$ every other mode contracts even
+if individually far above threshold. At $i>1$ the top entry is below
+$-1$ while the radial entry contracts: a saddle.
+
+If the top component is ever zero it stays zero. Otherwise convergence
+to zero or to a lower pair is impossible: the top factor in the recursion
+would eventually satisfy
+$|y_1^+|\ge(1+c)|y_1|$ for some $c>0$. This proves the exact basin.
+For $Y=yu^\top$ the argument applies within the invariant slice;
+freeing $u$ adds neutral rotations, and allowing extra independent
+columns can introduce instability. This is not ambient rank-one attraction
+when $n,k\ge2$.
+
+\pagepart{05 \quad / \quad MATRIX EDGE OF STABILITY}{All signed and return multipliers}
+\lead{Proof of (c): resolve one orbit at a time.}
+By right equivariance choose distinct columns $p_i$ for $i\in S$ and
+place $G_{i p_i}=g_i=\pm\lambda_i A_i$ there, all else zero.
+Set $s_i=(\tau^2+g_i^2)^{1/2}$ on $S$ and $s_i=\tau$ elsewhere.
+For $J=DT(Y)$ the following list counts all $mn$ dimensions.
+Use the complement of $\{p_i:i\in S\}$ for free columns.
+\[
+\begin{array}{lll}
+\toprule
+\text{variation}&\text{indices or dimension}&\text{signed eigenvalue}\\
+\midrule
+\text{frame tangent}& r(r-1)/2+r(n-r)&-1\\
+\text{amplitude}& i\in S&1-8\tau^2/(\eta^2\lambda_i^2)\\
+\text{alignment}& i<j,\ i,j\in S&1-8\tau^2/(\eta^2\lambda_i\lambda_j)\\
+\text{occupied column}& i\notin S,\ p_j,\ j\in S&1-2\lambda_i/\lambda_j\\
+\text{free column}&i\notin S,\ p\ \text{free}&1-\eta\lambda_i/\tau\\
+\bottomrule
+\end{array}
+\]
+The return derivative is $J^2$. For $n\ge m$ and $S=S_*$ the last two
+rows involve only subcritical or critical left indices.
+
+For a perturbation $E$, put $B=HE$, $C=BG^\top+GB^\top$.
+The divided difference of $x^{-1/2}$ at $s_i^2,s_j^2$ is
+$-1/[s_i s_j(s_i+s_j)]$, including coincidences. Consequently
+\[
+ (D\Psi_\tau(G)[B])_{ip}=\frac{B_{ip}}{s_i}
+ -\sum_j\frac{C_{ij}G_{jp}}{s_i s_j(s_i+s_j)} .
+\]
+The scalar derivative gives the amplitude row. Free columns have
+no correction. On an empty row in an occupied column the coefficient
+of $B_{i p_j}$ is $1/\tau-g_j^2/[\tau s_j(\tau+s_j)]=1/s_j$.
+Rotating the right frame gives $-1$ directly by $T(YQ)=-YQ$.
+
+On the ordered pair $(E_{i p_j},E_{j p_i})$ of occupied rows, $J$ is
+\[
+ -I_2+\frac{\eta}{s_i s_j(s_i+s_j)}
+ \binom{g_j}{g_i}\begin{pmatrix}\lambda_i g_j&\lambda_j g_i\end{pmatrix}.
+\]
+The rank-one term kills the rotation. Its trace is
+$2-2\tau^2/(s_i s_j)$ by $g_i^2=s_i^2-\tau^2$ and
+$\eta\lambda_i=2s_i$. This proves the geometric-mean formula for
+either relative sign. The eigendirections need not be Euclidean
+orthogonal; $J$ is self-adjoint in $\ip UV_H=\tr(U^\top H V)$
+by the change of coordinates in (a).
+
+\pagepart{05 \quad / \quad MATRIX EDGE OF STABILITY}{Which limit is selected?}
+\lead{Normal attraction and missing modes.}
+On $S_*$, occupied pairs have $s_i,s_j>\tau$, and omitted rows are
+weaker than every selected row. If a column is free, all omitted rows
+satisfy $\eta\lambda_i\le2\tau$. Equality there gives an additional
+$-1$ and rules out strict linear attraction; otherwise
+\[
+ \rho_{\rm normal}=\max\{|\mu|:\mu\text{ in the last four rows present}\}<1.
+\]
+This is the exact linear normal norm in the $H$ metric (return norm
+$\rho_{\rm normal}^2$). It gives normal hyperbolic attraction in the
+endomorphism sense: on the folded fixed manifold tangents are isometric
+and the invariant normal complement contracts, possibly singularly.
+For any $\rho_{\rm normal}<q<1$ the distance to the orbit contracts by
+at most $q$ in a small tube. Taylor expand at a nearest point: the
+displacement is $H$-normal, the linear estimate applies, and compactness
+makes the quadratic remainder uniform. A nonlinear bound with factor
+exactly $\rho_{\rm normal}$ is not required.
+
+If $r<b$, take a free column and any missing $i\le r+1$. The eigenvalue is
+$1-\eta\lambda_i/\tau\le1-\eta\lambda_{r+1}/\tau<-1$;
+the latter value itself occurs when row $r+1$ is missing. For example
+$S=\{2\}$ misses row 1, not row 2. If $r=b$ but $S\ne S_*$,
+a missing stronger row in a weaker occupied column expands instead.
+
+\lead{Why the exceptional set is null.}
+In $Z$ coordinates the folded map $B_0:Z\mapsto Z-\nabla D(Z)$ has symmetric
+derivative. At any unselected fixed point split into its expanding
+eigenspace ($|\mu|>1$) and the orthogonal complement. In a sufficiently
+small convex ball the nonlinear remainder after linearization has
+Lipschitz constant $\delta$. If the expanding difference $u$ of two
+points dominates the remaining difference $v$ in norm, after one step
+\[
+ \|u^+\|\ge(a-2\delta)\|u\|,\qquad \|v^+\|\le(1+2\delta)\|u\|,
+\]
+where $a>1$ is the smallest expanding modulus. Take $4\delta<a-1$.
+Distinct points staying in the ball forever cannot have such a difference.
+This trapped set is null by slicing along expanding fibers (it is Borel).
+
+The real analytic determinant of $DB_0$ is not identically zero: along a ray
+of maximal rank, $D\Psi_\tau(tG)=t^{-1}D\Psi_{\tau/t}(G)\to0$ as
+$t\to\infty$ by the smooth full-rank Gram formula on the smaller side.
+Thus $DB_0\to-I$ there. Its singular set is null by the real analytic zero-set theorem \cite{null}. Elsewhere countably many local inverse charts preserve
+nullity under pullback. Finitely many balls cover the compact unselected
+orbits; convergence implies eventual residence in one ball. Taking
+countably many preimages proves the assertion, including at equality.
+
+\pagepart{05 \quad / \quad MATRIX EDGE OF STABILITY}{Damping, degeneracy and a spectral envelope}
+\lead{What breaks at zero damping?}
+For $\tau=0$, $n\ge m$, consider the centered full-row pair through
+$Y=(\eta/2)U$, $UU^\top=I_m$. Smoothness on this stratum permits
+setting $\tau=0$ in the occupied-row calculation. Every amplitude
+and alignment eigenvalue is $+1$, all tangent eigenvalues are $-1$.
+The entire return derivative there is the identity. There really is a family
+of unaligned pairs: take
+\[
+ Y=H^{-1}C U,\qquad C=C^\top,\qquad 0\prec C\prec\eta H .
+\]
+Then $\Psi_0(HY)=U$, while $H T(Y)=-(\eta H-C)U$ has polar factor
+$-U$. Thus $T^2(Y)=Y$, even for $C$ not commuting with $H$.
+Choosing an off-diagonal perturbation of $\eta H/2$ gives a non-diagonal
+$YY^\top$ arbitrarily close to the centered orbit. This is local
+neutrality, not a derivative claim at rank loss. Any positive damping
+lifts the occupied normal degeneracy, but changing $\tau$ can also
+remove modes and pass through neutral thresholds.
+
+\lead{The selected energy is computable without iterating.}
+For $\tau>0$ define
+\[
+ p(\lambda)=\frac{\eta^2}{8\lambda}(\lambda-2\tau/\eta)_+^2
+ =\left(\frac{\eta^2\lambda}{8}+\frac{\tau^2}{2\lambda}
+              -\frac{\eta\tau}{2}\right){\bf1}_{\eta\lambda>2\tau}.
+\]
+On $\mathcal M_S$ the folded energy equals
+\[
+ D(H^{1/2}Y)=\sum_{i\in S}\{\lambda_i A_i^2-\eta(s_i-\tau)\}
+           =-2\sum_{i\in S}p(\lambda_i).
+\]
+The coercive energy has a global minimizer and every minimizer is
+stationary. Since $p$ increases strictly above the edge, the entire
+minimum set in $Y$ is precisely $\mathcal M_{S_*}$. In particular
+\begin{equation}
+ -\tfrac12\min_Z D(Z)=\sum_{i=1}^{\min(n,m)}p(\lambda_i).
+ \label{eq:envelope}
+\end{equation}
+This width cap is not a sum of independent scalar predictions for
+the entries of $Y$. The rows compete for mutually orthogonal right
+directions. When they fit, the limit Gram matrix is the spectral
+function $(\eta^2 I/4-\tau^2 H^{-2})_+$. With one column it keeps
+only the leading mode. Initial conditions in invariant subspaces
+can give other stationary values, even with every eigenvalue above
+threshold. Equation \eqref{eq:envelope} identifies the penalty in
+the moving problem without differentiating a chosen frame.
+
+\pagepart{05 \quad / \quad MATRIX EDGE OF STABILITY}{Opposite drift in the same ravine}
+\lead{Proof of (d).}
+Let $X$ lie in an open subset of $\R^d$, $H(X)$ be symmetric positive
+definite with simple ordered spectrum, and $g,H$ be $C^2$. Add $g(X)$ to
+$L_{H(X)}(Y)$. Take $Y^+=T_X(Y)$ and, simultaneously,
+\[
+ X^+=X-\epsilon\eta\,\psi(f),\quad
+ \psi(f)=f/\sqrt{\tau^2+\|f\|^2},\qquad
+ f_a=\partial_a g+\tfrac12\tr(YY^\top\partial_a H).
+\]
+This specifies separate blocks, not a joint normalization.
+On the selected frozen manifold $YY^\top=\sum_{i\le b} A_i^2 v_i v_i^\top$
+for unit eigenvectors $v_i(X)$. Since $\partial_a\lambda_i=v_i^\top
+(\partial_a H)v_i$ by differentiation and $p'(\lambda_i)=A_i^2/2$
+even at the join, the force is $\nabla V_n$, with
+\[
+ V_n=g+\sum_{i=1}^{\min(n,m)}p(\lambda_i),\qquad
+ V_{\rm vec}=g+p(\|H\|_{\op}),\qquad
+ V_{\rm mat}=g+\sum_{\eta\lambda_i>2\tau}p(\lambda_i)\quad(n\ge m).
+\]
+This remains true for rotating eigenspaces. The rank-one slice has
+the vector law; quenched modes contribute zero there. The velocity is
+filtered \emph{after} adding forces and need not itself be a gradient.
+
+\lead{Stopped tracking.}
+On a compact set separated from eigenvalue collisions and thresholds,
+start sufficiently near the selected manifold (within the slice for a
+rank-one restriction). Let $e_t$ be distance to the instantaneous
+manifold in the $H(X_t)$ metric, and let $\bar X$ iterate the horizontal
+rule with $\nabla V_n$ from $\bar X_0=X_0$. Uniformly for small
+$\epsilon>0$ until either path exits, for $t\le T_0/\epsilon$,
+\[
+ e_t\le q^t e_0+C\epsilon,\qquad \|X_t-\bar X_t\|\le C_{T_0}\epsilon,
+ \qquad q<1 .
+\]
+Indeed compactness gives a uniform frozen contraction $q_0<1$ as above.
+Local smooth eigenframes and amplitudes give a uniform Lipschitz
+Hausdorff bound for nearby fibers; the metric changes by a relative
+$O(\epsilon)$ per step. Thus $e^+\le(1+C\epsilon)q_0e+C\epsilon$.
+Choose $q_0<q<1$ and then $\epsilon$ small to trap the tube.
+The horizontal error satisfies the recursion of Theorem 3b by
+Lipschitz continuity, giving the claimed estimate and the same stopped
+Euler comparison. No crossing or moving global basin is asserted.
+
+\lead{A reversal.}
+Take $d=1$, $\eta=2$, $\tau=1$, $g=0$,
+$H(x)=\diag(3+x,2-2x)$, $|x|<1/4$. Restriction to the first mode
+gives Hessian determinant $-y^2$ off the floor, hence nonconvexity.
+At zero the selected forces are $4/9$ and $4/9-3/4=-11/36$.
+For $\epsilon>0$ the vector moves left and the wide matrix right.
+Continuity preserves these signs near the respective orbits.
+\hfill$\square$
+
+\pagepart{06 \quad / \quad NUMERICAL TESTS}{Energy is not rank}
+\lead{Noise at interpolation.}
+Set $m=n=k=32$, $M$ diagonal with positive entries $(1,.8,.5,.25)$,
+$U=V=M^{1/2}$, $\nu=.002$, $\eta=.01$, and $\tau_e=2\nu\sqrt{32}$.
+Table~\ref{tab:noise} averages 96 independent noise pairs per cell. Error is
+$\fro{E^+}^2$; null error uses only the bottom $28\times28$ block.
+Equation \eqref{eq:risk} uses the sample mean energy for damped rows,
+so this is a moment consistency check, not an independent prediction
+of that energy.
+\begin{table}[!ht]
+\centering\small
+\caption{Mean squared errors after one noise step at a fit.}\label{tab:noise}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Direction & Energy/column & Error & Eq.~\eqref{eq:risk} & Null error\\
+\midrule
+SGD & .0001284 & $6.69\times10^{-8}$ & $6.53\times10^{-8}$ & $4.02\times10^{-15}$\\
+Pure polar & 1 & $5.11\times10^{-4}$ & $5.10\times10^{-4}$ & $2.45\times10^{-7}$\\
+Damped, $\tau_e$ & .1710 & $8.73\times10^{-5}$ & $8.72\times10^{-5}$ & $7.16\times10^{-9}$\\
+Damped, $4\tau_e$ & .01517 & $7.78\times10^{-6}$ & $7.74\times10^{-6}$ & $5.66\times10^{-11}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+The unnormalized SGD step is much shorter here. At the same target,
+changing to $(M,I)$ gave a pure polar null error of $0.002451$ in
+one additional draw. Rescaling Gaussian inputs by $10^{-10}$ left
+their pure directions unchanged within numerical tolerance.
+
+\lead{Persistent noise.}
+Start instead with independent $N(0,.01^2)$ factor entries and use
+the same noise stream (seed 734) for all 220 updates. The start uses
+seed 731 after 96 draws of pairs per rule (pure, edge, wide, SGD),
+one asymmetric pair and one signal perturbation (all NumPy default RNG).
+In Table~\ref{tab:paths} the two rank columns count singular values above the stated absolute
+cutoffs at the last step. Loss includes the factor $1/2$.
+\begin{table}[!ht]
+\centering\small
+\caption{Persistent noise: losses, final numerical ranks and fifth singular value.}\label{tab:paths}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & Step & $L_{50}$ & Mean $L_{201:220}$ & $10^{-10}$ & $.01$ & Final $s_5$\\
+\midrule
+SGD & .35 & .000246 & .000245 &32&4&.00747\\
+Pure polar & .01 & .4103 & .000805 &32&7&.01073\\
+Damped, $\tau_e$ & .01 & .4294 & .000258 &32&4&.00765\\
+Damped, $4\tau_e$ & .01 & .6012 & .000114 &32&4&.00557\\
+\bottomrule
+\end{tabular}
+\end{table}
+The wide filter is slowest at step 50 but has the lowest late mean.
+SGD beats edge damping on the late mean and pure polar beats both
+filters at step 50. The initialization already has full numerical
+rank at the finer cutoff. This single paired trajectory measures a
+threshold-dependent tail, not the creation of rank from an exact fit.
+The distinct SGD rate is a comparator, not an equal-step result.
+
+\lead{Checks on the proofs.}
+On $a_0=i/4,\ c=j/8$ for $1\le i\le12,\ 1\le j\le24$, $\eta=1$,
+exact rational arithmetic gives 29 fits, 21 zero traps, 223 two-cycles
+and 15 four-cycles. With $(w,c,a_0,\eta,\tau)=(2,1.2,1,.03,.5)$,
+$\rho=.758784$ and the residual after 150 steps is $2.56\times10^{-24}$
+at 80-digit precision. The unit-weight spare column with $(x_0,\eta,\tau)=(.3,.25,1)$ at $t=4000$ gives a loss
+ratio $.99950$, consistent with failure of a uniform geometric rate.
+
+\pagepart{06 \quad / \quad NUMERICAL TESTS}{Coupled motion and transfer}
+\lead{Frozen and moving ravines.}
+With $\eta=.2,\tau=1,y_0=.037$, after 1600 frozen updates at curvatures
+$8,10,12,20$ the magnitudes are respectively $3.45\times10^{-357}$ (nonzero),
+$.001764$, $.055277$, $.086603$. The last two agree with the formula
+for $A$ to $10^{-30}$. At the edge the decay is polynomial.
+With $g=0,\lambda=14+4x$, $x_0=z_0=0$, $y_0=A(0)$, integrate to
+slow time 5. Actual iterates move to lower curvature at every step.
+\begin{table}[!ht]
+\centering\small
+\caption{Moving ravine: maximum errors against the frozen amplitude and reduced path.}\label{tab:motion}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+$\epsilon$ & .2 & .1 & .05 & .025\\
+\midrule
+Maximum amplitude error $\times10^6$ &8.425&4.213&2.106&1.053\\
+Maximum horizontal error $\times10^6$ &2.240&1.144&.578&.290\\
+\bottomrule
+\end{tabular}
+\end{table}
+For the coupled counterexample, high-precision differentiation gives
+folded one-step radii $.8295$ and $1.1892$ at $\epsilon=.1$ and $1$,
+respectively. Signed two-step return radii are $.68809$ and $1.41421$.
+At $.8$ the folded radius is $1.06366$, already unstable.
+A frozen formula is not an exact moving trajectory.
+
+\lead{Finite refinements.}
+Table~\ref{tab:motion} shows the first four of eight successive scales,
+ending at $\epsilon=.0015625$. Both maximum errors at each halving
+were between $.45$ and $.55$ times their previous values. This
+finite comparison with the reduced discrete path does not prove an
+asymptotic order or test threshold crossing.
+
+\lead{Matrix tests.}
+For ten fixtures up to $4\times5$, we differentiate $T$ and $T^2$
+separately by centered differences (step $10^{-22}$, 80 digits) using
+a left Gram eigensolve. We check a full eigenbasis and both spectra
+with multiplicities. All discrepancies were below $10^{-12}$.
+The $3\times4$ case $(\eta,\tau)=(2,1)$,
+$\lambda=(3,1.7,.4)$ exercises all five families with both relative
+signs and a rotated right frame. At $(100,75,20)$ the top vector pair
+gives signed transverse multipliers $-.5,.6$. With $\lambda=(4,2.5,1.4,.6)$
+and widths $1,2,5$, dense starts gave the predicted Gram matrices
+within $10^{-12}$ after 600 steps. For the reversal in Theorem 4(d),
+at slow time $.1$ with 64 steps from the frozen pairs at zero,
+the vector and matrix coordinates were $-.0810$ and $.0557$.
+
+\lead{Independent checks.}
+For a two-dimensional balanced rank-one projector, exact enumeration
+of 64 signed-permutation pairs checks both terms of \eqref{eq:risk}.
+A separate 729-atom product cubature on a $3\times2$ block matches
+Gaussian moments through degree four. We also check minibatch derivatives,
+the first two optimizer steps and training-only rate selection. Each
+of 34 mutations replaces one live function, must fail its assigned assertion
+and is then removed. The tests run on clean code before and after
+injection. These checks supplement the proofs; matching archived bytes
+alone would not detect an incorrect reference computation.
+
+\pagepart{06 \quad / \quad NUMERICAL TESTS}{Numerical conventions and checks}
+\lead{Task construction.}
+LoRA uses width $k=3$ and a $12\times10$ target with independent
+Gaussian QR frames and strengths $(1.2,.7,.35)$. Take diagonal
+$\Sigma$ with 12 geometrically spaced entries from 1 to .01,
+$B_0=0$ and iid $N(0,.25^2)$ entries in $A_0$.
+At each of 500 steps choose five columns uniformly without replacement
+within the step, zero the other residual columns and double the gradient.
+Use $\tau=.04$ for damping.
+
+Use standard normal inputs, 96 train and 192 independent test points,
+a bias-free $6$--$8$--$2$ ReLU teacher with independent Gaussian
+weights of variance reciprocal fan-in and a $6$--$12$--$2$ ReLU student
+with centered Gaussian weights of standard deviations $.35,.15$.
+Minimize mean half squared vector error in 300 steps with batches of 24
+drawn with replacement, derivative zero at the kink and $\tau=.03$.
+
+\lead{Arithmetic matters.}
+The numerical pure response keeps only
+$s_i>\max(m,n)\,\epsilon_{\rm mach}s_1$ for an $m\times n$ block.
+Thus $\diag(1,10^{-16})$ gives $\diag(1,0)$ in binary64, versus $I$
+in exact arithmetic. On selection seeds with pure LoRA at $.01$,
+summing five gathered columns in draw order instead of multiplying a
+masked residual changed median weighted loss from
+$1.05418\times10^{-4}$ to $1.17479\times10^{-4}$. At $.03$,
+seed 202's unweighted loss changed from $.001554$ to $.003130$.
+This is sensitivity to reduction order, not a new selection rule.
+
+\lead{Local geometry.}
+For Theorem 2c take $U_*=V_*=[e_1,e_2/2]\in\R^{3\times2}$, $\Sigma=1.5I+.5(e_1e_2^\top+e_2e_1^\top)$ and perturb only
+$U_*$ by $10^{-5}[(1,.3);(0,-.2);(.1,.5)]$ (rows).
+With $(\eta,\tau,L_s)=(.04,.25,6)$, normal curvature $.32195$
+gives $q=.98179$. Across 60 steps the largest loss ratio was $.88351$;
+length $1.11\times10^{-5}$ stayed below the geometric budget
+$5.49\times10^{-4}$ inside a ball of radius $.02$.
+This checks a trajectory, not the whole neighborhood.
+
+\lead{Replay versus portability.}
+We used single-thread CPU binary64 (Python 3.13.5, NumPy 2.5.5,
+Apple Accelerate), exact rationals, SymPy 1.14.0 and mpmath 1.3.0
+at 80 decimal digits. The archive binds source, versions, seed plans
+and eleven-significant-digit floating outputs; high-precision quantities
+use decimal strings. Strict replay compares bytes. A separate numerical
+comparison skips only version and backend labels; it checks exact plan
+and batch hashes, rates and decisions. Decimal strings require finite
+decimal syntax and relative tolerance $10^{-7}$ with zero absolute
+floor. Other measured floats additionally allow $10^{-18}$ absolute
+error. Neither test implies backend invariance.
+
+\pagepart{06 \quad / \quad NUMERICAL TESTS}{Paired minibatches: selection and transfer}
+\lead{Rate protocol.}
+Use 17 approximately log-spaced rates per method per task.
+In units of $.001$ the ladder is
+$1,1.5,2,3,5,7.5,10,15,20,30,50,60,75,100,150,200,300$;
+multiply all rates by ten for SGD. AdamW uses $(.9,.999)$,
+bias correction, denominator offset $10^{-8}$ and decoupled decay $.01$.
+Each seed fixes data, initialization and the ordered minibatches
+across all rates and methods.
+
+Choose by lowest median final training loss on seeds 101, 202, 303,
+excluding any rate with a training failure. ReLU test failures count
+only against that metric, never eligibility; we test this by injecting
+an exception and overflow. Of $204$ tuning runs per task, $8$ LoRA and $9$ ReLU
+runs diverged. All eight winners have strictly worse or failed
+neighbors on both sides. Freeze these rates for seeds 404, 505, 606;
+count failed training as $+\infty$ in every reporting metric.
+The certificate retains every cell, including the failure step.
+
+\begin{table}[!ht]
+\centering\small
+\caption{Final medians. LoRA loss is weighted; $\mathcal I$ is the
+root-Gram defect. Rates transfer unchanged to the second panel.}
+\label{tab:bench}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+&\multicolumn{3}{c}{LoRA}&\multicolumn{3}{c}{ReLU}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+ & Step & Loss & $\fro{\mathcal I_{500}}$ & Step & Train & Test\\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Selection seeds}}\\
+SGD & .75 & $3.97\times10^{-7}$ & .624 & 1 & .001598 & .004343\\
+AdamW & .02 & $2.19\times10^{-8}$ & .701 & .1 & .001004 & .002095\\
+Pure polar & .0075 & $5.92\times10^{-5}$ & .995 & .02 & .001614 & .004540\\
+Damped & .03 & $2.25\times10^{-7}$ & .779 & .03 & .002774 & .005836\\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Separate reporting seeds}}\\
+SGD & .75 & $5.49\times10^{-6}$ & .488 & 1 & .002864 & .008274\\
+AdamW & .02 & $4.59\times10^{-7}$ & .777 & .1 & .010313 & .009319\\
+Pure polar & .0075 & $3.58\times10^{-5}$ & .793 & .02 & .001399 & .004874\\
+Damped & .03 & $1.18\times10^{-5}$ & .620 & .03 & .002997 & .008698\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\lead{What changed.}
+In Table~\ref{tab:bench} AdamW wins both tasks on selection seeds. LoRA loss then orders
+damped, SGD, pure polar; SGD also beats both polar rules on ReLU train and test,
+with pure polar ahead of damping. Capping SGD at
+$.3$ gave LoRA loss $1.61\times10^{-4}$ and ReLU test loss $.00946$.
+SGD has the smallest median defect in both panels.
+On reporting seeds AdamW still wins LoRA, followed by SGD, damped and
+pure polar. Pure polar wins both ReLU metrics, followed by SGD,
+damped and AdamW. ReLU SGD diverged at step 43 on seed 505, so its
+reported median is the worse of the two finite values.
+Three seeds per panel cannot establish a population ordering.
+The ReLU experiment is outside the factorization theorems.
+
+\clearpage
+\tagline{REFERENCES \quad / \quad PUBLIC SOURCES}
+{\small
+\begin{thebibliography}{99}\raggedright
+\setlength{\itemsep}{1.8pt}
+\setlength{\parskip}{0pt}
+\bibitem{gun} S. Gunasekar et al. Implicit regularization in matrix factorization.
+NeurIPS, 2017. \arx{1705.09280}.
+\bibitem{arora} S. Arora, N. Cohen, W. Hu and Y. Luo.
+Implicit regularization in deep matrix factorization. NeurIPS, 2019. \arx{1905.13655}.
+\bibitem{rhee} M. Rhee, J. Simon and D. Karkada.
+Muon learns balanced solutions in matrix factorization without slow saddle-to-saddle dynamics.
+2026. \arx{2606.30509v2}.
+\bibitem{long} Y. Long, Y. Gu and Z. Xie.
+Dimension-free saddle-point escape in Muon. 2026. \arx{2605.09331}.
+\bibitem{kang} C. Kang et al. Uniform spectral growth under factor-wise gradient
+orthogonalization in low-rank matrix factorization. 2026. \arx{2602.06385v2}.
+\bibitem{milsom} E. Milsom et al.
+\href{https://edwardmilsom.github.io/blog/muon_ns_tikhonov/index.html}{MuonTikh:
+Implicit and explicit Tikhonov regularisation in Muon}. Technical post, June 2026.
+\bibitem{jacobs} T. Jacobs and R. Burkholz.
+From parallel to sequential: Small-batch noise restores simplicity bias of Muon.
+2026. \arx{2610.16868}.
+\bibitem{bene} P. Beneventano, M. Abdelmoneum and T. Poggio.
+The spectral dynamics and noise geometry of Muon. 2026. \arx{2606.08388}.
+\bibitem{gon} A. Gonon, A.-A. Mu\c{s}at and N. Boumal.
+Insights on Muon from simple quadratics. 2026. \arx{2602.11948v1}.
+\bibitem{jaw} P. Jawanpuria, B. Garai and B. Mishra.
+Constant step sizes for Muon-type spectral optimizers on strongly convex quadratics.
+2026. \arx{2610.27747v1}.
+\bibitem{shul} E. Shulgin et al.
+A quadratic lens on Muon's polar update: Benefits, pitfalls, and the role of Newton--Schulz.
+2026. \arx{2610.30280v1}.
+\bibitem{liu} T. Liu, Y. Li, S. Wei, E. Zhou and T. Zhao.
+\href{https://proceedings.mlr.press/v130/liu21e.html}{Noisy gradient descent
+converges to flat minima for nonconvex matrix factorization}. AISTATS, 2021.
+\bibitem{rebjock} Q. Rebjock and N. Boumal. Fast convergence to non-isolated
+minima: Four equivalent conditions for $C^2$ functions. 2023. \arx{2303.00096}.
+\bibitem{bg} F. Benaych-Georges and R. R. Nadakuditi. The singular values and vectors
+of low rank perturbations of large rectangular random matrices. \arx{1103.2221}.
+\clearpage
+\bibitem{ma} C. Ma, D. Kunin, L. Wu and L. Ying.
+Beyond the quadratic approximation: The multiscale structure of neural
+network loss landscapes. 2022. \arx{2204.11326}.
+\bibitem{song} M. Song and C. Yun. Trajectory alignment: Understanding the
+edge of stability phenomenon via bifurcation theory. NeurIPS, 2023. \arx{2307.04204}.
+\bibitem{loh} K. Loh, J. D. Mireles James, M. Tao and Z. Xu.
+The dynamics of RMSProp beyond the stability threshold. 2026. \arx{2610.30078v3}.
+\bibitem{sam} P. L. Bartlett, P. M. Long and O. Bousquet. The dynamics of
+sharpness-aware minimization: Bouncing across ravines and drifting towards
+wide minima. 2022. \arx{2210.01513}.
+\bibitem{cohen} J. M. Cohen et al. Gradient descent on neural networks typically
+occurs at the edge of stability. ICLR, 2021. \arx{2103.00065}.
+\bibitem{central} J. M. Cohen et al.
+Understanding optimization in deep learning with central flows.
+ICLR, 2025. \arx{2410.24206}.
+\bibitem{damian} A. Damian, E. Nichani and J. D. Lee.
+Self-stabilization: The implicit bias of gradient descent at the edge of stability.
+ICLR, 2023. \arx{2209.15594}.
+\bibitem{edge} S. Arora, Z. Li and A. Panigrahi.
+Understanding gradient descent on the edge of stability in deep learning.
+ICML, 2022. \arx{2205.09745}.
+\bibitem{islam} R. Islamov et al. Non-Euclidean gradient descent operates at the edge
+of stability. 2026. \arx{2603.05002}.
+\bibitem{chen} Y. Chen et al. Muon sublates the edge of stability in LLM pretraining:
+What persists and what changes. 2026. \arx{2609.34915}.
+\bibitem{covic} N. Covic et al. Muon operates beyond the edge of stability.
+2026. \arx{2610.24305}.
+\bibitem{dk} R. Bhatia. \emph{Positive Definite Matrices}.
+Princeton University Press, 2007, p.~60 (Daleckii--Krein formula).
+\bibitem{absil} P.-A. Absil, R. Mahony and B. Andrews.
+\href{https://doi.org/10.1137/040605266}{Convergence of the iterates of descent
+methods for analytic cost functions}. SIAM J. Optim., 2005, Lemma 2.1.
+\bibitem{null} B. Mityagin. The zero set of a real analytic function.
+2015. \arx{1512.07276}.
+\end{thebibliography}}
+\end{document}

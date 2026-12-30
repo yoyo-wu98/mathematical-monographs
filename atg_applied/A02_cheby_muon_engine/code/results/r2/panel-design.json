@@ -1,0 +1,1 @@
+{"arms": ["AdamW", "Raw", "Soft", "BulkBoost", "Gate", "Cheby", "Lazy", "Cap1", "Matched", "RMS"], "batches": [8, 32], "equal": ["Cheby", "Cap1", "Gate", "Matched", "Pure", "LegacyGate"], "freeze": "d947f66ba73c509395102f39ebc2058f187f5aab150dca7cc7e213c2b89bee68", "maps": [6501, 6502, 6503, 6504, 6505, 6506], "noise": [0, 2]}

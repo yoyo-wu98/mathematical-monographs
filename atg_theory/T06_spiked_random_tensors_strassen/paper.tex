@@ -1,0 +1,1578 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+\documentclass[11pt]{article}
+\usepackage[letterpaper,textwidth=6.12in,textheight=9.30in,centering]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\tr}{\mathop{\rm tr}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\wh}{\widehat}
+\newcommand{\cN}{\mathcal N}
+\newcommand{\cK}{\mathcal K}
+\newcommand{\cY}{\mathcal Y}
+\newcommand{\cW}{\mathcal W}
+\newcommand{\unit}{\mathop{\rm unit}}
+\newcommand{\diag}{\mathop{\rm diag}}
+\newcommand{\ang}{\mathop{\rm angle}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\prlim}{\xrightarrow{\Prob}}
+\newcommand{\law}{\xrightarrow{\rm d}}
+\newcommand{\poly}{\mathop{\rm polylog}}
+\newcommand{\oo}{o_{\Prob}}
+\newcommand{\OO}{O_{\Prob}}
+\newcommand{\ten}{\otimes}
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+\title{\Large\bfseries Rectangular Krylov Windows, Conditional-Sphere Half-Degree Laws, and Sub-BBP Restart Exponents for Spiked Random Tensors}
+\author{Shuang (Yoyo) Wu\\Bank of China}
+\date{}
+\makeatletter
+\let\originalbyline\@author
+\def\@author{\parbox[t][2.4\baselineskip][t]{.9\textwidth}{%
+  \centering\originalbyline\par}}
+\makeatother
+\begin{document}
+\maketitle
+\begin{abstract}
+Every unfolding of a rank-one tensor in independent Gaussian noise has
+the same physical outlier threshold, but the degree needed to extract
+a direction depends on the short side. We derive coupled critical-window
+laws for a single recurrence and the best vector in its rectangular
+Krylov space. Conditioning on the Gram matrix and a hidden column gives
+an exact sphere law for a contraction of the same data. Above threshold,
+half the leading first-stage degree suffices to enter a second transition.
+Below threshold, for cubic side $n$, relative strength $0<r<1$ and
+second degree $\lfloor C\log n\rfloor$, the sharp log-bank exponent on
+scale $\sqrt n$ for a nonvanishing direct product
+$|\ip{a}{A}||\ip{b}{B}|\ge\eps$ \emph{before multilinear refresh} is
+$\alpha_*=\exp(1/(4C))/(2r^2 V)$. A deformed Jacobi matrix determines
+the first filter's variance gain $V$. We prove that final recovery after
+refresh can cost strictly less, even when every direct product vanishes.
+These claims concern a specified Gaussian search. Two single-cut
+applications price fresh address labels and calibrate a stopping rule.
+\end{abstract}
+
+\section{One observation, many cuts}
+
+Let $k\ge3$ be fixed, $d_j=\Theta(n^{\alpha_j})$ with $\alpha_j>0$,
+$N=\prod_jd_j$, and observe
+\begin{equation}
+ \cY=\beta\,u_1\ten\cdots\ten u_k+\sigma\cW,\qquad
+ \cW_{\boldsymbol i}\ \text{independent } \cN(0,1).
+\end{equation}
+The vectors are deterministic unit vectors, $\beta\ge0$, and the entry
+standard deviation $\sigma>0$ is known. Unfold on any nonempty proper
+subset, transposing if necessary so the dimensions are $m\le M$.
+Thus $m=D_S$, $mM=N$. Write
+\[
+ X=\operatorname{Mat}_S(\cY)/\sigma=rN^{1/4}uv^T+G,\qquad
+ r=\frac{\beta}{\sigma N^{1/4}},\quad s=\sqrt{m/M}.
+\]
+Here $u,v$ are the two product directions. For a cut oriented with the
+short side first, $\gamma_S=s^2$. In units of noise variance $1/M$ the
+spike is $\theta=\beta_S=r\sqrt{s}$. Consequently
+\begin{equation}
+ \frac{\beta_S}{\gamma_S^{1/4}}=r,\qquad
+ \beta_{\rm BBP}(S)=\sigma N^{1/4}.
+\end{equation}
+Here BBP denotes the Baik--Ben Arous--P\'ech\'e outlier transition;
+the second identity uses the rectangular result recalled below.
+With the other orientation the same ratio results. Normalizing noise
+separately on each cut while holding the normalized spike fixed would
+compare different experiments.
+
+For illustration take $(d_1,d_2,d_3)=(16,16,256)$, $\sigma=1$,
+$\beta=32$. The cuts have short sides $16,16,256$, the same nominal
+threshold $16$, and leading critical degrees $1,1,2$. These are evaluations
+of asymptotic scales, not assertions of perfect separation at finite size.
+With $(n,n,n^2)$ the degree ratio remains two. Every cut minimizes
+the physical threshold, so there cannot be a strict reversal of two
+threshold rankings. The set of degree minimizers can be a proper subset
+of the set of threshold minimizers. Balance helps a different objective:
+nonvanishing overlap on \emph{both} sides at fixed $r>1$.
+
+\subsection{What is being optimized?}
+
+At fixed $r>1$, the short-side degree $K_*(S)=\log m/(4\log r)$
+locates a transition in the \emph{degree}, not in signal strength.
+Theorem~\ref{T1} resolves integer offsets from this location. The same
+Gaussian start drives the last polynomial and the oracle projection.
+If the objective changes from producing a direction to seeding another
+matrix estimate, a first cosine tending to zero can suffice:
+Proposition~\ref{half} locates the new window at half that depth.
+The essential issue is dependence: the second matrix is a contraction
+chosen using the noise it contains.
+
+Below BBP in the cube, Theorem~\ref{T2} prices the event
+$|\ip{a}{A}||\ip{b}{B}|\ge\eps$ for some constant $\eps>0$
+\emph{before multilinear refresh}. With $J$ first starts, $L$ second
+probes per start and second degree $\lfloor C\log n\rfloor$, the sharp
+boundary for $\log(JL)/\sqrt n$ is
+$\alpha_*=\exp(1/(4C))/(2r^2 V)$. Here $V$ is the limiting squared
+norm of a triangular transform of the first coefficients. The usual
+bulk norm fixes the denominator; the spectral measure seen from the
+hidden column fixes the numerator. Their difference makes mixing
+first-stage degrees profitable. Proposition~\ref{refresh} separates this
+direct event from consistent final recovery. Sharp means matching
+strict sides within the stated architecture; no equality claim or
+general computational lower bound is intended.
+
+\subsection{Comparison with prior work}
+
+Table~\ref{prior} uses our units. To compare the polynomial windows,
+put $\lambda=r^2>1$, $w=K-\log m/(2\log\lambda)$,
+$b_K=\lambda^{2w}$ and $F(y)=y/(1+y)$. The random variable $Z$ is a
+standard normal. In particular Zhang's refined kernel argument is
+\[
+ \frac{\lambda^6\lambda^{2w}}{(\lambda^2-1)^3}
+ =\frac{b_K}{(1-r^{-4})^3}.
+\]
+It is exactly the $s\to0$ oracle coefficient inside $F$, before
+multiplication by $Z^2$ and before transfer from the sample eigenvector
+to the planted direction. The comparison is of formulas, not a claim
+that a thin noncentral Gram matrix is GOE in total variation.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Prior results and the change of experiment. The first two
+rows compare eigenvector targets, without the signal factor $L_s$.}
+\label{prior}
+\begin{tabular}{@{}p{.475\linewidth}p{.485\linewidth}@{}}
+\toprule
+\textbf{Prior object or result} & \textbf{Here} \\
+\midrule
+\raggedright Yihan Zhang \cite{YZ}, Thm.~1(1), (21)--(24):
+spiked GOE, $Q_j=U_j(\cdot/2)$,
+kernel $\sum_{j=0}^K Q_j(x_*)Q_j(x)$, $x_*=\lambda+\lambda^{-1}$.
+&\raggedright Noncentral rectangular Gram:
+$P_j=Q_j+sQ_{j-1}$. The realized bulk Gram in this basis,
+divided by $m$, is $I+o_{\Prob}(1)$ in operator norm for
+$K=O(\log m)$.\tabularnewline
+\addlinespace
+\raggedright Zhang \cite{YZ}, Remark~1: refined expected optimal
+overlap $\E F(Z^2 b_K/(1-r^{-4})^3)$ at a limiting offset.
+&\raggedright Oracle odds acquire $(1+s/r^2)^2$; the oracle/single
+odds ratio is $1/(1-r^{-4})$. Both laws use the same realized $Z$,
+even with oracle access to the space.\tabularnewline
+\addlinespace
+\raggedright Silverstein \cite{Sil}, Dumitriu--Edelman \cite{DE}:
+Gaussian Wishart bidiagonal reduction, with independent chi lengths.
+&\raggedright Local polynomial comparison, rank transfer and random
+weights give bulk isometry. A different first site, $r^2$ instead
+of $-s$, gives $V_n=\|D_{r^2}c\|^2$.\tabularnewline
+\addlinespace
+\raggedright Benaych-Georges--Nadakuditi \cite{BGN}: proportional
+rectangular outliers. Ben Arous--Huang--Huang \cite{BHH}:
+long matrices and cut-invariant $\theta/\gamma_S^{1/4}=r$.
+&\raggedright We use the outlier $r^2+r^{-2}$ and both overlaps.
+Changing cut changes $K_*(S)$ and $L_s$, not the physical BBP
+threshold $\sigma N^{1/4}$.\tabularnewline
+\addlinespace
+\raggedright Richard--Montanari \cite{MR}: spiked model, unfolding
+and power iteration. Feldman--Donoho \cite{FD}: unequal axes, partial
+tracing, recursive unfolding and refinement.
+&\raggedright Equal sides at $\sigma=n^{-1/2}$ give the familiar
+$n^{(k-2)/4}$ scale. We quantify the effect of a weak initializer
+through $r^{2K}/n^{1/4}$ without splitting the tensor.\tabularnewline
+\addlinespace
+\raggedright Perry--Wein--Bandeira \cite{PWB}: statistical limits
+for symmetric spikes under priors. Kunisky--Wein--Bandeira
+\cite{KWB}: low-degree likelihood ratios. Fu--Sohn \cite{FS}:
+degree-$D$ polynomial estimation.
+&\raggedright Deterministic product spike, independent entries,
+normalized $p(H)g$, observable selection and sequential updates.
+The resource $\log(JL)$ is not an entry degree, and we do not
+identify a statistical limit.\tabularnewline
+\addlinespace
+\raggedright Alp\"oge and collaborators \cite{Alp}, OpenAI
+\cite{OAI}, Eto \cite{Eto}: placed restrictions and the
+Cauchy--Crofton integrated log flattening rank
+$W=\tfrac12\int\!\int\log\operatorname{rank}$.
+&\raggedright Section~\ref{geometry} applies this existing witness
+to a prescribed wire product. Only the price optimization and the one-cut threshold
+$\min_S\exp(a_SC_S/(4B_0))$ are at issue.\tabularnewline
+\bottomrule
+\end{tabular}
+\end{table}
+
+The symmetric landscape \cite{BMMN} and sum-of-squares analyses
+\cite{HSS} address different questions. We exclude noise with entries
+repeated by symmetrization. Sections~\ref{geometry} and \ref{stop}
+are single-cut applications, not lower bounds on the two-stage bank.
+
+\clearpage
+\section{The rectangular Krylov window}
+
+Form the centered Gram operator
+\[
+ H=\frac{XX^T-(M+m)I}{\sqrt{mM}},\quad
+ Q_j(x)=U_j(x/2),\quad P_j(x)=Q_j(x)+sQ_{j-1}(x),
+\]
+where $Q_{-1}=0,Q_0=1,Q_{j+1}=xQ_j-Q_{j-1}$. A degree $K$
+costs $K$ Gram products or $2K$ matrix passes. The unnormalized
+vector has entry degree at most $2K$ in $X$ for coefficients and a
+start fixed independently of the entries. This degree assertion
+does not cover adaptive coefficients, normalization or selection. Use $g\sim\cN(0,I_m)$
+independent of the observation and put
+\[
+ \cK_K=\{p(H)g:\deg p\le K\},\quad
+ q_K=\unit(P_K(H)g),\qquad \unit(y)=y/\|y\|.
+\]
+All filter ratios refer to nonzero outputs. A vanishing denominator
+on a null event may be assigned an arbitrary direction.
+
+\paragraph{Spectral input.}
+Let $e,f$ be the leading left and right singular vectors. Theorems
+2.3--2.4 of \cite{BHH}, applied to $X/\sqrt m$ with their
+$\phi=1/s$ and $\lambda=r$, give, for fixed $r>1$,
+\begin{align}
+ x_1=\lambda_1(H)&=x_*+\OO(m^{-1/2+\eps}),\qquad x_*=r^2+r^{-2},
+ \label{out}\\
+ |\ip{u}{e}|^2&=L_s+\oo(1),\qquad
+ |\ip{v}{f}|^2=R_s(1+\oo(1)),\label{overlap}\\
+ L_s&=\frac{1-r^{-4}}{1+s/r^2},\qquad
+ R_s=\frac{1-r^{-4}}{1+1/(sr^2)}.\notag
+\end{align}
+For $0<r\le1$, including $r=1$, Theorem~2.3, (2.6) of
+\cite{BHH} bounds the top singular value $d$ of $X/\sqrt m$ by
+$\phi+1+m^{-2/3+3c}$ with high probability for sufficiently small
+fixed $c>0$. Thus $x_1=(d^2-\phi^2-1)/\phi\le
+2+O(m^{-2/3+3c})$ since $\phi\ge1$. This includes proportional
+aspect. The overlaps vanish by their Theorem~2.4 (only the vanishing
+edge bound is needed at equality). At $r=0$ use Gaussian singular
+bounds and invariance. In particular the proof of the window at
+$r=1$ uses no rate for the overlaps. Since there are finitely many cuts, simultaneous
+probability statements require no independence. In particular when
+$s\to0$ outer multiplication of the two leading singular vectors
+loses the signal even above the outlier transition.
+
+\begin{theorem}[Adaptive window]\label{T1}
+Take $K=O(\log m)$ and $r>1$ fixed. Put
+\[
+ A_s=\frac{1+s/r^2}{1-r^{-4}},\quad
+ b_K=\frac{r^{4K}}m,\qquad F(y)=\frac{y}{1+y}.
+\]
+Let $Z=e^Tg$, standard normal conditional on $X$. Then
+\begin{align}
+ |\ip{u}{q_K}|^2&= L_s F(Z^2 A_s^2 b_K)+\oo(1), \label{single}\\
+ \|\operatorname{Proj}_{\cK_K}u\|^2
+ &=L_s F\left(\frac{Z^2 A_s^2 b_K}{1-r^{-4}}\right)+\oo(1).
+ \label{optimal}
+\end{align}
+Replacing $u$ by $e$ removes $L_s$. For fixed $r\le1$, both
+projections on the signal vanish. For $r>1$ only, define the leading
+critical degree by
+\begin{equation}\label{kstar}
+ K_*(S)=\frac{\log D_S}{4\log(\beta_S/\gamma_S^{1/4})}=\frac{\log m}{4\log r}.
+\end{equation}
+Below $K_*-\omega(1)$ even oracle coefficients fail; above
+$K_*+\omega(1)$ the single recurrence reaches the spectral overlap.
+In the bounded window one takes subsequences of $s,b_K$; rounding
+$K_*$ need not give a unique limit.
+\end{theorem}
+
+\subsection{Uniform bulk control}
+
+Weak convergence alone does not control growing degree. For $0\le s\le1$
+let
+\[
+ d\nu_s(x)=\frac{\sqrt{4-x^2}\,{\bf1}_{|x|<2}}
+                  {2\pi(1+s^2+sx)}\,dx .
+\]
+This is the centered and scaled Marchenko--Pastur law \cite{MP}.
+The Jacobi matrix $J_s$ on indices $0,1,\ldots$ has first diagonal
+entry $-s$, subsequent entries zero and off-diagonals one. Its first
+spectral measure is $\nu_s$: with $w=(z-\sqrt{z^2-4})/2$ decaying
+at infinity the first resolvent is $w/(1+sw)$ for $(zI-J_s)^{-1}$.
+Inversion gives the density, with no atom even at $s=1$ since the
+endpoint singularity is only inverse square root. The recurrence gives
+$P_j(J_s)e_0=e_j$ and hence orthonormality. In particular, $Q_j$
+alone is not the orthonormal sequence at positive aspect.
+
+\begin{lemma}[Bulk isometry]\label{bulk}
+In an eigenbasis of $H$ write $x_i$ in descending order and $g_i$
+for the coordinates of $g$. For $K\le C\log m$ define
+$D_{ij}=P_j(x_i)$, $i\ge2$, $0\le j\le K$. Then
+\[
+ \left\|m^{-1}D^T\diag(g_i^2)D-I\right\|_{\op}=\oo(1).
+\]
+The same holds with unit weights, and with the first row included when
+$r\le1$. On the retained rows all $P_j$ are $O(1+K)$ with probability
+tending to one.
+\end{lemma}
+
+\begin{proof}
+Right rotation puts the spike in the first column $z=Xv$. The remaining
+$M-1$ columns are standard Gaussian. Rank-one interlacing bounds $x_2$
+by the centered upper edge for these columns and $x_m$ from below
+by their lower edge. For an $m$ by $l$ standard Gaussian matrix the
+upper singular bound is $\sqrt l+\sqrt m+t$ and the lower one is
+$(\sqrt l-\sqrt m-t)_+$, with failure at most $2\exp(-t^2/2)$
+\cite{DS}; count a missing singular value as zero. Squaring gives
+$[-2-\delta_m,2+\delta_m]$ for the bulk,
+$\delta_m=O(\sqrt{\log m/m})$, with high probability. The same holds
+for the whole noise matrix. A polynomially small enlargement suffices
+also for the first row in both the subcritical and critical cases,
+by the spectral input.
+On such intervals $|Q_j|\le(j+1)\exp(O(j\sqrt{\delta_m}))$ by
+the trigonometric and hyperbolic formulas, using the appropriate
+enlargement in place of $\delta_m$.
+
+Use the Gaussian bidiagonal reduction \cite{Sil,DE} on pure noise $G$ starting from the first left coordinate.
+Rotating row one onto its first coordinate leaves an independent Gaussian
+rectangle below; rotating the remaining part of column one does the
+same to the trailing block. Iteration gives a lower bidiagonal matrix
+with independent diagonal $\chi_{M-i+1}$ and subdiagonal
+$\chi_{m-i}$ in column $i$, using one-based indices. The left
+rotations fix the first coordinate. For the centered scaled Gram
+matrix of this noise, the first $2K+2$ principal block in this
+basis differs from the corresponding block of $J_s$ by
+$O_{\Prob}((1+K+\log m)/\sqrt m)$ in operator norm. Indeed the
+diagonal squares sum to $M$ in expectation at the first row and
+$M+m-2i+2$ thereafter; off-diagonals are products divided by
+$\sqrt{mM}$. Use $|\chi_l-\sqrt l|=O_{\Prob}(\sqrt{\log m})$
+simultaneously and the three nonzeros per row.
+
+A polynomial of degree $2K$ tested at the first coordinate sees only
+this block. To compare two matrices $B,C$ on these intervals, use
+\[
+ Q_j(B)-Q_j(C)=\sum_{a+b=j-1} Q_a(B)(B-C)Q_b(C),
+\]
+by the recurrence. Testing $P_iP_j$ costs at most a polynomial in
+$1+K$ times the block error. For $i,j\le K$ the first-coordinate
+quadratic forms are therefore $\delta_{ij}+O_{\Prob}(\poly(m)/\sqrt m)$
+uniformly. Conditional on the pure noise spectrum, the first coordinate
+in its eigenbasis is uniform on the sphere. Its quadratic form has
+conditional mean the normalized trace and variance at most twice the
+squared operator norm divided by $m$. Chebyshev's inequality and a
+union bound with extra log factors transfer the estimate to traces.
+
+The full Gram perturbation has rank at most two. On the bulk interval
+$P_iP_j$ has degree at most $2K$ and supremum norm $O((1+K)^2)$.
+Markov's polynomial inequality thus bounds its total variation by
+$O((1+K)^4)$; constant extension beyond the endpoints adds none.
+The rank inequality for empirical distribution functions, followed
+by deletion of the first row, changes normalized traces by at most
+$\poly(m)/m$. Finally, conditional on the matrix, independent $g_i^2$
+have mean one and variance two; the same variance argument gives the
+weighted result. Multiplying the maximum entry error by $K+1$ still
+gives $o_{\Prob}(1)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{T1}]
+Write $p=\sum a_jP_j$. Uniformly on $\|a\|=1$ the squared norm off
+the outlier is $m(1+\oo(1))$. The bulk contribution to its inner
+product with $u$ is $\OO(\poly(m))$ uniformly: each coefficient is
+conditionally Gaussian of variance $O((K+1)^2)$, and one can bound
+the Euclidean norm of the coefficient vector. This also proves the
+claim at and below threshold with the full matrix. Above threshold let
+$C_b=D^T\diag(g_i^2)D$ on the retained rows and
+$p_*=(P_j(x_1))_{0\le j\le K}$. The exact outlier-to-bulk energy ratio
+and its maximum, on the event $C_b>0$, are
+\[
+ \frac{Z^2(a^Tp_*)^2}{a^TC_ba},\qquad Z^2p_*^TC_b^{-1}p_*.
+\]
+Cauchy--Schwarz gives $a\propto C_b^{-1}p_*$. This maximizes
+\emph{outlier odds}, not necessarily the finite-sample projection
+against $u$. The uniform bulk inner-product bound divided by a norm
+at least $(1+\oo(1))\sqrt m$ gives additive $\oo(1)$ error in
+squared signal overlap, even after taking a supremum. The isometry
+therefore permits $C_b^{-1}$ to be replaced by $I/m$ in the maximum
+up to relative $\oo(1)$. One can also use $x_*$ in place of $x_1$.
+Indeed, for $t>1$,
+\[
+ Q_j(t+t^{-1})=\frac{t^{j+1}-t^{-j-1}}{t-t^{-1}}.
+\]
+By \eqref{out}, replacing the root $t$ for $x_1$ by $r^2$ incurs
+relative error $\oo(1)$ uniformly up to $K$. As $K\to\infty$,
+$P_K(x_*)\sim A_s r^{2K}$ and
+$\sum_{j\le K}P_j(x_*)^2\sim A_s^2r^{4K}/(1-r^{-4})$,
+uniformly in $s$. Bounded degrees have vanishing odds anyway.
+Converting odds by $F$ costs only additive $\oo(1)$ for a relative
+$\oo(1)$ perturbation, uniformly on nonnegative odds. Combine with
+\eqref{overlap}; for diverging $b_K$ use the Gaussian small-ball bound.
+\end{proof}
+
+\paragraph{Uniformity down to zero.}
+For later conditioning we verify the window estimates uniformly in
+probability, not just pointwise in strength. Put $t=r^2$ and
+$\delta=\sqrt{\log m/m}$. For bounded deterministic $r$ the Gaussian
+column $z=Xv$ satisfies $\|z\|^2/\sqrt{mM}=t+s+\OO(\delta)$
+by expanding its square. Start the reduction of the other $M-1$
+columns at $z/\|z\|$. The first diagonal of the resulting tridiagonal
+form of $H$ is
+\[
+ (\chi^2_{M-1}+\|z\|^2-M-m)/\sqrt{mM}=t+\OO(\delta).
+\]
+For $i\ge2$ the diagonal means are $(1-2i)/\sqrt{mM}$; the
+off-diagonals are $\chi_{M-i}\chi_{m-i}/\sqrt{mM}$ for $1\le i<m$
+(take a missing length as zero). The simultaneous chi bound in
+Lemma~\ref{bulk} gives diagonal errors $\OO(\delta)$ and
+off-diagonals at most $1+\OO(\delta)$. For $0\le t\le1$ every
+Gershgorin upper endpoint is thus at most $2+\OO(\delta)$, even
+if $r$ tends to zero arbitrarily slowly. Interlacing controls the
+lower edge. This suffices for the full-row proof since $K\sqrt\delta=o(1)$.
+
+On compact subsets of $t>1$, truncate the unit vector
+$(\sqrt{1-t^{-2}}\,t^{-j})_{j\ge0}$ after a sufficiently large
+multiple of $\log m$ sites. Its residual at $t+t^{-1}$ is
+$\OO(\delta)$: the discarded tail is $O(m^{-1})$ and on these sites
+the off-diagonals equal $1+\OO(\delta)$ and later diagonals are
+$\OO(\delta)$. Interlacing bounds $x_2$ by $2+\OO(\delta)$, so the
+fixed gap identifies the top eigenpair. Conditional on $z$ and the
+lengths, the residual direction of $u$ off $z$ is Haar by rotation;
+its inner product with the computed unit eigenvector is $\OO(m^{-1/2})$.
+Since $|u^Tz|^2/\|z\|^2=t/(t+s)+\oo(1)$, we obtain $|u^Te|^2=(1-t^{-2})t/(t+s)+\oo(1)$, while
+$|v^Tf|^2=|e^Tz|^2/\|X\|_{\op}^2$ has numerator
+$\sqrt{mM}(t+s)(1-t^{-2})(1+\oo(1))$, giving \eqref{overlap}
+even in relative right-side units. These uniform bounds justify
+the window calculation for varying strengths away from one.
+For $r_n\to r>1$ retain $r_n^{2K},r_n^{4K}$ and $K_*(S;r_n)$;
+convergence alone does not permit a limiting base in growing powers.
+
+\section{Polar readouts and a second matrix problem}
+
+\subsection{What does a flattening polar retain?}
+
+For a full-row-rank matrix let $\mathcal O(X)=(XX^T)^{-1/2}X$.
+This is the idealized exact polar operation, not a finite implementation
+of any particular optimizer. Its Frobenius norm is $\sqrt m$ and
+its operator norm is one. Consequently its absolute Frobenius cosine
+with the spike is at most $m^{-1/2}$ \emph{deterministically}, even
+for diverging signal. This rules out direct rank-one recovery by
+refolding the entire polar, for singleton and balanced cuts alike.
+It does not rule out subsequent processing.
+
+\begin{proposition}[Scaled polar cosine]
+Along $s\to s_0$ and fixed $r$, set $a_0=r\sqrt{s_0}$ and let
+$\mu$ be the image of $\nu_{s_0}$ under $x\mapsto1+s_0^2+s_0x$.
+Then
+\begin{equation}
+ u^T\mathcal O(X)v\prlim
+ \frac{2}{\pi}\int_0^\infty
+ \frac{a_0\,l(t)}{1+(a_0^2+s_0^2)l(t)}\,dt,\quad
+ l(t)=\int\frac{d\mu(y)}{y+t^2}.
+\end{equation}
+In particular the limit is zero for $s_0=0$ and $2/\pi$ for
+$s_0=r=1$.
+\end{proposition}
+\begin{proof}
+Put $B=X(I-vv^T)X^T/M$, $b_0=Xv/\sqrt M$, $D=B+b_0b_0^T$.
+For $t>0$, $R=(B+t^2 I)^{-1}$, the polar integral uses
+\[
+ u^T(D+t^2 I)^{-1}b_0=\frac{u^TRb_0}{1+b_0^TRb_0}.
+\]
+The normalized trace of $R$ tends to $l(t)$ by the pure noise
+calculation and rank one (approximate continuous functions by
+polynomials on the bounded spectrum). Invariance gives the same
+limit for $u^TRu$. Since $b_0=r\sqrt{s}u+g'/\sqrt M$ with independent
+standard Gaussian $g'$, quadratic form concentration gives the stated
+ratio. For large $t$ use $\|b_0\|/t^2$. For the integral from zero to
+$\eta$, the singular value formula weights a singular value $d$ of
+$X/\sqrt M$ by $(2/\pi)\arctan(\eta/d)$. Its square is at most
+$2\eta^2/(d^2+\eta^2)$. Cauchy--Schwarz bounds the squared contribution
+by $2\eta^2u^T(B+\eta^2 I)^{-1}u$, tending to zero in the successive
+limits because $\mu$ has no atom at zero. Bounded convergence on
+compact subintervals completes the proof. At the square point
+$l(t)=2/(t^2+\sqrt{t^4+4t^2})$, and the integrand before $2/\pi$
+is $(1-t/\sqrt{t^2+4})/2$.
+\end{proof}
+
+\subsection{Conditioning without splitting the data}
+
+Specialize to $d_1=d_2=d_3=n$ and write $u=u_1$, $v=a\ten b$,
+where $a=u_2,b=u_3$. Given a first unit vector $q$, reshape
+$X^Tq/\sqrt n$ as an $n$ by $n$ matrix $T$. Apply the square
+recurrence to $H'=TT^T-2I$ with independent standard Gaussian
+start $g'$:
+\begin{equation}\label{steps}
+ A=\unit(P_\ell(H')g'),\qquad B=\unit(T^TA),\qquad
+ U=\unit(X(A\ten B)).
+\end{equation}
+Here and below the second filter uses $s=1$. A multilinear refresh
+updates $A$ by contracting with $U,B$, and then $B$ with $U,A$,
+normalizing each result. Signs are immaterial for individual cosines.
+
+\begin{lemma}[Conditional sphere]\label{sphere}
+Write $z=Xv$ and let $q$ depend only on $XX^T,z$ and independent
+randomness. Conditional on these quantities and that randomness,
+\begin{equation}\label{conditional}
+ \operatorname{vec}(T)=h v+\frac{R}{\sqrt n}\xi,\qquad
+ h=\frac{z^Tq}{\sqrt n},\quad R^2=q^T(XX^T-zz^T)q,
+\end{equation}
+where $\xi$ is uniform on the unit sphere of $v^\perp$. Uniformly
+over unit $q$, $R/n=1+\OO(n^{-1/2})$. For a single such choice,
+$T$ can be coupled to $h ab^T+G'/\sqrt n$, with $G'$ standard
+Gaussian, with operator error $\OO(n^{-1/2})$.
+\end{lemma}
+\begin{proof}
+The noise in the remaining $n^2-1$ columns is right invariant even
+after conditioning on its left Gram matrix. This gives the sphere
+law and Gaussian singular bounds give the radius estimate. Project
+a standard Gaussian vector of length $n^2$ off $v$ and normalize.
+Removing its $v$ coordinate costs $\OO(n^{-1/2})$ on the matrix
+scale. The projected length divided by $n$ is $1+\OO(n^{-1})$
+and $\|G'/\sqrt n\|_{\op}=\OO(1)$. This proves the coupling, not
+joint independence across choices.
+\end{proof}
+
+For bounded $|h|$ with a limit away from one, this coupling transfers
+the window calculation to the second matrix. Indeed the eigenvalues
+of the Gram matrices move by $\OO(n^{-1/2})$ by Weyl's inequality.
+The bulk polynomial bounds and normalized traces transfer by the
+derivative estimate in Lemma~\ref{bulk}. For a separated outlier,
+the singular vectors change by $\oo(1)$ by the fixed gap; below
+threshold only the bounds on the whole spectrum are needed.
+Conditional on the first-stage information, absorb the sign of $h$
+in $a$. The row and residual bounds after Theorem~\ref{T1} apply
+uniformly to the Gaussian comparison on compact sets of $|h|$
+away from one, including zero.
+
+\begin{proposition}[Half-degree transition]\label{half}
+Suppose $r>1$ is fixed, $q=q_K$, $K=O(\log n)$, and
+$\ell=\lfloor C\log n\rfloor$ for a fixed $C>0$.
+Along any subsequence with $r^{2K}/n^{1/4}\to\tau<\infty$, jointly
+\begin{equation}\label{halfwindow}
+ (|h|,|\ip{a}{A}|^2)\law
+ \left(H_\tau,\ {\bf1}_{H_\tau>\exp(1/(4C))}(1-H_\tau^{-2})\right),
+ \quad H_\tau=\frac{r\tau|Z|}{\sqrt{1-r^{-4}}}.
+\end{equation}
+Set the second component to zero at or below the cutoff.
+Integer degrees can realize $\tau=1$, for example along $n=16^K$
+at $r=\sqrt2$. The leading first-stage threshold is $K_*/2$.
+For $K=\lfloor(1/2+\delta)K_*\rfloor$ with $0<\delta<1/2$,
+even a fixed second degree $\ell$ with $\ell\delta>1/2$ gives
+squared cosines tending to one for $A,B,U$, although the first
+cosine tends to zero.
+\end{proposition}
+
+\begin{proof}
+By \eqref{out}--\eqref{overlap},
+$|e^Tz|=\|X\|_{\op}|f^Tv|\sim r n^{3/4}\sqrt{1-r^{-4}}$
+in probability. This step needs the \emph{relative} error for $R_s$
+in \eqref{overlap}, since $R_s$ vanishes here. Also $\|z\|=\OO(n^{3/4})$. Off the top eigenspace
+$z^TP_K(H)g$ has conditional standard deviation at most
+$O(1+K)\|z\|$ with high probability. In both claimed regimes
+$\|P_K(H)g\|/\sqrt n\prlim1$ by Lemma~\ref{bulk} and the vanishing
+outlier odds. Dividing the numerator by $n$ now gives the first
+limit, including bounded $K$. Conditional application of
+Theorem~\ref{T1} to $T$ gives the second limit: truncate large
+$|h|$, remove small neighborhoods of one and the cutoff, then
+let the truncations disappear. For $\tau>0$, $H_\tau$ has no atoms.
+For $\tau=0$, $|h|\le1/2$ with probability tending to one, so the
+uniform full-spectrum bound gives vanishing projection.
+
+In the fixed-second-degree case $|h|/n^{\delta/2}$ and its reciprocal
+are tight by the same calculation. The noise operator norm in
+\eqref{conditional} is tight. Thus the leading squared singular value
+is asymptotic to $h^2$ and the others are bounded in probability.
+The leading polynomial weight grows like $|h|^{2\ell}$, dominating
+$\sqrt n$ times the bounded bulk weights. This gives consistency for
+$A,B$. Finally, uniformly over unit product inputs, a noise contraction
+has norm $\OO(\sqrt n)$: take a $1/6$-net of size at most $13^n$
+on each of the three spheres, apply the Gaussian tail bound and
+absorb the three telescoping errors. The signal in the update of
+$U$ has size asymptotic to $rn^{3/4}$, proving the last assertion.
+\end{proof}
+
+The same net argument proves that any pair with product of absolute
+cosines bounded below by a positive constant yields consistent $U$
+and then consistent refreshed $A,B$. It does not guarantee convergence
+from a cold start. For example with independent uniform $A,B$, the
+first signal norm is $\OO(n^{-1/4})$ while the noise norm is
+asymptotic to $\sqrt n$. Moreover, first-stage depth is not the total
+entry degree. Clearing the scalar normalization of $q$ in the second
+recurrence gives degree at most $2\ell(2K+1)$ for the unnormalized
+second direction, conditional on starts and coefficients chosen
+independently of the entries. Saving passes over the large tensor can thus
+coexist with a higher polynomial degree.
+
+\section{Below the unfolding threshold: the cost of restarts}
+
+We now fix $0<r<1$. The search architecture matters. For each
+first start use the same deterministic polynomial
+$p=\sum_{j=0}^K c_j P_j$ with $\|c\|=1$, $K=O(\log n)$, and form
+$q=\unit(p(H)g)$. Use $J$ independent first starts and $L$ independent
+second probes per first start, all independent of the tensor. Each
+second probe uses \eqref{steps} at $\ell=\lfloor C\log n\rfloor$,
+$C>0$. Choose the pair maximizing the observable score
+\[
+                         \|X(A\ten B)\|.
+\]
+Break ties by the first index in fixed order. Only then compute $U$
+and refresh $A$ followed by $B$. We measure
+success before refresh by a nonvanishing product of absolute cosines.
+The converse below concerns direct candidates, not the ability to
+aggregate the entire list into a new estimator.
+
+Define $t=r^2$ and the upper triangular matrix
+\[
+ D_t(i,j)={\bf1}_{i\le j}\,t^{j-i},\quad 0\le i,j\le K,\qquad
+ V_n=\|D_t c\|^2,\quad h_C=\exp(1/(8C)).
+\]
+Allow coefficients to vary deterministically with $n$ and suppose
+$V_n\to V$. The possible limits are positive and finite because
+$D_t=(I-tS)^{-1}$ for the upper shift $S$.
+
+\begin{theorem}[Direct product before multilinear refresh]\label{T2}
+If $\log J/\sqrt n\to\alpha\in[0,\infty)$, then
+\begin{equation}\label{maxh}
+              \max_{j\le J}|h_j|\prlim r\sqrt{2\alpha V}.
+\end{equation}
+For a budget $\log(JL)\le(\alpha+o(1))\sqrt n$, the sharp boundary,
+allowing allocation between the two stages, for obtaining
+\[
+ \Pi(A,B):=|\ip{a}{A}||\ip{b}{B}|\ge\eps
+\]
+with probability tending to one for some fixed $\eps>0$ on the
+selected second-stage pair \emph{before multilinear refresh}, is
+\begin{equation}
+                      \alpha_*=\frac{\exp(1/(4C))}{2r^2 V}.
+\end{equation}
+If $\alpha<\alpha_*$ then the maximum of $|\ip{a}{A}|$ over all
+candidates tends to zero in probability. If $\alpha>\alpha_*$
+there is an allocation attaining the stated direct product; subsequent
+refresh gives all three squared cosines tending to one. This is not a
+converse for final recovery. No result at equality is asserted.
+\end{theorem}
+
+For the pure degree-$K$ filter $V_n=\sum_{i=0}^K r^{4i}$, strictly
+larger than the unfiltered value for $K\ge1$. Optimizing over
+coefficients gives $\|D_t\|_{\op}^2$, increasing to $(1-t)^{-2}$
+as $K\to\infty$: the geometric series gives the upper bound and a
+normalized constant vector attains the limit. Thus a mixture can
+strictly improve the restart rate. For $r=1/2,K=1$ the maximum
+is $(33+\sqrt{65})/32$, compared with $17/16$ for $P_1$.
+At $\alpha=1.7\exp(1/(4C))$ only the optimized filter of these two
+is on the successful side for the direct product. This is a finite-first-degree separation
+below the common unfolding threshold, with a subexponential search
+cost. It makes no polynomial-time claim.
+
+\subsection{First-stage variance seen from the signal column}
+
+\begin{lemma}\label{variance}
+In the subcritical cube,
+\[
+ \frac{\|p(H)z\|^2}{r^2 n^{3/2}}=V_n+\oo(1),\qquad
+ \frac1n\tr p(H)^2=1+\oo(1).
+\]
+\end{lemma}
+\begin{proof}
+The trace is Lemma~\ref{bulk}. Conditional on $z$, rotate its
+direction to the first coordinate and bidiagonalize the remaining
+$n^2-1$ columns as in that proof. Adding $zz^T/n^{3/2}$ changes
+only the first diagonal entry. Its increment is
+$r^2+n^{-1/2}+\OO(n^{-3/4})$ by expansion of
+$\|rn^{3/4}u+Gv\|^2/n^{3/2}$. The first noise diagonal is
+$-n^{-1/2}+\OO(n^{-1/2})$; the centering difference of one column
+is negligible. The leading $2K+2$ block now approximates that of
+$J_0+t e_0e_0^T$ with error $\OO(\poly(n)/\sqrt n)$.
+
+This limiting operator has norm at most two: sum
+$2y_i y_{i+1}\le y_i^2+y_{i+1}^2$ and use $0<t<1$ at the boundary,
+with the opposite inequality for the lower edge. The polynomial
+difference bound of Lemma~\ref{bulk} therefore applies even to the
+perturbed finite block. Replacing $P_j$ by $Q_j$ costs
+$O((K+1)/\sqrt n)$ per column. Induction gives
+\[
+ Q_j(J_0+t e_0e_0^T)e_0=\sum_{i=0}^j t^{j-i}e_i .
+\]
+The matrix of these vectors is exactly $D_t$ with extra zero rows.
+The total column error tends to zero in operator norm. Multiplying
+by $\|z\|^2/(r^2 n^{3/2})\prlim1$ proves the assertion.
+\end{proof}
+
+\begin{proof}[Proof of \eqref{maxh}]
+Conditional on the observation, $z^Tp(H)g_j$ are independent centered
+normals with variance $\|p(H)z\|^2$. All denominators
+$\|p(H)g_j\|$ are simultaneously $(1+\oo(1))\sqrt n$.
+Indeed $\|p(H)\|_{\op}\le O((1+K)^{3/2})$ with high probability by
+Lemma~\ref{bulk}. Conditional Gaussian concentration of the norm,
+whose second moment is the trace in Lemma~\ref{variance}, gives tail
+$2\exp(-c_\eps n/\poly(n))$ at each fixed relative error $\eps$.
+This beats any $\exp(O(\sqrt n))$ union bound. The maximum absolute
+standard normal divided by $n^{1/4}$ converges to $\sqrt{2\alpha}$
+by the Gaussian upper and lower tails (use just the upper bound if
+$\alpha=0$). Divide by the additional $\sqrt n$ in \eqref{conditional}.
+No independence of numerators and denominators is needed.
+\end{proof}
+
+\subsection{Why the second probe changes the constant}
+
+With one second start and fixed effective strength $h>1$ the
+amplification $h^{2\ell}$ must dominate $\sqrt n$. With exponentially
+many probes on the $\sqrt n$ log scale, their largest initial
+coordinate can be nearly $n^{1/4}$ at negligible leading cost.
+For a converse, convergence in probability for a single matrix
+cannot simply be union bounded. We provide the needed tail estimate.
+
+\begin{lemma}[Uniform second-stage bounds]\label{tails}
+Fix $H_0>1$, $\eta>0$ and $C>0$. Conditional on the first-stage
+information in Lemma~\ref{sphere}, assume $|h|\le H_0$ and
+$|R/n-1|\le n^{-1/3}$. Except with conditional probability
+$\exp(-c n/\poly(n))$,
+\begin{align}
+ \|T\|_{\op}&\le H_0+H_0^{-1}+\eta,\label{unif1}\\
+ \|P_\ell(TT^T-2I)g'\|&\ge c_0\sqrt n. \label{unif2}
+\end{align}
+Constants may depend on the fixed parameters, not on the particular
+first start.
+\end{lemma}
+
+\begin{proof}
+Use the projected Gaussian construction of Lemma~\ref{sphere}.
+For any fixed required operator accuracy the coupling error exceeds
+it with probability at most $\exp(-c n)$, by Gaussian tails for the
+removed coordinate, matrix norm and radial factor. For unprojected
+Gaussian noise plus $h ab^T$, the expected norm is even and convex
+in $h$, hence maximal at $H_0$ on the indicated interval. At $H_0$
+it tends to $H_0+H_0^{-1}$ by \eqref{out} and uniform integrability
+from the Gaussian norm bound. Gaussian concentration at Lipschitz
+constant $n^{-1/2}$ proves \eqref{unif1}.
+
+For the lower bound define a bounded function on singular values
+\[
+ f(d)=P_\ell(\min(d,2)^2-2)^2,\quad d\ge0 .
+\]
+Its supremum, Lipschitz constant and variation are polynomial in
+$1+\ell$. On the pure square Gaussian matrix $G'/\sqrt n$ the
+average of $f$ tends in probability to one by Lemma~\ref{bulk}:
+clipping changes the average by $\oo(1)$ by the edge and derivative
+bounds. Thus every median is $1+o(1)$. By the singular value
+Hoffman--Wielandt inequality the average is $\poly(n)/n$-Lipschitz
+in the standard Gaussian entries. Concentration about the median gives
+a lower bound $3/4$ outside probability $\exp(-c n^2/\poly(n))$.
+In the coupling, the projected radius multiplier differs from one
+by $O(n^{-1/3})$ except with probability $\exp(-c n^{4/3})$
+by the chi tail. This alters the average by $o(1)$ on a bounded
+noise-norm event. Removing a coordinate in direction $ab^T$ and
+adding the signal is a single rank-one change, costing at most
+the variation divided by $n$ by singular interlacing.
+
+Finally $P_\ell(x)$ is positive increasing for $x\ge2$, so clipping
+only reduces squared weights. Conditional on $T$ the clipped weighted
+Gaussian norm has second moment at least $n/2$ and Lipschitz constant
+$\poly(n)$. Its variance is bounded by the squared Lipschitz constant
+by Gaussian Poincar\'e, so its mean is at least $\sqrt{n/3}$ for
+large $n$. Gaussian concentration gives \eqref{unif2}.
+\end{proof}
+
+\begin{proof}[Proof of the restart boundary in Theorem~\ref{T2}]
+Below the boundary choose
+$\max(1,r\sqrt{2\alpha V})<H_0<h_C$. By \eqref{maxh} (or padding
+the first bank) and uniform radius control, the hypotheses of
+Lemma~\ref{tails} hold for every candidate with probability tending
+to one. Choose $H_1$ strictly between $H_0$ and $h_C$ and $\eta$
+small enough that the upper bound in \eqref{unif1} is less than
+$H_1+H_1^{-1}$. Then on the good event
+\[
+ \|P_\ell(TT^T-2I)\|_{\op}
+ \le (2\ell+1) H_1^{2\ell}\le n^{1/4-\kappa}
+\]
+for some $\kappa>0$, since the lower edge is at least $-2$.
+Conditional on $T$ the numerator in $a^TA$ is a centered Gaussian
+of standard deviation at most this bound. For any fixed $\eps>0$
+the tail at $\eps c_0\sqrt n$ is at most
+$2\exp(-c_\eps n^{1/2+2\kappa})$. Union bounds and
+\eqref{unif2} prove the converse. The contraction matrices may be
+highly dependent.
+
+Above the boundary take $\alpha_*<\alpha'<\alpha$ and
+$J=\lfloor\exp(\alpha'\sqrt n)\rfloor$. For analysis only, choose
+the index maximizing $|h_j|$. It is measurable given $XX^T,z$
+and the first starts; its absolute strength tends to
+$H=r\sqrt{2\alpha' V}>h_C$. Lemma~\ref{sphere} thus applies to this
+one contraction. Its top weight is $n^{2C\log H+\oo(1)}$, its bulk
+weights are $O(\log n)$ with high probability, and both leading
+singular vectors have limiting squared overlap $1-H^{-2}$.
+Choose $0<d<1/4$ such that $d+2C\log H>1/2$ and take
+$L=\lceil\exp(n^{2d})\rceil$. With high probability one second
+start on that contraction has absolute top coordinate at least
+$n^d$, while the raw Gaussian probes satisfy
+$\max_{l\le L}\|g'_{j^*,l}\|\le2\sqrt n$ for that first index $j^*$.
+Indeed the one-coordinate tail is $\exp(-(1/2+o(1))n^{2d})$ and
+the norm failure costs $\exp(-\Omega(n))$ per probe.
+This witness direction converges up to sign to the top vector, as does
+the right update to its partner. This proves existence of a pair
+with product of absolute cosines tending to $1-H^{-2}>0$.
+
+For every pair simultaneously the score divided by $rn^{3/4}$
+differs from that product by $\OO(n^{-1/4})$ by the net argument.
+Thus observable maximization retains a positive product and the
+refresh is consistent. Neither hidden index nor signal direction
+enters the selection rule. The extra $\log L$ is $o(\sqrt n)$.
+\end{proof}
+
+For a single first start below BBP, \eqref{maxh} instead gives
+$|h|\prlim0$. In particular, simply reusing a second polynomial
+does not give a free threshold improvement. Conversely, the theorem
+does not exclude faster methods exploiting symmetries, nonlinear
+aggregation, or other lifted spaces.
+
+
+\subsection{Final recovery can precede direct overlap}
+
+The converse bounds a direct cosine by $o_{\Prob}(1)$. The score,
+however, can resolve products well below a fixed constant. We write
+$X_n\gg_{\Prob} y_n$ for $X_n/y_n\to\infty$ in probability.
+
+\begin{proposition}[Post-refresh separation]\label{refresh}
+Under the cubic hypotheses of Theorem~\ref{T2}, let
+\[
+ \alpha_{\rm suff}:=\frac{\exp(1/(8C))}{2r^2 V}
+       <\alpha<\alpha_*.
+\]
+Within $\log(JL)\le(\alpha+o(1))\sqrt n$ there is an allocation
+for which $\max\Pi(A,B)\prlim0$, yet the same score maximization
+and one sequential update of $U,A,B$ give all three squared cosines
+tending to one. The lower endpoint is a sufficient-cost bound for
+final recovery, not a sharp threshold.
+\end{proposition}
+\begin{proof}
+Take $\alpha_{\rm suff}<\alpha'<\alpha$,
+$J=\lfloor\exp(\alpha'\sqrt n)\rfloor$ and $H=r\sqrt{2\alpha' V}$.
+Then $1/8<2C\log H<1/4$. Choose $0<d<1/4$ such that
+\[
+ 3/8<\zeta=d+2C\log H<1/2,\qquad L=\lceil\exp(n^{2d})\rceil .
+\]
+The upper bound on all direct products follows from Theorem~\ref{T2}.
+On the hidden maximizing contraction used in its proof, write $e',f'$
+for the top singular pair. For analysis choose the probe maximizing
+$|{e'}^Tg'|$. Given the contraction, this maximum is $n^{d+\oo(1)}$
+by both Gaussian tail bounds. Selection only uses top coordinates, so
+the selected orthogonal coordinates remain independent standard normals.
+
+Put $y=P_\ell(H')g'$. Its leading component has magnitude
+$n^{\zeta+\oo(1)}$. The leading terms in $a^Ty$ and $b^TT^Ty$
+have this same order: both top cosines tend in absolute value to
+$\sqrt{1-H^{-2}}>0$ and the top singular value tends to $H+H^{-1}$.
+The two bulk terms are $\OO(\log n)$ by conditional variance,
+since the bulk polynomial weights are $O(\log n)$ and the singular
+values bounded with high probability. Also
+$\|y\|,\|T^Ty\|\le n^{1/2+\oo(1)}$ by these bounds and the Gaussian
+norm estimate. As $A=\unit(y)$ and $B=\unit(T^Ty)$, this witness has
+\[
+ \Pi(A,B)\ \ge\ n^{2\zeta-1-\oo(1)}
+                \gg_{\Prob} n^{-1/4}.
+\]
+The normalized observable score differs from $\Pi$ uniformly by
+$\OO(n^{-1/4})$. Its maximizer therefore retains a product
+$\gg_{\Prob}n^{-1/4}$. In the $U$ update the signal dominates the
+uniform $\OO(\sqrt n)$ noise bound. The old $B$ cosine is at least
+the product, so the updated $U$ and old $B$ already suffice for the
+$A$ update. The final $B$ update uses two consistent factors.
+\end{proof}
+
+For example $C=1$, $r=1/2$, $K=0$, $V=1$ give endpoints
+$2.26630$ and $2.56805$. Taking $\alpha'=2.4$, $\alpha=2.45$
+and $d=.22$ gives $\zeta\simeq .40232$ and $1-2\zeta\simeq .19536$.
+The comparison is between two events on the same search, not between
+two estimators with different information.
+
+\paragraph{Replication is sufficient, not necessary.}
+Even for direct success above $\alpha_*$ one may take $L=1$.
+To see this, take $\alpha_*<\alpha'<\alpha$ and $J$ as above.
+Choose a compact interval $[h_-,h_+]$ strictly between $h_C$ and
+$r\sqrt{2\alpha' V}$. Conditional on $X$, the absolute first
+numerators divided by $n$ are independent folded normals of scale
+$(r\sqrt V+\oo(1))n^{-1/4}$ by Lemma~\ref{variance}. An interior
+interval has hit probability at least
+$\exp(-(\alpha'-2c)\sqrt n)$ with high probability for some $c>0$
+by the Gaussian density. Binomial concentration and simultaneous
+denominator control leave at least $\exp(c\sqrt n)$ actual strengths
+in $[h_-,h_+]$ with high probability.
+
+Now condition only on $XX^T,z$ and the first starts, which determine
+those hits and their radii. On the common radius event the marginal
+probability that a hit lacks the separated outlier, bounded-away-from-zero
+top cosines or logarithmic bulk weight bounds is uniformly $o(1)$
+by Lemma~\ref{sphere} and the fixed-gap estimates. Here one can use
+a slightly smaller lower strength $h_0\in(h_C,h_-)$ in the top weight
+bound $n^{2C\log h_0}$ and require a bounded operator norm as well.
+Markov's inequality on the bad fraction leaves at least half the hits
+good with high probability, without independence of contractions.
+Finally condition on the full data and first starts. Independent
+single probes on the good contractions supply a top coordinate at
+least $n^d$ with high probability for $d<1/4$ chosen so that
+$d+2C\log h_0>1/2$. The raw norm bound holds simultaneously, so the
+same domination and score argument applies. The extreme coordinate
+may thus occur across contractions. Neither proof requires observable
+access to the hidden hits or establishes a necessary allocation for
+post-refresh recovery.
+
+\subsection{Three groups of unequal sizes}
+
+The balance of the three groups changes the second-probe constant.
+For example, on four axes of sizes $p,p,p^3,p^3$ the first two
+can be grouped to give block sizes $p^2,p^3,p^3$. All contractions
+below are on grouped legs. A vector on a group is not required to
+factor over its members.
+
+\begin{corollary}[Block aspect law]
+Partition the modes into three nonempty groups of dimensions
+$m,n,n$ with $\log m/\log n\to\gamma\in(0,2)$. Use first-stage
+short side $m$, $s=\sqrt m/n$ and $K=O(\log m)$, equivalently
+$K=O(\log n)$. In Theorem~\ref{T2} replace $\sqrt n$ as the log-bank scale
+by $\sqrt m$, keep $\ell=\lfloor C\log n\rfloor$, and replace
+$h_C$ and the rate by
+\[
+ h_{C,\gamma}=\exp\left(\frac{2-\gamma}{8C}\right),
+ \qquad \alpha_{*,\gamma}=\frac{h_{C,\gamma}^2}{2r^2 V}.
+\]
+The conclusions hold for the three grouped directions. For fixed
+$r>1$, \eqref{halfwindow} holds along any subsequence with
+$r^{2K}/m^{1/4}\to\tau<\infty$. At
+$K=\lfloor(1/2+\delta)K_*\rfloor$, $0<\delta<1/2$,
+a fixed $\ell$ with $\gamma\ell\delta>1/2$ suffices.
+\end{corollary}
+
+\begin{proof}
+We detail the changes because the two dimensions play different roles.
+The first Gram normalization is $n\sqrt m$ and $s=\sqrt m/n$.
+Now $z=r m^{1/4}\sqrt n\,u+Gv$. Its squared length divided by
+$n\sqrt m$ equals $r^2+s$ up to fluctuations
+$\OO(1/n+m^{-1/4}n^{-1/2})$. Hence the first diagonal cancellation
+in Lemma~\ref{variance} still holds with polynomial accuracy, and
+$P_j-Q_j=sQ_{j-1}$ contributes at most $O(s(1+K)^{3/2})=o(1)$
+in column-map operator norm by the bulk bound, since
+$s=n^{-(1-\gamma/2)+o(1)}$ decays polynomially for $\gamma<2$.
+Thus $\|p(H)z\|^2/(r^2 n\sqrt m)=V_n+\oo(1)$. The first denominators
+are asymptotic to $\sqrt m$ uniformly, since $\exp(O(\sqrt m))$
+is dominated by the concentration scale in dimension $m$.
+Dividing again by $\sqrt n$ gives the single Gaussian coordinate
+scale $r\sqrt{V_n}\,m^{-1/4}$ for the effective spike. This proves
+\eqref{maxh} with the new bank size.
+
+The radius estimate becomes $R/n=1+\OO(\sqrt m/n)$. In
+Lemma~\ref{tails} replace $n^{-1/3}$ by $n^{-\rho}$ for a fixed
+$0<\rho<\min(1/3,1-\gamma/2)$. The radial exceptions are then
+at most $\exp(-c n^{2-2\rho})$, and the other exponential bounds
+are unchanged. In particular $\exp(-cn/\poly(n))$ still beats the
+entire bank. Below the new cutoff the operator weight is at most
+$n^{1/2-\gamma/4-\kappa}$ for some $\kappa>0$. The numerator tail
+at fixed multiples of $\sqrt n$ is then
+$2\exp(-c n^{\gamma/2+2\kappa})$, sufficient for the converse.
+Above it choose $d<\gamma/4$ positive with
+$d+2C\log H>1/2$. The extra probes cost $n^{2d}=o(\sqrt m)$
+on the log scale. Finally the uniform noise contraction bound is
+$\OO(\sqrt m+\sqrt n)=\oo(m^{1/4}\sqrt n)$, so selection and
+refresh still work.
+
+For the supercritical first filter,
+$|e^Tz|/(r m^{1/4}\sqrt n)\prlim\sqrt{1-r^{-4}}$
+by \eqref{overlap}. Dividing the filtered numerator by
+$\sqrt{mn}$ gives the same finite window with the asserted
+replacement. The single-contraction coupling error
+$\OO(\sqrt m/n+n^{-1/2})$ remains polynomially small, which
+suffices for logarithmic degrees. In the fixed-degree case the
+outlier weight is of order $m^{\ell\delta}$ up to tight factors
+with tight reciprocals. Comparison with $\sqrt n$ proves the
+last claim.
+\end{proof}
+
+Holding $C$ fixed, increasing $\gamma$ lowers the required effective
+spike but raises the power of $n$ in the log-bank size. In contrast
+to a cut-dependent BBP conjecture, this effect comes from a specified
+allocation of random starts. It is separate from the address costs
+considered next.
+
+\section{A one-cut routing corollary of the degree law}\label{geometry}
+
+If one Gram call on $S$ costs $c_n(S)$, the available degree is
+$\lfloor B_n/c_n(S)\rfloor$. Comparing this with $K_*(S)$ in
+Theorem~\ref{T1} converts any such price into a budget threshold.
+We give one exact address-routing example. It prices neither the
+restart bank nor denoising in general: a colocated observation and
+output could require no intersite communication at all.
+
+Place the modes at distinct points $x_i$ of the Euclidean plane. A
+wire of alphabet size $d$ between $x,y$ is the tensor
+$\sum_{i=1}^d e_i\ten e_i$ with one leg at each endpoint and costs
+$\|x-y\|\log d$. A restriction consists of one linear map at each
+point acting on all legs there. Extra workspace sites are permitted.
+Use exact restrictions of products of wires; no arithmetic approximation
+or many-copy limit is implicit. This convention follows the restriction
+viewpoint of Strassen \cite{Str} and the placed tensor framework
+of Alp\"oge and collaborators and OpenAI \cite{Alp,OAI,Eto}.
+The integrated logarithmic rank used below is prior work
+(\cite{OAI}, Section~2, as identified in \cite{Eto}, Appendix~B.3).
+We need no new restriction inequality or Strassen spectral point.
+
+For an unoriented bipartition $S,T$ choose hubs $i\in S,j\in T$.
+A Gram call requires $b$ independent copies of the address of each
+mode shared between its site and its own hub, and one short-side
+address shared by the hubs. An address of size one or local to its
+hub costs zero. More precisely the target tensor is the product
+of exactly these pairwise equality tensors. The integer $b\ge1$
+is a fixed external demand, for instance the number of separate
+address lanes that cannot share labels; it does not count copies of
+the bridge. No property of the statistical model requires $b=6$.
+All calls require fresh independent labels,
+including when compiled jointly. Define
+\begin{align}
+ c_n(S)=\min_{i\in S,j\in T}\bigg\{
+ &b\sum_{l\in S}\|x_l-x_i\|\log d_l
+ +b\sum_{l\in T}\|x_l-x_j\|\log d_l \notag\\
+ &\hspace{35mm}+\|x_i-x_j\|\log m\bigg\}.
+\end{align}
+This accounts for index routing only. It does not price the transmission
+of real entries, local floating-point operations or caching.
+
+\begin{theorem}[Routing corollary: fresh labels]
+Hold the distinct sites, the cut menu and the integer $b$ fixed as
+$n$ grows. Require the output to belong to one specified single-cut
+Krylov space with one data-independent Gaussian start; the cut can
+be chosen from the menu, but spaces may not be combined.
+The minimum wire cost of the required labels for $K$ calls on a cut
+is $K c_n(S)$, even under joint local linear restriction. Write
+\[
+ a_S=\lim\frac{\log m}{\log n},\qquad
+ C_S=\lim\frac{c_n(S)}{\log n},\qquad
+ B_n/(\log n)^2\longrightarrow B_0\in(0,\infty).
+\]
+The sharp minimax boundary over the menu at budget
+$B_n$ for nonvanishing short-side squared overlap is
+\begin{equation}\label{minimax}
+ r_{\rm route}=\min_{S}\exp\left(\frac{a_S C_S}{4B_0}\right).
+\end{equation}
+Above it a fixed cut and filter succeed uniformly in product directions;
+below it even the best admissible vector across these cut spaces has
+vanishing overlap. Thus the strict-side bound also holds for worst-case
+directions. Uniformity concerns failure probabilities over deterministic
+directions, not simultaneous success for data-dependent spikes.
+\end{theorem}
+
+\begin{proof}
+Apply the Cauchy--Crofton functional with
+$S(\phi,t)=\{i:x_i\cdot(\cos\phi,\sin\phi)\le t\}$:
+\[
+ W(Y)=\frac12\int_0^\pi\int_{\R}
+ \log\operatorname{rank}\operatorname{Mat}_{S(\phi,t)}(Y)\,dt\,d\phi .
+\]
+Take nonzero tensors and trivial cut rank one. Local maps cannot
+increase any integrand because they act by left and right multiplication
+on each flattening. Ranks multiply for tensor products at fixed sites.
+A wire contributes $\log d$ on separating cuts only. Their $t$-length
+is the absolute projected distance, whose integral over $[0,\pi]$
+is twice the Euclidean distance. Thus $W$ equals the price for any
+wire product. For a single shared diagonal index on several sites it
+is half the integrated projection width times $\log d$, the same
+normalization. The input must therefore have cost at least that of
+the required product, including all copies. The product itself is
+a feasible input. Minimizing over hubs proves the exact first claim.
+
+The limits exist because each $\log d_i=\alpha_i\log n+O(1)$ and
+the menu is finite. The maximal degree on cut $S$ is
+$\lfloor B_n/c_n(S)\rfloor\sim (B_0/C_S)\log n$.
+Comparison with \eqref{kstar} proves \eqref{minimax} for $r>1$;
+for $r\le1$ use the non-outlier case. There are only finitely
+many cuts and the laws are invariant under rotations of the product
+directions. The upper bound on success thus holds even if one were
+shown all these spaces and allowed to choose with oracle knowledge.
+\end{proof}
+
+\paragraph{When does balance pay?}
+At positions $0,1,8$ on a line put dimensions $n,n,n^2$. In units
+of $\log n$, the two possible prices on each singleton cut are
+\[
+\begin{array}{c|cc|c|cc}
+\text{site}&\multicolumn{2}{c|}{\text{hub choices}}&a_SC_S
+ & b=1 & b=6\\ \hline
+0&14b+1&7b+8&7b+8&15&50\\
+1&16b+1&8b+7&8b+7&15&55\\
+8&b+16&b+14&2b+28&30&40
+\end{array}
+\]
+The last two columns evaluate $a_SC_S$, not the per-call price.
+For the balanced split the winning small-side hub is at 1. Only the
+address at 0 travels distance one, in $b$ copies; the other is local.
+At $b=6$ this costs $6\cdot1+7\cdot2=20$ including the bridge.
+Against the best unbalanced cut the critical budget ratio is
+$(7b+8)/(2b+28)$. The cuts tie at $b=4$; at six the ratio is
+$50/40=5/4$ (a 20 percent reduction), whereas at one the balanced
+cut costs twice as much. The crossover depends on fresh labels.
+Allowing caches or requiring only the numerical Gram output changes
+the task. A cube has no balanced bipartition.
+
+\section{A strength-blind stopping rule}\label{stop}
+
+We give a conservative alternative to tuning $K$ with the strength.
+The known noise level and dimensions are required. For tail parameter
+$t>0$, safety factor $A_0>1$ and integer cap $J_0$ define
+\begin{equation}
+ B_t=2+\frac{2(1+s)(t+1)}{\sqrt m}+\frac{(t+1)^2}{\sqrt{mM}},
+ \qquad D_j=P_j(B_t).
+\end{equation}
+Start with $w=\unit(g)$, $y_{-1}=0,y_0=w$. At step $j$ test
+\begin{equation}
+ \|y_j+s y_{j-1}\|> A_0 D_j,\qquad y_{j+1}=Hy_j-y_{j-1}.
+\end{equation}
+Use $D_0=1$, $D_1=B_t+s$ and
+$D_{j+1}=B_tD_j-D_{j-1}$ for $j\ge1$, or evaluate $P_j$ directly.
+At the \emph{first} crossing through $J_0$, let
+$q=\unit(y_j+s y_{j-1})$, $h_q=q^THq$, and return
+\begin{equation}
+ \wh\beta=\sigma N^{1/4}\wh r,\qquad
+ \wh r=\sqrt{\frac{w_q+\sqrt{w_q^2-4}}2},\qquad w_q=\max(2,h_q).
+\end{equation}
+Otherwise abstain. There is one extra Gram product for calibration.
+The scalar inverse solves the outlier equation; it is not an unbiased
+finite-sample estimator. No direction or strength enters the test.
+
+\begin{theorem}[Stopping certificate]
+Fix $0<\eta<1$. Set
+\[
+ E=B_t+2r\sqrt{s}(1+t/\sqrt m).
+\]
+For each fixed deterministic strength $r$ and fixed directions,
+with probability at least $1-5e^{-t^2/2}-2\eta-e^{-m/2}$ the following
+hold jointly over all tested steps for this observation. There is no
+common event asserted over a continuum of coupled strengths.
+\begin{enumerate}
+\item Null data ($r=0$) do not trigger. At the given strength, a crossing
+implies $x_1>B_t$ and $\sin\ang(q,e)\le A_0^{-1}$.
+\item A crossing occurs by $J_0$ if $r^2-E>B_t$ and
+\[
+ \frac{\eta}{\sqrt m}\,P_{J_0}(r^2-E)>A_0 P_{J_0}(B_t).
+\]
+\item At any crossing
+\[
+ |\wh r^2-r^2|\le 1+E+(r^2+2E)A_0^{-2}.
+\]
+If $r^2>2E$, then
+$\sin\ang(q,u)\le A_0^{-1}+E/(r^2-E)$.
+\end{enumerate}
+For fixed $r>1$, $t=\sqrt{2\log m}$, $A_0=2m^{1/8}$ and
+$J_0=\lceil\log^2 m\rceil$, crossing occurs with probability tending
+to one, $\wh r\prlim r$, and the squared overlap is $L_s+\oo(1)$.
+\end{theorem}
+
+\begin{proof}
+Use the Gaussian singular bounds on $G$ and on the $M-1$ noise
+columns orthogonal to $v$, plus $\|Gv\|\le\sqrt m+t$.
+The union failure is at most $5e^{-t^2/2}$. In singular units the
+noise-only upper endpoint is at most $\sqrt M+\sqrt m+t+1$ and
+the lower is at least $(\sqrt M-\sqrt m-t-1)_+$, since
+$\sqrt M-\sqrt{M-1}\le1$. Squaring and centering bounds the noise
+Gram by $B_t$ in operator norm and the full spectrum apart from
+$x_1$ in $[-B_t,B_t]$ by interlacing. Expanding the cross terms gives
+\[
+ \|H-r^2uu^T\|_{\op}\le B_t+2r\|Gv\|/N^{1/4}\le E.
+\]
+In particular $|x_1-r^2|\le E$. Independently conditional on $X$,
+$|e^Tw|\ge\eta/\sqrt m$ except with probability at most
+$2\eta+e^{-m/2}$, by bounding $|e^Tg|$ below by $2\eta$ and
+$\|g\|$ above by $2\sqrt m$.
+
+For $|x|\le B_t$, $|P_j(x)|\le P_j(B_t)$ by the hyperbolic
+formula and parity of each $Q_j$. For $x>B_t$ the polynomial is
+positive and nondecreasing. Thus the bulk norm is always at most
+$D_j$ and the stated sufficient condition forces the leading
+coordinate to cross. At a crossing the sine bound follows by
+projection. Projecting $He=x_1e$ perpendicular to $u$ gives
+$\sin\ang(e,u)\le E/(r^2-E)$ in the specified regime. Moreover
+\[
+ 0\le x_1-h_q\le(x_1+B_t)A_0^{-2}\le(r^2+2E)A_0^{-2}.
+\]
+For $h_q\ge2$ inversion changes $h_q$ by at most one. For $h_q<2$
+the estimate of $r^2$ is one and $|1-r^2|\le1+|h_q-r^2|$.
+This proves the finite bounds.
+
+For the consistency assertion use \eqref{out} directly in place
+of $r^2-E$. With $\eta=1/\log m$ the leading polynomial grows
+exponentially in $J_0$ with rate tending to $2\log r$, whereas
+$P_{J_0}(B_t)\le(2J_0+1)\exp(O(J_0\sqrt{B_t-2}))$.
+The norm must cross. The Rayleigh error tends to zero and the
+inverse is continuous at $x_*>2$; apply \eqref{overlap}.
+\end{proof}
+
+\paragraph{What the finite bounds do not say.}
+Item 2 uses raw Weyl perturbation around $r^2uu^T$:
+$r^2>E+B_t\ge2B_t>4$ is necessary for that sufficient test.
+It cannot certify $1<r\le2$; even $r>2$ need not suffice
+(the cross term persists at positive aspect). Item 3 has a
+nonvanishing floor $1+E\ge1+B_t>3$ on its right side, not a lower
+bound on the actual squared-strength error. Consistency for each
+fixed $r>1$ instead uses the separated outlier. The start small-ball
+event depends on $e=e(r)$, explaining the pointwise quantifier.
+
+\paragraph{Rectangular three-factor output.}
+When $d_i\le\sqrt N$ for each $i$, run the test on all three singleton
+cuts. Abstain if any fails. Use the median amplitude, and orient the
+product by the sign of its inner product with the observation.
+If the three bounds on sines are $b_i\le1$, the absolute tensor
+cosine is at least $\prod_i\sqrt{1-b_i^2}$ by multiplication, with
+failure probability bounded by the sum of the three failure bounds.
+Writing $c$ for this lower bound, correct orientation is guaranteed
+if $\beta c$ exceeds the noise injective norm. The net argument
+bounds that norm by
+$2\sigma\sqrt{2((\sum_i d_i)\log 13+\log(2/\delta))}$ except with
+probability $\delta$. Add $\delta$ to the preceding union failure
+bound. On this event the squared reconstruction error
+is at most $(\wh\beta-\beta)^2+2\wh\beta\beta(1-c)$.
+
+If one mode exceeds $\sqrt N$, use the other two singleton tests
+and update the remaining mode by direct contraction. If the two
+cosines have product at least $c'>0$ and the noise bound above is
+$D<\beta c'$, projection gives a sine at most $D/(\beta c'-D)$
+for the last mode and correct product orientation. Use the mean
+of the two calibrations. The guarantee can be vacuous for extremely
+long modes at fixed $r$; a directional guarantee for the short side
+alone does not remove this obstruction.
+
+\section{Finite experiments and limits of the evidence}
+
+The companion program uses fixed NumPy generator seeds, single-thread
+CPU settings, exact symbolic identities and 65-decimal-digit quadrature.
+The certificate binds the anonymous source and the program. A separate
+manifest in the program checks the distributed PDF's length and SHA-256
+in every mode. Build local PDFs elsewhere; they need not be byte-identical.
+The diagnostics do not prove probability limits.
+
+\subsection{Coupled tests of the two window laws}
+
+At $r=\sqrt2$ choose $m=4^K$, so $b_K=1$ exactly. We compare
+the two squared \emph{signal} projections with the right sides of
+\eqref{single}--\eqref{optimal}, evaluated on the same draw of $Z$.
+The single direction uses the last recurrence; reduced QR of all
+$K+1$ vectors gives the oracle projection. Neither is fitted to the
+asymptotic formula.
+
+To avoid a large dense array, generate $z$ by its component along
+$u$ and its independent perpendicular chi length. In its direction
+as first coordinate, reduce the other $M-1$ columns as in
+Lemma~\ref{variance}. With one-based indices the independent squared
+bidiagonal entries are $a_i^2\sim\chi^2_{M-i}$,
+$b_i^2\sim\chi^2_{m-i}$ for the diagonal and subdiagonal respectively.
+Add $\|z\|^2$ at the first Gram diagonal before centering. By invariance
+the residual direction of $u$ is Haar independently of these lengths.
+The full tridiagonal acts on the independent Gaussian start. Only
+for the prediction do we approximate $e$: extend the leading
+96-site Ritz vector by zeros. Require residual below $10^{-9}$ and
+Ritz value at least $.01$ above the maximum Gershgorin
+upper endpoint (diagonal plus absolute off-diagonal sum) of the trailing
+minor deleting site one. By interlacing and projection of the residual,
+its sine error is at most $10^{-7}$.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Integer window, 32 draws per row (seed 71002). Entries are
+means; MAE averages absolute discrepancies on paired draws.}
+\begin{tabular}{rrrrrrrrr}
+\toprule
+& & &\multicolumn{2}{c}{Single} &\multicolumn{2}{c}{Oracle}
+ &\multicolumn{2}{c}{MAE}\\
+$m$&$M/m$&$K$&last&law&QR&law&single&oracle\\
+\midrule
+1024&4&5&.34102&.33278&.37676&.36111&.05415&.05516\\
+1024&64&5&.32555&.33310&.36513&.36934&.02826&.03101\\
+16384&4&7&.27933&.28313&.30611&.30870&.01020&.01250\\
+16384&64&7&.28234&.27774&.31390&.30834&.01051&.01154\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The oracle improves the mean in all four rows. The two largest-size
+MAEs for it are about $.01$, not zero. Separate dense tests compare
+the exact empirical odds with projection against $e$ rather than $u$.
+
+\subsection{The directional variance and the joint bank}
+
+For $K=1$, write $p=c_0+c_1P_1$ and distinguish
+$G_z=\|p(H)z\|^2/\|z\|^2$ from
+$G_r=\|p(H)z\|^2/(r^2n^{3/2})$, the statistic of Lemma~\ref{variance}.
+They have the same limit but different finite means. In the cube put
+$M=n^2$, $D=n^{3/2}$, $t=r^2$. The first column above gives exactly
+\[
+ G_z=\left(c_0+c_1\frac{a_1^2+\|z\|^2-M}{D}\right)^2+
+               c_1^2\frac{a_1^2b_1^2}{D^2}.
+\]
+The random fraction inside parentheses has mean $\mu=t+(n-1)/D$ and variance
+$v_0=[2(M-1+n)+4tD]/D^2$ by independence and the noncentral chi-square
+variance. Hence
+\[
+ \E G_z=(c_0+c_1\mu)^2+c_1^2
+ \left(v_0+\frac{(M-1)(n-1)}{D^2}\right).
+\]
+For $P_1$ this is $1+t^2+2t/\sqrt n+O(n^{-1})$. Ignoring that
+correction at small $n$ can substantially overstate the variance gain.
+
+\begin{table}[htbp]
+\centering\small
+\caption{First-column sampling, 4096 draws per row (seed 71003).
+Mix uses the top unit eigenvector of $D_t^TD_t$. Last two columns use
+$r=1/2$.}
+\begin{tabular}{rrrrrr}
+\toprule
+&\multicolumn{3}{c}{$r=.85$, pure $P_1$}
+&\multicolumn{2}{c}{$r=.5$, mean $G_r$}\\
+$n$&mean $G_z$&exact $\E G_z$&mean $G_r$&pure&mix\\
+\midrule
+36&1.82451&1.82431&2.29244&2.03743&2.58925\\
+256&1.62154&1.62047&1.76309&1.38023&1.71133\\
+4096&1.54539&1.54508&1.57890&1.13762&1.38522\\
+65536&1.52793&1.52768&1.53620&1.08121&1.30838\\
+limit&1.52201&1.52201&1.52201&1.06250&1.28320\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At $r=.5$ and $n=65536$, replacing $V$ by the mean $G_r$ gives
+$1/(2r^2\overline G_r)$ of $1.52861$ (mix) versus $1.84978$ (pure).
+They bracket $1.7$ as do the limiting $1.55861$ and $1.88235$.
+This tests the input to the rate formula, not an exponential search.
+
+We also run the actual two-stage bank. On each of 24 independent
+$36^3$ tensors per strength we use $J=128$, $\ell=3$, shared Gaussian
+starts across the filters and eight second starts on each contraction.
+The first probe of each eight defines the $L=1$ comparison. Maximize
+only the observable score, keeping the first tie. After selection
+record $\Pi^2$ and the minimum $M_{\rm post}$ of the three squared
+cosines after sequential refresh. Neither statistic enters selection.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Nested banks (seed 27511). Failures count values below
+$.25$ out of 24 for each metric separately. This descriptive cutoff
+is not the asymptotic success definition.}
+\begin{tabular}{rlrrrrr}
+\toprule
+$r$&filter&$L$&mean $\Pi^2$&mean $M_{\rm post}$&pre failures&post failures\\
+\midrule
+.5&pure&1&.00177&.01212&24&24\\
+.5&pure&8&.00093&.00893&24&24\\
+.5&mix &1&.00197&.01327&24&24\\
+.5&mix &8&.00074&.01031&24&24\\
+.8&pure&1&.04738&.11512&22&20\\
+.8&pure&8&.07097&.14749&20&19\\
+.8&mix &1&.06293&.14940&20&19\\
+.8&mix &8&.09142&.19642&19&17\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At $.5$ both metrics fail in every trial, and adding probes can lower
+the selected overlap even as the best observable score increases.
+At $.8$ the mixed eight-probe row still has 17 post failures.
+The comparison changes total work; the verifier requires no ordering
+of the paired outcomes.
+
+\subsection{Unequal blocks and normalization controls}
+
+For $(m,n,n)$ blocks the code passes the \emph{raw} reshape
+$Y=\sqrt n\,T$ to a square filter that already divides its Gram by
+$n$. An independent SVD of $T$ checks the spectrum $d_i^2-2$ and
+the entire output direction up to sign, using
+$P_4(d^2-2)=U_8(d/2)$ evaluated by the binomial formula. The identity
+follows from the sine addition formula. A known spectrum spanning
+$[-2,2]$ with an extra point at 4 tests both edges. In dimension two
+$T=\diag(\sqrt3,1)$ and $g'=(1,1)^T$ give the degree-one direction
+$(2,0)^T$ before normalization; dividing twice gives
+$(1/2,-1/2)^T$. The verifier injects that defect and requires rejection.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Block filters $K=1,\ell=4$, seed 616, 12 paired draws per
+shape. Means of extreme Gram eigenvalues and second squared cosine.
+Hits count $|h|>1$ and $x'_1>2$ jointly, not a test for an outlier.}
+\begin{tabular}{rrrrrrrr}
+\toprule
+$m$&$n$&$r$&$x'_n$&$x'_2$&$x'_1$&$|\ip{a}{A}|^2$&hits\\
+\midrule
+32&64&.8&-1.99987&1.43704&1.72558&.00482&0\\
+64&32&.8&-1.99906&1.45659&1.90519&.04325&1\\
+32&64&1.8&-1.99995&1.56711&4.30407&.42499&7\\
+64&32&1.8&-1.99980&1.66279&3.93834&.40225&6\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+These finite spectra need not reach both limiting endpoints exactly.
+The mean upper edge is near 2 at low strength; the leading value
+separates from the second on average at high strength. A second
+division would instead map $x'$ to $-2+(x'+2)/n$, giving a mean
+maximum of $-1.94179$ in the first row. These small blocks test
+the operator, not convergence in $\gamma$.
+
+\subsection{Dense contractions and stopping}
+
+\paragraph{Degree and alternation.}
+Table~\ref{cube} uses independent noise and starts on $64^3$ tensors
+with coordinate spikes, 24 trials per row and second degree five.
+The column $|h|$ is measured for diagnosis, not used for selection.
+The last column is after one update of mode one. In particular
+one step does not reliably recover the spike at this size.
+
+\begin{table}[ht]
+\centering
+\caption{Mean squared cosines and mean absolute effective strength.
+The contraction uses the original observation.}\label{cube}
+\begin{tabular}{rrrrrr}
+\toprule
+$r$ & $K$ & first $q$ & $|h|$ & second $A$ & updated $U$\\
+\midrule
+0.7 & 2 & .01441 & .22895 & .01597 & .02003\\
+1.8 & 0 & .01384 & .56214 & .03123 & .04806\\
+1.8 & 1 & .06208 & .91769 & .24196 & .25985\\
+1.8 & 3 & .73466 & 4.50079 & .94307 & .96011\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A separate search on $36^3$ tensors at $r=.85$ uses 512 first
+starts, one second start per contraction, second degree five and
+12 trials. The mean maximum $|h|$ was $1.09243$ for no filtering
+and $1.31934$ for degree one. The mean selected squared product
+cosine was $.01926$ and $.09755$, respectively. Thus exceeding one
+on some contractions need not give a good selected pair. These
+small banks do not locate the asymptotic exponent. The empirical
+degree-one gain relative to $\|z\|^2$ was $1.80774$, noticeably
+above the limit $1+.85^4\simeq1.52201$ but close to the finite mean
+$1.82431$ calculated above. The variance
+identity in Lemma~\ref{variance} is checked separately by a symbolic
+Jacobi calculation. As a polar diagnostic, the mean unnormalized
+inner product on 16 square matrices of size 128 at $r=1$ was
+$.65997$, compared with $2/\pi\simeq .63662$. This reference
+calculation uses a small symmetric eigensolve; it is not part of
+the filter.
+
+\paragraph{Blind stopping.}
+We generate one dense $4096\times64\times64$ Gaussian noise tensor,
+three independent uniform directions and three starts. Reuse these
+across the strength grid to compare the same noise realization.
+The paired grid makes no simultaneous nominal coverage claim.
+Table~\ref{big} reports the square unfolding, where $D_S=4096$.
+The other two have $D_S=64$. Use $t=\sqrt{2\log m}$,
+$A_0=2m^{1/8}$ and cap 24, testing every integer step.
+The filter applies two matrix-vector products per step and never
+forms a large Gram matrix.
+
+\begin{table}[ht]
+\centering
+\caption{One paired realization. Dashes denote abstention, not
+zero estimates. $L_1$ is the asymptotic square-side benchmark.}\label{big}
+\begin{tabular}{rrrrrr}
+\toprule
+$r$&first crossing&$\wh r$&squared cosine&$L_1$&other crossings\\
+\midrule
+0    & -- & -- & -- & 0 & --\\
+.85  & -- & -- & -- & 0 & --\\
+1.5  & -- & -- & -- & .55556 & --\\
+2    & 9 & 1.97870 & .76130 & .75000 & 11,11\\
+4    & 4 & 3.98719 & .94084 & .93750 & 3,3\\
+8    & 3 & 7.98955 & .98519 & .98438 & 2,2\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All three cuts abstained at $r=1.5$, one of four supercritical
+grid points. On the short cuts $B_t\simeq2.99$ already exceeds the
+limiting location $x_*\simeq2.694$. This comparison alone does not prove abstention. Direct
+diagonalization of the two $64$-row Grams gives extreme pairs
+$(-2.04059,2.49488)$ and $(-2.12141,2.59558)$. Both spectra lie
+inside $[-B_t,B_t]$, so neither cut can trigger at \emph{any} cap.
+On the square at $r=2$ the observed squared-strength error is about
+$.085$, far smaller than the Item~3 upper bound (over 8).
+A single realization cannot estimate detection probability.
+
+\paragraph{Replay and controls.}
+Tested on Python 3.13.5, NumPy 2.5.5, SymPy 1.14.0 and mpmath 1.3.0.
+From the flat packet run
+\begin{verbatim}
+python -B verify_t06.py --check
+python -B verify_t06.py --check-numeric
+\end{verbatim}
+In the structured tree prefix the script with \texttt{code/}.
+Check the supplied file before using \texttt{--write}, which replaces
+the reference. Exact mode compares canonical JSON after rounding.
+Numeric mode permits absolute differences strictly below
+$2.1\cdot10^{-5}$ only on floating trial leaves. Both modes bind the
+anonymous article and source exactly and run the same semantic checks.
+Both modes target the reference RNG/BLAS trajectory: all 18 stopping outcomes
+must match exactly and the two seed-616 overlap regressions retain
+their strict $2\cdot10^{-5}$ tolerance, even in numeric mode.
+Seventeen same-type certificate edits and seven behavioral defects
+test the comparators, centering, recurrence, root, trigger, routing,
+block scale and tie rule. Hashes do not validate a co-edited theorem.
+
+\section{Discussion}
+
+The two relevant thresholds for initialization are different. Above
+BBP it takes only half of $K_*(S)$ at leading order to reach the
+contraction window in the cube. Below BBP the sharp exponent
+$\alpha_*=\exp(1/(4C))/(2r^2V)$ concerns a nonvanishing direct
+second-stage product $|\ip{a}{A}||\ip{b}{B}|\ge\eps$ \emph{before
+multilinear refresh}. The same observable selection can exploit a
+vanishing product larger than the uniform score error.
+Proposition~\ref{refresh} therefore rules out interpreting $\alpha_*$
+as the sharp price of final recovery. The optimal final exponent,
+the equality case, and the effect of adaptive reuse of probes remain
+open here. Neither a full polar readout nor the fresh-label routing
+contract models general distributed or lifted searches.
+
+\begin{thebibliography}{99}
+\small
+\bibitem{Alp} L. Alp\"oge, Anonymous and Claude (Anthropic).
+\emph{project-zeros}, Lean sources, December 2026. Attribution and
+restriction conventions as documented in \cite{Eto}, reference [Alp].
+\bibitem{BHH} G. Ben Arous, D. Z. Huang and J. Huang.
+Long random matrices and tensor unfolding. \emph{Ann. Appl. Probab.}
+33 (2023). arXiv:2110.10210.
+\bibitem{BMMN} G. Ben Arous, S. Mei, A. Montanari and M. Nica.
+The landscape of the spiked tensor model.
+\emph{Comm. Pure Appl. Math.} 72 (2019), 2282--2330. arXiv:1711.05424.
+\bibitem{BGN} F. Benaych-Georges and R. R. Nadakuditi.
+The singular values and vectors of low rank perturbations of large
+rectangular random matrices. \emph{J. Multivariate Anal.}
+111 (2012), 120--135.
+\bibitem{DE} I. Dumitriu and A. Edelman.
+Matrix models for beta ensembles. \emph{J. Math. Phys.}
+43 (2002), 5830--5847. arXiv:math-ph/0206043.
+\bibitem{DS} K. R. Davidson and S. J. Szarek.
+Local operator theory, random matrices and Banach spaces.
+\emph{Handbook of the Geometry of Banach Spaces}, vol. 1, 2001,
+Theorem II.13.
+\bibitem{Eto} T. Eto. The integers we thought we knew: arithmetic
+tensor geometry through the proofs of Alp\"oge and OpenAI.
+arXiv:2612.39031, 2026.
+\bibitem{FD} M. Feldman and D. Donoho.
+Sharp recovery thresholds of tensor PCA spectral algorithms.
+\emph{NeurIPS}, 2023.
+\bibitem{FS} D. Fu and Y. Sohn. Low-degree estimation thresholds
+in planted hypergraphs and tensor PCA. arXiv:2605.30113, 2026.
+\bibitem{HSS} S. B. Hopkins, J. Shi and D. Steurer.
+Tensor principal component analysis via sum-of-square proofs.
+\emph{COLT}, PMLR 40 (2015), 956--1006.
+\bibitem{KWB} D. Kunisky, A. S. Wein and A. S. Bandeira.
+Notes on computational hardness of hypothesis testing: predictions
+using the low-degree likelihood ratio. arXiv:1907.11636.
+\bibitem{MP} V. A. Marchenko and L. A. Pastur.
+Distribution of eigenvalues for some sets of random matrices.
+\emph{Math. USSR-Sb.} 1 (1967), 457--483.
+\bibitem{MR} A. Montanari and E. Richard.
+A statistical model for tensor PCA. \emph{NIPS}, 2014.
+arXiv:1411.1076.
+\bibitem{OAI} OpenAI. Arithmetic tensor geometry.
+OpenAI Math Release, preprint, 11 December 2026, repository
+\texttt{openai/math}, commit \texttt{0a7d702}.
+\bibitem{PWB} A. Perry, A. S. Wein and A. S. Bandeira.
+Statistical limits of spiked tensor models.
+\emph{Ann. Inst. H. Poincar\'e Probab. Statist.}, 2020.
+arXiv:1612.07728.
+\bibitem{Sil} J. W. Silverstein.
+The smallest eigenvalue of a large dimensional Wishart matrix.
+\emph{Ann. Probab.} 13 (1985), 1364--1368.
+\bibitem{Str} V. Strassen. The asymptotic spectrum of tensors.
+\emph{J. Reine Angew. Math.} 384 (1988), 102--152.
+\bibitem{YZ} Y. Zhang. Eigenvalue and eigenvector approximation
+for random matrices using low-degree polynomials.
+arXiv:2609.28781v3, 2026.
+\end{thebibliography}
+\end{document}

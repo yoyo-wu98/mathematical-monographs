@@ -1,7 +1,5 @@
 \ifx\XeTeXversion\undefined\pdfoutput=1\fi
 \documentclass[11pt,reqno]{amsart}
-\usepackage[T1]{fontenc}
-\usepackage{lmodern}
 \usepackage[letterpaper,textwidth=155mm,textheight=226mm,centering]{geometry}
 \usepackage{amsmath,amssymb,amsthm,booktabs,array}
 \usepackage[unicode,hidelinks]{hyperref}
@@ -21,761 +19,358 @@
 \newtheorem{lem}[thm]{Lemma}
 \newtheorem{prop}[thm]{Proposition}
 \numberwithin{equation}{section}
-\title[Volume ranks and affine shells]{A high-dimensional switch for volume ranks\\ and local stability of the simplex}
+\newtheorem{cor}[thm]{Corollary}
+
+\title[Affine thin shells at the simplex]{Affine thin shells at the simplex:\\ local stability and boundary geometry}
 \author[Shuang (Yoyo) Wu]{Shuang (Yoyo) Wu}
 \address{Bank of China}
-\email{wushuang.nji@gmail.com}
 \date{}
+\subjclass[2020]{52A40, 52B11, 60D05}
+\keywords{Simplex, thin-shell variance, affine stability, convex bodies}
 \begin{document}
 \begin{abstract}
-For fixed $1<p<\infty$ and all sufficiently large dimensions, the root-power
-plateau loses optimality exactly once. We locate the threshold on the
-$d^{-3/2}$ scale and obtain a strictly convex limiting problem for the
-competing knot. For the log-concave joint range we compute both boundary
-expansions through order $d^{-1}$ at fixed interior information variance per
-dimension. For uniform measures we prove a two-sided local estimate:
-the affine fourth-moment deficit from the simplex is comparable to the
-least relative symmetric difference from a simplex. This gives the optimal
-power $d$ in a simplex sandwich distance. We also compute cut variations,
-resolve the nonuniform power-ball correction at the cube, and give
-sharp exponents for ball stability and rotationally averaged marginals.
+For the uniform law of a convex body, consider the variance of the
+squared radius after centering and whitening, divided by dimension.
+In every dimension $d\ge2$ its deficit from the simplex is locally
+equivalent to relative symmetric difference minimized over simplices.
+The comparison holds for arbitrary convex perturbations. We give a
+lower slope of order $d^{-3}$ and prove that the optimal power for
+homothetic sandwich distance is $d$. The proof represents the first
+variation on each face by a positive matrix acting on a convex Hessian.
+A weighted estimate controls the mass left after fitting affine facet
+motions. We compute the first two terms for cuts along every proper
+nonfacet face. We also show that a single rotationally averaged
+marginal, of any positive rank below $d$, detects the same local
+distance in total variation. Comparisons at the cube and ball describe
+how the boundary scale changes away from the simplex.
 \end{abstract}
 \maketitle
 
-\section{Introduction}
-There are two normalizations in this paper. For density profiles we fix
-the variance of information and minimize the variance of log volume rank.
-For a convex body we center and whiten its uniform law before taking
-the variance of squared radius. Both problems are sensitive to moving
-a boundary of small mass. In the first, a short prefix with unusually
-large log fluctuations competes with a tail; in the second, mass near
-faces of different codimensions must be tested at the same time.
-
-The first main result is Theorem~\ref{sw}. It has a dimension threshold
-depending on the power; it does not fill every finite gap in \cite{one}.
-The other main result, Theorem~\ref{simplex}, is local but allows all
-convex competitors. It needs no global upper bound. We use the
-two structural reductions of \cite{one} specified below and a theorem of
-Kipp \cite{Kipp}. No numerical sign decision is needed in our proofs.
-
-\paragraph{Reader's guide.}
-Part I (\S\S2--3) and Part II (\S\S4--8) are independently readable
-and separable for submission. Appendix~\ref{inputs} lists their
-respective inputs. In both parts we first remove the motion induced by
-a constraint, then rescale the remaining boundary contribution
-\emph{before} taking a limit. At the knot subtract $m\,\delta A$
-from $\delta B$ and magnify a layer of width $L/k$; on a face subtract
-the covariance response from the raw fourth moment, divide the signed
-volume change by the symmetric difference, and remove affine graphs.
-Both arguments need a separate exclusion step: small variance traps
-the knot (\S2.3), whereas strip estimates prevent cancellation on
-the skeleton (\S4.2). Neither theorem implies the other. Section~5
-tests the face calculation on cuts; \S6 treats a different endpoint
-scale, and \S8 uses the cone variable of \S7.
-
-\clearpage
-\subsection{Prior art and contributions}
-The left column gives the inputs or comparisons; the right records
-the scope of the present results.\par\smallskip
-\noindent
-{\small\renewcommand{\arraystretch}{1.10}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.46\linewidth}@{\hspace{.04\linewidth}}>{\raggedright\arraybackslash}p{.49\linewidth}@{}}
-\toprule
-Earlier result or method & What is proved here and what is excluded\\
-\midrule
-Wu 01 \cite{one}: one-break reduction, origin test, switch for
-$d\le5$ and parts of $d=6,7$; exact gamma boundaries. &
-Sections 2--3: eventual single loss, switch constant, knot limit
-and matched two-term boundary corrections. No negative-power chart.\\
-Bobkov--Madiman \cite{BM}, Fradelizi--Madiman--Wang \cite{FMW}:
-information concentration. Nemes--Olde Daalhuis \cite{N}: gamma transitions. &
-The expansion fixes one variance while changing the gamma cutoff.
-Neither information bounds nor the underlying gamma asymptotics are claimed.\\
-Wu 06 \cite{six}: cone identity, simplex influence, leading face loss
-and necessity of power $d$, exact power-ball formula and monotonicity. &
-Local sufficiency of $d$ for all nearby bodies, next vertex terms, a facet Hessian,
-uniform cube correction and a sharp Hausdorff power.\\
-Kipp \cite{Kipp}: signed limits of polytope perturbations.
-Chen--Klartag \cite[Cor.~1.3]{CK}: $S\le G$ with simplex attainment. &
-We test the full tangent cone by a positive matrix on each face
-and remove moving affine directions. No global uniqueness claim.\\
-Guan \cite{G}, Klartag--Lehec \cite{KL1,KL2}: localization, slicing
-and dimension-free thin shells. Giannopoulos--Milman \cite{GM}: mean norm estimates. &
-Our constants concern local geometry, explicit families and a
-distance between averaged laws, not a new universal thin-shell bound.\\
-Ball \cite{Ball}, Barthe \cite{Barthe}: volume ratios and reverse
-Brascamp--Lieb. Fradelizi--Meyer--Zvavitch \cite{FMZ}: volume product. &
-The simplex distance is affine, but our objective is a standardized
-fourth moment, not a volume ratio or a polar product.\\
-Kim--Reisner \cite{KR}: local linear stability at the simplex
-for volume product in Banach--Mazur space. &
-Here a vertex cut costs order $h^d$ at sandwich error of order $h$.
-Linearity holds in relative symmetric difference modulo simplices.\\
-Fuglede and Fusco \cite{Fug,Fus}: isoperimetric stability.
-Groemer \cite{Gro}, Schneider \cite{Sch}: convex geometry and stability. &
-Section 7 applies classical cap geometry to cone-weighted radius
-variance, not perimeter deficit or intrinsic metrics \cite{Vit}.\\
-Barthe et al.\ \cite{BGMN}: power-ball laws.
-Norm and projection limits \cite{KPT,APT}. &
-Section 6 interpolates the fixed-power correction across $d/p$;
-this is a moment expansion, not a fluctuation theorem.\\
-Naor--Romik \cite{NR}: sphere measures and projections.
-Alonso-Guti\'errez--Bastero \cite{AB,ABP}: uniform volume on projections. &
-Section 8: a codimension transition for the total variation of a
-Haar mixture of pushforwards versus the ball, not a typical-frame
-Gaussian approximation or volume on the projected set.\\
-Kaas \cite{Kaas}, Christofides--Vaggelatou \cite{CV}:
-classical convex-order $\zeta_2$ identity. &
-The smooth formula is an application. The TV exponents
-$1$ and $3/4$ and convex-body sharpness are the claims here.\\
-\bottomrule
-\end{tabular}\par}
-\smallskip
-These comparisons identify the specific increments over the cited
-sources. They cannot certify priority against all unpublished work.
-For comparison, lower deviations via Gaussian tilts \cite{BrM},
-the isotropic constant \cite{KippIC}, typical weighted sums
-\cite{BCG} and the general concentration problems surveyed in
-\cite{BGVV} have different objectives.
-
-\clearpage
-\part*{Part I: High-Dimensional Volume-Rank Switches \& Envelopes}
-\noindent\textit{Sections 2--3.} Here $z_+^q$ means $z^q$ on $z>0$
-and zero otherwise, even for $q\le0$; $z_+=z_+^1$.
-
-\section{One loss for fixed root power in large dimension}
-Write $\gamma=1/p\in(0,1)$, $k=d\gamma$. In the radius formulation of
-\cite{one}, $r(t)=R(t^\gamma)$ with $R$ nonnegative, increasing in
-the weak sense, concave and nonzero. The layer law and coordinates are
+\section{The local problem}
+Let $Y$ be uniform on a convex body $K\subset\R^d$ with nonempty interior.
+Center and whiten by setting $X=\C(Y,Y)^{-1/2}(Y-\E Y)$. Define
 \[
- w(t)=Z^{-1}e^{-t}r(t)^d,\quad J=d\log r,\quad
- A=\V T,\quad B=\V J(T),
+ S(K)=d^{-1}\V(|X|^2)=d^{-1}\E |X|^4-d,\qquad
+ G=\frac{4(d+1)^2}{(d+3)(d+4)},\qquad \Delta(K)=G-S(K).
 \]
-\[
- x=(A-1)/d,\quad y=(1+B)/d .
-\]
-Here $T$ has density $w$ on $(0,\infty)$. For potential $V$ with
-$V^{1/p}$ convex and minimum zero, $r$ is the volume radius of
-$\{V\le t\}$ up to scale; $d\cdot x$ is the information variance and $d\cdot y$
-the log-rank variance with uniform filling of ties (products by $d$).
-An additive constant in $J$ is immaterial.
+An invertible affine change of $K$ changes the law of $X$ only by an
+orthogonal map. Chen and Klartag \cite[Cor.~1.3]{CK} proved the sharp
+upper bound $dG$ for the unnormalized variance, with attainment at the
+regular isotropic simplex. Their corollary locates the endpoint. How
+fast does the variance drop when we leave the simplex orbit?
 
-\paragraph{Imported reduction.}
-We use the compactness, plateau path, one possible break and origin
-test of \cite[Section 2, Root-convex potentials and following subsections]{one}.
-At $0<x<\gamma$ a minimum exists. Up to radius scale it must have the form
+A displacement of one supporting plane can merely change the simplex.
+Removing a vertex to the same depth can cost only the $d$th power
+of that depth. To separate the two effects define
 \[
- r(t)=\begin{cases}(c+L^\gamma)(t/L)^\gamma,&0<t<L,\\
- c+t^\gamma,&t\ge L,\end{cases}\qquad c>0,\quad L\ge0.
+ \delta(K)=\inf_T\frac{|K\triangle T|}{|K|},\qquad
+ D(K)=\inf\{\xi\ge1:T\subset K\subset z+\xi T,\ z\in\R^d\},
 \]
-The plateau is $L=0$; its $A$ increases strictly with $\lambda=d/c$
-and has positive derivative. On it subtract $d\log c$ from $J$,
-put $\Delta=\E J$, $a=\E T$, $m=B_\lambda/A_\lambda$, and define
-\begin{equation}\label{H}
- H=\Delta^2-B-m(a^2-A)-2\Delta/(1+k)-2k/(1+k)^2 .
-\end{equation}
-At fixed $A$, the right derivative of $B$ at $L=0$ is
-$-w(0)kH/(1+k)$. The finite covers of \cite{one} will not be used.
-All uniqueness statements for radii are on $t>0$ up to scale,
-with the right limit at zero, not for densities or shapes of level sets.
-
-Let $X$ be standard exponential and set
-\[
- a_L=\gamma\E X^2(L+X)^{\gamma-1},\quad V_L=\V (L+X)^\gamma,
- \qquad R_L=V_L/a_L^2.
-\]
-In this section $R_L$ is a scalar, distinct from the radius function.
-Write $M=\Gamma(1+\gamma)$, $V_0=\Gamma(1+2\gamma)-M^2$,
-$a_0=\gamma(1+\gamma)M$.
-
-\begin{thm}\label{sw}
-For each fixed $\gamma\in(0,1)$ there exists $d_0(\gamma)$ such that
-for every integer $d\ge d_0(\gamma)$, $H$ has exactly one positive
-zero. The matched plateau alone minimizes up to and including that
-zero and loses strictly thereafter, in the open range $0<x<\gamma$.
-Its transition coordinate satisfies
-\[
- x_{\rm sw}=d^{-3/2}\big(s_*+O_\gamma(d^{-1/2})\big),\quad
- s_*=\sqrt{\frac{2}{-\gamma R'_0}},\qquad
- -a_0^2 R'_0=M^2-\frac{3-\gamma}{1+\gamma}V_0>0.
-\]
-For $s=d^{3/2}x$ fixed and positive,
-\[
- d\min B=\min_{L\ge0}\{s^2 R_L+2L/\gamma\}+O_{\gamma,s}(d^{-1/2}).
-\]
-The limiting minimizer is unique: zero for $s\le s_*$ and otherwise
-the solution of $s^2R'_L=-2/\gamma$. Every minimizing knot converges
-to it. In fact for fixed $s>s_*$ the knot is unique for large $d$.
-\end{thm}
-
-\subsection{A convexity calculation}
-\begin{lem}\label{convex}
-$R'_L<0$ for $L\ge0$, $R''_L>0$ for $L>0$, and
-$\lim_{L\downarrow0}L^{1-\gamma}R''_L=2\gamma M/a_0^2$.
-\end{lem}
-\begin{proof}
-The derivative $\gamma(L+x)^{\gamma-1}$ is the Laplace transform in $x$
-of the density $\gamma u^{-\gamma}e^{-Lu}/\Gamma(1-\gamma)$.
-Integrate in $x$ from zero. Dividing the resulting covariance by
-$a_L^2$ gives
-\[
- 4R_L=\E F(U,W),\qquad
- F(u,v)=\frac{(1+u)^2(1+v)^2}{1+u+v},
- \quad \nu_L(du)\propto e^{-Lu}u^{-\gamma}(1+u)^{-3}\dd u ,
-\]
-where $U,W$ are independent with law $\nu_L$. Indeed the covariance of
-$(1-e^{-uX})/u$ and its $v$ analogue is
-$1/[(1+u)(1+v)(1+u+v)]$. Positivity justifies the integrations
-(or use independent copies for the covariance). $F$ is strictly
-increasing and convex in each variable: divide $(1+u)^2$ by
-$1+u+v$. Its mixed derivative is positive since
-$(\log F)_{uv}>0$ and both first log derivatives are positive.
-Differentiation gives $4R'_L=-2\C(F,U)<0$, also at zero since
-$F\le(1+u)(1+v)^2$ and $\nu_0$ has a second moment.
-With $\mu=\E U$, for $L>0$,
-\[
- 4R''_L=2\C(F,(U-\mu)^2)+2\E F(U,W)(U-\mu)(W-\mu).
-\]
-The last term is positive by taking differences in both variables
-against independent copies. To see the first is nonnegative, put
-$f(u)=\E F(u,W)$ and subtract from $f$ the secant through
-$\mu\pm\sqrt{\V U}$ when both points are positive.
-The residual has the sign of $(u-\mu)^2-\V U$. The secant has
-nonnegative slope and $\E(U-\mu)^3\ge0$: a decreasing density $g$
-is a mixture of uniforms on $[0,b]$ with mixing law $-b g'(b)\dd b$,
-and the third central moment is $\E[b(b-\E b)^2]/4$.
-If the lower point is nonpositive just subtract the value at the
-upper point.
-
-For $D_j=\E(L+X)^{j\gamma}$, $D'_j=D_j-L^{j\gamma}$.
-Use $V_L=D_2-D_1^2$, $a'_0/a_0=(\gamma-1)/(1+\gamma)$ and
-$|a''_L|\le C_\gamma\E X^{\gamma-1}$ near zero.
-In $V''_L$ the singular terms are $2\gamma D_1 L^{\gamma-1}$
-and $-2\gamma L^{2\gamma-1}$; the second vanishes after weighting.
-This gives both the stated limit and the formula for $R'_0$.
-\end{proof}
-
-\subsection{A uniform local chart including the singular end}
-Put $h=d^{-1/2}$, $\lambda=hu$ and on the tail use
-$J(t)=h^{-2}\log(1+h^3u t^\gamma)$; on the prefix use
-$J(L)+k\log(t/L)$. For any fixed bounded rectangles $u,L\ge0$,
-\begin{equation}\label{chart}
- (A-1)/h=u a_L+O(h),\qquad B/h^2=u^2 V_L+2L/\gamma+O(h).
-\end{equation}
-More precisely both remainders are $O_{\gamma,U,B_*}(h)$ on
-$[0,U]\times[0,B_*]$ in the norm
-\[
- \|E\|_*=\max_{0\le i,j\le2}\ \sup_{0\le u\le U,\,0<L\le B_*}
- L^{(1-\gamma)\ind_{j=2}}|\partial_u^i\partial_L^j E(u,L)|.
-\]
-Here $u=0$ is included by continuity; $j=0,1$ extend to $L=0$.
-In particular $\partial_u\partial_L E=O(h)$ without a weight.
-The rectangular range of derivatives also controls the extension
-at $u=0$ used below.
-
-Use time $x'=t-L$, cancel $e^{-L}$, and start with the tail.
-Against $e^{-x'}\dd x'$ on $x'>0$ the three integrands
-$e^J,e^JJ,e^JJ^2$ have leading expressions
-$1+hu t^\gamma,hu t^\gamma,h^2u^2t^{2\gamma}$ with errors
-of orders $h^2,h^2,h^3$, respectively, also after multiplication by
-$1,x',(x')^2$ and integration. Indeed with $z=u t^\gamma$,
-$J=h z\int_0^1(1+v h^3z)^{-1}\dd v$.
-Taylor's integral remainder in $h$ and the indicated derivatives
-are bounded after removing the stated powers by
-$C(1+t)^C e^{C t^\gamma}$ for $t\ge1$.
-For $0<t<1$ write $J=hz+h^4z^2 P(h^3z)$ with $P$ smooth
-on the relevant compact set. Taylor expansion at $J=0$ gives
-\[
- e^J-1-hz=h^2z^2P_0,\qquad e^JJ-hz=h^2z^2P_1,\qquad
- e^JJ^2-h^2z^2=h^3z^3P_2 ,
-\]
-where the $P_i(h,z)$ are smooth with bounded derivatives: the first
-two cancel their common linear term, and in the last use
-$J^2-h^2z^2=(J-hz)(J+hz)$. After removing $h^q$, $q=2,2,3$,
-each $\partial_u^i\partial_t^j$ costs at most $Ct^{q\gamma-j}$
-for $0\le i,j\le2$: differentiating in $u$ preserves every
-$t^\gamma$ factor. At fixed $x'$ this is the $L$ derivative.
-In particular the mixed bound integrates against $Ct^{\gamma-1}$
-and two time derivatives against $Ct^{\gamma-2}$ from $L$ to 1,
-giving precisely the allowed weight.
-The linear change in time variance is
-$hu\E (X^2-2X)(L+X)^\gamma=hu a_L$ by parts.
-
-For the prefix write $v=-k\log(t/L)$. Its integration element is
-\[
- \frac Lk e^{J(L)}e^{-v}
- \exp\{L(1-e^{-v/k})-v/k\}\dd v,\quad
- x'=-L(1-e^{-v/k}),\quad J=J(L)-v.
-\]
-The last exponential differs from 1 by at most $C v/k$,
-also for its first two $L$ derivatives of the difference
-(use $1-e^{-v/k}\le\min(1,v/k)$).
-For moments $J^j$, $j=0,1,2$, this gives
-$(L/k)(-1)^j j!+O(h^3)$ in the stated norm.
-The outside $L$ absorbs one singular derivative of $J(L)$;
-more explicitly the error from replacing $e^{J(L)}(J(L)-v)^j$
-by $(-v)^j$ before multiplication by $L/k$ is bounded after $i$
-$L$ derivatives by $Ch(1+v)^2 L^{\gamma-i}$ on bounded $L>0$.
-The same holds after zero, one or two $u$ derivatives since
-$\partial_u^j J(L)=O(hL^\gamma)$ for $j=0,1,2$, with each
-$L$ derivative costing $L^{-1}$. Since $\partial_u E_2=0$ for
-$E_2=\exp\{L(1-e^{-v/k})-v/k\}-1$, the bound for the integrated
-prefix error is $C(h/k)L^\gamma+C/k^2$ after $\partial_L$ and
-just $C(h/k)L^\gamma=O(h^3)$ after $\partial_u\partial_L$.
-Positive powers of $x'$ cost an additional $O(1/k)$ after integration.
-The tail mass is at least one. Products and reciprocals with
-denominators bounded below preserve this norm by Leibniz' rule:
-only one factor can receive both $L$ derivatives.
-Normalization and subtraction of the squared means give \eqref{chart}.
-
-Since $a_L$ is bounded away from zero on compact intervals, one may
-solve $(A-1)/h=s$ there for bounded $s\ge0$, allowing $u$ slightly
-negative for the formal inversion only if necessary.
-More precisely, on any such rectangle of $s,L$, extend the left side
-for $u<0$ by the quadratic Taylor polynomial in $u$ at zero, and do
-the same for $B/h^2$. The leading approximations and error bounds
-persist; choose the positive upper bound of $u$ larger than
-$\max s/a_L+1$. Take a fixed negative left endpoint, say $-1$. With
-$G=(A-1)/h$ we have $G_u\ge\min_L a_L/2>0$ for large $d$ and the
-endpoint values bracket $s$. The unique inverse satisfies
-\[
- u_L=-G_L/G_u,\qquad
- u_{LL}=-(G_{LL}+2G_{uL}u_L+G_{uu}u_L^2)/G_u .
-\]
-Substituting \eqref{chart} gives $u=s/a_L+O(h)$ first in value,
-then in first and weighted second $L$ derivatives. In composing
-$B/h^2$ the same chain rule uses $2B_{uL}u_L/h^2$; all first
-derivatives are bounded, so errors stay $O(h)$ in these norms. The resulting
-objective is
-\begin{equation}\label{obj}
- F_d(s,L)=s^2 R_L+2L/\gamma+O(h).
-\end{equation}
-We use the extension only for comparison, never as a competitor.
-For $s$ bounded away from zero the matched parameters are positive.
-At $L=0$ the inverse and objective also admit the stated errors
-after one $s$ derivative, including the mixed $s,L$ derivative
-by $u_s=1/G_u$ and $u_{sL}=-(G_{uL}+G_{uu}u_L)/G_u^2$.
-
-\subsection{Why remote knots cannot compete at this scale}
-Suppose $0<s\le S$ and a knot does as well as the plateau. Then
-$A=1+O(h)$ and $B=O(h^2)$ by \eqref{chart} on the axis.
-All constants in this paragraph may depend on $S,\gamma$.
-We claim $L=O(1)$ and $\lambda=O(h)$.
-The normalized layer density is at most one because
-$w(t+b)\ge e^{-b}w(t)$ for $b\ge0$.
-The prefix conditional density in $v$ above has logarithmic
-derivative at least $-1-1/k$, hence supremum at most 2 for large $d$.
-Its variance is bounded below by an absolute positive constant
-(an interval of length $1/4$ holds at most half the law).
-Thus prefix probability is $O(h^2)$ by conditional variance.
-
-Let $q$ be the time median. The quarter and half quantiles are on the
-tail and at least $1/4$ apart. Their $J$ values differ by $O(h)$
-by Chebyshev's inequality (or the variance about the mean).
-Hence $J'(q)=O(h)$ by concavity on the tail, and
-$w(q)\ge(1-J'(q))/2$ by integration to the right.
-Since $tJ'(t)$ increases there, $J'(t)\le 2J'(q)$ between
-$\max(L,q/2)$ and $q$. On that interval $w$ decays at least as
-$e^{-t/2}$ in density ratios. Its length is bounded by $w\le1$;
-if $L\ge q/2$ then $w(L)\ge w(q)$, and otherwise $q$ is bounded
-and
-$qJ'(q)=k q^\gamma/(c+q^\gamma)=O(h)$, so
-$J(q)=-d\log(1-qJ'(q)/k)=O(h)$.
-Thus in either case $w(L)$ is bounded below.
-Prefix probability is at least $w(L)L/(k+1)$, proving $L=O(1)$.
-Now $q=O(1)$, $q\ge1/2$ and the same formula for $qJ'(q)$ gives
-$\lambda=O(h)$, as claimed.
-
-\subsection{Controlling the entire remaining axis}
-\begin{lem}\label{outside}
-For any sequence $d\to\infty$, $\lambda/h\to\infty$, the plateau
-has $H>0$ eventually.
-\end{lem}
-\begin{proof}
-Pass to subsequences with $\lambda$ tending to zero, a positive
-finite limit, or infinity.
-
-At zero the same Taylor calculation as on the axis in \eqref{chart},
-now expanding in $\lambda$, gives
-\[
- \Delta=M\lambda+O(\lambda^2),\quad B=V_0\lambda^2+O(\lambda^3),
- \quad A=1+a_0\lambda+O(\lambda^2),\quad
- a=1+\gamma M\lambda+O(\lambda^2).
-\]
-For $0\le\lambda\le\lambda_0$ the remainders of order
-$\lambda^q$ have derivatives $O_{\gamma,\lambda_0}(\lambda^{q-r})$
-through $r=2$, uniformly for $d\ge1$. Indeed
-\[
- |\partial_\lambda^r J(t)|
- =\frac{(r-1)!\,d^{1-r}t^{r\gamma}}{(1+\lambda t^\gamma/d)^r}
- \le (r-1)!\,t^{r\gamma}\quad(r=1,2).
-\]
-The same bound for $r=3$ justifies the differentiated Taylor
-remainders by polynomial domination times $e^{-t+\lambda_0t^\gamma}$
-and mass at least one. In particular $A_{\lambda\lambda}=O(1)$,
-$B_{\lambda\lambda}=2V_0+O(\lambda)$ and $A_\lambda=a_0+O(\lambda)$.
-Thus $m=2V_0\lambda/a_0+O(\lambda^2)$ with
-$m'=(B_{\lambda\lambda}-mA_{\lambda\lambda})/A_\lambda
-=2V_0/a_0+O(\lambda)$. Inserting $a^2-A=
-\gamma(1-\gamma)M\lambda+O(\lambda^2)$ gives
-\[
- H=-a_0^2R'_0\lambda^2-2k/(1+k)^2+O_\gamma(\lambda^3+\lambda/k)
-\]
-with first derivative error $O_\gamma(\lambda^2+1/k)$.
-Thus $H/\lambda^2\to -a_0^2 R'_0>0$.
-
-At positive finite limits all moments and first derivatives converge
-by the same domination to those for $J=\lambda t^\gamma$.
-Here integration of $(tw)'$ and $(t^2w)'$ gives
-\[
- a=1+\gamma\Delta,\quad A=1+\gamma\Delta+
- \gamma^2\lambda\Delta',\qquad \lambda\Delta'=\Delta+B .
-\]
-We need a bound on $B/\Delta^2$ and the sign $A'>0$;
-$A'= \C((T-a)^2,T^\gamma)$ need not be estimated by monotonicity
-of a square. Instead, write $W=T^\gamma/\E T^\gamma$.
-Its density is proportional to
-$w^{p-1}\exp\{-b w^p+\Delta w\}$ on $w>0$,
-$b=(\E T^\gamma)^p$, strictly increasing in $\lambda$,
-as is $\Delta$. Comparing larger to smaller parameters gives
-density differences of signs $-,+,-$: there are at most two
-zeros by the log ratio and at least two by equal mass and mean.
-Integrating against the monic quadratic with these roots shows
-$B/\Delta^2$ decreases from $V_0/M^2$.
-For positivity of $A'$ directly, the time quantile velocity is
-\[
- v(t)=\frac{\int_t^\infty (z^\gamma-\E T^\gamma)w(z)\dd z}{w(t)} .
-\]
-It is strictly positive, vanishes at zero, and is increasing:
-for fixed $b_1>0$ the sign of $v(t)-b_1$ is that of the tail
-integral of $z^\gamma-\E T^\gamma+b_1(\lambda\gamma z^{\gamma-1}-1)$
-against $w$. The integrand without $w$ first decreases then increases,
-starts and ends positive, and has negative integral $-b_1 w(0)$.
-Its tail integral therefore crosses zero just once, from below.
-Consequently $A'=2\C(T,v(T))>0$ by parts (the velocity has at most
-polynomial growth at infinity).
-Multiplying the limiting $H$ by $A'/\gamma$ now gives
-\[
- (1+\gamma)(\Delta^2-B)\Delta'-(1-\gamma)\Delta B'
- \ \ge\ \Delta'[(1+\gamma)\Delta^2-(3-\gamma)B]>0
-\]
-by the ratio comparison and Lemma~\ref{convex}.
-
-Finally let $n$ be the mode, so $n=k n^\gamma/(c+n^\gamma)$,
-$\tau=n/k\in(0,1)$. Then $\lambda=n^{1-\gamma}/[\gamma(1-\tau)]$,
-so $n\to\infty$: if $\tau\ge1/2$ then $n\ge d\gamma/2$,
-and if $\tau<1/2$ then $n^{1-\gamma}>\gamma\lambda/2$. For $z=t/n$, the log density relative to the mode is
-$n\phi_\tau(z)$, where
-\[
- j_\tau(z)=\frac{\log(1+\tau(z^\gamma-1))}{\gamma \tau},\qquad
- \phi_\tau(z)=j_\tau(z)-z+1,\quad \kappa=1-\gamma+\gamma \tau .
-\]
-At $\tau=0$ use the continuous limit. At $z=1$, $j'_\tau=1$,
-$\phi_\tau''=-\kappa$. Uniformly in $0\le \tau\le1$,
-\begin{equation}\label{lap}
- A=n/\kappa+O(1),\quad B=n/\kappa+O(1),\quad a=n+O(1),
- \quad\Delta=-d\log(1-\tau)+O(1)\quad(\tau<1).
-\end{equation}
-In the first two estimates the errors have bounded $\tau$ derivatives
-and $O(1/n)$ partial $n$ derivatives, treating $n,\tau$ as independent.
-
-Here are details for the differentiated estimates. Put $\eta=n^{-1/2}$
-and $z=1+\eta v$. Take the first two moments of $v$ and
-$j_\tau(1+\eta v)/\eta$ against $\exp(\phi_\tau(1+\eta v)/\eta^2)$,
-dividing by the mass. These are the centered-at-mode variables
-before multiplication by $\sqrt n$. With an even smooth cutoff in
-$z-1$ equal to one near zero and supported in $|z-1|<1/2$,
-the integrals extend twice continuously differentiably in $\eta$
-through zero, also after one $\tau$ derivative. Indeed Taylor's
-integral formulas for $\phi_\tau/(z-1)^2$ and $j_\tau/(z-1)$ give
-polynomial times $e^{-c_0v^2}$ bounds on all these differentiated
-integrands since the curvature is uniformly negative there.
-Off the cutoff use $z$ as variable. On bounded sets separated from
-1, strict concavity gives $\phi_\tau\le-c_1<0$ uniformly
-(use monotonicity near 0); at infinity
-$j_\tau\le(z^\gamma-1)/\gamma$ gives $\phi_\tau\le-z/2$ eventually.
-Near zero $|j_\tau|\le C(1+|\log z|)$ and
-$|\partial_\tau j_\tau|\le C(1+|\log z|+z^{-\gamma})$,
-by splitting at $\tau=1/2$ and using the integral formula for the
-logarithm below that value. These bounds are integrable even with
-fixed log powers; at infinity polynomial bounds suffice.
-The omitted terms and the indicated derivatives are thus exponentially
-small up to powers of $\eta^{-1}$. At zero the two scaled variables
-both equal $v$ under a centered Gaussian of variance $1/\kappa$.
-Reflection in $v$ makes their variances even, their means odd.
-Thus for either scaled variance $V$,
-$V-1/\kappa=O(\eta^2)$, $V_\eta=O(\eta)$ and
-$\partial_\tau(V-1/\kappa)=O(\eta^2)$, uniformly by Taylor's formula.
-This proves \eqref{lap}: at fixed $\tau$,
-\[
- \partial_n[n(V-1/\kappa)]
- = V-1/\kappa-(\eta/2)V_\eta=O(n^{-1}).
-\]
-
-Along the actual path $d\tau/dn=\tau/n$ at fixed $d$, so both variance
-derivatives equal $(1-\gamma)/\kappa^2+O(1/n)$ and $m=1+O(1/n)$.
-But $\Delta\ge n/\gamma-O(1)$, whereas $a=n+O(1)$.
-Even if $\Delta/n$ is unbounded, $2\Delta/(1+k)=o(\Delta^2)$.
-Dividing \eqref{H} by $\Delta^2$ gives lower limit at least
-$1-\gamma^2>0$.
-\end{proof}
-
-\begin{proof}[Proof of Theorem~\ref{sw}]
-On bounded $u=\lambda/h$, the small-$\lambda$ expansion in
-Lemma~\ref{outside}, including its $C^2$ control of $A,B$ for
-the quotient derivative $m'$, gives in $C^1$ (since
-$\partial_u=h\partial_\lambda$),
-\[
- H/h^2=-a_0^2 R'_0 u^2-2/\gamma+O(h).
-\]
-On each sufficiently large fixed window the limiting derivative
-is positive near its simple positive zero, and the signs away
-from that neighborhood persist uniformly. An extra zero along
-a growing sequence of dimensions would have a bounded subsequence
-in $u$ or escape to infinity, excluded by Lemma~\ref{outside}. The axis chart
-gives the asserted $x_{\rm sw}$ for this zero. Beyond it the origin
-test excludes the plateau. At or below it $s$ stays bounded.
-All competing minimizers lie in a single compact chart by the
-localization above: a detached competitor doing at least as well
-would obey the same bounds, and strict $G_u>0$ leaves just one
-branch at each $L$. On this chart $F_d(s,\cdot)$ is strictly convex
-for $s$ bounded away from zero: multiply its second derivative by
-$L^{1-\gamma}$ and use Lemma~\ref{convex} and \eqref{obj}.
-For sufficiently small $s$ its first derivative is positive throughout
-since $R'_L$ is bounded on this interval. Even for tiny positive $s$,
-strict $u$-monotonicity on the extended box forces $u(s,L)=u_{\rm comp}$
-for every genuine competing pair $(u_{\rm comp}\ge0,L>0)$ there and
-$u(s,0)=u_{\rm plat}>0$, so integrating $\partial_L F_d(s,\cdot)>0$
-over $[0,L]$ directly compares the genuine endpoint objectives
-even if some intermediate inverses are negative.
-The origin test gives nonnegative right derivative at zero before
-and at the switch, proving uniqueness there. For fixed positive $s$,
-enlarge the compact interval to include the minimizer of the
-limiting objective, which is coercive and strictly convex.
-All parameters along it are feasible for large $d$ by inversion.
-Uniform convergence with the stated error and strict convexity give
-the remaining assertions. This eventual uniqueness at fixed $s>s_*$
-does not give uniqueness at every supercritical $x$, or an onset
-uniform in $p$.
-\end{proof}
-
-\section{Matched log-concave envelopes}
-Here the potential itself is convex. Use \cite[Sharp envelopes]{one}:
-at the lower boundary ($e=1,j=1$) take $W$ of gamma shape $d+1$
-conditioned above a cutoff; at the upper ($e=-1,j=0$) take gamma
-shape $d$ conditioned below a cutoff. Rate is one. With
-$U=e(W-d)/\sqrt d$ the condition is $U\ge z$, and
-\[
- x=\V U-j/d,\qquad y=\V(\sqrt d\log(W/d))+j/d .
-\]
-These are attained by $r(t)=c+t$ and $r(t)=\min(t,l)$ respectively,
-with cutoffs $c,l$ for $W$. For instance use radial potentials
-$(|x'|-c)_+$ and $|x'|$ on $|x'|\le l$ (infinite outside).
-
-Use the normal law restricted to $[z,\infty)$ for the following
-moments of $U$. Write $C_{ab}=\C(U^a,U^b)$, $v=C_{11}$,
-$P_j(U)=U^3/3+(j-1)U$ and
-$D_{ab}=\C((U^a-\E U^a)(U^b-\E U^b),P_j(U))$.
-Primes denote $z$ derivatives.
-\begin{thm}\label{rank}
-Uniformly for $x$ in compact subsets of $(0,1)$, evaluate the
-coefficients at the unique $z$ with $v(z)=x$. Then
-\[
- y_e(x)=x-\frac{e C_{12}}{\sqrt d}
- +\frac{2j+C_{22}/4+2C_{13}/3-D_{12}+C'_{12}D_{11}/v'}d
- +O(d^{-3/2}).
-\]
-Both graphs converge uniformly to the diagonal on $[0,1]$.
-At zero $y=1/d$, and at one $y=1+1/(2d)+O(d^{-2})$.
-\end{thm}
-\begin{proof}
-Normal tail differentiation gives $v'=\varphi(z)
-(v-(\E U-z)^2)/\overline\Phi(z)<0$, with the standard normal
-density and survival. Indeed the residual survival is strictly
-log-concave (its hazard increases since the Mills ratio
-$\int_0^\infty e^{-zt-t^2/2}\dd t$ decreases), so its value
-at a sum is less than the product; integrate in both arguments.
-The limits of $v$ are 1 and 0, the latter by exponential domination
-of the residual for $z>0$.
-
-Put $h=d^{-1/2}$. Relative to the Gaussian the unnormalized density
-is, up to a constant, $1+ehP_j+O(h^2)$ in every fixed polynomially
-weighted integral, by expanding
-$(d+j-1)\log(1+ehu)-e u/h$. For precision, on $|u|\le h^{-1/8}$
-the unnormalized error against Lebesgue measure is bounded by
-$Ch^2(1+|u|^8)e^{-u^2/2}$. On $1/2\le W/d\le3/2$ outside
-that window strict curvature gives a Gaussian tail. Beyond this
-range put $r=W/d$; the kernel is
-$r^{j-1}\exp[d(\log r-r+1)]$. Split off half the exponent for
-exponential smallness and use the other half with $d/2\ge2$
-for integrability, also with any fixed powers of $\log r$ and $r$.
-All estimates are uniform on compact cutoffs, with denominators
-bounded below. Thus the conditioned covariances at a fixed cutoff
-are $C_{ab}+ehD_{ab}+O(h^2)$. Bracketing by nearby fixed cutoffs
-and expanding $x$ gives actual cutoff
-$z_d=z-ehD_{11}/v'+O(h^2)$. Subtract $x$ from $y$ using
-$e\sqrt d\log(W/d)=U-ehU^2/2+h^2U^3/3+O(h^3|U|^4)$
-on the central window; the preceding estimates handle its complement.
-Inserting $z_d$ yields the formula, in particular the positive sign
-of $C'_{12}D_{11}/v'$. As a check let $c_{2,e}$ denote the coefficient
-of $1/d$. The exact invariant is
-\[
- c_{2,+}-c_{2,-}=2(1-x).
-\]
-Indeed the difference in $P_j$ is $U$. Tilting the truncated normal
-by $\exp(tU)$ translates it by $t$ and moves its pretranslation
-cutoff to $z-t$. The changes in $D_{11},D_{12}$ are therefore
-$-v'$ and $2v-C'_{12}$, respectively.
-
-The endpoints follow from \cite{one} and
-$d\psi_1(d)=1+1/(2d)+O(d^{-2})$ by the trapezoid rule for
-$\sum_{i\ge0}(d+i)^{-2}$. For uniform convergence it suffices that
-each ordinate is increasing in $x$. The log-gamma density is strictly
-log-concave, proportional to $\exp((d+j)t-e^t)$.
-For either one-sided conditioning, differentiating its variance
-with respect to the moving boundary and using the same strict residual
-inequality (reflect for left tails) shows it increases as the tail
-restriction is relaxed. The time variances have the same ordering by
-the gamma charts. A fixed finite mesh and monotonicity finish.
-\end{proof}
-This result does not assert a uniform second-order remainder near the
-endpoints or a support chart for negative powers.
-
-\paragraph{A boundary check.}
-For $x=3/d$ on the lower chart, $d\cdot y\to2$ but $d$ times the
-displayed approximation tends to $6-2\sqrt3$. Indeed at cutoff $rd$,
-$r>1$, the excess density is proportional to
-$e^{-s}(1+s/(rd))^d\le e^{-(1-1/r)s}$.
-Its variance tends to $(r/(r-1))^2$; bracketing the target 4
-forces the matched $r\to2$. The same domination applied to
-$d\log(1+s/(rd))$ gives $d^2\V\log W\to1$.
-For the normal excess $q=z(U-z)$ expand its density proportional to
-$e^{-q-q^2/(2z^2)}$ using exponential moments. This gives
-$v\sim z^{-2}$, $C_{12}\sim2/z$, $v'\sim-2/z^3$,
-$C'_{12}\sim-2/z^2$, $D_{11}\sim2/z$,
-$(D_{12},C_{22},C_{13})\to(4,4,3)$, hence $c_{2,+}\to3$.
-The expansions can be differentiated in $1/z$ under exponential
-domination.
-
-\clearpage
-\part*{Part II: Affine-Invariant Thin-Shell Local Stability, Polytope Cuts \& Projected Marginals}
-\noindent\textit{Sections 4--8.} We start afresh with uniform laws;
-Part I is not a prerequisite. In this part $z_+^q$ is $z^q$ on $z>0$
-and zero elsewhere, including when $q\le0$.
-
-\section{Local stability at the simplex}
-For $Y$ uniform on a convex body $K\subset\R^d$ let
-$X=\C(Y,Y)^{-1/2}(Y-\E Y)$, using matrix covariance, and write
-\[
- S(K)=\V(|X|^2)/d=\E|X|^4/d-d .
-\]
-This is $S_2$ in \cite{six}. Define two affine invariant errors
-\[
- \delta(K)=\inf_T |K\mathbin\triangle T|/|K|,\qquad
- D(K)=\inf\{\xi\ge1:T\subset K\subset z+\xi T\},
-\]
-over full dimensional simplices $T$, and translations $z$ in the second.
-Set $G=4(d+1)^2/((d+3)(d+4))$.
+where $T$ runs over all full-dimensional simplices, without a volume
+constraint. Here $|\cdot|$ on sets denotes volume in their affine span
+when the dimension is specified. Both errors are affine invariant.
 
 \begin{thm}\label{simplex}
-For each $d\ge2$ there exist $c_d,C_d,\epsilon_d>0$ such that when
-$D(K)-1<\epsilon_d$,
+For each $d\ge2$ there exists $\epsilon_d>0$ such that whenever $D(K)-1<\epsilon_d$,
+\begin{equation}\label{main}
+ B_d(D(K)-1)^d\le\delta(K),\qquad
+ \frac{\kappa_d}{2d}\delta(K)\le\Delta(K)\le\frac{2M_d}{d}\delta(K).
+\end{equation}
+One may take, with $N=(d+1)(d+2)$, $b_T=d+G$,
+\begin{align*}
+ a_d&=\frac1{80d},&
+ \kappa_d&=\frac{4a_d^2 N}{3(d+3)(d+4)},\\
+ M_d&=(d(d+2)+b_T)^2+db_T,&
+ V_d&=\frac{\sqrt{d+1}\,N^{d/2}}{d!},\\
+ r_0&=\tfrac12\sqrt{(d+2)/d},&
+ R_0&=2\sqrt{d(d+2)},\\
+ B_d&=\frac{|B_2^d|}{2V_d}\left(\frac{r_0^2}{16R_0}\right)^d .
+\end{align*}
+The guaranteed lower slope satisfies
 \[
- c_d(D(K)-1)^d\le C_d\delta(K)\le G-S(K)
- \le C_d^{-1}\delta(K).
+ \frac{\kappa_d}{2d}=\frac{(d+1)(d+2)}{9600d^3(d+3)(d+4)}
+ \sim\frac1{9600d^3}.
 \]
-In particular the simplex orbit is a strict local maximum among all
-convex bodies modulo affine equivalence, hence also with at most
-$d+2$ facets. With at most $d+1$ facets there is only one orbit.
-The power $d$ cannot be reduced even with at most $d+2$ facets.
+The neighborhood size $\epsilon_d>0$ is existential. The power $d$
+in the resulting lower bound for $\Delta$ cannot be reduced, even for
+polytopes with at most $d+2$ facets.
 \end{thm}
 
-The necessity of this power is due to Paper 06 \cite[\S5]{six}.
-The point here is its local sufficiency for \emph{all} nearby convex
-bodies in each $d\ge2$, via the stronger linear comparison in
-$\delta$. Compare the different functional in \cite{KR}. The global
-benchmark of \cite[Cor.~1.3]{CK} is not an input.
+Thus the simplex is a strict local maximum modulo affine maps. A bounded
+polytope with at most $d+1$ facets is already a simplex by polarity.
+The two sides in $\delta$ also preclude any other two-sided power.
+One can detect this same error in any fixed rank $1\le k<d$:
+the total variation distance between the rotationally averaged
+marginals of the whitened body and simplex is locally comparable
+to $\delta(K)$ (Corollary~\ref{observable}).
+Compare Kim and Reisner's linear result in Banach--Mazur distance
+for the volume product \cite{KR}: the objective and the small parameter
+both matter here. The vertex obstruction, the leading face coefficient,
+the cone identity and the power-ball formula are prior results
+\cite{prior}; we derive what we need, including the sharpness example.
+Neither the global inequality nor a classification of its equality
+cases is used.
 
-\subsection{A positive representation on every face}
-Take the regular isotropic simplex $T$, vertices
-$\sqrt{(d+1)(d+2)}(e_i-\mathbf1/(d+1))$ in the zero-sum subspace.
-Put $N=(d+1)(d+2)$, $b_T=d+G$, and
-\[
- H_T(s)=s^2-2b_T s+d b_T,\qquad s=|x|^2=N\sum_i\lambda_i^2-(d+2)
-\]
-in barycentric coordinates. The value $S(T)=G$ and this influence
-polynomial are from \cite{six}. Indeed, in bounded support, with
-$\tau_T=|K\triangle T|/|T|$, the expansion is
-\begin{equation}\label{influence}
- d(S(K)-G)=|T|^{-1}\int(\ind_K-\ind_T)H_T(|x|^2)\dd x+O_d(\tau_T^2).
+\paragraph{What must be controlled.}
+Kipp's description of polytope perturbations \cite[\S6]{Kipp} gives
+signed densities on all open faces. It does not give a sign for their
+pairing with a prescribed fourth-moment polynomial. Indeed, the
+polynomial changes sign even on a facet. Two steps are needed.
+First, an integration by parts converts the pairing into curvature
+and bounds the error after affine fitting. Second, one must show that
+the fitted graphs really improve the approximating simplex in volume.
+A weak limit of signed measures alone does not imply this. We prove
+a norm limit for every affine fit, including on neighborhoods of
+the skeleton. This identifies the lower slope in the metric in which
+the tangent calculation takes place.
+
+\paragraph{Boundary tests.}
+Sections~\ref{sec:cuts} and~\ref{sec:power} compare concentrated cuts
+and distributed changes of the boundary, using the cube and cross-polytope
+as controls for the effects of covariance. Sections~\ref{sec:ball}
+and~\ref{sec:proj} use one scalar, the cone variance, to express both
+the loss from the simplex and the excess over the ball. In particular
+Corollary~\ref{observable} transfers \eqref{main} to observations in
+each lower dimension. At the ball the corresponding upper power
+depends on the codimension.
+
+\section{Testing the boundary of the simplex}
+\subsection{The rewhitened first variation}
+Take $T$ with vertices $\sqrt N(e_i-\mathbf1/(d+1))$ in the zero-sum
+subspace of $\R^{d+1}$. Edge Gram determinants give $|T|=V_d$;
+the circumradius is $\sqrt{d(d+2)}$ and the inradius is its quotient
+by $d$. For uniform barycentric coordinates $\lambda$ on a face with
+$m$ vertices we use
+\begin{equation}\label{dir}
+ \E\prod_{i=1}^m\lambda_i^{j_i}
+ =\frac{\prod_i j_i!}{(m)_{\sum j_i}},\qquad
+ (m)_n=m(m+1)\cdots(m+n-1),\quad (m)_0=1.
 \end{equation}
-On a fixed ball containing $T$ this follows by differentiating the
-normalized fourth moment in the raw moments up to order four:
-$\E sX=0,\ \E sXX^\top=b_T I$ by permutation symmetry, so centering
-contributes zero and the inverse covariance contributes
-$-2b_T(s-d)$, added to $s^2-d b_T$. Smoothness near identity gives
-the quadratic error. The same calculation applies to other isotropic
-bodies with the two moment symmetries, using their own $b_K=d+S$.
+This follows by successive beta integrals. In particular for
+$q=\sum\lambda_i^2$ the first two moments are $2/(m+1)$ and
+$4(m+5)/[(m+1)(m+2)(m+3)]$. On $T$ we have
+\[
+ s=|x|^2=Nq-d-2,\qquad H_T(s)=s^2-2b_T s+d b_T .
+\]
+Taking $m=d+1$ gives $\E s=d,\ \E s^2=db_T$ and $S(T)=G$.
+Permutation invariance gives zero mean and covariance $I$, since
+a permutation-invariant matrix is scalar on the zero-sum space.
+Likewise $\E sX=0$ and $\E sXX^\top=b_T I$.
+
+Let $\dd\nu=(\ind_K-\ind_T)\dd x/V_d$ and
+$\tau_T=\int\dd|\nu|$. Write $p,v,A$ for the integrals of
+$1,x,xx^\top$ against $\nu$. On a fixed ball containing both bodies
+these are $O_d(\tau_T)$ (with dependence on the radius understood).
+The covariance is $(I+A)/(1+p)-vv^\top/(1+p)^2$, so its inverse is
+$I+pI-A+O_d(\tau_T^2)$. Squaring the centered quadratic form,
+the term linear in $v$ integrates to zero. The inverse contributes
+$2b_T(dp-\tr A)$ and the mass normalization contributes $-db_Tp$.
+Consequently
+\begin{equation}\label{influence}
+ d(S(K)-G)=\int H_T(|x|^2)\dd\nu+O_d(\tau_T^2).
+\end{equation}
+The error is uniform for small $\tau_T$ by the inverse matrix series
+and bounded fourth moments. The same formula holds around an isotropic
+body with these moment symmetries, using its own $b=d+S$ and volume.
+
+\subsection{A quantitative estimate on each face}
+Let $\sigma_F$ be uniform probability on the relative interior of a
+proper nonempty face $F$ with $m$ vertices and codimension $r=d+1-m$.
+Let $\mathcal L_F$ consist of all affine functions on a facet, and
+only the zero function otherwise.
 
 \begin{lem}\label{matrix}
-On a face with $m$ vertices let $r=d+1-m$ be its codimension.
-Use uniform probability on its relative interior.
-For $r=1$ let $f$ be integrable convex, of either sign.
-For $r\ge2$ let $f\ge0$ be integrable with $f^{1/r}$ convex.
-Then
-\[
- \int f H_T(s)\ge0 .
-\]
-Equality requires an affine $f$ on a facet and $f=0$ on smaller faces;
-these conditions suffice.
+For $r=1$ let $f$ be integrable and convex, of either sign.
+For $r\ge2$ let $f\ge0$ be integrable with $f^{1/r}$ convex. Then
+\begin{equation}\label{coercive}
+ \int_F f H_T(s)\dd\sigma_F
+ \ge \kappa_d\inf_{L\in\mathcal L_F}\int_F|f-L|\dd\sigma_F .
+\end{equation}
+Equality holds in \eqref{coercive}, with both sides zero, precisely
+when $f$ agrees with a member of $\mathcal L_F$ on
+$\operatorname{relint} F$ up to $\sigma_F$-null sets.
 \end{lem}
 \begin{proof}
-On the positive orthant of $\R^m$ write $l=\sum x_i$,
-$Q=\sum x_i^2$, $F(x)=l^r f(x/l)$.
-This function is convex by perspective and, for $r>1$, composition
-with an increasing convex power on the nonnegative half-line.
-Consider the positive definite matrix
+\emph{The positive matrix.}
+On the positive orthant of $\R^m$ put $\ell=\sum x_i$,
+$Q=\sum x_i^2$ and $U(x)=\ell^r f(x/\ell)$. This is convex:
+take the perspective of $f$ on facets, and the $r$th power of
+the nonnegative perspective of $f^{1/r}$ otherwise. With
+$\dd\gamma=e^{-\ell}\dd x$, set
 \[
- P_{ij}=x_i^2 x_j^2+4\ind_{i=j}x_i^3 .
+ P_{ij}=x_i^2 x_j^2+4\ind_{i=j}x_i^3,\qquad
+ \mathcal E=\sum_i\int e^{-\ell} x_i^3\dd D_{ii}U .
 \]
-The key cancellation is
-\[
- e^l\sum_{ij}\partial_{ij}(e^{-l}P_{ij})
-   =Q^2-4lQ+4l^2-16Q+24l .
-\]
-The rank-one term alone gives
-$(Q-2l)^2-4\sum x_i^3+8Q$.
-Evaluate $\int F\sum\partial_{ij}(e^{-l}P_{ij})\dd x$.
-By parts this equals $\int e^{-l}P:dD^2F\ge0$.
-For justification, first insert into the matrix a product of smooth
-coordinate cutoffs vanishing below $\varepsilon$ and above $2B$,
-equal to one on $[2\varepsilon,B]$ in each coordinate.
-Derivatives of order $j=1,2$ cost $C x_i^{-j}$. Each term after
-two derivatives is bounded by $e^{-l}$ times a polynomial in $l$
-with nonnegative coefficients independent of the cutoffs, because
-each differentiated coordinate has sufficient powers.
-This is integrable against $|F|$ by homogeneity. On the Hessian side
-take nested monotone cutoffs; the distributional Hessian is a positive
-matrix measure. Thus zero forces $D^2F=0$ on every interior compact,
-so $F$ is affine. Homogeneity gives exactly the equality cases.
-
-For clarity, radial integration uses $m+r=d+1$.
-After division by $\Gamma(d+5)/(m-1)!$, the divergence integral is
-the uniform face integral of $f$ times
+The Hessian is a positive matrix measure. The coefficients are chosen
+so that the cubic terms cancel:
+\begin{align*}
+ \sum_{ij}(\partial_i-1)(\partial_j-1)(x_i^2x_j^2)
+  &=(Q-2\ell)^2-4\sum_i x_i^3+8Q,\\
+ 4\sum_i(\partial_i-1)^2 x_i^3
+  &=4\sum_i x_i^3-24Q+24\ell .
+\end{align*}
+Pairing their sum with $U$ and integrating twice by parts gives
+\begin{equation}\label{energy}
+ 4\mathcal E\le\int e^{-\ell}P:\dd D^2U
+ =\frac{\Gamma(d+5)}{(m-1)!\,N^2}\int_F fH_T(s)\dd\sigma_F .
+\end{equation}
+Indeed the radial density before applying the polynomial is
+$e^{-\ell}\ell^{m+r-1}/(m-1)!$ times $f\dd\sigma_F$. Using $m+r=d+1$
+and $q=Q/\ell^2$, the resulting polynomial after division by
+$\Gamma(d+5)/(m-1)!$ is
 \[
  q^2-\frac{4(d+7)}{(d+3)(d+4)}q+
  \frac{4(d+8)}{(d+2)(d+3)(d+4)}
- =H_T(Nq-d-2)/N^2,\qquad q=Q/l^2 .
+ =H_T(Nq-d-2)/N^2 .
 \]
-This proves the lemma, including a point face.
+This also covers $m=1$. To justify the integrations, multiply the
+matrix by smooth product cutoffs on $\varepsilon<x_i<2B$, equal to
+one for $2\varepsilon\le x_i\le B$. Derivatives of order $j\le2$
+cost $C x_i^{-j}$. The differentiated coefficients are dominated by
+$e^{-\ell}$ times a polynomial in $\ell$ since the corresponding
+coordinate powers cancel. Use radial integrability against $|U|$ and
+monotone cutoffs on the positive Hessian side. In particular
+$\mathcal E$ is finite. Strict positivity of $P$ in the interior
+forces an affine lift if the pairing vanishes; conversely a
+linear lift has zero Hessian. By homogeneity an affine lift is linear
+for $r=1$ and zero for $r\ge2$.
+
+\emph{Fitting a plane away from the coordinate hyperplanes.}
+Write $a=a_d$, $C=(a,\infty)^m$. For $r\ge2$ put $W=U$.
+For $r=1$ let $b$ be the mean of $\nabla U$ under $\gamma$
+conditioned on $C$, and put $W=U-b\cdot x$. Tangent planes of a
+convex one-homogeneous function are linear, so $W\ge0$ everywhere.
+The derivatives are integrable on $C$ even with polynomial weights,
+by bounding them with difference quotients of step $a/2$ and
+translating the integrals. Euler's identity and independence of the
+shifted exponentials on $C$ give, for $r=1$,
+\begin{equation}\label{core}
+ \int_C W\dd\gamma
+ =\sum_i\int_C(x_i-a-1)\partial_i U\dd\gamma
+ =\sum_i\int_C e^{-\ell}(x_i-a)\dd D_{ii}U
+ \le a^{-2}\mathcal E .
+\end{equation}
+For the second equality, on each line integrate the monotone derivative
+against $(t-1)e^{-t}$ with $t=x_i-a$. The tail primitive is $te^{-t}$;
+the constant right derivative at zero contributes nothing.
+The identity follows by integrating the positive increments and then
+slicing, so a kink at $x_i=a$ costs zero.
+
+\emph{Recovering mass at the coordinate hyperplanes.}
+The diagonal weight $x_i^3$ degenerates too fast to use an unweighted
+Hessian estimate there. Instead, for fixed $x$ retain coordinate $i$
+independently with probability $x_i/(a+x_i)$ and set the others to zero.
+Write $J$ for the retained set, $I=J^c$, $x_J$ for the resulting vector
+and $w_I$ for the probability of this choice. For any positive
+semidefinite matrix $A$,
+\[
+ \sum_I w_I x_J^\top A x_J
+ \le \left(\sum_i\frac1{a+x_i}\right)\sum_i x_i^3 A_{ii}
+ \le (m/a)\sum_i x_i^3 A_{ii},
+\]
+by weighted Cauchy--Schwarz before averaging. We apply this to the
+Hessian of $W$, which is that of $U$, using a trace measure.
+
+Put $E_I=\sum_{i\in I}x_i\partial_i$. Homogeneity gives, in distributions,
+\[
+ x_J^\top D^2W x_J=(r-E_I)(r-1-E_I)W .
+\]
+The adjoint of $-x_i\partial_i$ in $\gamma$ is
+$L_i=x_i\partial_i+1-x_i$. Thus the integral of the averaged form is
+$\int W A_*\dd\gamma$, where
+\begin{align*}
+ A_*&=\sum_I(r+\textstyle\sum_{i\in I} L_i)
+              (r-1+\textstyle\sum_{i\in I} L_i)w_I\\
+ &=r(r-1)+\sum_i[(2r-1)L_i+L_i^2]\pi_i
+       +2\sum_{i<j}(L_i\pi_i)(L_j\pi_j),\qquad
+       \pi_i=\frac a{a+x_i}.
+\end{align*}
+Here summing over the unused choices gives one; the derivative in
+each selected coordinate acts on its omission probability. The
+averaged form is integrable by the energy bound. For the preceding
+product cutoff $\eta$, Euler derivatives through order two are
+uniformly bounded, as are those of $\pi_i$. Since $x_i\pi_i\le a$
+and $x_i^2\pi_i\le a\ell$, we have $L_i(\eta\pi_i)=O(1)$ and
+$L_i^2(\eta\pi_i)=O(1+\ell)$. Mixed terms are bounded, so radial
+integrability of $(1+\ell)W$ against $\gamma$ gives dominated convergence.
+Direct differentiation yields
+\[
+ L_i\pi_i=\pi_i^2-x_i\pi_i,\qquad
+ [(2r-1)L_i+L_i^2]\pi_i
+ =2(r-1)\pi_i^2+2\pi_i^3-2r x_i\pi_i-2x_i\pi_i^2+x_i^2\pi_i .
+\]
+The mixed terms need not be estimated pair by pair. Write
+$l_i=L_i\pi_i$. Since $0<\pi_i<1$ and $0<x_i\pi_i\le a$,
+$l_i^2\le\pi_i^4+(x_i\pi_i)^2\le\pi_i^4+a^2$. Hence
+\[
+ 2\sum_{i<j}l_i l_j=\left(\sum_i l_i\right)^2-\sum_i l_i^2
+ \ge-\sum_i\pi_i^4-ma^2 .
+\]
+Using $2\pi_i^3-\pi_i^4\ge\pi_i^3$ and $x_i\pi_i^2\le a$ gives
+\begin{align*}
+ A_*&\ge r(r-1)+\sum_i\pi_i^3-B,\\
+ B&=2(r+1)ma+ma^2\le\frac{2(r+1)}{80}+\frac1{6400d},
+\end{align*}
+since $m=d+1-r\le d$. For $r\ge2$,
+\[
+ r(r-1)-B\ge 2-\frac6{80}-\frac1{12800}>1
+\]
+because $r(r-1)-2(r+1)/80$ increases for $r\ge2$ and $d\ge2$.
+Thus $\int W\dd\gamma\le(m/a)\mathcal E\le3a^{-2}\mathcal E$
+since $ma\le1/80$. For $r=1$ we have
+\[
+ B\le\frac4{80}+\frac1{12800}<\frac1{16}.
+\]
+Off $C$ some $\pi_i\ge1/2$, so $A_*\ge1/16$ there and
+$A_*\ge-1/16$ on $C$. Since $W\ge0$, splitting the integral of
+$W A_*$ and using \eqref{core} yields
+\[
+ \int W\dd\gamma\le(16m/a+2/a^2)\mathcal E\le3a^{-2}\mathcal E ,
+\]
+where $16ma\le1/5$. In both cases the last bound is strict if
+$\mathcal E>0$.
+Finally $W=\ell^r(f-L)(x/\ell)$ for an admissible $L$ with $f-L\ge0$.
+Radial integration on the left gives $\Gamma(d+1)/(m-1)!$ times
+its face norm. Combining with \eqref{energy} gives \eqref{coercive}
+since $4a^2N^2/[3(d+1)_4]=\kappa_d$. If $\mathcal E=0$ the
+fitted residual vanishes almost everywhere.
 \end{proof}
 
-\subsection{Eliminating affine tangents}
-We record the compactness detail that weak limits alone can miss.
-Suppose $K_i\to T$ in Hausdorff distance and
-$t_i=|K_i\triangle T|\to0$, $t_i>0$. Along a subsequence the measures
-$\mu_i=(\ind_{K_i}-\ind_T)\dd x/t_i$ converge weakly on a common
-compact set. On any compact subpatch of the relative interior of a
+\section{The quotient by moving simplices}
+We use the following precise part of Kipp's theorem
+\cite[Def.~6.1, Lems.~6.2, 6.5, 6.9, 6.15 and Props.~6.7, 6.17]{Kipp}.
+For a sequence as below the weak limit is supported on the boundary
+and has density $g_F$ against Euclidean volume on each relatively open
+face. Proposition 6.7 gives concavity on facets. Lemmas 6.9 and 6.15
+give nonpositivity and absolute continuity on smaller faces; Proposition
+6.17 gives convexity of $(-g_F)^{1/r}$ there. Thus $-g_F$ is precisely
+of the type in Lemma~\ref{matrix}. For the coconvex background see
+\cite{KT,SchC}.
+
+\begin{lem}\label{fit}
+Suppose convex bodies $K_i\to T$ in Hausdorff distance,
+$t_i=|K_i\triangle T|>0$, and
+$\mu_i=(\ind_{K_i}-\ind_T)\dd x/t_i$ converges weakly to $\mu$.
+For any affine functions $l_F$ on the facets let $T_i(l)$ be obtained
+by replacing the supporting planes by the outward normal graphs of
+$t_i l_F$. Then for all sufficiently large $i$ these are simplices and
+\begin{equation}\label{tangent}
+ \lim_i\frac{|K_i\triangle T_i(l)|}{t_i}
+ =\sum_{F\ {\rm facet}}\int_F |g_F-l_F|\dd V_F
+    +|\mu|(\mathcal S),
+\end{equation}
+where $\mathcal S$ is the union of faces of codimension at least two
+and $V_F$ denotes face volume (counting measure for a point).
+\end{lem}
+\begin{proof}
+Volume continuity gives $t_i\to0$; the supports are in a common
+compact set, so the contrast multipliers $1/t_i$ satisfy the stated
+hypotheses of \cite{Kipp}. The intersections of every $d$ of the
+new planes vary by $O(t_i)$, the opposite inequalities stay strict
+at those vertices and the normals still positively span. This gives
+the simplex assertion.
+
+On any compact subpatch of the relative interior of a
 facet, the signed outward height of $\partial K_i$ along the facet
 normal is a concave function $h_i$ for large $i$. Indeed a fixed short
 inward translate of a slightly larger patch lies in $K_i$ by support
@@ -805,94 +400,163 @@ codimension-two skeleton: each outer strip has width $O(t_i)$
 and the corresponding projected neighborhood in the facet plane
 has measure $O(\eta+t_i)$ for $0<\eta<1$.
 
-If the limit is affine density $g_F$ on each facet and zero elsewhere,
-let $T_i$ be the intersection of the half-spaces obtained by replacing
-each facet plane by the graph of $t_i g_F$ over its plane. For large $i$
-this is a simplex: intersections of each $d$ planes vary continuously
-and the outward normals still positively span. Its vertices move by
-$O(t_i)$. Away from the skeleton, local uniform graph convergence gives
-$|(K_i\triangle T_i)\setminus U_\eta|=o_\eta(t_i)$, with $U_\eta$
-the skeleton neighborhood. In $U_\eta$, both $K_i\setminus T$ and
-$T\triangle T_i$ have volume $O(t_i(\eta+t_i))$. For $T\setminus K_i$
-use $0\le\chi_\eta\le1$ continuous, one on $U_\eta$, zero outside
-$U_{2\eta}$. With $\mu_i^\pm$ the positive and negative parts,
+Pass to a further subsequence along which
+$\nu_i=|\ind_{K_i}-\ind_{T_i(l)}|\dd x/t_i$ has a weak limit $\nu$;
+its mass is bounded by the triangle inequality and the vertex estimate.
+Away from $\mathcal S$ the two graphs and slicing give exactly the
+facet densities $|g_F-l_F|$ for $\nu$. Indeed on a compact patch the
+length of each difference interval is $|h_i-t_i l_F|$; a continuous
+test function can be replaced by its trace with error $o(t_i)$
+after integration. There is no mass off the boundary by Hausdorff
+convergence and convexity.
+
+For the skeleton take a continuous cutoff $0\le\chi_\eta\le1$ equal
+to one within $\eta$ of $\mathcal S$ and zero beyond $2\eta$.
+The positive part of $\mu_i$ costs $O(\eta+t_i)$ there, as does
+$|\,\ind_T-\ind_{T_i(l)}|\,\dd x/t_i$ by the same strip estimate
+on both sides. Since $|\mu_i|=2\mu_i^+-\mu_i$,
 \[
- \int\chi_\eta\dd\mu_i^-=\int\chi_\eta\dd\mu_i^+
-                          -\int\chi_\eta\dd\mu_i .
+ \left|\int\chi_\eta\dd\nu_i+\int\chi_\eta\dd\mu_i\right|
+ \le C(\eta+t_i).
 \]
-Taking $\limsup_{i\to\infty}$ at fixed $\eta$ bounds this by
-$C\eta+\int\chi_\eta\dd|\mu|=O(\eta)$ by the positive strips and
-bounded affine facet densities. Consequently
-$\limsup_{i\to\infty}|K_i\triangle T_i|/t_i\le C'\eta$.
-Only now send $\eta\downarrow0$, proving
-\begin{equation}\label{tangent}
- |K_i\triangle T_i|=o(t_i).
-\end{equation}
-
-In particular if $\mu=0$, take $T_i=T$; this already gives
-$|K_i\triangle T|=o(t_i)$, contradicting the definition of $t_i$.
-
-\begin{proof}[Proof of Theorem~\ref{simplex}]
-For bodies with $D\to1$, normalize the inner simplex to $T$.
-The outer translates converge to $T$ since they contain $T$ and
-their scale tends to one. Thus $K_i\to T$ and $\delta_i\to0$.
-For nonsimplices choose simplices within factor two of the least
-symmetric difference. These converge to $T$ as well: small volume
-difference implies inclusion of every fixed inner contraction by
-separation (otherwise a cap of fixed positive volume is lost);
-a common inner ball and bounded volume bound all vertices by coning.
-Any Hausdorff subsequential limit then agrees with $T$ in volume
-difference, hence as a set. The same argument shows $\delta=0$
-only for simplices. Map the chosen approximants to $T$ by maps
-converging to identity after labeling vertices. In these coordinates
-$t_i$ above is comparable to $\delta_i$. In particular for
-$D(K)-1<\epsilon_d$ sufficiently small the normalized $K$ and $T$
-all contain a fixed ball $B_{r_0}$ and lie in a common compact
-ball $B_{R_0}$: otherwise the preceding convergence would fail along
-a sequence with $D\to1$. Hence the remainder in \eqref{influence}
-is uniform and $H_T$ bounded there, proving
-$G-S(K)\le C_d^{-1}\delta(K)$ after shrinking $C_d$.
-
-If no uniform local positive lower ratio existed, take such a
-sequence with $\limsup(G-S(K_i))/t_i\le0$.
-Use the contrast-sequence theorem of Kipp
-\cite[Def.~6.1, Lems.~6.2, 6.5, 6.9, 6.15 and Props.~6.7, 6.17]{Kipp}.
-Its hypotheses hold by compact support, weak convergence and
-$t_i^{-1}\to\infty$. The limit is supported on the boundary;
-on each relatively open face its density with respect to face volume
-is $-f$ of the type in Lemma~\ref{matrix}. More precisely,
-Proposition 6.7 gives concavity on facets; Lemmas 6.9 and 6.15 give
-nonpositivity and absolute continuity on the smaller open faces,
-and Proposition 6.17 gives convexity of $f^{1/r}$ there.
-For the coconvex Brunn--Minkowski background see \cite{KT,SchC}.
-Consequently
-$\int H_T\dd\mu\le0$, while \eqref{influence} forces the opposite.
-The equality conditions and \eqref{tangent} contradict the factor-two
-choice. This proves the two-sided linear comparison.
-
-Finally for two bodies close to $T$ with common inner ball of radius
-$r_0>0$ centered at zero and common outer radius $R_0$, a support
-gap $\rho$ gives volume difference in the symmetric sense at least
-$c\rho^d$: contract the inner ball toward a support point of the
-larger support value with ratio $\rho/(4R_0)$. Thus the Hausdorff
-distance is $O(t_i^{1/d})$, giving a sandwich by dilates of $T$
-of ratios $1\pm O(t_i^{1/d})$ by support functions.
-For the sharpness take the vertex cut of depth $h$ in barycentric
-units. Its loss has order $h^d$ and $D-1$ has order $h$ by
-\cite[Variation at a simplex]{six}. Exactly $d+1$ bounding facets
-force a simplex by polarity. This finishes the proof.
+First pass to the limit at fixed $\eta$, then let $\eta\downarrow0$.
+This gives $\nu(\mathcal S)=-\mu(\mathcal S)=|\mu|(\mathcal S)$,
+even for unbounded integrable facet densities. The total is independent
+of the subsequence. In particular $l=0$ gives $|\mu|(\partial T)=1$
+(total mass of the variation measure); a zero weak limit is impossible.
 \end{proof}
 
-\section{Variations with rewhitening}
-Throughout this section the loss means $S(K)-S(K_h)$ and $h\downarrow0$.
-The depth convention matters at the second order.
+\begin{proof}[Proof of Theorem~\ref{simplex}]
+\emph{Compactness of the normalization.}
+Along any sequence with $D\to1$, send inner simplices in sandwiches
+of ratio tending to one to $T$. The outer translates converge to $T$:
+their support functions dominate that of $T$ and their translations
+have norm at most the circumradius times the excess ratio, by testing
+opposite directions. Hence $K_i\to T$ and $\delta_i\to0$.
+
+For all sufficiently close bodies the infimum in $\delta$ is attained.
+Indeed simplices with $|K_i\triangle T'|\le 2|K_i\triangle T|$
+also approach $T$ uniformly as $i\to\infty$. Missing any point of
+a fixed inner contraction of $T$ costs a cap of uniformly positive
+volume by separation. The resulting common inner ball and bounded
+volume bound the vertices by coning. Subsequence limits of vertex
+tuples therefore span full-dimensional simplices and agree with $T$
+in volume difference, hence as sets. This gives compact sublevel sets
+for large $i$ and attainment by continuity (if $K_i=T$ no minimization
+is needed). After labeling, the affine maps sending minimizers to $T$
+tend to the identity. Work in these new coordinates. Now
+$t_i=|K_i|\delta_i$, $|K_i|\to V_d$, and eventually both sets contain
+$r_0B_2^d$ and lie in $R_0B_2^d$. In particular the remainder in
+\eqref{influence} is uniform.
+
+\emph{The slope.}
+Discard simplices. Since the variation masses are one, pass to a weakly
+convergent subsequence on the common compact set. By optimality, the
+right side of \eqref{tangent} is at least one for \emph{every} fit,
+and equals one for zero fit. Apply \eqref{coercive} to $-g_F$,
+multiplying by $|F|$ to convert probability to face volume.
+The fits on distinct facets are independent; their negatives are
+also affine. Thus
+\[
+ -\int H_T\dd\mu
+ \ge \kappa_d\left(\sum_{F\ {\rm facet}}\inf_{l_F}
+        \int_F |g_F-l_F|\dd V_F+|\mu|(\mathcal S)\right)=\kappa_d .
+\]
+On $\partial T$, $0\le s\le d(d+2)$ gives $|H_T|\le M_d$. Therefore
+every subsequential slope limit by \eqref{influence} satisfies
+\[
+ \kappa_d\le\lim_i d\,\Delta(K_i)/\delta_i=-\int H_T\dd\mu\le M_d .
+\]
+The ratios are bounded by the expansion, so the relaxed constants in
+\eqref{main} hold throughout a neighborhood.
+
+\emph{Metric conversion.}
+Let $\rho$ be the Hausdorff distance, the maximum absolute support
+gap \cite{Sch}. Contract the inner ball towards a support point of the
+larger support value by the factor $\rho/(4R_0)$. The new ball lies
+on the protruding side, giving
+$t_i\ge |B_2^d|(r_0\rho/(4R_0))^d$. Support functions also give
+$(1-\rho/r_0)T\subset K_i\subset(1+\rho/r_0)T$. For $\rho<r_0/2$
+this yields $D-1\le4\rho/r_0$. Use $|K_i|\le2V_d$ to obtain $B_d$.
+
+\emph{Obstruction.}
+For $T_h=T\cap\{\lambda_1\le1-h\}$, the removed fraction is $h^d$.
+The largest inscribed simplex has volume $(1-h)V_d$ for small $h$.
+By separate convexity of the absolute determinant we may take vertices
+of $T_h$. Choices with repeated limiting vertices have determinant
+tending to zero; all other choices replace just the first vertex by
+one at fraction $h$ along an incident edge. This maximizing simplex
+has volume ratio $1-h$ relative to $T$, so every sandwich of ratio
+$\xi$ satisfies $1-h^d\le\xi^d(1-h)$. For the upper bound use a
+different inscribed simplex: for a vertex $v$ opposite the cut,
+$v+(1-h)(T-v)\subset T_h\subset T$. Its volume ratio is $(1-h)^d$,
+and dilation about $v$ by $(1-h)^{-1}$ recovers $T$. Thus
+\[
+ (1-h^d)/(1-h)\le D(T_h)^d\le (1-h)^{-d}.
+\]
+Thus $D-1\asymp_d h$ while $\delta\le h^d/(1-h^d)$; both the loss
+and $\delta$ have order $h^d$. Only one new facet was used.
+\end{proof}
+
+\section{Face cuts and the effect of rewhitening}\label{sec:cuts}
+For $m$ vertices of $T$ retain their barycentric coordinates as one
+group, with the other $r=d+1-m$ as the transverse group. Remove
+$\{u<h\}$, where $u$ is the sum of the transverse coordinates.
+The depth $h$ is barycentric, and all expansions are from the right.
+
+\begin{prop}\label{allcuts}
+For $2\le r\le d$ put
+\[
+ \bar q=\frac2{m+1},\quad
+ \overline{q^2}=\frac{4(m+5)}{(m+1)(m+2)(m+3)},\quad
+ T_m=-4N\{N\overline{q^2}-(d+2+b_T)\bar q\}.
+\]
+With $k=m-1$, set
+\[
+ A_m=\frac{4(d+1)^2(d+2)r(r-1)(dk+6d+8k+36)}
+ {d(d+3)(d+4)(k+2)(k+3)(k+4)} .
+\]
+For the retained body $K_h$,
+\begin{equation}\label{face-expansion}
+ \Delta(K_h)=\binom dr h^r
+ \left[A_m+\frac r{r+1}\left(\frac{T_m}{d}-(m-1)A_m\right)h\right]
+ +O_d(h^{r+2}).
+\end{equation}
+In particular $\delta(K_h)\asymp_d h^r$; the right second derivative
+of $S(K_h)$ at zero is $-2\binom d2 A_m$ for $r=2$, zero for $r>2$.
+A parallel facet displacement ($r=1$) preserves the simplex orbit.
+\end{prop}
+\begin{proof}
+The change to the two groups gives $u\sim{\rm Beta}(r,m)$ and
+independent uniform proportions within each group, independent of $u$.
+For their squared sums $q,q'$ the radius is
+$s=N[(1-u)^2q+u^2q']-d-2$.
+Thus the mean of $H_T(s)$ conditional on $u$ has value $dA_m$
+at zero by \eqref{dir}, and derivative $T_m$ there. Multiply by
+$r\binom dr u^{r-1}(1-u)^{m-1}$ and integrate to $h$.
+The quadratic error in \eqref{influence} is $O_d(h^{2r})$,
+absorbed since $r\ge2$. The raw integrals are polynomials by the same
+conditioning, so the normalized derivatives exist. The leading
+coefficient is positive. The body contains a homothet of ratio $1-h$
+about any transverse vertex, so Theorem~\ref{simplex} applies.
+\end{proof}
+
+For a vertex the first term is
+$(d-1)(d+1)^2(d+2)(d+6)h^d/[(d+3)(d+4)]$. To see which cancellations
+depend on the simplex, compare the two signed permutation models
+$B_p^d=\{x:\|x\|_p\le1\}$ at $p=\infty,1$.
+The loss below means $S(K)-S(K_h)$.
+
 \begin{prop}\label{cut}
 Let $d\ge2$. For the following vertex cuts put $b=d+S(K)$,
 $H_K(s)=s^2-2bs+db$. The removed mass is $P h^d$ and the loss equals
 \[
  \frac Pd h^d\{H_K(s_0)-2(s_0-b)\Delta_{\rm cut} h\}+O_d(h^{d+2}).
 \]
-The entries refer to the unwhitened coordinates given in the table, with $c=(d+1)(d+2)/2$.
+Only the cut inequalities use raw coordinates. Here $s_0$ is the
+original \emph{whitened} squared radius at the vertex and
+$\Delta_{\rm cut}$ is the coefficient of $h$ in its mean drop on
+the cap. Set $c=(d+1)(d+2)/2$.
 \[
 \begin{array}{lccc}
  \text{region removed}&P&s_0&\Delta_{\rm cut}\\ \hline
@@ -915,7 +579,7 @@ quadratic loss coefficients, zero if there is no quadratic term.
 \end{prop}
 \begin{proof}
 The cube and cross-polytope whitening factors are $\sqrt3,\sqrt c$;
-use \cite{six} for $S=4/5,(d^2+5d+10)/((d+3)(d+4))$, respectively.
+see Section~\ref{sec:power} for $S=4/5,(d^2+5d+10)/((d+3)(d+4))$, respectively.
 For the box the removed simplex has volume $h^d/d!$. For the cross-polytope the sections have volume $2^{d-1}(1-x_1)^{d-1}/(d-1)!$; summing over transverse signs gives a fraction $h^d/2$ of the whole body. The simplex cap is a scaled copy. The deleted cones have homothetic sections, so distance from the
 tip in depth units has conditional mean $dh/(d+1)$. Squared radii
 are $s_0$ minus $2N,6,2c$ respectively times this depth before
@@ -976,19 +640,38 @@ orthant subdivision and scaling the removed simplices give polynomial
 raw integrals near zero and the normalization is rational there.
 \end{proof}
 
-\section{The boundary layer at the cube}
-Let $t=1/p\in[0,1]$, $v=dt$, and $A(t)=
-\Gamma(5t)\Gamma(t)/\Gamma(3t)^2$ with $A(0)=9/5$.
-The exact formula and strict decrease in $p$ up to two and strict
-increase thereafter for $d>1$ are already proved in
-\cite[Regular solids and power balls, including its proof]{six}:
+
+\section{A distributed perturbation of the cube}\label{sec:power}
+The preceding cuts move a specified face. Varying $p$ in $B_p^d$
+rounds many faces at once. A fixed-$p$ expansion misses a term of
+order $1/d$ when $p$ is comparable to $d$.
+Let $t=1/p\in[0,1]$, $v=dt$, and
+$A(t)=\Gamma(5t)\Gamma(t)/\Gamma(3t)^2$ with $A(0)=9/5$.
+In an orthant $(|x_i|^p)_i$ with the remaining slack has Dirichlet
+parameters $(t,\ldots,t,1)$ by the Jacobian (compare \cite{BGMN}).
+For $t>0$ this gives
+\[
+ \E\prod_i |x_i|^{j_i}
+ =\frac{\Gamma(1+v)}{\Gamma(1+v+t\sum_i j_i)}
+   \prod_i\frac{\Gamma((1+j_i)t)}{\Gamma(t)} .
+\]
+The covariance is scalar. Dividing the fourth and mixed moments
+by the square of the second gives
 \[
  S(B_p^d)+d=(d+A(t)-1)e^{-g},\quad
  e^{-g}=\frac{\Gamma(1+v+2t)^2}{\Gamma(1+v)\Gamma(1+v+4t)} .
 \]
-In particular the ball, cube and cross-polytope are ordered increasingly,
-with the last pair tied only at $d=2$ for $d\ge2$.
-The fixed-$p$ expansion in that paper explicitly fails to be uniform.
+At $p=2,\infty,1$ this yields $4/(d+4),4/5$ and
+$(d^2+5d+10)/[(d+3)(d+4)]$ for $S$, with the middle value obtained
+by continuity or independent coordinates. For the needed bound
+$9/5\le A(t)\le6$, differentiate the Euler product after replacing
+$\Gamma(x)$ by $\Gamma(1+x)/x$. The $n$th summand in the log
+derivative is $6/(n+3t)-5/(n+5t)-1/(n+t)$, positive for $t>0$
+by strict concavity of $u/(n+tu)$ in $u$. The series converges
+uniformly since the terms are $O(n^{-2})$. The next estimate concerns
+the standardized moment, distinct from norm fluctuation limits
+\cite{KPT,APT}.
+
 \begin{thm}\label{cube}
 Write $\psi_1=(\log\Gamma)''$ and
 $L(v)=4v(1-v\psi_1(1+v))$. For all $d\ge2$ and all $1\le p\le\infty$,
@@ -1036,22 +719,21 @@ costs at most $(10/d^2)(8/d)/2=40/d^3$ before multiplication
 by $d$, and the exponential remainder is at most
 $g^3/6\le64/(6d^3)$. In the factor with $A(t)-1$ use
 $|e^{-g}-1+4t/d|\le(10+8)/d^2$ and $1<A(t)\le6$ by
-\cite[\S4]{six}. Since $S=A-1+(d+A-1)(e^{-g}-1)$, the total
+the Euler product above. Since $S=A-1+(d+A-1)(e^{-g}-1)$, the total
 error multiplied by $d^2$ is at most $80+40+64/6+90<256$.
 \end{proof}
-For Cartesian products the variance numerator adds by independence:
-$S(\prod_i K_i)=\sum_i d_i S(K_i)/\sum_i d_i$.
-In particular a product of power balls in fixed block dimensions
-$d_i\ge2$ is minimized only when each power is two; maximization
-chooses one in dimensions above two and either endpoint in dimension
-two. This is an immediate consequence of \cite{six}, not a separate
-extremal claim.
 
-\section{A sharp power for the ball}
+\section{A sharp power at the ball}\label{sec:ball}
+The same affine statistic has a lower endpoint. To compare the
+two deficits use the boundary seen from a random uniform point.
+For the geometric background on cap estimates compare \cite{Fug,Fus,Gro};
+the quantity here is a radial variance, not a perimeter deficit.
 Work with the isotropic body divided by $\sqrt{d+2}$, denoted $K_0$,
 and let $\rho$ be its radial function on the sphere with uniform
 probability $\sigma$. Set $w=\rho^d/\int\rho^d\dd\sigma$ and
-$Z=\rho^2$ under $w\dd\sigma$. Polar integration, as in \cite{six},
+$Z=\rho^2$ under $w\dd\sigma$. The independent radial fraction $U_0$ of a uniform point has
+density $d u^{d-1}$ on $(0,1)$ by polar integration. The point has squared
+length $U_0^2 Z$; using $\E U_0^j=d/(d+j)$
 gives
 \[
  \E Z=1,\qquad \epsilon=\V Z=\frac{d+4}{(d+2)^2}
@@ -1113,7 +795,10 @@ scalar; after division by the square root of that cone mean,
 $\eta\sim h$ and $\epsilon=O_d(h^m)$.
 \end{proof}
 
-\section{A codimension transition for averaged marginals}
+\section{A codimension transition for averaged marginals}\label{sec:proj}
+In this section $z_+^q$ is $z^q$ for $z>0$ and zero otherwise,
+including for $q\le0$. We project the uniform law, not uniform
+volume on the projected set \cite{AB,ABP}.
 Take a Haar random orthogonal matrix independent of the isotropic
 $X$ and retain the first $k$ coordinates of its product with
 $X/\sqrt{d+2}$, $1\le k<d$. Let $P_K$ be this averaged law and
@@ -1138,7 +823,7 @@ one in codimension at least two and $3/4$ in codimension one.
 \end{thm}
 \begin{proof}
 Polar factorization and rotation give $Y\stackrel{\rm law}=Z U$
-with $Z$ from Section 7 and $U$ independent of it, distributed as
+with $Z$ from Section~\ref{sec:ball} and $U$ independent of it, distributed as
 $Y_B\sim{\rm Beta}(a,1+\beta)$ by ball slicing. Indeed, conditional
 on the original direction the rotation makes the direction uniform;
 the independent radial fraction has density $d r^{d-1}$.
@@ -1221,7 +906,9 @@ on the sphere to $2I$; lines through zero give convex quadratics.
 Symmetry again makes normalization scalar. Writing
 $F=\sum_i\theta_i^4$, the normalized squared radius is
 $1+2h(F-\int F\dd\sigma)+O_d(h^2)$ uniformly and $w=1+O_d(h)$.
-Hence $\epsilon\asymp_d h^2$, and with probability bounded below
+In fact $\V_\sigma F=24(d-1)/[(d+2)^2(d+4)(d+6)]$ by the
+Dirichlet law of the squared coordinates with parameters $1/2$.
+Hence $\epsilon=4h^2\V_\sigma F+O_d(h^3)$, and with probability bounded below
 $Z\ge1+c_d h$. On this event the independent beta tail gives
 $\Pr(Y>1)\ge c_{d,k}h^{1+\beta}$ after averaging, whereas the ball
 has no such mass. This proves sharpness for $\beta=1/2$; for
@@ -1232,188 +919,59 @@ Writing $Q$ for the frame, convexity of total variation gives
 $\|P_K-P_B\|_{\rm TV}\le\E_Q\|P_{K\mid Q}-P_{B\mid Q}\|_{\rm TV}$,
 not the reverse, so there is no upper bound here on mean conditional TV.
 
-\paragraph{Scope of the results.}
-The finite gaps between the covers of \cite{one} and the eventual
-theorem, the behavior as $p$ varies with dimension, and the critical
-negative-power chart remain unresolved here. We do not classify
-all global upper equality cases, optimize the stability constants,
-or address arbitrary higher cumulants, zonotopes or Birkhoff bodies.
-The accompanying CPU verifier checks identities and finite samples,
-not compactness, global uniqueness or the existence of an effective
-dimension threshold.
 
-\appendix
-\section{Imported Lemmas from Papers 01 and 06}\label{inputs}
-We state the imported facts in the notation needed here. Numbers in
-this appendix refer to the cited papers, not to the present theorems.
-We use the following GitHub snapshot:
-\begin{center}
-\href{https://github.com/yoyo-wu98/mathematical-monographs}{\texttt{yoyo-wu98/mathematical-monographs}}\\
-commit \texttt{05f02cd2733c79f8a8e140e18898c76bb208766c}.
-\end{center}
-The links in \cite{one,six} select the individual sources. The
-fingerprints cover the raw TeX bytes, not the PDFs.
-\begin{center}
-\small
-\begin{tabular}{@{}ll@{}}
-\toprule
-Paper & SHA-256\\
-\midrule
-01 & \texttt{b237a76a0aff7e5005506b73ea0fde839603a215f727eff860bad58a68aad14d}\\
-06 & \texttt{e3359678c5dd9c6ad8d86a77a1882c8d9824245b825e4dd1a4cd65f45927caf8}\\
-\bottomrule
-\end{tabular}
-\end{center}
+\subsection{Detecting departure from the simplex}
+The smooth comparison with the ball also measures the loss at the
+opposite endpoint. Write $L_k(K)$ for the smooth supremum in
+Theorem~\ref{proj}. By that theorem,
+\begin{equation}\label{bridge}
+ L_k(T)-L_k(K)=\frac{M_2(d+4)}{2(d+2)^2}\Delta(K).
+\end{equation}
+Thus every cut coefficient above transfers with the same multiplier,
+as does the uniform error in Theorem~\ref{cube} for the corresponding
+approximation of this difference. The smooth supremum is realized
+by a single quadratic in squared length.
 
-\subsection{Paper 01: inputs to Part I}
-\paragraph{Rank and layer.}
-In (1), Lemma 2.1 and (2), (5)
-(\texttt{p1:rank, p1:layers, p1:layerid, p1:AB}), take the
-density $f$ with finite peak $m_0$, $V=-\log(f/m_0)$, and
-$r(t)^d=|\{V\le t\}|$. At a draw $X\sim f$, the rank is
-$U=|\{f>f(X)\}|+\Theta|\{f=f(X)\}|$ for independent uniform
-$\Theta$ on $(0,1)$. Sampling a height uniformly below $f(X)$
-gives the layer law in \S2 by Fubini. Equivalently
-$T\stackrel{\rm law}=V(X)+E$ and
-$\log U\stackrel{\rm law}=J(T)-E'$ with unit exponential noises
-independent of the other summand in each identity; no common noise
-is asserted. Hence $A=1+d\cdot x$ and $B=d\cdot y-1$.
-
-\paragraph{Compactness and slope.}
-For the root case $p>1$, $d\ge1$, with convex $V^{1/p}$,
-Brunn--Minkowski gives $r(t)=R(t^\gamma)$ with $R$ nonnegative,
-nondecreasing and concave. Conversely concentric balls with these
-radii realize the profiles up to scale by convexity of the inverse
-potential in the root variable. Use $R(0+)$, not a separately
-assigned endpoint. With $R(1)=1$,
-$\min(1,t^\gamma)\le r(t)\le\max(1,t^\gamma)$.
-Interior compactness by concavity and domination of polynomial and
-log moments give attainment at each feasible fixed $A$ (lines
-980--994). Lemma 2.9 (\texttt{p1:paths}) gives strict decrease of
-$A(P_c)$ from $1+k$ to 1 as $c$ increases from zero to infinity.
-The proof of Lemma 2.11 (\texttt{p1:normal}, lines 1078--1097)
-also gives $A'_c<0$ for $c>0$: quantile spacings contract, and
-quantile velocities are negative and tend to zero at the left end,
-so a positive measure of pairs contracts strictly to first order.
-Thus $A_\lambda>0$ and $B'_c/A'_c=B_\lambda/A_\lambda$.
-
-\paragraph{Contact reduction and right derivative.}
-For $0<x<\gamma$, Lemmas 2.12--2.13
-(\texttt{p1:nocut, p1:pieces}) exclude a terminal cap and restrict
-each minimizing profile to $P_c$ or (16), \texttt{p1:kink}:
+\begin{cor}\label{observable}
+For each $1\le k<d$ as $D(K)\to1$ one has
 \[
- R(s)=\min\{s,\theta s+(1-\theta)u_0\},\qquad
- u_0>0,\quad 0<\theta<1 .
+ \frac{M_2(d+4)}{R^4(d+2)^2}\Delta(K)
+ \le\|P_K-P_T\|_{\rm TV}\le C_d'\delta(K).
 \]
-Here $u_0$ is the companion's $u$, not the local variable $\lambda/h$.
-Set $r(t)=R(t^\gamma)/\theta$, $L=u_0^{1/\gamma}$,
-$c=(1-\theta)u_0/\theta$; inversely $\theta=L^\gamma/(L^\gamma+c)$
-for $L>0$. At $L=0$ use $P_c$ directly. By (17),
-\texttt{p1:switchH}, $H(c)$ is exactly \eqref{H}, using
-$\Delta=\E[d\log(1+T^\gamma/c)]$. Lemma 2.14,
-\texttt{p1:rootfirst}, gives $\partial_{L+} B=-w(0)kH/(1+k)$
-at fixed $A$. Indeed in $B-mA$ the rematch cancels to first order;
-setting $t=Lz$ replaces the old prefix weight by $z^k$ and adds
-$k\log z$ to its log. Integrate using
-$\int_0^1 z^k\log^j z\dd z=(-1)^j j!/(1+k)^{j+1}$ for $j=0,1,2$.
-This test alone cannot exclude a detached minimum.
-Proposition 2.16 (\texttt{p1:all15}) concerns $d=1,\ldots,5$
-and $d=6,7$ with $2\le p\le8$ in the latter two dimensions only;
-we do not import its finite verification.
+In particular the averaged law in any one rank detects the full
+relative symmetric difference up to constants, with optimal sandwich
+power $d$. The neighborhood can be chosen independently of $k$.
+\end{cor}
+\begin{proof}
+Compare the expectations of $Y^2/R^4$ as in Theorem~\ref{proj};
+the lower bound holds whenever $\Delta\ge0$. For the upper bound
+normalize a minimizing simplex to $T$ as in Theorem~\ref{simplex}.
+Put $u=\delta(K)$, so that $|K\triangle T|/V_d\le2u$ locally.
+Uniform laws on the two sets have variation distance
+$1-|K\cap T|/\max(|K|,V_d)\le 2u$. Apply the whitening map $A_K$
+of $K$ to both. The raw moment bounds in \eqref{influence} give
+$\|A_K-{\rm id}\|_{\infty,T}\le C_d''u$: the mean is $O_d(u)$ and
+the eigenvalues of the covariance are $1+O_d(u)$.
+Support comparison with the inball sandwiches $A_K T$ between
+$(1\pm C_d''u/r_0)T$, so its uniform law differs from that of $T$
+by $O_d(u)$ in variation, by the volumes of the dilates.
+Scaling, Haar averaging and projection contract this distance.
+Use the triangle inequality and then the vertex cuts of
+Theorem~\ref{simplex} for sharpness.
+\end{proof}
 
-\paragraph{Log-concave boundaries.}
-Theorem 2.4 (\texttt{p1:omega}) and (6)--(7)
-(\texttt{p1:plate, p1:cut}) give exactly the region between two graphs.
-For each $0<x<1$ there is one cutoff on each graph. At the lower
-boundary $r=c+t$, $W$ is rate-one gamma of shape $d+1$ above $c$;
-at the upper $r=\min(t,l)$, $W$ has shape $d$ below $l$. With
-$j=1,0$ respectively,
-$x=(\V W-j)/d$ and $y=d\V\log W+j/d$.
-The ordinates at zero and one are $1/d$ and $d\psi_1(d)$.
-Equality determines the profile up to scale, with right limits,
-not the geometry of its level sets.
-
-\subsection{Paper 06: inputs to Part II}
-\paragraph{Normalization.}
-Equation (1.1), \texttt{p6:def}, gives $S_2=S$ after centering
-and whitening; the sandwich in lines 63--72 permits an arbitrary
-translation of the outer dilate as in \S4. In (2.1),
-\texttt{p6:cone}, for isotropic uniform $X$ write $X=R_*Y_*$,
-where $Y_*$ has cone probability and $R_*$ is independent with
-density $d r^{d-1}$ on $(0,1)$. Taking second and fourth moments gives
-$\E|Y_*|^2=d+2$ and $S=(4+\V|Y_*|^2)/(d+4)$.
-This yields \S7 with $Z=|Y_*|^2/(d+2)$; equality at the lower
-endpoint requires an ellipsoid since the radius is continuous.
-
-\paragraph{Simplex.}
-The proof of Theorem 5.1 (\texttt{p6:cuts}, lines 983--1014)
-gives $S(T)=G$, and for deletion of mass $\nu$ the rewhitened
-loss is $d^{-1}\E[\ind_{\rm deleted}H_T(|X|^2)]+O_d(\nu^2)$,
-where that paper's $H_d$ is our $H_T$. Equation~\eqref{influence}
-above includes additions too. Theorem 5.1 and \S5.1 (lines
-1064--1098) already give for $\lambda_1\le1-h$ the loss
-\[
- \frac{(d-1)(d+1)^2(d+2)(d+6)}{(d+3)(d+4)}h^d+O_d(h^{d+1}),
- \qquad
- \frac{1-h^d}{1-h}\le D^d\le(1-h)^{-d}.
-\]
-Indeed the largest inscribed simplex has volume fraction $1-h$
-relative to $T$: choose vertices by separate convexity of volume;
-repeated limiting columns give vanishing determinants and distinct
-ones give $1-h$. This supplies necessity, not sufficiency.
-
-\paragraph{Power balls.}
-Theorem 4.1 in \texttt{p6:models} (lines 811--829) gives the
-gamma quotient displayed in \S6, by the orthant Dirichlet law with
-parameters $(t,\ldots,t,1)$ including slack. For fixed finite $p$
-its expansion is
-\[
- S=A(t)-1-4t+\{2+8t+8t^2-4t(A(t)-1)\}/d+O_p(d^{-2}).
-\]
-The proof (lines 874--947) gives strict increase of $A$ in $t$,
-strict decrease of $S$ in $p$ up to 2 and strict increase thereafter
-for $d>1$. At $p=2,\infty,1$ the respective values are
-$4/(d+4),4/5,(d^2+5d+10)/[(d+3)(d+4)]$. All powers tie at $d=1$.
-The failure of uniformity at the cube was noted there.
+The constants in the local theorem are not optimized. In particular
+the proof does not give a dimension-uniform neighborhood, nor does
+it exclude other global equality cases far from the simplex.
 
 \begin{thebibliography}{99}
-\bibitem{one} S. (Yoyo) Wu, \emph{Volume-rank profiles, variance
-envelopes and changes of optimizer}, Paper 01,
-\href{https://github.com/yoyo-wu98/mathematical-monographs/blob/05f02cd2733c79f8a8e140e18898c76bb208766c/papers/01_volume_rank_profiles/volume_rank_profiles.tex}{mathematical-monographs, version 05f02cd}.
-\bibitem{six} S. (Yoyo) Wu, \emph{Thin-shell variance in affine position:
-polygonal minima and simplex face cuts}, Paper 06,
-\href{https://github.com/yoyo-wu98/mathematical-monographs/blob/05f02cd2733c79f8a8e140e18898c76bb208766c/papers/06_affine_thin_shell_variance/affine_thin_shell_variance.tex}{mathematical-monographs, version 05f02cd}.
 \bibitem{Kipp} C. Kipp, Small perturbations of polytopes,
 \href{https://doi.org/10.1016/j.jfa.2024.110644}{J. Funct. Anal. 287 (2024), 110644}. \arx{2303.18033v2}.
 \bibitem{CK} Y. Chen and B. Klartag, Digesting the proof of the sharp
 thin-shell inequality, preprint (2026), Cor. 1.3. \arx{2607.23307}.
-\bibitem{BM} S. Bobkov and M. Madiman, Concentration of the information
-in data with log-concave distributions. \arx{1012.5457}.
-\bibitem{FMW} M. Fradelizi, M. Madiman and L. Wang,
-Optimal concentration of information content for log-concave densities.
-\arx{1508.04093}.
-\bibitem{N} G. Nemes and A. B. Olde Daalhuis, Asymptotic expansions
-for the incomplete gamma function in the transition regions (2018 preprint).
-\arx{1803.07841}.
-\bibitem{G} Q. Guan, A note on Bourgain's slicing problem. \arx{2412.09075}.
-\bibitem{KL1} B. Klartag and J. Lehec, Affirmative resolution of
-Bourgain's slicing problem using Guan's bound. \arx{2412.15044}.
-\bibitem{KL2} B. Klartag and J. Lehec, Thin-shell bounds via parallel
-coupling. \arx{2507.15495}.
-\bibitem{GM} A. Giannopoulos and E. Milman, $M$-estimates for isotropic
-convex bodies and their $L_q$-centroid bodies. \arx{1402.0904}.
-\bibitem{Ball} K. Ball, Volume ratios and a reverse isoperimetric
-inequality. \arx{math/9201205}.
-\bibitem{Barthe} F. Barthe, On a reverse form of the Brascamp--Lieb
-inequality. \arx{math/9705210}.
-\bibitem{FMZ} M. Fradelizi, M. Meyer and A. Zvavitch,
-Volume product. \arx{2301.06131}.
 \bibitem{BGMN} F. Barthe, O. Gu\'edon, S. Mendelson and A. Naor,
 A probabilistic approach to the geometry of the $\ell_p^n$-ball,
 Ann. Probab. 33 (2005), 480--513.
-\bibitem{NR} A. Naor and D. Romik, Projecting the surface measure of
-the sphere of $\ell_p^n$, Ann. Inst. H. Poincar\'e Probab. Statist.
-39 (2003), 241--261.
 \bibitem{AB} D. Alonso-Guti\'errez and J. Bastero, The variance
 conjecture on hyperplane projections of $\ell_p^n$ balls.
 \arx{1610.04023}.
@@ -1447,15 +1005,9 @@ Gaussian fluctuations for high-dimensional random projections of
 $\ell_p^n$-balls (2017 preprint). \arx{1710.10130}.
 \bibitem{ABP} D. Alonso-Guti\'errez and J. Bastero, The variance
 conjecture on some polytopes. \arx{1209.4270}.
-\bibitem{BCG} S. Bobkov, G. Chistyakov and F. G\"otze, Berry--Esseen
-bounds for typical weighted sums (2017 preprint). \arx{1709.06848}.
-\bibitem{Vit} R. A. Vitale, Intrinsic $L_p$ metrics for convex bodies.
-\arx{math/0301113}.
-\bibitem{KippIC} C. Kipp, Isotropic constants and regular polytopes.
-\arx{2407.01353}.
-\bibitem{BrM} S. Brazitikos and E. Milman, Thin-shell implies small-ball
-deviation via Gaussian tilts. \arx{2608.20816}.
-\bibitem{BGVV} S. Brazitikos, A. Giannopoulos, P. Valettas and
-B.-H. Vritsiou, Geometry of Isotropic Convex Bodies, AMS, 2014.
+\bibitem{prior} S. (Yoyo) Wu, \emph{Thin-shell variance in affine position:
+polygonal minima and simplex face cuts}, Paper 06,
+\emph{Mathematical Monographs}, repository snapshot,
+\texttt{yoyo-wu98/mathematical-monographs}, revision \texttt{05f02cd2733c}.
 \end{thebibliography}
 \end{document}

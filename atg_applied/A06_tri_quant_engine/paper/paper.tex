@@ -1,0 +1,1247 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+\documentclass[11pt,letterpaper]{article}
+\usepackage[width=6.1in,height=8.92in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\newtheorem{proposition}{Proposition}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\silu}{\operatorname{SiLU}}
+\newcommand{\tp}{^{\mathsf T}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\pkg}{\texttt{tri\_quant}}
+\newcommand{\M}{\mathcal M}
+\newcommand{\D}{\mathcal D}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\panel}[1]{\par\smallskip\noindent\textbf{#1}\quad}
+\newcommand{\byline}[2]{\par\medskip
+\hbox to \linewidth{\hfil\strut #1\hfil}
+\hbox to \linewidth{\hfil\strut\small #2\hfil}}
+\newcommand{\datahead}{Method & A err. & A rel. & M err. & M rel. & L err. & L rel. & Fit s & PPL\\}
+\setlength{\emergencystretch}{2em}
+\setlength{\parskip}{3pt}
+\raggedbottom
+\begin{document}
+\begin{center}
+{\Large\bfseries When a Balanced Basis Fails at Four Bits:\\
+Tracing Decoder Error to Value and Output Projections\par}
+\byline{Shuang (Yoyo) Wu}{Bank of China}
+\end{center}
+\begin{abstract}
+An optimal metric leaves the orientation of a matrix factor
+undetermined. A block quantizer sees that orientation. On sixteen
+orthogonal products, changing only the representative of the
+fixed-variance optimum turns one MXFP4 win into sixteen. A decoder
+does not admit the same reduction. We therefore intervene within the
+legal value spaces of grouped-query attention. On twelve separate
+WikiText-2 articles, replacing only the value and output projections
+of a directly rounded Qwen2.5-0.5B with those of a jointly balanced
+policy raises perplexity from 18.16 to 5528.22. Replacing only query
+and key gives 18.11. The full policy scores 6482.26. In common
+coordinates, reverting the value pair reduces 6482.04 to 18.32.
+Changing frame at fixed value metric gives 19.89. A bounded policy
+that leaves values alone scores 18.05 in the original short test,
+against 17.70 for a diagonal control. We report
+a second checkpoint, calibration variation and a separate full-split
+score. These are dense CPU simulations, not kernel measurements.
+\end{abstract}
+
+\section{What fails when the product is unchanged?}
+Two statements about an internal basis are easy to conflate. A
+change can reduce expected error under independent, isotropic
+perturbations of the factors. It can also change which weights
+share a quantization scale. The second effect can reverse the first,
+even in a linear example with a known global optimum.
+
+We use \pkg{} 0.2.1 to distinguish an incorrect clean fold, a
+choice of representative and a poor noise model. Our primary
+evidence is a set of interventions, including negative controls:
+hold attention probabilities fixed, round one projection, restore
+one layer, or rotate a value basis without changing its singular
+values. A low local logit error does not certify a low decoder loss.
+All original adverse observations are retained separately from
+tests on new documents.
+
+\clearpage
+\section{Contribution and comparison contracts}
+The product loss, exponent pooling construction and one-pass
+example come from a companion analysis \cite{comp}. We give the
+needed arguments here. Our empirical question concerns the size
+and location of a rounding failure after legal folding.
+\begin{center}\small
+\begin{tabular}{@{}lp{3.95in}@{}}
+\toprule
+Status & Claim or implementation boundary\\\midrule
+Inherited & Fixed variances, moment recursion, integer carry and
+the noncommuting example. The SPD trace drop uses \cite{bw};
+subtractive noise uses \cite{dither}.\\
+Adapted & Binary range separation, guarded cuts and restricted
+RoPE and gated folds. MX uses the alphabet in \cite{mx}, not a
+pooled header.\\
+Tested here & Matched-frame reversal, projection replacement,
+fixed-probability and fixed-metric interventions, and transfer of
+a bounded alternative to new articles and another checkpoint.\\
+Not claimed & Novelty of rotation, a general nonlinear optimum,
+training-time savings, packing, throughput or hardware gain.\\
+\bottomrule
+\end{tabular}
+\end{center}
+\panel{Prior work and comparator scope.}
+SmoothQuant \cite{smooth} motivates our diagonal rule. The Hadamard
+control borrows an idea from QuaRot \cite{qua}. We do not reproduce
+their activation, residual-stream or cache pipelines. AWQ \cite{awq}
+motivates salient-channel scaling. We include a calibration-based
+channel search and a separate projection reconstruction objective.
+GPTQ \cite{gptq} uses second-order information; its sequential error
+compensation changes the weight update rather than just the legal
+basis at a fixed rounding rule. OmniQuant \cite{omni} learns clipping
+and equivalent transformations. SpinQuant \cite{spin} learns
+rotations. Both use optimization budgets beyond our finite,
+gradient-free comparisons. No ranking against those systems follows.
+
+A template encoder can move an exponent between matrices.
+The actual weight experiment cannot. Likewise, the freedom to mix
+hidden channels ends at a nonlinearity unless the two actions
+cancel in that graph. We specify these restrictions before
+reporting any end-to-end intervention.
+
+\clearpage
+\section{All orders of chain error}
+Let $A,B,C$ have successive dimensions $m,n,p,q$. The represented
+product is unchanged under
+\[
+ (A,B,C)\longmapsto (AG,G^{-1}BH,H^{-1}C).
+\]
+Use the same letters for the current representative. Add independent
+centered matrix errors whose vectorizations have covariance $v_i I$,
+$v_i>0$. They need not have independent entries within a matrix.
+Write $a=mv_1$, $b=v_2$, $c=qv_3$ and $s(F)=\norm{F}_F^2$.
+Expansion gives the full expected squared Frobenius error
+\begin{align}
+ \D={}&a s(BC)+b s(A)s(C)+c s(AB)\nonumber\\
+      &+abn s(C)+ac s(B)+bcp s(A)+abcnp .\label{risk}
+\end{align}
+To see this, index the expansion by nonempty sets of corrupted
+factors. Distinct sets have a noise appearing only once in the inner
+product; conditioning kills that term. For a common set, repeatedly
+use $\E[N\tp T N]=v\tr(T)I$. An empty segment gives the squared norm
+of an identity, not one. In particular, shrinking a redundant mode
+cannot remove $n$ or $p$ from the last term. The direct formula also
+avoids subtracting a large clean norm from a noisy second moment.
+
+\panel{Local coordinates.}
+For a longer chain $B_1,\ldots,B_k$, initialize $L_0,R_k$ to the
+corresponding identities. Propagate
+\begin{align*}
+ L_i&=B_i\tp L_{i-1}B_i+v_i\tr(L_{i-1})I,\\
+ R_{i-1}&=B_iR_i B_i\tp+v_i\tr(R_i)I .
+\end{align*}
+At cut $i$ let $P=B_i\tp \bar L_{i-1}B_i/v_i$ and
+$Q=B_{i+1}\bar R_{i+1} B_{i+1}\tp/v_{i+1}$, where bars divide
+by the trace. The variable part of the loss is a positive multiple
+of $\tr(PX+QX^{-1})$ for $X=GG\tp$. The clean--clean term cancels
+by similarity and the noise--noise term is constant. Thus the
+simultaneous equations are $P_i=Q_i$ in current coordinates, or
+$L_i/(v_i\tr L_{i-1})=R_i/(v_{i+1}\tr R_{i+1})$.
+Updating one interface changes the moments at the other.
+
+\clearpage
+\section{A numerically separated transport step}
+For positive definite inputs the conditional derivative vanishes
+when $XPX=Q$. Conjugating by $P^{1/2}$ gives
+\[
+ X=P^{-1/2}(P^{1/2}QP^{1/2})^{1/2}P^{-1/2}.
+\]
+Use $G=X^{1/2}$, multiply the left factor on the right by $G$,
+and solve a linear system against the right factor. There are two
+square roots at different levels. Using $X$ itself for the factor
+action doubles the log step and generally misses the minimum.
+The drop in normalized units is
+$\tr(P+Q)-2\tr((P^{1/2}QP^{1/2})^{1/2})$.
+
+\panel{Exponent separation.}
+Let $B=2^j T$, with $j$ obtained from the largest magnitude by
+binary decomposition, and $v=2^k w$. Compute $T\tp\bar L T/w$
+first. Extract a second binary exponent $s$ from this symmetric
+matrix and store $P=2^{2j-k+s}P_0$. For the next moment form
+$(P+I)/\tr(P+I)$ after scaling both summands by
+$2^{-\max(0,2j-k+s)}$. If $P=2^i P_0$, $Q=2^j Q_0$, the factor
+step is $2^{(j-i)/4}G_0$. Integer quotient and remainder modulo
+four keep the large power outside the eigensolver. This is an
+exact scale identity, not exact floating-point matrix arithmetic.
+The regression suite uses reciprocal factors of size $2^{550}$
+and $2^{-550}$, for which naive Gram formation loses range.
+
+\panel{Limits and stopping.}
+We stop when the maximum cut residual
+$\norm{P-Q}_F/(\norm P_F+\norm Q_F)$ is at most $10^{-10}$ or
+the requested pass budget is exhausted. The return value distinguishes
+these cases. We test both input Grams, the inner root and the
+metric with relative eigenvalue threshold
+$\max(10^{-13},8d\epsilon)$ by default. A reconstructed normalized
+congruence residual above $10^{-8}$ also rejects the step. These
+are conservative numerical guards, not rank certificates. A tall
+token matrix can make the free token cut of $QK\tp V$ intrinsically
+deficient; our attention proxy fixes that cut. Cost per dense
+cut is cubic time and quadratic workspace apart from the Grams.
+
+\clearpage
+\section{What is unique at the minimum?}
+\begin{proposition}
+Suppose $n=p=\operatorname{rank}(ABC)$ and all three variances
+are positive. There is a unique minimizing pair of positive
+metrics. Exact cyclic minimization of the two cuts converges in
+metrics. Orthogonal representatives need not be unique.
+\end{proposition}
+\begin{proof}
+Relative to fixed factors let $X=GG\tp$, $Z=HH\tp$, $P=A\tp A$,
+$R=CC\tp$, $F=BRB\tp$ and $J=B\tp PB$. Omitting the constant,
+(\ref{risk}) becomes
+\begin{align*}
+ a\tr(FX^{-1})+b\tr(PX)\tr(RZ^{-1})+c\tr(JZ)&\\
+ {}+abn\tr(RZ^{-1})+ac\tr(X^{-1}BZB\tp)+bcp\tr(PX)&.
+\end{align*}
+Along $X=X_0^{1/2}\exp(tS)X_0^{1/2}$ and the analogous path for
+$Z$ with generator $T$, diagonalize $S,T$ separately. Each single
+trace is a nonnegative combination of exponentials. The mixed trace
+has squared coefficients from the rotated, rescaled middle matrix
+and rates $\lambda_j(T)-\lambda_i(S)$. Products of nonnegative
+sums have the same form. Any two metric pairs can be joined by
+such a path. Stationarity thus suffices for global minimality.
+
+Here $P,R,F,J$ are positive definite. Single traces bound both
+metrics and their inverses on a sublevel, which is therefore compact.
+They also give strict curvature for any nonconstant path. This proves
+existence and uniqueness. Each exact sweep is continuous there and
+strictly decreases the objective unless both cuts are stationary:
+equality at each step leaves the corresponding metric unchanged.
+The decreases tend to zero, so every cluster point is stationary.
+Uniqueness gives the claim.
+\end{proof}
+The conclusion does not cover capped or floating-point iterations.
+For scalar $(1,0,1)$ shrinking both outer factors approaches the
+constant term without attaining it. Even at full rank, $G U,H V$
+with orthogonal $U,V$ yield the same metrics. Entrywise rounding
+need not respect that equivalence.
+
+\clearpage
+\section{Diagonal cuts and a conditional gated proxy}
+Full $4864$-dimensional spectral steps would be expensive and would
+also mix incompatible gate coordinates. There is a simpler exact
+solver for the diagonal restriction of (\ref{risk}).
+Let $x,z$ denote the diagonals of $GG\tp,HH\tp$, respectively.
+Write $\alpha_i=s(A_{:i})$, $\gamma_j=s(C_{j:})$,
+$F_i=s((BC)_{i:})$, $J_j=s((AB)_{:j})$ and $T_{ij}=B_{ij}^2$.
+All powers and quotients of vectors below are componentwise.
+
+\begin{proposition}
+With positive coordinate coefficients the exact conditional updates
+for diagonal metrics are
+\begin{align*}
+ x&=\left(\frac{a(F+cTz)}
+                 {b(\gamma\tp z^{-1}+cp)\alpha}\right)^{1/2},\\
+ z&=\left(\frac{b(\alpha\tp x+an)\gamma}
+                 {c(J+aT\tp x^{-1})}\right)^{1/2}.
+\end{align*}
+\end{proposition}
+\begin{proof}
+The segment norms for $AB$ and $BC$ become $J\tp z$ and
+$F\tp x^{-1}$. The middle norm becomes $(x^{-1})\tp Tz$.
+Substitution in (\ref{risk}) leaves $u t+w/t$ in each free coordinate.
+The minimizer is $\sqrt{w/u}$. In log coordinates all terms are
+positive multiples of exponentials or zero, so simultaneous
+stationarity is sufficient.
+\end{proof}
+
+\panel{Gated construction.}
+For post-normalization samples $X$, let $S=\silu(XW_g)$ and
+$r_j=(\E_{\rm cal} S_{tj}^2)^{1/2}$, floored at $10^{-8}$.
+In row-vector conventions use
+$(A,B,C)=(X,W_u\diag(r),W_d)$. This substitutes a positive
+channel envelope for a signed, input-dependent gate. It discards
+token correlations. Optimize the diagonal proxy and take square
+roots of its metrics to obtain the actual fold. The repeated step
+uses two matrix--vector products with $T$, after computing $AB$
+and $BC$ once. The guard rejects a zero column of $A$, a zero
+row of $C$, or a zero row or column of $B$. No dense map crosses
+the nonlinearity.
+
+\clearpage
+\section{What folds in a Transformer}
+For a private affine RMS normalization, multiply its scale by a
+positive diagonal $D$ and compensate both input projections.
+Let $H$ be diagonal on the intermediate channels. The mapping
+\[
+ X'=XD,\quad W_g'=D^{-1}W_g,\quad
+ W_u'=D^{-1}W_uH,\quad W_d'=H^{-1}W_d
+\]
+leaves $(\silu(XW_g)\odot XW_u)W_d$ invariant: each coordinate
+of the up path acquires the corresponding multiplier of $H$ and
+the down path removes it. Up biases transform with $H$; gate
+biases are unchanged. A general rescaling of the gate preactivation
+would violate this identity because SiLU is not homogeneous.
+
+\panel{Rotary attention.}
+For linear attention, $(Q,K\tp,V)$ is a chain. Its second cut
+can mix token positions. For a causal softmax that operation may
+even introduce future information. Instead, for each physical
+key/value head use one $G$ shared by its query heads, scalar on
+each split-half rotary plane. Use an independent invertible value
+map $H$ on that head. In row conventions,
+\[
+ Q'=QG,\quad K'=KG^{-\mathsf T},\quad V'=VH,\quad
+ O_j'=H^{-1}O_j .
+\]
+For positions $t,s$ the rotary maps $R_t,R_s$ commute with $G$.
+Thus $Q_tG R_tR_s\tp G^{-1}K_s\tp=Q_tR_tR_s\tp K_s\tp$.
+Adding the same mask, taking softmax and applying the transformed
+value and output blocks leaves each head contribution unchanged.
+The proof includes projection biases when they transform like
+their projected rows. It excludes query/key normalization after
+projection and caches formed in a different basis.
+
+\panel{Interface.}
+PyTorch stores the transpose of these weights. The adapter acts
+on contiguous groups of output rows and the corresponding input
+columns of the output projection. The standalone wrapper copies
+the block and inverts any input-coordinate change in the decoded
+weights. The model experiment instead absorbs that change in the
+preceding scale. Neither path inserts an inference-time change of
+basis. This statement concerns arithmetic in the resulting graph;
+the simulator still stores and multiplies dense floating-point
+weights.
+
+\clearpage
+\section{Calibrating the attention surrogate}
+Stack the unrotated calibration queries for all heads sharing a key
+vertically into $Q_*$ and concatenate their output matrices
+horizontally into $O_*$. The proxy is
+\[
+                  Q_* K\tp V O_* .
+\]
+It includes cross-head outputs that are absent from the decoder
+and omits both the mask and the softmax. Its purpose is to couple
+the two legal interfaces without using an illegal token action.
+The four-factor moment recursion holds with the middle metric
+fixed at the identity. On cut one, if plane $J$ has common metric
+entry $x_J$, minimization gives
+\[
+ x_J=\sqrt{\frac{\sum_{i\in J}Q_{ii}}{\sum_{i\in J}P_{ii}}}.
+\]
+Here $P,Q$ denote the cut Grams, not the query activations.
+The value cut uses the full positive definite update. The actual
+attention computation uses the model's rotary coordinates and
+causal attention kernel, never this linearized proxy.
+
+\panel{Fixed policies.}
+The variance assigned to proxy factor $F$ is
+$\max(10^{-20},\operatorname{mean}(F^2)/64)$ before transformation.
+We fix that scale across sweep orders. It specifies a stress model;
+it is not a measured variance of the final code. LR and RL make one
+pass starting at opposite ends. Joint repeats LR up to 48 times.
+For attention, stop when the largest entrywise deviation of either
+increment from the identity is below $10^{-8}$; for the gated
+proxy use the largest absolute metric log ratio at the same tolerance.
+A capped iterate is a policy output, not a stationarity certificate.
+Aligned appends the discrete search in Section~\ref{search}.
+
+\panel{Costs.}
+If $T$ is the token count, explicit key--value propagation can
+form a $T$ by $T$ moment. This reference implementation targets
+short calibration sequences, not a streaming solver. The remaining
+value eigensystem has head width 64. The gate calculation stores
+a dense input-by-intermediate array of squared coefficients.
+These costs occur before inference. The use of fixed source
+activations gives all policies the same calibration problem and
+does not correct for upstream quantization drift.
+
+\clearpage
+\section{Finite dyadic blocks and exact integer totals}
+Treat each nonzero matrix template $B_i$ as one block. Write
+$a_i=\log_2\max|B_i|$. The encoder scales by $2^{g_i}$, with
+$\sum_{i\in J}g_i=0$ in every group $J$. A block exponent $e_i$
+lies in $[l,u]\cap\mathbb Z$, and the grid step is
+$\Delta_i=2^{e_i-b_i}$. With $U$ uniform on $[-1/2,1/2)$ in
+step units, an entry $y$ of the loaded block is coded as
+\[
+ m=\lfloor y/\Delta_i+U+1/2\rfloor,\qquad
+ \widehat y=\Delta_i(m-U).
+\]
+Requiring $|y|\le 2^{e_i}$ allows the signed indices from
+$-2^{b_i}$ through $2^{b_i}$, charged $b_i+2$ bits. The random
+stream is known to both endpoints. A bit string in the executable
+witness represents logical payload length, not allocated bytes.
+
+\panel{Integer decision.}
+Set $\delta_i=e_i-g_i-a_i$. No overload is equivalent to
+$\delta_i\ge0$. Summing eliminates the shifts and gives the integer lower bound:
+\[
+ N_J^*=\max\left\{|J|l,\left\lceil\sum_{i\in J}a_i\right\rceil\right\}.
+\]
+If $N_J^*>|J|u$, encoding fails. Otherwise divide the total into
+nearly equal integers, placing the remainder first in the specified
+order. Allocate nonnegative slack of sum $N_J^*-\sum_{i\in J}a_i$
+and recover $g_i=e_i-a_i-\delta_i$. This gives feasibility and
+shows why exponents must be integral but shifts need not be.
+Restricting the shifts to integers destroys the fractional carry.
+
+\panel{Boundary decisions.}
+The minimum integer total is computed by multiplying the exact
+rational representations of binary64 peaks. A bit-length difference
+and a shifted integer comparison determine the ceiling, including
+equality at powers of two. Forming a rounded sum of logarithms
+first can lose a carry. Each group header uses
+$\lceil\log_2(1+|J|(u-l))\rceil$ bits with an offset of $|J|l$.
+This counts every possible total in a fixed-width code; it is not
+an entropy converse for a known template.
+
+\clearpage
+\section{Solving the continuous remainder}
+After dividing out the loads, factor $i$ has independent dither
+variance $v_i^0 4^{\delta_i}$, where $v_i^0=4^{a_i-b_i}/12$.
+Let $K_S$ denote the term of (\ref{risk}) indexed by noise set $S$
+at these base variances. Minimize
+\[
+ f(\delta)=\sum_{\varnothing\ne S\subseteq\{1,2,3\}}
+             K_S 4^{\sum_{i\in S}\delta_i}
+\]
+on the product of group simplices. The objective is convex. Larger
+integer totals cannot improve the optimum: removing slack to reach
+the minimum total never increases a summand and strictly lowers
+the all-noise term. The fixed symbol budget is unchanged.
+
+\begin{proposition}
+Let $U_i$ be the sum of the current terms containing $i$ but not
+$j$, and $U_j$ the reverse sum. A transfer $t$ from $j$ to $i$
+is minimized by
+\[
+ t=\left[\tfrac14\log_2(U_j/U_i)\right]_{-\delta_i}^{\delta_j},
+\]
+where brackets denote clipping to the indicated interval.
+\end{proposition}
+\begin{proof}
+Terms containing neither or both indices are constant. The other
+terms are $U_i4^t+U_j4^{-t}$. Differentiation and clipping give
+the formula. Each exclusive sum is positive for nonzero templates
+because the term with the remaining factor also noisy is positive.
+\end{proof}
+
+Cycle through within-group pairs. The numerical certificate checks
+that no positive coordinate has larger derivative than another
+coordinate of the same group, up to tolerance. We divide the
+derivatives by $f\log 4$, ignore donors of mass at most $10^{-11}$
+and reject a violation above $10^{-9}$. Convexity makes the exact
+test sufficient. This calculation separates an exact integer
+decision from a floating-point continuous optimization. The code
+does not extend the exponent-separated Gram guarantee to the
+seven-term distortion polynomial; extreme data can exceed its
+working range. Zero templates and infeasible budgets are errors,
+not silent fallbacks.
+
+\clearpage
+\section{From finite blocks to real weight grids}\label{search}
+\panel{Codecs.}
+All weight grids group 32 consecutive elements along the input
+axis of a stored projection row. MXFP4 uses the E2M1 magnitudes
+$0,1/2,1,3/2,2,3,4,6$, signed, with an E8M0 power-of-two
+scale \cite{mx}. For peak $M>0$ we use
+$e=\lceil\log_2(M/6)\rceil$ clipped to $[-127,127]$.
+The rounding intervals use steps $1/2,1,2$ below 2, from 2 to
+4, and above 4. Ties go to even. This specifies a no-overload
+scale policy, not the only possible MX scale selection.
+Dyadic INT4 uses the same rule with cap 7 and integer levels.
+Conventional symmetric INT4 instead uses $M/7$ in floating point.
+The library also implements affine INT4 with a rounded zero point
+and a range expanded to contain zero. Zero groups reconstruct as
+zero. Biases remain floating point.
+
+\panel{Constrained search.}
+For each block search log shifts $x,z,t$ on
+$\{-4,-3,\ldots,3\}/8$. The first multiplies the preceding norm,
+the second changes the intermediate or value basis, and the third
+changes query and key reciprocally. The resulting log shifts of
+the weights in projection order are
+\begin{align*}
+ (\text{gate},\text{up},\text{down}) &: (-x,z-x,-z),\\
+ (Q,K,V,O) &: (t-x,-t-x,z-x,-z).
+\end{align*}
+Evaluate 64 or 512 legal tuples. In the discovery run tabulate each
+weight at shifts $j/8$, $-8\le j\le8$, on every
+$\lceil N/1024\rceil$-th group starting with group zero, for $N$
+groups. Minimize lexicographically the largest positive relative
+range excess, summed relative squared reconstruction errors of
+the projections, then the sum of absolute grid indices. Include
+zero shift. This is an exhaustive finite search on the sample,
+not a minimax guarantee for omitted groups or decoder loss.
+The denominator in each relative error is the shifted sample's
+squared norm, floored at $10^{-30}$. A real-scale symmetric
+quantizer is scale equivariant in exact arithmetic; for this
+control alignment should change little beyond rounding effects.
+The finite header theorem does not describe this search.
+
+\clearpage
+\section{Controlled execution: two independent witnesses}
+Take $D=\diag(3,1)$, $E=\diag(3,2)$,
+$v=(5/6,4/3,5/6)$ and
+\[
+ Z=\begin{pmatrix}16&2\\2&1\end{pmatrix},\quad
+ J=\diag(1,-1),\quad X=JZ^{-1}J .
+\]
+Start at $(DX^{1/2},X^{-1/2}EZ^{1/2},Z^{-1/2}D)$.
+The metrics do not commute: the off-diagonal entries of
+$XZ-ZX$ are $-5,5$. The balanced representative $(D,E,D)$
+has both cut equations stationary by substitution; the seven terms sum to $15025/27$. Table~\ref{wit} compares the polynomial with
+65,536 products per method using independent entry dithers of
+step $\sqrt{12v_i}$ and a common seed across methods. SE is the
+sample standard deviation of squared Frobenius losses divided by
+the square root of the number of products.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Method & Expected & Executed & SE\\\midrule
+Original & 10650.231 & 10646.061 & 47.376 \\
+Had & 10650.231 & 10626.371 & 57.009 \\
+LR & 696.005 & 689.084 & 3.164 \\
+RL & 696.005 & 695.362 & 3.235 \\
+Joint & 556.481 & 555.658 & 2.624 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\refstepcounter{table}\label{wit}
+\noindent\textbf{Table \thetable.} Fixed-step dither loss; Original uses the initial basis.
+The analytic pass excess is $25.07248\%$. The two sample means
+need not agree: the reversal symmetry holds in distribution.
+
+For $B_i=[6/5]$ and $b_i=2$, lay out the pooled, pair-plus-one
+and separate headers, followed by three four-bit biased indices.
+Each decoded product uses regenerated exponent splits and shared
+dither. Table~\ref{wire} uses 8,192 messages per arrangement.
+
+\begin{center}
+\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Total exponent & Bits & Expected & Executed & SE\\\midrule
+1 & 22 & 0.051728 & 0.051867 & 0.000733 \\
+2 & 29 & 0.087184 & 0.091085 & 0.001277 \\
+3 & 36 & 0.131484 & 0.137055 & 0.001994 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\refstepcounter{table}\label{wire}
+\noindent\textbf{Table \thetable.} Scalar squared error and logical lengths.
+Header charges are $10$, $9+8$ and $8+8+8$. Only the first
+bitstream of each experiment is retained along with its aggregate.
+The last two observations are 3.05 and 2.79 SE high;
+the three runs use a common stream. Logical lengths exclude
+randomness, shapes and layout. The decoder parses biased indices
+independently. Comparing fractional parts with the dither threshold
+avoids rounding an endpoint past the last index.
+
+\clearpage
+\section{Controlled execution: variation across instances}
+We fix seeds 4100 through 4115. In dimension 32 form independent
+orthogonal frames by QR of Gaussian draws. Two independently
+oriented positive gauges $G,H$ have geometrically spaced eigenvalues
+from $1/4$ to 4. For independent orthogonal $U,V,W$ use
+$(UG,G^{-1}VH,H^{-1}W)$. The clean product is orthogonal and
+each outer factor has condition number 16. The gauges are not
+simultaneously diagonal in general. This family intentionally
+injects removable anisotropy; it does not model a prevalence of
+such gauges in pretrained models.
+
+\begin{center}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Law & RTN & Had & LR & RL & Joint & Wins\\\midrule
+RISK & 16.218 & 16.218 & 3.4095 & 3.4095 & 3.1714 & 16 \\
+DITHER & 16.162 & 16.25 & 3.4064 & 3.414 & 3.1741 & 16 \\
+MXFP4 & 0.039793 & 0.041699 & 0.0012587 & 0.0012333 & 0.0013469 & 1 \\
+INT4 & 0.031241 & 0.030723 & 0.00091421 & 0.0008988 & 0.00090622 & 7 \\
+DYADIC4 & 0.070838 & 0.066667 & 0.0021845 & 0.0022352 & 0.0020505 & 12 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\refstepcounter{table}
+\noindent\textbf{Table \thetable.} Joint wins, no search, 16 chains. RTN in the first two rows means original basis.
+Risk is (\ref{risk}) with $v_i=0.001$. Dither uses 128 independent
+products per chain. Both are squared Frobenius losses; the other
+rows are per-entry MSE after rounding all three matrices. Wins
+count strict improvement over LR, RL and Had together.
+
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Grid & RTN & Smooth & Had & LR & RL & Joint & Aligned & Wins\\\midrule
+MXFP4 & 0.12841 & 0.12855 & 0.12837 & 0.015641 & 0.015889 & 0.016109 & 0.014875 & 9 \\
+INT4 & 0.14462 & 0.14572 & 0.14333 & 0.01158 & 0.011557 & 0.011532 & 0.011532 & 5 \\
+DYADIC4 & 0.18315 & 0.18592 & 0.18244 & 0.026751 & 0.024884 & 0.025803 & 0.021898 & 16 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\refstepcounter{table}
+\noindent\textbf{Table \thetable.} Gated-block MSE. Wins use Aligned
+with 64 shifts against LR, RL and Had with none. These blocks have 32 input and
+intermediate channels. Gaussian weights have underlying variance
+$1/32$, with paired up/down gains whose natural logs are uniform on
+$[-2,2]$. Separate Gaussian batches provide 128 calibration and
+256 evaluation rows for each seed.
+
+The fixed-step advantage survives its own stochastic execution.
+In contrast, the deterministic MX chain result favors a single
+pass on average. On the gated family, the gain from the additional
+grid search depends on the scale convention. The win counts are
+paired comparisons, not independent tests on individual entries.
+
+\clearpage
+\section{Discovery protocol and estimands}
+We use the base Qwen2.5-0.5B checkpoint \cite{qwen}, locally
+loaded from safetensors, on a single CPU thread. Its 24 layers
+have width 896, 14 query heads, two physical key/value heads,
+head width 64 and intermediate width 4864. All attention
+projections and all three MLP projections in every layer undergo
+weight simulation. Embeddings, output language model head and
+activation arithmetic remain in floating point. We load weights as
+float32; this does not add information to the stored checkpoint.
+
+\panel{Split.}
+For each official WikiText-2 raw split \cite{wiki}, concatenate
+the first 512 rows with double newlines and tokenize without
+special tokens. Use only the first 256 training tokens for fitting.
+Evaluation uses the first 1,024 test tokens. The two selected
+streams share zero exact 32-token substrings. The checkpoint,
+tokenizer, Parquet files and little-endian token arrays have
+recorded digests. This separation concerns post-training calibration;
+it does not establish absence from model pretraining.
+
+\panel{Two test paths.}
+For local error, retain the input to each normalization on the
+first 128 test tokens of the source network. Rerun each attention
+or MLP on its own fixed input, including the corresponding norm.
+For scaled logits compare only the causal lower triangle after
+rotary application and key repetition. Report entrywise MSE and
+$\norm{\widehat Y-Y}_F/\norm Y_F$ separately per layer, then
+take arithmetic means of those scalars. These are not errors of
+a corrupted residual stream. As a clean check the maximum
+unrounded joint-fold relative errors over layers were
+approximately $1.27\times10^{-5}$ for attention, $1.12\times10^{-6}$
+for the MLP and $2.41\times10^{-6}$ for logits.
+
+For end-to-end scoring start each of eight disjoint 128-token
+windows with a fresh state. Condition on the first 32 tokens and
+score positions 32 through 127 (zero based) by teacher forcing,
+without a cache. Every block receives the output of its actual
+transformed predecessors. Perplexity is the exponential of the
+mean over $8\cdot96=768$ target log losses. The unmodified
+reference gives 23.43. The local probe overlaps this evaluation;
+neither is used to fit the transforms.
+
+\clearpage
+\section{Weight-only results: MXFP4 and symmetric INT4}
+\panel{Controls.}
+RTN uses the original basis. Smooth scales each input channel by
+$\sqrt{w_{\max}/x_{\max}}$, with maxima floored at $10^{-8}$
+and weight maxima pooled across the affected input projections.
+Had applies a normalized block Hadamard on their input side
+(width 128 here), quantizes there and inverts the transform on
+the decoded weights. It also changes the value/output basis by
+a width-64 Hadamard. Inverting the input transform offline keeps
+the simulator's forward graph intact but generally returns
+off-grid weights. This comparison does not claim deployment of
+all Had weights in packed form.
+
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+\datahead\midrule
+RTN & 0.002193 & 0.2559 & 0.04202 & 0.1729 & 1.384 & 0.05406 & 19.0 & 28.32 \\
+Smooth & 0.002018 & 0.2459 & 0.01953 & 0.1646 & 2.89 & 0.05594 & 12.2 & 26.60 \\
+Had & 0.002256 & 0.2607 & 0.01406 & 0.1655 & 1.211 & 0.04532 & 5.8 & 28.72 \\
+LR & 0.01049 & 0.5508 & 0.01038 & 0.1621 & 1.683 & 0.05223 & 17.5 & 403.80 \\
+RL & 0.0151 & 0.6727 & 0.01951 & 0.1669 & 1.636 & 0.05188 & 16.3 & 1479.44 \\
+Joint & 0.01078 & 0.5583 & 0.01902 & 0.1665 & 1.336 & 0.05148 & 26.6 & 416.98 \\
+Aligned & 0.01086 & 0.5747 & 0.02931 & 0.1668 & 3.039 & 0.05618 & 34.1 & 62.69 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\refstepcounter{table}
+\noindent\textbf{Table \thetable.} MXFP4; only Aligned searches (512/64). A, M and L denote attention
+output, MLP output and scaled causal logits. Error columns give
+MSE and relative norm respectively. Fit includes calibration
+projection, solving, folding and dense weight reconstruction for
+all layers. The shared source trace cost another 2.00 seconds.
+Model loading and scoring are excluded.
+
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+\datahead\midrule
+RTN & 0.001855 & 0.2282 & 0.01605 & 0.1488 & 0.5439 & 0.03917 & 5.8 & 27.11 \\
+Smooth & 0.00142 & 0.1853 & 0.01296 & 0.1415 & 0.6158 & 0.04067 & 9.4 & 26.95 \\
+Had & 0.001573 & 0.2145 & 0.0124 & 0.1408 & 0.3737 & 0.03697 & 7.0 & 27.79 \\
+LR & 0.009112 & 0.5129 & 0.005421 & 0.1326 & 0.5405 & 0.03917 & 19.3 & 215.03 \\
+RL & 0.01265 & 0.5821 & 0.005466 & 0.1327 & 0.5407 & 0.03921 & 12.3 & 1277.73 \\
+Joint & 0.009294 & 0.5144 & 0.005468 & 0.1327 & 0.5395 & 0.03921 & 9.4 & 144.49 \\
+Aligned & 0.009302 & 0.5146 & 0.005468 & 0.1327 & 0.538 & 0.03914 & 9.1 & 144.69 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\refstepcounter{table}
+\noindent\textbf{Table \thetable.} Symmetric INT4; only Aligned searches (512/64).
+The same metric definitions and block layout apply. Timings are
+single wall-clock readings, not speed rankings.
+
+The Smooth control has the lowest sample perplexity in both
+tables. Had minimizes average relative logit error in both;
+the logit ranking is not the perplexity ranking. LR attains small
+MLP error yet degrades attention markedly. For conventional INT4,
+the difference between Joint and Aligned MLP error is negligible
+at the displayed precision. The much larger MX change in
+perplexity cannot be inferred from the local error table alone.
+
+\clearpage
+\section{Dyadic INT4 and paired comparisons}
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+\datahead\midrule
+RTN & 0.004013 & 0.336 & 0.03309 & 0.2197 & 1.503 & 0.06295 & 6.5 & 33.38 \\
+Smooth & 0.003211 & 0.2794 & 0.02524 & 0.2083 & 1.491 & 0.06167 & 11.2 & 31.25 \\
+Had & 0.003493 & 0.3212 & 0.02404 & 0.208 & 0.9497 & 0.0539 & 8.1 & 32.71 \\
+LR & 0.01708 & 0.729 & 0.01945 & 0.2042 & 1.975 & 0.06248 & 11.1 & 94197.64 \\
+RL & 0.02915 & 0.8997 & 0.02472 & 0.2044 & 3.166 & 0.06416 & 7.3 & 38818.25 \\
+Joint & 0.01788 & 0.7283 & 0.02542 & 0.2047 & 2.841 & 0.06341 & 35.9 & 12085.17 \\
+Aligned & 0.01764 & 0.7419 & 0.01128 & 0.1978 & 2.44 & 0.06202 & 51.2 & 16967.99 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\refstepcounter{table}
+\noindent\textbf{Table \thetable.} Dyadic INT4; only Aligned searches (512/64). Same signed integer
+alphabet as the real-scale control. Large perplexities are retained
+without clipping, removal of windows or normalization by the
+floating-point baseline.
+
+The change from real to power-of-two scales exposes a severe failure
+mode. Aligned has the smallest mean MLP MSE and relative MLP
+error here. Its mean attention relative error exceeds twice that of
+RTN. Joint has lower perplexity than Aligned, yet both are orders
+of magnitude worse than the simple controls. Even a favorable
+aggregate for one block type gives little assurance about the full
+decoder. The comparison cannot identify a particular failing
+projection without interventions that hold all other projections
+fixed.
+
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}lrrr rrr rrr@{}}
+\toprule
+&\multicolumn{3}{c}{MXFP4}&\multicolumn{3}{c}{INT4}&\multicolumn{3}{c}{Dyadic INT4}\\
+Against & $\Delta$ & $w$ & $p$ & $\Delta$ & $w$ & $p$ & $\Delta$ & $w$ & $p$\\\midrule
+RTN & +0.794 & 0 & 0.008 & +1.675 & 0 & 0.008 & +6.231 & 0 & 0.008 \\
+Smooth & +0.857 & 0 & 0.008 & +1.681 & 0 & 0.008 & +6.297 & 0 & 0.008 \\
+Had & +0.781 & 0 & 0.008 & +1.650 & 0 & 0.008 & +6.251 & 0 & 0.008 \\
+LR & -1.863 & 5 & 0.117 & -0.396 & 6 & 0.172 & -1.714 & 6 & 0.258 \\
+RL & -3.161 & 8 & 0.008 & -2.178 & 8 & 0.008 & -0.828 & 4 & 0.453 \\
+Joint & -1.895 & 5 & 0.117 & +0.001 & 2 & 0.328 & +0.339 & 4 & 0.805 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\refstepcounter{table}
+\noindent\textbf{Table \thetable.} Aligned (512/64) minus each unsearched comparator, in nats
+per target. $w$ counts windows with a strictly lower Aligned loss.
+For the eight paired differences $d_i$, $p$ is the fraction of
+the $2^8$ sign assignments with
+$|\sum_i \epsilon_i d_i|\ge|\sum_i d_i|$ up to $10^{-12}$.
+
+These are descriptive sign-flip tails. Their use for inference would
+require independent sign symmetry under a null. Neighboring windows
+can share topic and context statistics; the comparisons are multiple
+and unadjusted. In particular the apparent MX improvement over Joint
+wins only five windows and has a two-sided tail of 0.117. We make
+no population-level significance claim. Against Smooth, Aligned
+loses all eight windows in each format.
+
+\clearpage
+\section{Noncommutation as a diagnostic, not a verdict}
+For symmetric moment matrices $P,Q$ in the same coordinates
+we measure
+\[
+       \kappa(P,Q)=
+       \frac{\norm{PQ-QP}_F}{\norm P_F\norm Q_F}.
+\]
+For attention, pool the unrotated projected query rows into a
+single 64-column matrix, and likewise for keys; take the two
+uncentered Grams. For the gated block select channels
+$0,32,64,\ldots$ and compare the Gram of up activations to the
+diagonal of gate second-moment sums after SiLU. The latter
+restriction is a low-cost diagnostic and does not measure the
+full hidden commutator. Both use only training traces.
+
+\begin{center}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrr rr rr rr@{}}
+\toprule
+&\multicolumn{3}{c}{$\kappa$}&\multicolumn{2}{c}{MXFP4}&
+\multicolumn{2}{c}{INT4}&\multicolumn{2}{c}{Dyadic}\\
+Block & Min & Med. & Max & $r$ & $w$ & $r$ & $w$ & $r$ & $w$\\\midrule
+att & 0.072 & 0.182 & 0.429 & 0.281 & 13 & 0.059 & 8 & -0.132 & 10 \\
+mlp & 0.031 & 0.066 & 0.222 & -0.236 & 12 & 0.482 & 5 & -0.090 & 10 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\refstepcounter{table}
+\noindent\textbf{Table \thetable.} Across 24 layers, $r$ is the Pearson
+correlation of $\kappa$ with the Aligned (512/64) minus LR (no search) relative output
+error. A positive $r$ associates noncommutation with a less favorable
+margin. $w$ counts negative margins out of 24.
+
+The direction of association changes with grid and block. In
+particular, in the dyadic MLP control the aggregate improvement
+coexists with only ten layer wins. A few large differences can
+outweigh many small losses. Commutation does not measure the
+alignment of weight outliers with block boundaries, the derivative
+of a masked softmax or the propagation of residual errors.
+
+\panel{What is falsified.}
+The results refute the empirical claim that this calibration
+surrogate uniformly dominates both sweep orders and orthogonal
+controls. They do not refute the linear variational minimum.
+Two changes intervene: the actual noise is deterministic and
+weight-dependent, and the optimization sees proxy activations
+while the perturbed operators are weights. The small clean-fold
+residuals rule against a gross algebraic change of the unrounded
+network as the sole explanation. They do not certify that the
+folded weights are well conditioned for four-bit coding.
+
+\clearpage
+\section{Changing the representative, not the risk}
+Let $Y=ABC$ be orthogonal with square, invertible factors.
+Using $G=A^{-1}$ and $H=(AB)^{-1}$ gives $(I,I,Y)$.
+With equal variances and common width $d$ both cuts are stationary:
+the normalized exterior moments stay proportional to the identity.
+The minimum is $d[(1+dv)^3-1]$, or 3.171352576 here.
+Independent orthogonal $U,V$ give the equally optimal
+$(U,U\tp V,V\tp Y)$. Both identity factors are rounded, but
+reconstruct exactly. We use this construction only on the stated
+orbit; it cannot move through softmax or SiLU.
+
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Grid & Joint & Random & Canon. & Gap & SD & Wins\\\midrule
+MXFP4 & 0.0013469 & 0.0013116 & 0.0004492 & -0.0007626 & 0.0000615 & 16 \\
+INT4 & 0.0009062 & 0.0008903 & 0.0002909 & -0.0005811 & 0.0000510 & 16 \\
+DYADIC4 & 0.0020505 & 0.0019880 & 0.0006260 & -0.0012786 & 0.0001377 & 16 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\refstepcounter{table}
+\noindent{\small\textbf{Table \thetable.} Unsearched per-entry MSE. Canonical minus the best of the six other bases per chain; sample SD and strict wins out of 16.}
+
+\panel{What the seeds vary.}
+The first suite varies orientation, not the product spectrum.
+As a stress test we also cross widths 32 and 64, rank half or full,
+nonzero spectral spread 1 or 8 and first-factor condition 2 or 16.
+The eight full-rank solves converge in 18--19 sweeps and improve on
+their unbalanced starting points. All eight deficient designs reject.
+This is a solver test, not evidence for a generic canonicalization.
+
+\begin{center}
+\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Grid & LR & RL & Joint & Norm & Wins\\\midrule
+MXFP4 & 0.014936 & 0.014937 & 0.014875 & 0.014814 & 10 \\
+INT4 & 0.011580 & 0.011557 & 0.011532 & 0.011374 & 8 \\
+DYADIC4 & 0.022467 & 0.022721 & 0.021898 & 0.021625 & 10 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\refstepcounter{table}
+\noindent{\small\textbf{Table \thetable.} Gated MSE; 64 shifts for every method. Wins count Norm over searched Joint, out of sixteen.}
+
+For the gated block, Norm multiplies up row $j$ by
+$\sqrt{\norm{W_{d,:j}}_2/\norm{W_{u,j:}}_2}$ and divides the
+corresponding down column by that gain. No activations are needed.
+Matching the search reduces the MX wins over LR, RL and Had from
+nine to seven. The norm rule has lower mean error in all three
+formats. The reverse repeated order can tie Joint, so demanding
+strict improvement over every searched comparator is stronger still.
+The per-seed gaps to the best alternative, including those ties,
+are in the archive. These results preclude attributing the original
+gated gain to simultaneous balancing alone.
+
+\clearpage
+\section{Which projections produce the explosion?}
+\panel{Two disjoint evaluations.}
+Old denotes the discovery windows. For confirmation we froze the
+protocol before scoring new articles. After raw row 512, take the
+first five eligible training articles of at least 1,024 tokens,
+two validation and twelve test articles of at least 128. Split on
+single-equals titles and reject shared 32-grams across chosen windows
+and with discovery. Use the first 256 tokens from training draw one
+unless specified. Each evaluation article contributes a fresh
+128-token context and 96 targets. Article means are the paired units.
+We report all prespecified arms; the detailed confirmation masks
+are follow-up diagnostics on the same twelve articles.
+
+\panel{Intervention.}
+Start from RTN at all 24 layers. To change a projection, first
+fold both partners, including biases and private norm, then decode
+and undo the paired basis on weights. Substitute just the selected
+effective matrices in the common source coordinates. A singleton
+therefore retains the inverse of its partner without rounding that
+partner in the new basis. The full-policy column uses the dense fold.
+All numbers below are MXFP4 PPL; no search.
+
+\begin{center}
+\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Split & Policy & RTN & Q/K & V/O & Att. & MLP & All\\\midrule
+old & lr & 28.33 & 28.80 & 354.74 & 500.72 & 28.83 & 403.85 \\
+old & rl & 28.33 & 28.53 & 842.88 & 1495.39 & 27.56 & 1479.61 \\
+old & joint & 28.33 & 28.69 & 909.85 & 776.00 & 28.46 & 417.04 \\
+confirm & lr & 18.16 & 17.99 & 10764.12 & 11751.76 & 18.53 & 16738.62 \\
+confirm & rl & 18.16 & 18.00 & 998.24 & 1141.78 & 18.57 & 596.51 \\
+confirm & joint & 18.16 & 18.11 & 5528.22 & 4395.83 & 18.42 & 6482.26 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\refstepcounter{table}
+\noindent{\small\textbf{Table \thetable.} Switch one set at a time from RTN. Old: eight windows. Confirm: twelve articles. All switches affect every layer.}
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrrrrrrrr@{}}
+\toprule
+Split & Policy & Q & K & V & O & Gate & Up & Down & Int.\\\midrule
+old & joint & 28.19 & 28.71 & 37.51 & 59.17 & 28.54 & 28.38 & 28.12 & +2.452 \\
+confirm & lr & 17.99 & 18.17 & 4823.72 & 459.43 & 18.39 & 17.99 & 18.82 & -2.428 \\
+confirm & rl & 18.01 & 18.20 & 44.20 & 14911.04 & 18.36 & 17.95 & 18.86 & -3.593 \\
+confirm & joint & 18.04 & 18.28 & 2470.93 & 467.70 & 18.30 & 17.87 & 18.57 & -2.443 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\refstepcounter{table}
+\noindent{\small\textbf{Table \thetable.} One projection at a time into RTN. Int. is mean NLL for V/O minus V minus O plus RTN, in nats per target.}
+
+The V/O pair is sufficient for severe damage in every direction
+policy in both samples. Query and key alone, and the entire gated
+block alone, remain near RTN. Joint V-only damage is larger in
+the new evaluation. Both calibration and evaluation articles changed;
+we cannot isolate their effects. RL shows extreme O-only loss,
+and the Joint interaction changes sign across samples.
+
+\clearpage
+\section{Frozen paths and restoration tests}
+In row convention let $V=XW_v+\mathbf{1}b_v\tp$ and fix the
+attention probabilities $P$. The transformed bias $b_v\tp H$ is
+unrounded. With weight errors $E_v,E_o$ on $W_v H,H^{-1}O$,
+the exact output perturbation is
+\[
+ P\{(XE_v)H^{-1}O+VH E_o+(XE_v)E_o\}.
+\]
+Thus the second term includes the bias contribution. We next
+release softmax; for the MLP we freeze and then release the SiLU gate.
+
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Path & V & O & V/O & Free & KL & Fixed G & Free G\\\midrule
+local & 0.4101 & 0.3221 & 0.5345 & 0.5583 & 0.0203 & 0.1449 & 0.1665 \\
+orient & 0.1694 & 0.2685 & 0.3205 & 0.3549 & 0.0203 & 0.1449 & 0.1665 \\
+cap & 0.2093 & 0.1407 & 0.2534 & 0.2947 & 0.0203 & 0.1449 & 0.1665 \\
+propagated & 0.3345 & 0.4072 & 0.5410 & 0.5460 & 0.0213 & 0.1524 & 0.1829 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\refstepcounter{table}
+\noindent{\small\textbf{Table \thetable.} Relative output errors, 24-layer means. V, O and V/O freeze probabilities. Free releases them; KL compares clean to perturbed probabilities. G denotes gate. Local and propagated use Joint; Orient and Cap use fixed source inputs. No search.}
+
+On discovery window one, Orient reduces frozen-$P$ damage
+without changing Q/K or conditioning (largest head condition
+169.44). Propagated compares both blocks on the same perturbed
+input; residual drift rises from 0.303 at layer 0 to 0.893 at 23.
+
+\panel{Layer tests.}
+On that window, inserting one Joint layer into FP gives
+9.27--9.96 versus FP 9.36. Restoring an entire FP layer in Joint
+(1600.21) gives 16.15 at layer 0, 24.73 at 1, and 791.91--2358.59
+elsewhere. This motivated the narrower V/O deletions below.
+
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Layer & None & 0 & 1 & 0,1 & 4,6,11 & All\\\midrule
+PPL & 6482.04 & 25.63 & 12923.95 & 25.25 & 1774.52 & 18.32 \\
+Gap & 0 & -5.533 & +0.690 & -5.548 & -1.296 & -5.869 \\
+SE & - & 0.554 & 0.543 & 0.562 & 0.238 & 0.562 \\
+Wins & - & 12 & 5 & 12 & 11 & 12 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\refstepcounter{table}
+\noindent{\small\textbf{Table \thetable.} Restore RTN V/O in Joint, zero-based layers. Gap: mean NLL minus None in nats per target; paired SE and wins over twelve articles.}
+
+None pulls back all 24 layers without repair. Dense Joint minus
+None is $+0.000033$ nats (SE 0.000032). Layer 1 alone worsens
+mean loss; restoring both early layers nearly matches the layer 0
+repair. These effects do not add.
+
+\clearpage
+\section{Search budget and sampling regret}
+In the original search, stride $s=\lceil N/1024\rceil$ reaches
+only $B/\gcd(B,s)$ group positions per row of width $32B$.
+For K/V it sees 7 of 28 positions, for gate/up 4 of 28 and for
+down 8 of 152. The revised default scores every group. An audited
+alternative takes one seeded offset in each stride interval,
+including the short tail. Both samples thus use the same number
+of groups. For each candidate we store the unweighted sum of
+per-projection squared errors divided by their respective energies.
+Among equal minimum overflows, take all scores within $10^{-7}$ of
+the lowest, then minimize shift $\ell_1$ norm and break ties
+lexicographically. The real-scale INT4 control returns zero on our
+normal-range tests. For normal MX weights, multiplying by two
+shifts the exponent by one, so eight phase evaluations suffice.
+The Had search scores its rotated coding basis.
+
+\begin{center}
+\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Basis & PPL & PPL+ & Fit s & Fit+ s & Stride & Strata\\\midrule
+rtn & 18.16 & 18.99 & 1.7 & 70.1 & 1.93 & 1.82 \\
+smooth & 17.70 & 17.50 & 1.8 & 59.0 & 2.16 & 2.67 \\
+had & 17.78 & 18.60 & 2.2 & 63.3 & 1.43 & 1.37 \\
+norm & 18.64 & 19.20 & 1.5 & 63.5 & 2.01 & 1.87 \\
+lr & 16738.62 & 275.64 & 6.5 & 70.6 & 2.84 & 2.92 \\
+rl & 596.51 & 45739.07 & 6.9 & 63.2 & 2.79 & 3.19 \\
+joint & 6482.26 & 50.12 & 10.8 & 70.3 & 2.49 & 3.12 \\
+reverse & 22987.22 & 1794.32 & 11.5 & 73.1 & 2.61 & 3.29 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\refstepcounter{table}
+\noindent{\small\textbf{Table \thetable.} Qwen test; plus adds full search. Last columns: mean full-score regret of two equal-size samples times $10^4$ over 48 blocks.}
+
+Both samples disagree with Joint's full choice in 45 of 48 blocks.
+This does not show that sampling caused the PPL failure.
+All rows use the same source traces. Each plus policy
+evaluates the same 512 attention and 64 gated tuples per layer.
+Times sum solve and application intervals, including dense copying
+and search diagnostics, excluding scoring and a shared 2.5 s
+source pass including layer loading. We charge cached solves to each
+row. Reverse repeats RL. Joint and Reverse used 5--15 iterations; 0
+of 144 head or MLP fits reached the cap without meeting tolerance.
+These single-thread runs shared a busy host. They measure the expense
+of an experiment, not an isolated hardware comparison.
+
+\panel{Activation-aware controls.}
+Reconstruct substitutes $\norm{X\Delta W}_F^2/\norm{XW}_F^2$
+on training inputs for the weight criterion. The locked protocol
+incorrectly lists it as unsearched: we searched 512/64 tuples.
+It was never a fallback candidate. Channel minimizes block error across eight
+input weight scales proportional to mean absolute activation to a
+power in $\{0,1/7,\ldots,1\}$, centered by geometric midrange.
+The private norm absorbs the inverse. This is not a reproduction of AWQ.
+Reconstruct costs 22.3 s and Channel 20.7 s. Charging the common
+Joint solve, Safe and Bounded cost 11.1 and 10.5 s.
+
+\clearpage
+\section{Holding the metric fixed on real heads}
+Write the accumulated value gauge as $H=U\Sigma V\tp$.
+Orient uses $U\Sigma$; $HH\tp$ and singular values are unchanged
+(maximum relative metric discrepancy $4.62\times10^{-15}$).
+Polar uses $UV\tp$, Diagonal uses row norms, and Identity sets
+$H=I$. Cap clips singular values to $[1/2,2]$; Shrink takes their
+square roots; Ridge uses $\sqrt{(\sigma^2+1/4)/1.25}$.
+These contrasts keep Joint planes and MLP. Bounded takes quarter
+powers of all plane, MLP and singular gains, clipping to $[1/2,2]$.
+Safe does the same but sets $H=I$. Each new inverse is recomputed.
+Only Orient is claimed to preserve the full value metric.
+
+\begin{center}
+\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Method & Val. PPL & Test PPL & Gap & SE & Wins\\\midrule
+fp & 10.28 & 14.57 & -0.1944 & 0.0234 & 12 \\
+rtn & 11.85 & 18.16 & +0.0256 & 0.0223 & 5 \\
+smooth & 11.29 & 17.70 & +0.0000 & 0.0000 & 0 \\
+had & 12.59 & 17.78 & +0.0045 & 0.0159 & 5 \\
+joint & 886.70 & 6482.26 & +5.9032 & 0.5513 & 0 \\
+joint+ & 22.84 & 50.12 & +1.0407 & 0.1702 & 0 \\
+identity & 11.83 & 18.32 & +0.0342 & 0.0215 & 4 \\
+orient & 12.95 & 19.89 & +0.1166 & 0.0240 & 1 \\
+polar & 11.76 & 18.52 & +0.0453 & 0.0206 & 3 \\
+diagonal & 12.23 & 18.49 & +0.0435 & 0.0243 & 3 \\
+cap & 12.11 & 18.76 & +0.0583 & 0.0264 & 3 \\
+shrink & 12.05 & 18.25 & +0.0305 & 0.0236 & 3 \\
+ridge & 13.20 & 19.26 & +0.0845 & 0.0297 & 3 \\
+safe & 12.04 & 18.05 & +0.0193 & 0.0149 & 6 \\
+bounded & 12.27 & 18.09 & +0.0218 & 0.0199 & 4 \\
+reconstruct & 12.64 & 18.29 & +0.0328 & 0.0336 & 5 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\refstepcounter{table}
+\noindent{\small\textbf{Table \thetable.} Qwen MXFP4. Only Joint+ and Reconstruct search 512/64. Gap: test NLL minus Smooth. SE: sample SD of paired article differences divided by $\sqrt{12}$. Wins out of 12.}
+
+The fallback among Safe, Smooth and RTN selects Smooth on just
+two articles (192 targets). Channel gives 17.64 test PPL; its gap
+is $-0.0037$ nats (SE 0.0222). Orient rescues Joint but trails Smooth.
+Safe trails Had. RL improves the weight objective yet worsens PPL.
+
+\panel{Parity before interpretation.}
+On validation article one, forcing the selected shifts without
+rounding gives approximate maxima of $8.78\times10^{-6}$ relative
+layer error, $5.50\times10^{-6}$ relative final logit error and
+$1.99\times10^{-6}$ absolute mean NLL change. After final normalization,
+all 26 suffix tests give zero measured relative prefix difference
+(first 64 positions). The independent full-matrix check against searched
+Joint peaks at approximately $2.25\times10^{-6}$ relative error.
+Batched discovery gives 417.04 versus the original 416.98.
+
+\clearpage
+\section{Calibration variation and transfer}
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rlrrrr@{}}
+\toprule
+Tokens & Basis & Pooled PPL & SD & Min & Max\\\midrule
+256 & joint & 1692.27 & 1.8931 & 68.94 & 6482.26 \\
+256 & safe & 17.67 & 0.0159 & 17.30 & 18.05 \\
+256 & smooth & 17.54 & 0.0182 & 17.11 & 17.95 \\
+1024 & joint & 1182.56 & 2.6054 & 43.58 & 10003.36 \\
+1024 & safe & 17.73 & 0.0122 & 17.48 & 17.96 \\
+1024 & smooth & 17.58 & 0.0108 & 17.30 & 17.76 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\refstepcounter{table}
+\noindent{\small\textbf{Table \thetable.} Five training articles per size; same twelve test articles. Pool losses before exponentiating. SD is across-draw mean NLL spread; extrema are PPL. No grid.}
+
+Longer calibration changes both the attention moments and
+the gated envelope. Variation in these five fits is distinct from
+uncertainty across articles at one fit. The nested prefixes are
+paired, not ten independent training draws. Safe beats Smooth in one of five short draws and two of five long draws. The long Joint range still spans two orders of magnitude.
+
+\begin{center}
+\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Basis & Targets & NLL & PPL\\\midrule
+fp & 298493 & 2.844698 & 17.1964 \\
+smooth & 298493 & 3.064288 & 21.4192 \\
+safe & 298493 & 3.057688 & 21.2783 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\refstepcounter{table}
+\noindent{\small\textbf{Table \thetable.} Qwen, full concatenated raw test, context and stride 512, omit the first token per chunk, retain the partial tail. First calibration draw; no grid.}
+
+Safe reverses the short-window ranking against Smooth on the full
+split: $-0.00660$ nats per target, or $0.66\%$ lower PPL. It wins
+330 of 585 contexts. Adjacent contexts are not independent articles.
+
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Method & PPL & Gap & SE & Wins\\\midrule
+fp & 21.54 & -0.4716 & 0.0285 & 12 \\
+rtn & 34.88 & +0.0104 & 0.0323 & 7 \\
+smooth & 34.52 & +0.0000 & 0.0000 & 0 \\
+had & 33.23 & -0.0380 & 0.0427 & 8 \\
+joint & 120.33 & +1.2487 & 0.1053 & 0 \\
+orient & 33.49 & -0.0302 & 0.0429 & 8 \\
+cap & 34.53 & +0.0003 & 0.0513 & 5 \\
+safe & 31.86 & -0.0800 & 0.0264 & 9 \\
+bounded & 31.46 & -0.0928 & 0.0288 & 10 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\refstepcounter{table}
+\noindent{\small\textbf{Table \thetable.} SmolLM2-135M base \cite{smol}. Same articles, retokenized; 256 calibration tokens, 12 test windows, no search. Paired gap and SE versus its own Smooth, as above.}
+
+In the second checkpoint, Bounded improves on Smooth by 0.093
+nats per target and wins ten articles. Safe also beats Had on the
+aggregate. These smaller-model gains do not establish portable
+superiority. The second model has 30 layers, nine query and three
+KV heads and different tokenization; its PPL cannot be compared
+numerically to Qwen's. These transfer checks are exploratory.
+
+\clearpage
+\section{Reproducibility and limits}
+\panel{Precision control.}
+The original short Qwen runs took MLP quarter powers after casting
+gains to FP32. Full-test Qwen and transfer took them before casting.
+We retain those measurements. The package now uses the latter order
+throughout. On identical Qwen calibration inputs, direct and cached
+decoded layer hashes agree in all 48 comparisons (Safe and Bounded).
+On the twelve test articles, Safe and Bounded now score 18.0450 and 18.0902
+PPL. Neither beats Smooth.
+
+\panel{Selection noise.}
+On twelve additional eligible validation articles (same exclusions,
+no reselection), RTN, Smooth and Safe score 10.623, 10.641 and 10.844.
+RTN minus Smooth is $-0.0016$ nats (SE 0.0227). This post hoc check
+uses the unified precision and gives little reason to trust a ranking
+from two articles. The full test overlaps discovery and changes scoring.
+
+\panel{Scope.}
+The verifier checks inventory, ordered losses, solver summaries,
+selected prose, rendered tables and controlled experiments. Integrity
+does not authenticate observations. Inference requires external weights
+and text. The samples use fixed article order without multiplicity
+correction. The failure persists at fixed probabilities and can change
+at fixed metric. We claim neither general superiority nor packed
+storage or throughput gains from dense FP32 simulation.
+
+\begin{thebibliography}{99}
+\footnotesize\setlength{\itemsep}{1pt}
+\bibitem{comp} Anonymous. Companion theoretical analysis.
+Identifying details withheld for review.
+\bibitem{awq} J. Lin et al. AWQ: Activation-aware weight quantization
+for LLM compression and acceleration. arXiv:2306.00978.
+\bibitem{gptq} E. Frantar et al. GPTQ: Accurate post-training
+quantization for generative pre-trained transformers. arXiv:2210.17323.
+\bibitem{omni} W. Shao et al. OmniQuant: Omnidirectionally calibrated
+quantization for large language models. arXiv:2308.13137.
+\bibitem{spin} Z. Liu et al. SpinQuant: LLM quantization with learned
+rotations. arXiv:2405.16406.
+\bibitem{smol} Hugging Face. SmolLM2-135M, base model card.
+HuggingFaceTB/SmolLM2-135M.
+\bibitem{bw} R. Bhatia, T. Jain and Y. Lim.
+On the Bures--Wasserstein distance between positive definite
+matrices. \emph{Expositiones Mathematicae} 37 (2019), 165--191.
+\bibitem{dither} R. M. Gray and T. G. Stockham, Jr.
+Dithered quantizers. \emph{IEEE Transactions on Information
+Theory} 39 (1993), 805--812.
+\bibitem{mx} Open Compute Project.
+\emph{OCP Microscaling Formats (MX) Specification},
+version 1.0, 2023, Tables 1 and the E2M1 format description.
+\bibitem{smooth} G. Xiao et al.
+SmoothQuant: Accurate and efficient post-training quantization
+for large language models. \emph{ICML}, PMLR 202 (2023),
+38087--38099.
+\bibitem{qua} S. Ashkboos et al.
+QuaRot: Outlier-free 4-bit inference in rotated LLMs.
+\emph{NeurIPS} 37 (2024). arXiv:2404.00456.
+\bibitem{qwen} Qwen et al.
+Qwen2.5 technical report. arXiv:2412.15115, 2024.
+\bibitem{wiki} S. Merity, C. Xiong, J. Bradbury and R. Socher.
+Pointer sentinel mixture models. \emph{ICLR}, 2017.
+arXiv:1609.07843.
+\end{thebibliography}
+\end{document}

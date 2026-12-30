@@ -1,0 +1,1732 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\setlength{\textwidth}{432pt}
+\setlength{\textheight}{650pt}
+\setlength{\oddsidemargin}{18pt}
+\setlength{\evensidemargin}{18pt}
+\setlength{\topmargin}{-27pt}
+\setlength{\headheight}{12pt}
+\setlength{\headsep}{18pt}
+\setlength{\footskip}{30pt}
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+\allowdisplaybreaks[2]
+\newtheorem{theorem}{Theorem}
+\newtheorem{headline}{Theorem}
+\renewcommand{\theheadline}{1A}
+\newtheorem{corollary}{Corollary}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\R}{\mathbb R}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\cA}{\mathcal A}
+\newcommand{\cI}{\mathcal I}
+\newcommand{\cS}{\mathcal S}
+\newcommand{\conv}{\overset{\mathrm P}{\longrightarrow}}
+\newcommand{\half}{\tfrac12}
+\DeclareMathOperator{\sech}{sech}
+\DeclareMathOperator{\atanh}{arctanh}
+\DeclareMathOperator{\clip}{clip}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\sgn}{sgn}
+\title{\Large\bfseries Quenched Prefix Information in Capped Gaussian Trees\\[4pt]
+\large Tied Bottlenecks and Sharp List Coverage in Ultrametric Attention}
+\author{Shuang (Yoyo) Wu\quad Bank of China}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+How many prefixes cover a prescribed fraction of a Gibbs measure?
+In a finite Gaussian hierarchy with exponentially growing branches,
+a cap changes the effective temperature of the generalized random
+energy model. The entropy rate of each prefix is the \emph{future minimum}
+of the resulting entropy budgets. We identify the joint conditional
+fluctuations of prefix self-information in the first critical window
+and below it, and at a strictly pinned clip. At scale $\sqrt n$, the
+minimum runs over \emph{all} minimizing depths and acts on negative
+Gaussian partial sums under a cone tilt or a bridge. This gives the
+optimal top-$k$ missed mass at continuity points. Two trees with identical
+pressure curves, prefix rate, cut and budget have limiting errors
+$1/2$ and $0.32379$; neither tree is critical. A pinned clip can
+produce a half-atom, and a finer logarithmic scale resolves leaf
+coverage. We apply the law to minimax value inspection with known
+weights. A separate application uses the partition prefactor to
+calibrate a scalar feedback gate.
+\end{abstract}
+
+\section{Which prefixes carry the mass?}
+
+Draw a leaf with probability proportional to its exponentiated
+score, then reveal only its first digits. Suppose an observer knows the
+score tree and can retain $k$ possible prefixes. How often does the
+best list miss the draw? The question is conditional on the realized
+tree. Replacing its prefix law by the law averaged over trees would
+make the prefix uniform by symmetry and erase the effect of interest.
+
+The answer has three steps. First, pool variance slopes to determine
+the cap-dependent GREM clock, but keep every original cut. A prefix
+needs a distinct continuation at every later cut; the smallest
+remaining log population determines its information rate $R_j$.
+Second, two later populations of the same exponential size need not
+remain ordered along the sampled path. Their order can switch on the
+$\sqrt n$ scale even when both rates are positive. Third, a
+fixed-length coding bound converts the resulting information spectrum
+into list error. Corollary~\ref{cor:match} separates two trees even
+after matching the entire pressure curve and the first-order answer.
+
+\paragraph{What needs proof.}
+A path tilt describes scores on a selected branch, not the mass of
+its whole cylinder. Theorem~\ref{thm:info} controls that mass from
+both sides: a count at every future depth and a reflected recursion
+for the number of completions meet at the same random minimum.
+Conditioning back from a small score box to the full prefix is
+essential. This step, rather than a Gaussian angle or the final
+coding inequality, produces the non-Gaussian law.
+
+\paragraph{An obstruction before taking limits.}
+If all logits after processing lie in $[-C,C]$, at fixed inverse
+temperature $\beta$ every ordinary normalized weight is at most
+$e^{2\beta C}/N$. The Shannon entropy of the weights is at least
+$\log N-2\beta C$. A further token of fixed log weight $s$ gets
+at most $e^{s+\beta C}/N$. These bounds hold even for perfectly
+correlated keys. Thus a fixed bounded cap cannot exhibit
+extensive freezing at fixed temperature. We study a cap proportional
+to the log size in the thermodynamic problem and a fixed cap in the
+finite feedback problem. The order of limits matters.
+
+\paragraph{What is inherited.}
+The independent comparison is Derrida's REM \cite{rem}; Gaussian
+hierarchies and their staged freezing originate in the GREM
+\cite{grem,dg}. Ruelle's probability cascades \cite{ruelle} and the
+finite-hierarchy analysis of Bovier and Kurkova \cite{bk} go well
+beyond pressure, to limiting Gibbs structures. We use the classical
+concave majorant construction, giving a counting proof close in
+spirit to large-deviation treatments \cite{jr}. We do not derive
+ultrametricity from exchangeability. Talagrand's Parisi formula
+\cite{tal} and Panchenko's ultrametricity theorem under
+Ghirlanda--Guerra identities \cite{pan} address the variational
+free energy and the geometry of replica overlaps, respectively;
+neither is a conditional cylinder information theorem.
+
+Xiao et al.\ \cite{xiao} documented attention sinks in streaming;
+Barbero et al.\ \cite{bar} study why attention to the first token
+arises. Our bias is exogenous. Soft-capping is used in Gemma 2
+\cite{gemma}. The interpretation of attention as an associative
+update with metastable states has precedents in modern Hopfield
+networks \cite{hop}; see also Alemanno \cite{alem} on REM freezing
+in a retrieval problem. Tree indexing itself is not new
+\cite{lufkin}. Here the information model permits exact lower bounds,
+not a claim of subquadratic end-to-end runtime.
+
+\paragraph{From lists to decisions.}
+The clock in Theorem~\ref{thm:clock} gives the budgets used in
+Theorem~\ref{thm:info}. Section~\ref{sec:prior} separates the source
+law from earlier results. Section~\ref{sec:pinlayer} resolves the
+pinned leaf scale. In Section~\ref{sec:inspection} the optimal list
+error becomes the exact minimax risk per unit charge at one cut.
+The scalar example in Section~\ref{sec:gate} uses only the partition
+prefactor. The supplement gives the gate analysis, a network price
+and passage times; none is evidence for the prefix law.
+
+\section{A valuation tree and its temperature clock}
+
+Let $p$ be prime. Write a leaf as
+$i=\sum_{l=1}^L i_l p^{l-1}$, $0\le i_l<p$, reading the low
+digits first. For distinct leaves the last common prefix has length
+$\nu_p(i-j)$, so $d_p(i,j)=p^{-\nu_p(i-j)}$; put $d_p(i,i)=0$.
+For each node $u$ draw an independent standard normal $g_u$.
+For a prefix map $\pi_l$ the score is
+\[
+ z_i=\sum_{l=1}^L \sigma_l g_{\pi_l(i)},\qquad
+ \E z_i z_j=\sum_{l\le |\operatorname{lca}(i,j)|}\sigma_l^2 .
+\]
+This is also an inner product: give the key a unit indicator at
+each ancestral node and the query coordinate $\sigma_l g_u$ there.
+
+Fix $D$ positive integers $b_j$, positive reals $v_j$, and let
+$m\to\infty$, $n=m\log p$. Write $B_j=\sum_{i\le j} b_i$,
+$V_j=\sum_{i\le j}v_i$, $B=B_D$, $V=V_D$. Set $L=mB$.
+Only depths $mB_j$ carry variance, $\sigma_{mB_j}^2=nv_j$.
+There are $e^{nb_j}$ children in macro-step $j$ and $N=e^{nB}$
+leaves. This is a fixed number of macroscopic scales, not a limit
+with independent increments of fixed variance at every digit.
+
+Use natural logarithms. The unnormalized ordinary and sink weights are
+\begin{equation}\label{eq:Z}
+ Z_n=\sum_i e^{n\beta f(z_i/n)},\qquad e^{s_n},\qquad
+ w_*=(1+Z_n e^{-s_n})^{-1}.
+\end{equation}
+Here $\beta>0$, $f(x)=x$, $c\tanh(x/c)$ or
+$\clip_c(x)=\max(-c,\min(c,x))$, $c>0$. Thus the actual smooth
+logit is $nc\tanh(z/(nc))$; the sink bias is a log weight
+\emph{after} this transformation. Let $\mu$ be the ordinary law
+normalized by $Z_n$, $\mu_j$ its prefix law at depth $mB_j$,
+and $H_j$ its prefix entropy ($H_0=0$).
+
+\subsection{Reading the majorant}
+
+Join $(0,0)$ to the points $(B_j,V_j)$ by the least concave
+majorant, merging equal consecutive slopes. For block $a$ let
+$h_a,u_a$ be its horizontal and vertical increments. Define
+\[
+ \theta_a=\sqrt{2h_a/u_a},\quad
+ t_j(t)=\min(t,\theta_{a(j)}),\quad
+ X(t)=\sum_j v_j t_j(t),\quad M=\sum_a\sqrt{2h_a u_a}.
+\]
+The slopes strictly decrease, so $\theta_1<\cdots<\theta_r$.
+To construct them, pool adjacent blocks whenever their slopes
+are nondecreasing. Equivalently take the furthest endpoint of
+maximal chord slope from the current vertex and repeat. The chord
+dominates the intermediate points; its successor has lower slope.
+Any concave majorant dominates these chords by concavity.
+
+The following clock specifies $t$ for each external $\beta$:
+\begin{align}
+ \text{linear:}\quad &t=\beta,\nonumber\\
+ \text{smooth:}\quad &\beta=t\cosh^2(X(t)/c),\label{eq:clock}\\
+ \text{clip:}\quad &t=\min(\beta,t_c),\quad
+ t_c=\inf\{q\ge0:X(q)=c\}\quad(c<M).\nonumber
+\end{align}
+Take $t_c=\infty$ if $c\ge M$. The smooth right side is strictly
+increasing from zero to infinity. The clip inverse on each block
+interval is linear: subtract the frozen sum from $c$ and divide by
+the remaining variance. Write
+\[
+ x_j=v_j t_j(t),\qquad X=X(t),\qquad
+ S_j=B_j-\frac12\sum_{i\le j}v_i t_i(t)^2,\qquad
+ R_j=\min_{j\le k\le D} S_k .
+\]
+
+\begin{theorem}[Clock, information and sink]\label{thm:clock}
+For the above tree, in probability,
+\begin{equation}\label{eq:pressure}
+ \frac{\log Z_n}{n}\conv F=S_D+\beta f(X),\qquad
+ H_j/n\conv R_j,\qquad (H_j-H_{j-1})/n\conv R_j-R_{j-1}.
+\end{equation}
+Here $S_0=R_0=0$.
+At an intermediate digit with log branching $nq$ since the last
+macro-step $j$, $0<q<b_{j+1}$, replace $R_j$ by
+$\min(S_j+q,R_{j+1})$ (up to rounding). Thus the entropy effective
+support is $\exp(nR_j+o_{\Prob}(n))$.
+
+Block $a$ exhausts its entropy at $\beta_a^*=\theta_a$ in the
+linear model and at $\theta_a\cosh^2(X(\theta_a)/c)$ in the smooth
+model. For clipping only $\theta_a\le t_c$ are reached. If
+$s_n/n\to s\ne F$, then $w_*\conv\one_{\{s>F\}}$.
+
+At equality let $s_n=nF+s_0+o(1)$. Then $w_*\conv
+(1+K e^{-s_0})^{-1}$ with the following conventions:
+\begin{itemize}
+\item If $t>\theta_1$, set $K=0$. Otherwise take independent
+$Y_i\sim N(0,v_i)$, $\bar Y=\sum_i Y_i$ and
+$\cA=\{\sum_{i\le j}Y_i\le0\text{ for every }j\text{ with }S_j=0,
+\ 1\le j\le D\}$.
+For smooth or linear scores,
+\[
+ K=\E\left[\one_{\cA}\exp\{\beta f''(X)\bar Y^2/2\}\right].
+\]
+\item For clipping and $t\le\theta_1$, use $\Prob(\cA)$ if $X<c$,
+$\Prob(\cA,\bar Y\le0)$ if $X=c$ and $\beta=t$, and zero if
+$X=c$ and $\beta>t$.
+\end{itemize}
+Two finer calibrations hold:
+\begin{enumerate}
+\item For smooth or linear scores with $t\le\theta_1$, for fixed
+$\lambda\in\R$ use $\beta_n=\beta+\lambda/\sqrt n$ and center the sink at
+$nF+\sqrt n\,\lambda f(X)+s_0$. Multiply the integrand defining
+$K$ by $\exp\{\lambda f'(X)\bar Y\}$.
+\item For a pinned clip, $t=t_c<\theta_1$, $\beta>t$, use
+$s_n=nF-\half\log n+s_0$. Replace $K$ by
+\begin{equation}\label{eq:pin}
+ K_{\rm pin}=\frac{1}{\sqrt{2\pi V}}
+ \left(\frac1t+\frac1{\beta-t}\right).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\subsection{The main information and coverage law}
+
+For an ordinary Gibbs draw $I$ put
+$\imath_j=-\log\mu_j(\pi_{mB_j}(I))$. Let
+$P_k(y)=\sum_{i\le k}y_i$ and
+$\mathcal M_j=\{k\ge j:S_k=R_j\}$, using original macro cuts.
+A list is chosen after seeing the scores but before the draw. Its
+optimal conditional error is
+\[
+ M_j(k)=1-\max_{|E|\le k}\mu_j(E),
+\]
+the mass outside the $k$ largest prefix atoms (zero if all fit).
+All centering constants below use the unperturbed clock.
+
+\begin{headline}[Quenched first- and second-order prefix information and sharp tied-bottleneck list risk]\label{thm:info}
+\emph{First order.} For every fixed temperature and all three scores,
+jointly at the macro cuts,
+\[
+ \mu\{|\imath_j/n-R_j|>\epsilon\}\conv0\quad(\epsilon>0),
+ \qquad R_j=\min_{k\ge j}S_k .
+\]
+Consequently if $\log k/n\to\kappa\ne R_j$ then
+$M_j(k)\conv\one_{\{\kappa<R_j\}}$.
+
+\emph{Fluctuations.} Consider either of the finer calibrations of
+Theorem~\ref{thm:clock}, with $t\le\theta_1$. In the linear or smooth
+case ($\beta_n=\beta+\lambda/\sqrt n$, fixed $\lambda\in\R$), let
+$\nu$ reweight the independent Gaussian vector $\mathbf Y=(Y_i)$ by
+\[
+ K_\lambda^{-1}\one_{\cA}
+ \exp\{\beta f''(X)\bar Y^2/2+\lambda f'(X)\bar Y\},
+ \qquad \bar Y=P_D(\mathbf Y),
+\]
+where $K_\lambda$ normalizes the density. At the strictly pinned clip
+($t=t_c<\theta_1$, fixed $\beta>t$), let $\nu$ be the Gaussian bridge
+given $\bar Y=0$, with covariance
+$\operatorname{diag}(v)-vv^\top/V$. Then jointly for $1\le j\le D$,
+\begin{equation}\label{eq:second}
+ \left(\frac{\imath_j-nR_j}{\sqrt n}\right)_{j=1}^D
+ \ \Longrightarrow\
+ \left(L_j(\mathbf Y)\right)_{j=1}^D,\qquad
+ L_j(y)=\min_{k\in\mathcal M_j}[-tP_k(y)],\quad\mathbf Y\sim\nu .
+\end{equation}
+The conditional laws converge weakly in probability over the scores:
+each bounded continuous test integral converges in probability.
+
+\emph{Tied-bottleneck list risk.} For integer $k=k_n\ge1$ with
+$\log k=nR_j+\sqrt n\,z+o(\sqrt n)$,
+\begin{equation}\label{eq:list}
+ M_j(k)\conv\nu\{L_j>z\}
+ \qquad\text{if }\nu\{L_j=z\}=0 .
+\end{equation}
+\end{headline}
+
+\begin{corollary}[Same pressure, same cut, same budget]\label{cor:match}
+Take $b=(1,1)$, linear scores, $\beta=1$, $\lambda=0$, $j=1$ and
+$\log k=3n/4+o(\sqrt n)$. The profiles below have the same marginal
+score law, limiting pressure curve and $R_1=3/4$, but different errors:
+\[
+\begin{array}{c|c|c|c}
+ v & (S_1,S_2)& L_1 & \lim M_1(k)\ \text{in probability}\\ \hline
+ (1/4,9/4)&(7/8,3/4)&-Y_1-Y_2 & 1/2\\
+ (1/2,2)&(3/4,3/4)&-Y_1-\max(0,Y_2)&
+ \frac14+\frac{\arcsin(1/\sqrt5)}{2\pi}\simeq0.32379
+\end{array}
+\]
+\end{corollary}
+\begin{proof}
+Both profiles pool into a single block of height $5/2$ and width
+two. Hence the full clocks and pressures coincide, with
+$\theta_1=\sqrt{8/5}>1$ and $F(1)=13/4$. The first row has only
+the terminal bottleneck. In the second, $L_1>0$ requires both
+$Y_1<0$ and $Y_1+Y_2<0$. In independent standardized coordinates
+the two normals have cosine $1/\sqrt5$, giving the displayed wedge
+probability. The second law is non-Gaussian: its centered third
+moment is that of $-\max(0,Y_2)$, namely $-(1+2/\pi)/\sqrt\pi$.
+\end{proof}
+
+\paragraph{A positive three-way tie.}
+Append $b_3=1$, $v_3=2$ to the second row. Now all three $S_i=3/4$;
+the pooled knot is $\sqrt{4/3}>1$. At the same cut and budget the
+error tends to the probability of three negative partial sums.
+Condition on $x=P_2/\sqrt{5/2}$. The first and third sums are
+conditionally independent with means $P_2/5,P_2$ and variances
+$2/5,2$. With standard normal density $\varphi$ and cdf $\Psi$ this gives
+\begin{equation}\label{eq:three}
+ \int_{-\infty}^0\varphi(x)\Psi(-x/2)\Psi(-\sqrt5\,x/2)\,dx
+ \simeq 0.25587 .
+\end{equation}
+
+\paragraph{An atom is not a risk value.}
+Instead keep the two-step tied row and clip at $c=5/2$, $\beta>1$.
+Then $t_c=1<\theta_1$, $P_2=0$ under the bridge and
+$\Var_\nu(Y_1)=2/5$. Thus $L_1=\min(-Y_1,0)$ has mass $1/2$ at
+zero. Equation~\eqref{eq:list} does not prescribe the risk there.
+Section~\ref{sec:pinlayer} treats an explicit rounding and resolves
+a finer transition at the leaf cut.
+
+\subsection{Theorem-level comparison with prior work}\label{sec:prior}
+
+The first six entries in Table~\ref{tab:prior} have different
+normalizations. In particular, for conditionally independent draws
+$I,I'$ the probability of agreeing through cut $j$ is
+$\sum_u\mu_j(u)^2=\E_\mu e^{-\imath_j}$. This one moment can tend
+to zero for many different spectra. In Corollary~\ref{cor:match}
+it tends to zero in both rows by first-order concentration.
+Even the limiting total entropy agrees. Neither comparison asserts
+that the full finite Gibbs measure lacks the information.
+
+\begin{table}[!htbp]
+\centering
+\caption{Theorem-level comparison. BK denotes Bovier--Kurkova
+\cite{bk}; RRB denotes Ribeiro--Riedi--Baraniuk \cite{rrb}.
+The last two rows identify exact overlaps.}\label{tab:prior}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}p{106pt}p{136pt}p{171pt}@{}}
+\hline
+\raggedright \textbf{Object and setting} &\raggedright \textbf{Variable and centering} &\raggedright \textbf{Mode and scope} \tabularnewline \hline
+\raggedright Free energy: linear finite GREM \cite{grem,dg}, BK Thm.~1.6 &\raggedright
+$n^{-1}\log Z_n$ after undoing the leaf average &\raggedright
+Almost sure pressure; the pooled hull need not retain the active
+original cuts in \eqref{eq:second}.\tabularnewline
+\raggedright Overlap: replicas, Ruelle cascades \cite{ruelle,bk} &\raggedright
+Common depth or normalized covariance, no information centering &\raggedright
+Limiting Gibbs structure and overlap laws; ultrametricity under
+identities \cite{pan} differs from an input tree.\tabularnewline
+\raggedright Extremes: linear GREM, BK Thm.~1.5 &\raggedright
+Point process after inverse extremal scaling (1.16), including
+log shifts &\raggedright
+Convergence in distribution to a cascade image, not a sampled
+cylinder of positive entropy rate.\tabularnewline
+\raggedright Total Gibbs entropy: fixed $f,\beta$ &\raggedright
+$H_D=\log Z_n-\beta\partial_\beta\log Z_n$ &\raggedright
+$H_D/n\conv S_D$ here; a conditional mean at the last cut, not a
+fluctuation statement.\tabularnewline
+\raggedright Typical prefix: fixed hierarchy, Theorem~\ref{thm:info} &\raggedright
+$\imath_j-nR_j$ at scale $\sqrt n$ in the stated windows &\raggedright
+Joint conditional weak limit in probability; retains positive ties
+and the singular pin.\tabularnewline
+\raggedright Fixed length: general source \cite{hv,hay}, here conditional on scores &\raggedright
+$\log k$ versus self-information; invert $M_j(k)$ at target error &\raggedright
+Finite inequalities \eqref{eq:sand}; a sharp limit here needs the
+prefix spectrum and continuity.\tabularnewline \hline
+\raggedright Linear partition: BK Thm.~1.7, Lemma~3.1 &\raggedright
+$Z_n e^{-nF}$ at first contact &\raggedright
+Distributional limit is constant, hence in probability; exactly
+\eqref{eq:bkmap} below.\tabularnewline
+\raggedright Uniform design: RRB Thm.~4.1 &\raggedright
+Fixed-size linear prediction of the sum; no centering &\raggedright
+Finite optimum under positive progression; \eqref{eq:rootmap}
+preserves the support order.\tabularnewline \hline
+\end{tabular}
+\end{table}
+
+\paragraph{The linear cone is inherited.}
+For $p=2$ in the finite linear hierarchy write $J_1$ for the end
+of the first pooled block. In BK notation take
+\[
+ N'=nB/\log 2,\quad a_i=v_i/V,\quad
+ \log\alpha_i=b_i\log 2/B,\quad
+ \beta'=\beta\sqrt{V\log 2/B}.
+\]
+Then $\alpha_i^{N'}=e^{nb_i}$ and
+$\beta'\sqrt{N'a_i}=\beta\sqrt{nv_i}$. Thus $Z_n=2^{N'}Z^{\rm BK}_{N',\beta'}$
+in law. At $\beta=\theta_1$, $F=B+\beta^2V/2$ and
+$S_i=0$ exactly at $i\le J_1$ with $V_i/V_{J_1}=B_i/B_{J_1}$.
+For independent standard normals $Z_i^0$, BK (3.3), p.~463, gives
+\begin{equation}\label{eq:bkmap}
+ e^{-N'(\beta')^2/2}Z^{\rm BK}_{N',\beta'}
+ \conv
+ \Prob\left\{\sum_{h\le i}\sqrt{a_h}Z_h^0<0
+       \text{ at all such }i\right\}=\Prob(\cA).
+\end{equation}
+Boundaries are null. Equal slopes are pooled for the clock, not
+deleted from this event. For two and three equal independent steps
+the constants are $3/8$ and $5/16$: use the bivariate wedge, then
+expand the three negative-sign indicators; odd sign moments vanish
+and each pair contributes $2\arcsin(\rho)/\pi$.
+Relative to this fixed linear normalization, the additions are the
+curvature weight, the local tilt at the stated unshifted clock,
+and $e^{-nF}Z_n=n^{-1/2}(K_{\rm pin}+o_{\Prob}(1))$ at the strict
+clip pin. None of these partition constants alone estimates the
+full prefix mass along a draw.
+
+\paragraph{The balanced support is inherited.}
+For uniform weights and positive level variances, let $\Sigma$ be
+the leaf covariance at saturation, $Q=\Sigma_{SS}$ for a nonempty
+support, $C=\Var(Y_w)$ for the leaf mean $Y_w$ and $g=\one^\top Q^{-1}\one$.
+Since $\Sigma w=C\one$, RRB (4.1) for the mean gives $C-C^2g$;
+predicting the sum multiplies this by $N^2$. To make the initial
+covariance strictly positive add a common independent root noise
+of variance $a>0$. Rank-one inversion gives
+\begin{equation}\label{eq:rootmap}
+ Q'=Q+a\one\one^\top,\qquad g'=\one^\top(Q')^{-1}\one
+ =\frac{g}{1+ag},\qquad C'=C+a .
+\end{equation}
+The ordering in $g$ is unchanged. This is a symmetric tree with
+positive correlation progression. RRB Definitions~3.2--3.3 and
+Theorem~4.1 thus already yield recursive floor/ceiling allocation.
+Our conductance proof is an alternative. The additional questions
+are minimax estimation for nonuniform known weights over a moment
+class, constraints on every realized rooted path union, and the
+Gibbs list window. Gaussian nonadaptivity has a broader precedent
+\cite{was}; here one Gaussian law is least favorable for the class.
+The Steiner converse for product copies in Appendix~\ref{app:tree}
+uses exact ranks over any field, not covariance prediction.
+
+\paragraph{Coding versus the source law.}
+GREM connections with hierarchical codes predate this problem
+\cite{mer}. For each environment a fixed-length code with $k$
+messages can decode at most $k$ prefixes correctly, and a list of
+that size can be encoded injectively. Thus the minimum required size
+at error $\varepsilon$ is $\min\{k:M_j(k)\le\varepsilon\}$.
+The Han--Verd\'u information-spectrum approach \cite{hv} and
+second-order coding theory \cite{hay} motivate the elementary
+bounds below. Our calculation supplies the conditional source law;
+we claim neither a new general coding inequality nor priority
+beyond these comparisons.
+
+\subsection{Proof of the clock and first-order law}
+
+\begin{proof}[Proof of Theorem~\ref{thm:clock}, first part]
+Write $y_i$ for a path increment divided by $n$, and put
+$I_j(y)=\sum_{i\le j}y_i^2/(2v_i)$. The feasible set is
+\[
+ \mathcal F=\{y:I_j(y)\le B_j,\ j=1,\ldots,D\}.
+\]
+We give the counting details since a level-by-level independent
+truncation would give a different set.
+
+All increments lie in a fixed compact box with probability tending
+to one, by a Gaussian tail and a union bound over at most $D e^{nB}$
+nodes. Partition this box at mesh $\eta$. Expected counts in a
+prefix box are at most
+$\exp\{n(B_j-\inf I_j+o(1))\}$ by the Gaussian density.
+For fixed mesh and slack $\delta>0$, Markov's inequality eliminates
+boxes whose exponent is below $-\delta$, and bounds all counts
+by the same estimates with slack $\delta$ in the exponent, with
+probability tending to one. Use the prefix tests simultaneously.
+Conversely, around any point with all strict inequalities, take
+small product intervals. At step $j$ the number of good children
+given the preceding count $C$ is binomial with $C e^{nb_j}$
+trials and success probability
+$\exp\{n(-y_j^2/(2v_j)+O(\eta)+o(1))\}$.
+Induction and binomial concentration give log count per $n$
+within $O(D\eta)+o(1)$ of $B_j-I_j$ at each step: each cumulative
+exponent stays strictly positive. Shrinking toward zero approximates
+any feasible point by strict points. Letting slack and mesh tend
+to zero gives
+\begin{equation}\label{eq:variational}
+ F=\max_{y\in\mathcal F}\{B-I_D(y)+\beta f(\textstyle\sum_i y_i)\}.
+\end{equation}
+
+Negative coordinates can be replaced by zero, improving any candidate
+having one. On the positive orthant the objective is strictly concave.
+At $x$, prefix feasibility follows from the chord bound within each
+block and $t_j\le\theta_{a(j)}$. Every exhausted block ends at
+equality. The scalar $t$ is a supergradient of $\beta f$ on the
+positive half-line at $X$. Put $d_j=t/t_j-1$, $d_{D+1}=0$.
+Then $d_j-d_{j+1}\ge0$ and it is positive only at a tight prefix.
+For any feasible $y$ in the orthant the linearized objective
+increment is
+\[
+ \sum_i(t-t_i)(y_i-x_i)
+ =\sum_j(d_j-d_{j+1})\nabla I_j(x)\cdot(y-x)\le0 .
+\]
+Convexity of $I_j$ gives the inequality. This proves uniqueness
+and the pressure claim. At each block endpoint $k_a$,
+$R_{k_a}=S_{k_a}$: every subsequent partial block has nonnegative
+budget by the chord bound. Thus the entropy increment rate across
+block $a$ is $h_a-u_a\min(t,\theta_a)^2/2$, giving the stated
+exhaustion times once the prefix law is proved.
+Compactness and the upper
+count bound give exponentially small Gibbs mass outside any fixed
+neighborhood of $x$ with high probability. The strict sink
+comparison follows directly from \eqref{eq:Z}.
+
+\emph{First order of Theorem~\ref{thm:info} and prefix entropies.}
+Fix a small product box around $x$ and condition the Gibbs law on
+it. Write $o_\eta(1)$ for errors arbitrarily small by choice of
+mesh and slack and then large $n$. The number of surviving prefixes
+at step $j$ is at most
+$\exp\{n(R_j+o_\eta(1))\}$, since each needs a different descendant
+at \emph{every} later cut. A matching bound on the largest
+conditional mass is important. Start with any one such prefix.
+From step $i-1$ to $i$, the good descendant count is at most
+\[
+ e^{n\delta}\max\{1,C\exp[n(b_i-x_i^2/(2v_i)+O(\eta)+o(1))]\}.
+\]
+Indeed for a binomial of mean $m'$ the upper tail at
+$u\ge e^{n\delta}\max(1,m')$ is at most $(em'/u)^u$.
+This is small enough to union bound over all starting nodes and
+all steps, conditionally on the past. The recursion for log counts
+divided by $n$ therefore starts at zero and adds $S_i-S_{i-1}$,
+reflecting at zero after each addition. Its terminal bound is
+$S_D-R_j+o_\eta(1)$. All scores in the box agree to $O(n\eta)$
+in log weight. Division by the restricted partition function gives
+maximum mass at most $\exp\{-n(R_j-o_\eta(1))\}$.
+
+These two bounds sandwich entropy and give concentration of
+information: atoms smaller than $e^{-n(R_j+\epsilon)}$ have
+vanishing total mass by the count bound. Removing conditioning
+costs vanishing total variation; the log likelihood ratio divided
+by $n$ vanishes in probability under the conditioned law since
+the original law dominates it by a factor tending to one and
+the reverse tail is bounded by Markov. Entropy changes by $o(n)$
+by the mixture inequality with alphabet size at most $e^{nB}$.
+At an intermediate cut, branch deterministically by log degree
+$nq+O(1)$ and leave the increment fixed at zero. Insert $S_j+q$
+directly into the prefix count; the next reflected increment is
+$S_{j+1}-(S_j+q)$, since the remaining branching budget is reduced
+by $q$. No zero variance enters $I_j$. This gives
+$\min(S_j+q,R_{j+1})$; subtraction proves the entropy differences.
+\end{proof}
+
+\subsection{A truncated change of measure at the sink}
+
+\begin{proof}[Proof of Theorem~\ref{thm:clock}, second part]
+We keep positive total scores only. Nonpositive scores contribute
+at most $e^{nB}$, negligible since $F>B$ by a small positive
+perturbation of zero in \eqref{eq:variational}. For an edge
+increment $G_i$ of variance $nv_i$, tilt by the density
+$L_i=\exp(t_iG_i-nt_i^2 v_i/2)$.
+For any path functional $g$ define
+\[
+ T_n(g)=e^{-nB}\sum_{\text{leaves}}\prod_i L_i\,
+ g\big((G_i-nx_i)/\sqrt n:i\le D\big).
+\]
+Its expectation is $\E g(Y_1,\ldots,Y_D)$ for independent $Y_i\sim N(0,v_i)$. Dependence
+between paths has not disappeared. Define
+$U_j=\sum_{i\le j}t_iY_i$; along a recentered path the prefix
+likelihood is $\exp(nI_j(x)+\sqrt n U_j)$.
+At a tight prefix, with probability tending to one \emph{all}
+such paths have $U_j\le0$. In fact the original Gaussian sum
+$\sum_{i\le j}t_i G_i$ has variance $2nB_j$ and the forbidden
+threshold is $2nB_j$. Multiplying its upper tail by $e^{nB_j}$
+gives $O(n^{-1/2})$. Denote simultaneous restriction to these
+half-spaces by $\mathcal H$.
+
+The normalized positive partition $e^{-nF}Z_n^+$ equals $T_n(g_n)$,
+where, on $X+\bar Y/\sqrt n>0$,
+\[
+ g_n=\exp\{n\beta[f(X+\bar Y/\sqrt n)-f(X)]-\sqrt n U_D\},
+\]
+and it is zero otherwise. On $\mathcal H$ its logarithm is bounded above by
+\[
+ \sqrt n\,(t\bar Y-U_D)=\sqrt n\sum_{j=1}^D(d_j-d_{j+1})U_j\le0.
+\]
+If $t>\theta_1$, some multiplier is strictly positive, hence this
+bound tends to minus infinity almost everywhere on $\mathcal H$. Dominated
+convergence of the restricted expectation and Markov's inequality
+give the zero limit, including above the last transition.
+
+Now $t\le\theta_1$, so all $t_i=t$, and $\mathcal H=\cA$.
+For completeness we prove concentration after truncation.
+Restrict $|Y_i|\le M_0$ and $U_j\le-\delta$ at every tight step.
+For a nonnegative integrand bounded there by $C_0$, the variance
+of its restricted $T_n$ is bounded by
+\begin{equation}\label{eq:variance}
+ C_0^2\sum_{j=1}^D
+ \exp\{-n S_j+\sqrt n\,r_j\},\qquad
+ r_j=\begin{cases}-\delta&S_j=0,\\
+ M_0\sum_{i\le j}t_i&S_j>0.\end{cases}
+\end{equation}
+Indeed ordered pairs splitting immediately are independent. The
+fraction sharing exactly $j$ steps is at most $e^{-nB_j}$,
+including identical pairs for $j=D$. Drop restrictions on the
+two independent tails, integrate their likelihoods to one, and
+bound one copy of the common likelihood by its truncated maximum;
+the other integrates to one. This proves \eqref{eq:variance}.
+
+For the window include in the exponent
+$\sqrt n\,\lambda[f(X+\bar Y/\sqrt n)-f(X)]$. Its absolute value is
+at most $|\lambda \bar Y|$, so the envelope $e^{|\lambda \bar Y|}$ is
+integrable. The discarded tails and boundary strips within $\mathcal H$
+have arbitrarily small expectation by taking $M_0$ large and
+$\delta$ small. Outside $\mathcal H$ there are no paths with high probability.
+On compact sets Taylor expansion gives the asserted smooth limit.
+For clipping at $X=c$ the residual exponent at fixed temperature
+is $\sqrt n(\beta\min(\bar Y,0)-t\bar Y)$, giving the two cases by dominated
+convergence. This proves convergence of the normalized partition
+to $K$, not merely convergence of its mean.
+
+In the strictly pinned case all $S_j>0$. To evaluate
+$\sqrt n T_n(g_n)$ restrict $|Y_i|\le n^{1/8}$; the Gaussian
+tail times $\sqrt n$ vanishes. Bound \eqref{eq:variance} still
+tends to zero with $C_0=\sqrt n$ and $M_0=n^{1/8}$.
+Changing variables $u=\sqrt n \bar Y$ in the expectation leaves
+\[
+ \int_{-nc}^{\infty}
+ e^{\beta\min(u,0)-tu}\,
+ \frac{e^{-u^2/(2nV)}}{\sqrt{2\pi V}}\,du .
+\]
+The two exponential tails are integrable and give
+\eqref{eq:pin}. Substitution in \eqref{eq:Z} completes the proof.
+\end{proof}
+
+\subsection{Proof of the joint fluctuations and list window}
+
+\begin{proof}[Proof of Theorem~\ref{thm:info}, continued]
+First the recentered increments $y_i=(G_i-nx_i)/\sqrt n$
+under ordinary attention have joint limiting law $\nu$.
+Insert a bounded continuous test function (split into positive and negative parts) in the truncated tilt
+proof and divide by the normalized partition. For the pinned
+case, condition the Gaussian expectation on the total $\bar Y=u/\sqrt n$;
+the conditional vector has the law of a fixed Gaussian bridge
+plus $(v_i/V)u/\sqrt n$. Dominated convergence in the integral
+for \eqref{eq:pin} proves the assertion. In particular we can
+restrict to $|y_i|\le M_0$ at arbitrarily small cost in probability
+by first choosing $M_0$ large.
+
+Divide this cube into boxes of side at most $n^{-1}$ with a
+polynomial number of boxes. For each box center $y$ define
+\[
+ A_k(y)=nS_k-\sqrt n\,t P_k(y).
+\]
+By the Gaussian density the expected prefix count for this box
+through cut $k$ is bounded by $\exp(A_k(y)+O(\log n))$,
+uniformly on the cube. Markov's inequality with slack $n^{1/4}$
+in log count holds simultaneously for all boxes and cuts with
+probability tending to one. Consequently the number of cut-$j$
+prefixes having a completion in a box is at most
+$\exp(\min_{k\ge j} A_k+o(\sqrt n))$. For a sampled path, the
+probability that its prefix has mass less than
+$\exp(-\min_{k\ge j} A_k-\epsilon\sqrt n)$ is therefore negligible,
+even summing over the polynomially many boxes.
+
+In the other direction, use the conditional binomial bound from
+the first-order proof with multiplicative
+slack $\exp(n^{1/4})$. The failure probability for each trial of
+this bound is at most $\exp(-\exp(n^{1/4}))$ for large $n$,
+enough even after the union over all starting nodes. The log
+mean increment is bounded by $A_i-A_{i-1}+O(\log n)$ in each
+box. Reflection at zero shows that each fixed cut-$j$ prefix has
+at most
+$\exp(A_D-\min_{k\ge j} A_k+o(\sqrt n))$ completions in that box.
+The largest normalized weight of a leaf there is at most
+$\exp(-A_D+o_{\Prob}(\sqrt n))$: this follows from the tangent
+bound and the positive limiting partition prefactor, allowing
+the logarithmic correction for clipping. The temperature shift
+leaves only a bounded residual on the cube.
+
+Thus the joint mass of a prefix and box is bounded above by
+$\exp(-\min_{k\ge j} A_k+o_{\Prob}(\sqrt n))$. To pass to the
+full prefix mass, condition on the prefix. The chance of drawing
+a box whose conditional probability is below
+$e^{-\epsilon\sqrt n}$ is bounded by the number of boxes times
+that threshold. Consequently the two log masses agree up to
+$o_{\Prob}(\sqrt n)$ on a sampled path. Both bounds are uniform
+for fixed $M_0$. Finally only indices in $\mathcal M_j$ can
+minimize $A_k$ for large $n$ on this cube, and replacing a box
+center by the sampled vector costs $o(1)$ in $A_k$.
+Now release the cube by taking $M_0\to\infty$.
+The bounds hold for all $j$ simultaneously since $D$ is fixed.
+More explicitly, for every $\epsilon>0$ the joint sampling
+probability that any scaled information differs from
+$L_j(y)$ by more than $\epsilon$ tends to zero. Its conditional
+probability therefore vanishes in probability by Markov. Together
+with conditional convergence of the recentered vector and continuity
+of the finite minima this proves \eqref{eq:second}.
+
+For any deterministic prefix distribution and any $a>0$,
+\begin{equation}\label{eq:sand}
+ \mu\{\imath_j>\log k+a\}-e^{-a}
+ \ \le M_j(k)\le\
+ \mu\{\imath_j>\log k-a\}.
+\end{equation}
+Indeed no $k$ atoms can cover more than $e^{-a}$ of the far tail,
+and the atoms with information at most $\log k-a$ fit in the list.
+Use $a=\epsilon n$ for strict rates, or $a=\epsilon\sqrt n$
+and take $\epsilon\downarrow0$ through continuity points on both
+sides for \eqref{eq:list}. In particular, for $0<\varepsilon<1$, if the limiting tail
+crosses $\varepsilon$ strictly and continuously at $z_\varepsilon$,
+the log minimum size is $nR_j+\sqrt n\,z_\varepsilon+o_{\Prob}(\sqrt n)$:
+bracket it with the two integer budgets at nearby continuity points
+and use monotonicity (for $R_j=0$ a strict crossing is positive).
+\end{proof}
+
+\subsection{Resolving the pinned leaf scale}\label{sec:pinlayer}
+
+At an atom, a change of order $\log n$ in the log budget may
+matter. In the strict pin put $a_n=e^{nS_D}/\sqrt n$,
+$\rho_0=(2\pi V)^{-1/2}$ and $q_0=\rho_0/t$.
+For $k/a_n\to q\in[0,\infty]$ the leaf error satisfies
+\begin{equation}\label{eq:fine}
+ M_D(k)\conv
+ \begin{cases}
+ 1-q/K_{\rm pin},&0\le q\le q_0,\\
+ (t/\beta)(q/q_0)^{-(\beta-t)/t},&q_0<q\le\infty .
+ \end{cases}
+\end{equation}
+The infinite endpoint denotes zero.
+
+\begin{proof}
+Let $u=z_i-nc$. Insert bounded continuous tests of $u$ into the
+scaled integral and variance bound proving \eqref{eq:pin}.
+The conditional Gibbs law of $u$ converges weakly in probability
+to the density $\rho_0 e^{\beta\min(u,0)-tu}/K_{\rm pin}$.
+Every leaf has mass
+$e^{\beta\min(u,0)}/[a_n(K_{\rm pin}+o_{\Prob}(1))]$
+when $z_i\ge -nc$, with the same random denominator. Here we used
+$F=S_D+\beta c$ and $a_n\to\infty$.
+For fixed $s\le0$, the number with $u\ge s$, divided by $a_n$,
+therefore tends to $q_0e^{-ts}$: integrate the bounded test
+$\one_{\{u\ge s\}} e^{-\beta\min(u,0)}$ and multiply by
+$K_{\rm pin}$ (the discontinuity is null).
+Below $q_0$ the list fills from the equal-weight upper plateau.
+Above $q_0$ bracket the last retained score by thresholds on
+either side of $s=-t^{-1}\log(q/q_0)$.
+Integrating the limiting density below $s$ yields the second line.
+Monotonicity and continuity give the junction and endpoints.
+\end{proof}
+
+For any prefix with $D\in\mathcal M_j$, the budget
+$\lceil e^{nR_j}\rceil$ thus gives vanishing missed mass since
+$M_j(k)\le M_D(k)$. At the leaf itself
+$\lceil e^{nS_D}/n\rceil$ gives error tending to one at the same
+second-order coordinate $z=0$. This resolves neither arbitrary
+rounding at a proper prefix atom nor a simultaneous critical pin.
+
+\subsection{Separation and two reversals}\label{sec:example}
+
+Take $b=(1,1)$, $v=(2,1/2)$. The knots are $1,2$, while independent
+keys of the same variance have only $\sqrt{8/5}$. In general the
+one-block threshold is $\sqrt{2\log N}/\sqrt{nV}$. At $\beta=3/2$
+with no cap, the two pressures are
+\[
+ F_{\rm tree}=2\beta+1+\beta^2/4=73/16,\qquad
+ F_{\rm iid}=\beta\sqrt{10}=3\sqrt{10}/2 .
+\]
+Indeed $3/2>\sqrt{8/5}$; the annealed answer $77/16$ for the
+independent pressure is already invalid. The sink $s_n=75n/16$
+separates the models. Ordinary tree entropy rates at the two cuts
+are $0,7/16$; the independent leaf rate is zero.
+
+Reversing the variances pools both levels. The limiting pressure
+now agrees with the independent pressure for \emph{every} $\beta$,
+also after either cap, despite nonzero correlations. At
+$t^2=6/5$ the two cumulative budgets are $7/10,1/2$. The first
+prefix has rate $1/2$, not $7/10$. The negative second increment
+in the budget corresponds to a rare continuation. It cannot be
+interpreted as a negative conditional entropy.
+
+Returning to the original order, $c=3$ moves the smooth knots to
+approximately $1.871,4.762$. At the first knot the only active
+constraint is $Y_1\le0$. By simultaneous sign reversal,
+\[
+ K=\frac{1}{2\sqrt{1-\beta f''(5/2)V}}\simeq0.3420 .
+\]
+Thus even the familiar critical factor $1/2$ changes. In contrast
+clipping at $c=9/4$ stops the clock at $9/10$, before either
+transition. There is a separate sink scale \eqref{eq:pin} there.
+
+The sink equality assertion refers to an explicit centering, not all
+$o(n)$ perturbations. No limiting extremal point process is required.
+For attention including a distinct sink symbol, the entropy at a prefix cut is
+$h_2(w_*)+(1-w_*)H_j$, where $h_2$ is binary entropy in nats.
+The inverse collision probability for ordinary leaves has log rate
+$2F(\beta)-F(2\beta)$ by squaring the weights. It need not agree
+with the Shannon rate.
+
+\subsection{A field shift from the partition prefactor}\label{sec:gate}
+
+Give a sink and the ordinary group values $+1,-1$ and add opposite
+log weights $\pm\gamma\phi(b+Ax)$ to their base log masses $s_n$
+and $\log Z_n$. Their weighted mean is $\tanh(h+\gamma\phi(b+Ax))$,
+where $h=(s_n-\log Z_n)/2$ and $\gamma,A>0$. The scalar offset
+$b$ and field $h$ are distinct from the branching profile $(b_j)$
+and block widths $h_a$. For the smooth or clipped cap
+$\phi$, write $H(x)=\atanh x-\gamma\phi(b+Ax)$. If $H$ decreases
+on $(l,r)$ between its turns, there are two attracting fixed points
+exactly for $H(r)<h<H(l)$ (Theorem~\ref{thm:gate}, Supplement~\ref{app:gate}).
+
+For $b=0$, $A=2$, $c=\gamma=1$, the smooth half-width is
+about $0.2410$ and the clipped one $1-\atanh(1/2)$
+(Figure~\ref{fig:gates}). Pair the smooth gate with the first smooth
+critical point of Section~\ref{sec:example}. At $s_0=0$ the limiting field
+$-\half\log K$ exceeds the half-width, giving one attractor.
+At $s_0=\log K$ the field tends to zero, giving two.
+More generally the limiting strip in the bias offset is
+\[
+ \log K+2H(r)<s_0<\log K+2H(l)
+\]
+for any of the positive finite prefactors in Theorem~\ref{thm:clock}
+with its corresponding centering. This follows by convergence in
+probability and strictness. If $K=0$ at the chosen centering,
+$h$ diverges to the positive side. No claim about the probability
+of bistability on a limiting edge follows without finer fluctuations.
+
+\section{Coverage application: inspecting values}\label{sec:inspection}
+
+Take $J_0=\{1\}$ and $\lambda_1=1$ in Theorem~\ref{thm:route},
+with no length constraint.
+Then the two rows of Corollary~\ref{cor:match} yield different limiting
+minimax errors at the same inspection budget: $1/2$ versus the Gaussian
+wedge probability. This is an exact reduction to missed mass, not a
+bound based on entropy alone. The finite minimax reduction itself
+requires no Gaussian score model.
+For the optional length constraint use the sum $\mathcal L$
+of lengths of distinct edges on the inspected paths to the root;
+Appendix~\ref{app:tree} gives a metric choice and an independent
+interpretation of this cost.
+
+\subsection{An information model with an adaptive lower bound}
+
+Fix known normalized weights $w_i\ge0$ and let $W_e$ be the total
+weight below edge $e$. Conditional on these weights, scalar values
+are $X_i^{\rm val}=\sum_{e\preceq i}\xi_e$ with centered pairwise
+uncorrelated increments and $\E \xi_e^2\le v_e$, allowing zeros.
+The target is $Y_w=\sum_i w_i X_i^{\rm val}$.
+The $v_e$ here are value variance bounds and need not be the
+logit variances. An algorithm inspects at most $k$ distinct leaf
+records, choosing each from past responses and private randomness,
+and returns any measurable estimate. A known sink contribution
+can be added exactly; a total ordinary mass $1-w_*$ multiplies
+risk by $(1-w_*)^2$.
+
+% The scalar theorem is stated with its proof in the supplement.
+\setcounter{theorem}{2}
+\begin{theorem}[Minimax prefix design]\label{thm:route}
+The infimum over such algorithms of the supremum mean squared
+error over the stated class is
+\begin{equation}\label{eq:risk}
+ \mathcal R_k=
+ \min_{\substack{S\subseteq [N]\\ |S|\le k}}
+ \min_{\alpha\in\R^S}\sum_e v_e(W_e-\alpha_e)^2,\qquad
+ \alpha_e=\sum_{i\in S:\ e\preceq i}\alpha_i .
+\end{equation}
+No adaptivity gain is possible. One can simultaneously impose
+a bound on the rooted length $\mathcal L(S\cup\{\mathrm{root}\})$ for
+every realized design by restricting the outer minimum.
+
+For ordinary Gibbs weights of Theorem~\ref{thm:clock}, let positive
+value variances occur only at a fixed nonempty set $J_0$ of macro
+cuts, with $v_e=\lambda_j/W_e$ there, $\lambda_j>0$ fixed.
+For $k=\lceil e^{n\kappa}\rceil$, $\kappa\ge0$, without a length constraint the threshold
+for vanishing conditional risk is $R_*=\max_{j\in J_0}R_j$:
+for $\kappa>R_*$ risk tends to zero in probability, and for
+$\kappa<R_*$ it is bounded away from zero with high probability.
+
+More precisely, for $j=\max J_0$,
+\begin{equation}\label{eq:squeeze}
+ \lambda_j M_j(k)\le\mathcal R_k\le
+ \left(\sum_{i\in J_0}\lambda_i\right) M_j(k).
+\end{equation}
+For one charged cut these bounds agree. In the regimes of
+Theorem~\ref{thm:info}, at the budgets of \eqref{eq:list}, this gives the one-cut risk limit
+$\lambda_j\nu\{L_j>z\}$ in probability at continuity points.
+\end{theorem}
+
+\begin{proof}
+On a fixed support the linear estimate $\sum_{i\in S}\alpha_i X_i^{\rm val}$
+has worst-case risk exactly the displayed sum by orthogonality.
+Least squares in a finite-dimensional range attains the minimum.
+For the lower bound take independent Gaussians with variances
+$v_e$. Conditional on the random seed, choosing the next site is a
+function of the data already revealed. For any fixed ordered list
+of sites, the event that this list is followed and stopped on
+is measurable in its revealed coordinates. Thus conditioning on
+the list and its responses gives precisely the Gaussian conditional
+law for those fixed observations. Equivalently this follows by
+induction with the Gaussian projection update. Its conditional
+variance is the squared distance from the target to the linear
+span of the chosen observations, also for singular covariances
+by projection on their range. That distance is the inner minimum
+in \eqref{eq:risk}, regardless of response values. Taking expectations
+bounds every rule below by the outer minimum, with either budget.
+
+At the deepest charged cut, every unvisited prefix costs
+$\lambda_j W_e$ in \eqref{eq:risk}. Conversely inspect one
+representative per retained top-$k$ prefix, assigning its full
+prefix mass. At every coarser cut the deficits
+$\Delta_e=W_e-\alpha_e$ satisfy
+$\Delta_e^2/W_e\le\Delta_e$ and sum to the omitted mass.
+This proves \eqref{eq:squeeze}. Since $R_j$ is nondecreasing,
+$R_j=R_*$ at this deepest cut. The strict threshold and window
+follow from Theorem~\ref{thm:info}.
+\end{proof}
+
+At $k=\lceil e^{nR_*}\rceil$, risk stays bounded away from zero
+with high probability in the smooth and linear windows: all partial
+sums can be strictly negative with positive tilted probability,
+and the minimum has no atom at zero. For a strict pin this argument
+still works if $D\notin\mathcal M_j$: the vector of proper partial
+sums has a positive bridge density. If $D\in\mathcal M_j$ the
+risk instead vanishes by Section~\ref{sec:pinlayer}. In general
+\eqref{eq:squeeze} does not give an exact multicut risk.
+
+\subsection{Allocation and an alternative proof of uniform optimality}
+
+Here is an explicit allocation algorithm. At a nonroot node $u$
+with entering edge $e$, store a function $\mathcal C_u(j,z)$ for exactly
+$j$ selected leaves and a total coefficient $z$. At a leaf allow
+$(j,z)=(0,0)$ or $j=1$ with $z$ arbitrary, charging
+$v_e(W_e-z)^2$; all other entries are infinite. At an internal
+node take
+\begin{equation}\label{eq:dp}
+ \mathcal C_u(j,z)=v_e(W_e-z)^2+
+ \min_{\sum j_i=j,\ \sum z_i=z}\sum_{i\ {\rm child}}\mathcal C_i(j_i,z_i).
+\end{equation}
+Omit the first term at the root and minimize over $z$ and $j\le k$.
+For a length budget, carry a second resource, charging $d_e$
+if $j>0$. Induction partitions every feasible support and
+coefficient vector uniquely by child. Store minimizing choices to
+recover a support. The functions are finite lower envelopes of
+quadratics for positive feasible budgets, with a zero-only domain
+for an empty support. For two positive quadratic coefficients,
+combining $az^2-2bz+c$ and $dz^2-2ez+f$ by infimal convolution
+gives coefficients
+\[
+ \left(\frac{ad}{a+d},\,\frac{bd+ae}{a+d},\,
+ c+f-\frac{(b-e)^2}{a+d}\right).
+\]
+For singular cases use least squares directly. Dropping an entire
+quadratic merely because it is suboptimal at its own unconstrained
+minimum is not justified. The exact general recursion may require
+exponentially many pieces.
+
+\paragraph{Conductance derivation of the RRB support rule.}
+For uniform weights and positive common level variances $v_l$,
+a balanced design is optimal without a length constraint: split
+each node's budget as equally as possible between children.
+Write $C=\sum_l v_l p^{-l}$. If $G(k)$ is the effective
+conductance from the root to the shorted selected leaves
+with edge resistances $v_l$, in that design,
+\begin{equation}\label{eq:balanced}
+ \mathcal R_k=C-C^2 G(k),\qquad G(0)=0 .
+\end{equation}
+
+For the balanced case put $z=\sum_i\alpha_i$. Expanding the square
+gives $C-2Cz+\sum_e v_e\alpha_e^2$, since $W_e=p^{-l}$ at
+level $l$. The minimum energy of a flow of total $z$ to a
+nonempty support is $z^2/G$. Indeed parallel conductances add by
+minimizing the sum of branch energies at fixed total flow, and
+an incoming resistance $v$ sends conductance $g$ to $g/(1+vg)$.
+Minimization over $z$ now gives \eqref{eq:balanced} for a support
+maximizing $G$. This is exactly the $g$ in \eqref{eq:rootmap}
+before shifting: minimizing $\alpha^\top Q\alpha$ subject to
+$\one^\top\alpha=z$ costs $z^2/g$.
+
+To see which support does this, the terminal branch conductance
+takes values $0,1/v_L$ at budgets zero and one. If child
+conductances are identical increasing discretely concave sequences,
+a transfer of one unit from a larger to a smaller count differing
+by at least two cannot decrease their sum. The balanced sum is
+again discretely concave: each successive child marginal occurs
+$p$ times. Composition with $g/(1+vg)$ preserves this property
+by monotonicity and concavity. Induction, using no incoming
+resistance at the root, proves the assertion for all $k\le N$.
+
+\paragraph{Why specify the variance normalization?}
+The law $\lambda_j/W_e$ makes missing a prefix cost its mass
+rather than its squared mass. It may be large on rare prefixes.
+For bounded homogeneous variances one cannot infer this threshold
+from Shannon entropy alone. For instance with only independent
+unit leaf noise and uniform weights, even the zero estimate has
+risk $1/N$. If there are no restrictions on how unseen values
+are generated, scaling them can make the worst risk unbounded.
+
+\subsection{An exponential gap with bounded variances}
+
+Take $p=2$, $L\ge3$, $k=2$. Assign the two first-digit classes
+masses $2/3,1/3$, uniform within each. These are ordinary softmax
+weights with a logit difference $\log 2$. Give each first edge
+variance bound one, each terminal edge $1/N$ and all other
+edges zero. A single-level top-two rule necessarily takes both
+records from the heavier class. Even optimal reweighting then
+has risk at least $1/9$. Two distinct uniform samples without
+replacement, followed by the best possible estimator, have risk
+at least
+\[
+ \frac{\binom{N/2}{2}}{\binom N2}\left((2/3)^2+(1/3)^2\right)
+ =\frac{5(N-2)}{36(N-1)}\ge 5/42
+\]
+by the Gaussian lower bound on the two disjoint miss events.
+Here $L\ge3$; $5/54$ would be the value at $L=2$.
+One inspection per class, weighted by class mass, cancels both
+shallow increments. Its risk is at most
+$5(1-2/N)/(9N)$ by expanding the leaf residual. Both ratios
+to the optimum thus grow at least as $2^L$ up to constants.
+The exponential scale comes from the small residual variance
+relative to the shallow signal. This is an example, not
+dominance over all one-cut stratified designs: a first-digit
+stratification attains the displayed upper bound here.
+
+\section{Reproducible checks and limitations}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{r|rrrr|rr}
+ &\multicolumn{4}{c|}{mean $\log Z_n/n$}&
+ \multicolumn{2}{c}{linear tree}\\
+ $m$&tree&independent&smooth&clip&$H_1/n$&$H_D/n$\\ \hline
+ 3&4.2581&4.5280&3.7037&3.9380&0.2516&0.8963\\
+ 6&4.2403&4.4114&3.7104&4.0202&0.2271&0.7757\\
+ 9&4.0305&4.4792&3.6245&3.9690&0.2897&0.8113
+\end{tabular}
+\caption{Eight full binary trees per size, $n=m\log2$, $N=2^{2m}$.
+Parameters of Section~\ref{sec:example}, $\beta=3/2$, smooth
+$c=3$, clip $c=9/4$. Caps use the same tree draws as the linear
+column. These small samples are diagnostics, not an extrapolation.}
+\label{tab:num}
+\end{table}
+
+The three replay inputs are \texttt{paper.tex},
+\texttt{verify\_t08.py} and \texttt{t08\_certificate.json};
+the PDF is for reading. Tested on CPU with Python 3.13.5,
+NumPy 2.5.5, SymPy 1.14.0 and mpmath 1.3.0.
+Run \texttt{python -B verify\_t08.py --check} for byte equality.
+In \texttt{--check-numeric} only simulated entries in
+\texttt{finite}, \texttt{prefix\_windows} and
+\texttt{prefix\_diagnostics} use
+$|x-y|<2\cdot10^{-7}\max(1,|x|,|y|)$;
+labels, shapes, analytic strings and both source digests stay exact.
+Adjacent files take precedence over structured paths; use
+\texttt{--cert PATH} to override the certificate.
+Regeneration with \texttt{--write} replaces the reference.
+The digests bind TeX and script, not the PDF or theorem semantics.
+
+The hull check compares adjacent pooling with a furthest-chord
+construction on 1,364 profiles. The two-scale example tests the
+frozen, not annealed, independent comparison. Gaussian integration
+tests the first contact and a nonzero critical-window displacement.
+The finite experiment uses PCG64 with seed 17083, visiting all
+leaves and comparing nested log sums with a flat reduction.
+We also check the scaled draws against the prescribed variances
+and recompute both entropies as $-\sum p\log p$ from independently
+normalized exponentials.
+Table~\ref{tab:num} shows substantial finite-size bias, even
+a nonmonotone first-cut entropy. There is no fitted parameter
+or asserted empirical convergence rate.
+
+For Corollary~\ref{cor:match}, pair the two profiles using the same
+standard normals (PCG64 seed 78111). Compare the actual list error at
+$k=\lfloor 2^{3m/4}\rfloor$ with the information tail
+$T_n=\mu\{\imath_1>3n/4\}$. A list takes exactly the $k$ largest
+atoms; the threshold counts mass below a fixed atom size. These
+need not agree at finite $n$.
+\begin{center}
+\begin{tabular}{rr|rr|rr|r}
+ & &\multicolumn{2}{c|}{$M_1(k)$}&\multicolumn{2}{c|}{$T_n$}&paired\\
+ $m$&$k$&unique&tied&unique&tied&SE\\ \hline
+ 4&8&0.1138&0.0829&0.4189&0.3858&0.0461\\
+ 7&38&0.1231&0.0916&0.4153&0.3785&0.0205\\
+ 9&107&0.1385&0.0874&0.3928&0.3204&0.0217
+\end{tabular}
+\end{center}
+The four mass columns average eight pairs; SE is the sample standard
+deviation of the within-pair tail differences divided by $\sqrt8$.
+At $m=9$ the tied tail is close to its limit, but the tied list
+error is only $0.0874$. Two order-statistic methods agree on the
+latter. Neither the small sample nor the numerical proximity of
+one tail establishes convergence.
+
+The fold check differentiates the field symbolically, tests
+multiplicity by scanning for crossings and counts sign-consistent
+corners in a four-gate product. Checks include the deformed
+cusp, matched and three-way risks, pinned bridge atom, equal-step
+cones, and the pinned leaf crossover. For two depth-three designs
+we compare each labeled root quadratic to exact Gaussian conditioning:
+512 support costs including nonwinners, with a constrained check of
+all three coefficients for each nonempty support. We also test
+cut ranks, the three smooth quench branches, local barrier scalings,
+a reflected linear time and finite-noise checks on Arrhenius ratios.
+For $A=2$, $c=1$, $b=d=0$ and $\epsilon=0.02,0.005$ we split the
+rescaled double integral at $-1/2$ and compare Gauss--Legendre
+orders 80 and 128. We require deviations from unity below $0.03$
+(smooth) and $0.001$ (clip), not an identity at finite noise. The ten built-in formula
+contrasts compare alternatives without editing the script.
+To test regeneration, make one substitution at a time in a fresh
+copy and run \texttt{python -B verify\_t08.py --write}. Replacing
+\verb|P-(w*l).sum()| by \verb|P-.99*(w*l).sum()| must fail with
+\texttt{direct entropy}; replacing \verb|math.sqrt(.5*n)| by
+\verb|math.sqrt(2*n)| must fail with \texttt{generator scale}.
+Both checks precede replacement of the certificate. No finite
+test proves an asymptotic claim.
+Scalar quadrature uses 65-digit working precision; tree simulations
+and the finite-noise ratio checks use double precision.
+
+\paragraph{Open boundaries.}
+The pressure analysis allows finitely many noisy depths growing
+apart, not an arbitrary triangular array of branching random walks.
+The sink in the strictly frozen region is resolved at the stated
+centering; a nondegenerate random tie after finer extremal centering
+is a separate question. The refinement for a strict pin does not
+cover $t_c=\theta_1<\beta$. The fluctuation law assumes fixed
+profiles, not moving near-ties. Inspection assumes known weights
+and does not solve general multicut equality beyond the cases
+above. Interacting, nonorthogonal feedback
+heads could change saddle locations and connect basins by cheaper
+paths. None of these predictions is a measurement on trained
+language models.
+
+\clearpage
+\appendix
+\section*{Supplementary material}
+\section{Scalar feedback and folds}\label{app:gate}
+
+We use real max-plus piecewise-affine geometry in the sense
+motivated by tropical geometry \cite{ms} and neural network
+subdivisions \cite{znl}. The smooth gate is not a tropical polynomial.
+
+Only the scalar $Z_n$ enters this application. Neither the tilt of
+a sampled prefix nor the optimal list is an input.
+Freeze the ordinary scores and form two groups with base log
+masses $s_n$ and $\log Z_n$. Add opposite log weights
+$\pm\gamma\phi(b+Ax)$, $\gamma,A>0$, and attach values $+1,-1$
+to the groups. In particular the first may be a single sink.
+Writing $h=(s_n-\log Z_n)/2$, the value update and a loss with
+the same fixed points are
+\begin{align}
+ T(x)&=\tanh(h+\gamma\phi(b+Ax)),\quad -1<x<1,\label{eq:update}\\
+ U(x)&=J(x)-hx-\frac{\gamma}{A}\Phi(b+Ax),\quad \Phi'=\phi,\label{eq:U}\\
+ J(x)&=\half[(1+x)\log(1+x)+(1-x)\log(1-x)].\nonumber
+\end{align}
+The boundary convention is $0\log0=0$. This is feedback on the
+group contrast; capping each leaf a second time would not in
+general factor as \eqref{eq:update}.
+
+For unit key directions $k_+,k_-$ with inner product $\rho<1$,
+the unnormalized mixture query $a[(1+x)k_++(1-x)k_-]$ has half logit difference
+$a(1-\rho)x$. Use $A=a(1-\rho)$ and add the offset $b$ before
+capping. For unit path indicators weighted by $\sigma_l$ and
+normalized, $\rho$ is shared variance divided by total variance.
+For $a>0$ the squared query norm is
+$2a^2[1+\rho+(1-\rho)x^2]$. Rescaling it to norm $a$ would divide
+the half-difference by $\sqrt{2[1+\rho+(1-\rho)x^2]}$ where defined.
+Alternatively, after adjoining an unused coordinate if necessary,
+add a component perpendicular to both keys of length
+$a\sqrt{2(1-\rho)(1-x^2)}$. This gives norm $2a$ without changing
+either dot product. Bistability requires
+$A>0$: at zero contrast the update is constant. For the loss
+replace $\Phi(b+Ax)$ by $\Phi(b+Ax)-\Phi(b)$ before $A\to0$;
+the last term then tends to $-\gamma x\phi(b)$.
+
+\setcounter{theorem}{1}
+\begin{theorem}[Smooth, corner and tropical tests]\label{thm:gate}
+Let $H(x)=\atanh x-\gamma\phi(b+Ax)$.
+For $\phi(z)=c\tanh(z/c)$ put
+\[
+ G(x)=\gamma A(1-x^2)\sech^2((b+Ax)/c).
+\]
+There are two attracting fixed points, separated by one repelling
+point, exactly when $\max G>1$ and
+\begin{equation}\label{eq:strip}
+ H(r)<h<H(l),\qquad (l,r)=\{x:G(x)>1\}.
+\end{equation}
+Outside the closed strip there is one. The smooth fold surface
+has the following explicit parametrization at fixed $A,c$:
+\begin{equation}\label{eq:surface}
+ b=z-Ax,\qquad
+ \gamma=\frac{\cosh^2(z/c)}{A(1-x^2)},\qquad
+ h=\atanh x-\frac{c\sinh(2z/c)}{2A(1-x^2)}
+\end{equation}
+for $|x|<1$, $z\in\R$, with a cusp where $G'=0$ at contact.
+
+For $\phi=\clip_c$, use the same strip with interval
+\begin{equation}\label{eq:corner}
+ (l,r)=(-u_{\rm cap},u_{\rm cap})\cap\left(\frac{-c-b}{A},\frac{c-b}{A}\right),
+ \qquad u_{\rm cap}=\sqrt{1-1/(\gamma A)}
+\end{equation}
+when $\gamma A>1$ and the intersection is nonempty. Otherwise
+there is a single fixed point. An endpoint imposed strictly by
+the cap is a corner collision, not a differentiable fold.
+
+For either cap, as $\gamma\to\infty$, $h=\gamma d$, the limiting
+open bistability strip is
+\begin{equation}\label{eq:trop}
+ -\phi(b+A)<d<-\phi(b-A).
+\end{equation}
+Provided $d+\phi(b-A)\ne0$ and $d+\phi(b+A)\ne0$, the number
+of attractors eventually equals the number of strict endpoint
+solutions of $x=\sgn(d+\phi(b+Ax))$. For $q$ independent gates
+require $d_i+\phi_i(b_i\pm A_i)\ne0$ for \emph{both} signs in
+\emph{each} coordinate. The eventual count is $2^j$ if $j$ strips
+contain their fields. For clipping, these \emph{limiting} counts
+are constant on the non-tie cells of a finite polyhedral subdivision
+in $(d,b,A,c)$, or its product for several gates.
+
+There is also a smooth deformation connecting the two finite-gain
+tests. Replace $\phi$ by
+\[
+ \phi_\delta(z)=\frac{c}{2\delta}
+ \int_{-\delta}^{\delta}\tanh((z+u)/(c-\delta))\,du,\qquad
+ 0<\delta<c.
+\]
+The same interval test holds with
+$G=\gamma A(1-x^2)\phi_\delta'(b+Ax)$.
+The two strip edges converge to those of the corresponding
+endpoint cap as $\delta\downarrow0$ or $\delta\uparrow c$
+whenever its decreasing interval is nonempty.
+At $b=h=0$ the centered cusp condition for these smooth families
+is $\gamma A\phi'(0)=1$.
+\end{theorem}
+
+\begin{proof}
+$U'=H-h$ and $\sgn(T(x)-x)=\sgn(h-H(x))$.
+In the smooth case $(1-x^2)H'=1-G$, and
+\[
+ (\log G)''=-\frac{2(1+x^2)}{(1-x^2)^2}
+ -2(A/c)^2\sech^2((b+Ax)/c)<0 .
+\]
+Since $G$ vanishes at the endpoints, the decreasing interval is
+unique if present. The graph of $H$ runs from minus to plus
+infinity. Its two turns give precisely \eqref{eq:strip}.
+At an ordinary edge the two coalescing roots give one semistable
+root in addition to the simple attractor. When the maximum is one,
+$H$ is strictly increasing with one horizontal tangent; there is
+still only one solution. At the degenerate contact $H'''=-G''/
+(1-x^2)>0$, and varying $\gamma$ unfolds $H'$ transversely while
+$h$ translates the graph. Substitution gives \eqref{eq:surface}.
+At simple roots $T'=G$, so stability agrees for the iteration
+and gradient flow. The monotone continuous update cannot jump
+across a fixed point; the middle point separates the two basins.
+
+On a clip plateau $H'>0$ and inside the clip $H'<0$ exactly
+on \eqref{eq:corner}. Continuity gives the same counting argument,
+including one-sided stability. If a cap boundary and a zero of
+the interior derivative agree, the one-sided test still applies.
+
+For the deformation, with $e=c-\delta$, differentiation gives
+\[
+ \phi_\delta'(z)=\frac{c\sinh(2\delta/e)}
+ {2\delta\cosh((z+\delta)/e)\cosh((z-\delta)/e)} .
+\]
+Its log is concave. At zero width there is local smooth convergence
+to $c\tanh(z/c)$. At the other end, replacing $\tanh(v/e)$ by
+$\sgn(v)$ in the integral costs at most $2e\log2$ before the
+prefactor; the averaged sign converges uniformly to the clip.
+Derivatives converge locally uniformly away from the corners.
+Take strict interior and exterior points arbitrarily near both
+ends of a nonempty decreasing interval, avoiding corners and
+isolated zero derivatives. Their derivative signs persist and
+the single-interval property squeezes both ends. Uniform
+convergence then gives convergence of the edge heights.
+
+At large gain the smooth interval extends to $-1,1$; at its ends
+$1-x^2$ is of order $\gamma^{-1}$ because $\phi'$ is bounded
+above and below on the compact logit range. Thus
+$\atanh(x)/\gamma\to0$. For clipping \eqref{eq:corner} gives
+the same estimate or a fixed interior endpoint, whose cap value
+equals the corresponding endpoint plateau. If the entire range
+is on one plateau, the strip is empty. This proves
+\eqref{eq:trop} and the strict sign count. For clipping, subdivide
+according to $b\pm A$ relative to $\pm c$, then cut by the two
+affine equalities in \eqref{eq:trop} on each cell. Equivalently
+$\clip_c(z)=\max(-c,z)-\max(0,z-c)$. Cartesian products multiply
+the counts. At ties the sign rule alone is insufficient.
+\end{proof}
+
+\paragraph{Why exclude both ties?}
+For clip with $(b,A,c,d)=(3,1,1,-1)$ the strip collapses:
+$T\equiv0$ has one attractor and no strict endpoint solution.
+A different, one-sided tie occurs at $(-3/2,1,1,1)$.
+The left plateau fixes zero. At $\gamma=10$, $H-h$ is positive at
+$1/2$, negative at $0.9$ and positive near $1$, giving a second
+attractor as well as the intervening repeller. In fact $l=1/2$, $r=\sqrt{9/10}$
+and $H(r)\le H(0.9)<10<H(1/2)=10+\atanh(1/2)$.
+Thus $h=10$ is strictly inside the finite strip. Only in the
+limiting strip \eqref{eq:trop}, $1/2<d<1$, is $d=1$ the upper edge.
+
+\begin{figure}[ht]
+\centering
+\setlength{\unitlength}{1pt}
+\begin{picture}(400,152)
+\small
+\put(13,78){\rule{164pt}{0.35pt}}
+\put(95,13){\rule{0.35pt}{130pt}}
+\put(180,74){$x$}\put(99,140){$h$}
+\put(95,1){\makebox(0,0){Smooth}}
+\qbezier(19.54,12.51)(20.31,23.94)(21.08,29.59)
+\qbezier(21.08,29.59)(22.62,41.05)(24.16,46.73)
+\qbezier(24.16,46.73)(26.86,56.93)(29.55,62.28)
+\qbezier(29.55,62.28)(33.40,70.18)(37.25,74.68)
+\qbezier(37.25,74.68)(42.06,80.43)(46.88,83.64)
+\qbezier(46.88,83.64)(51.69,86.91)(56.50,88.40)
+\qbezier(56.50,88.40)(61.03,89.82)(65.56,89.81)
+\qbezier(65.56,89.81)(70.66,89.79)(75.75,88.13)
+\qbezier(75.75,88.13)(80.56,86.54)(85.38,83.84)
+\qbezier(85.38,83.84)(90.19,81.13)(95.00,78.00)
+\qbezier(95.00,78.00)(99.81,74.87)(104.63,72.16)
+\qbezier(104.63,72.16)(109.44,69.46)(114.25,67.87)
+\qbezier(114.25,67.87)(119.34,66.21)(124.44,66.19)
+\qbezier(124.44,66.19)(128.97,66.18)(133.50,67.60)
+\qbezier(133.50,67.60)(138.31,69.09)(143.13,72.36)
+\qbezier(143.13,72.36)(147.94,75.57)(152.75,81.32)
+\qbezier(152.75,81.32)(156.60,85.82)(160.45,93.72)
+\qbezier(160.45,93.72)(163.14,99.07)(165.84,109.27)
+\qbezier(165.84,109.27)(167.38,114.95)(168.92,126.41)
+\qbezier(168.92,126.41)(169.69,132.06)(170.46,143.49)
+\put(65.56,89.81){\makebox(0,0){$\bullet$}}
+\put(124.44,66.19){\makebox(0,0){$\bullet$}}
+\put(220,78){\rule{164pt}{0.35pt}}
+\put(302,13){\rule{0.35pt}{130pt}}
+\put(387,74){$x$}\put(306,140){$h$}
+\put(302,1){\makebox(0,0){Clip}}
+\qbezier(226.54,14.42)(227.31,25.92)(228.08,31.65)
+\qbezier(228.08,31.65)(229.62,43.28)(231.16,49.14)
+\qbezier(231.16,49.14)(233.86,59.67)(236.55,65.45)
+\qbezier(236.55,65.45)(240.40,73.95)(244.25,79.33)
+\qbezier(244.25,79.33)(249.06,86.17)(253.88,91.07)
+\qbezier(253.88,91.07)(258.69,96.05)(263.50,100.08)
+\qbezier(263.50,100.08)(268.03,98.14)(272.56,95.73)
+\qbezier(272.56,95.73)(277.66,93.03)(282.75,89.98)
+\qbezier(282.75,89.98)(287.56,87.12)(292.38,84.09)
+\qbezier(292.38,84.09)(297.19,81.07)(302.00,78.00)
+\qbezier(302.00,78.00)(306.81,74.93)(311.63,71.91)
+\qbezier(311.63,71.91)(316.44,68.88)(321.25,66.02)
+\qbezier(321.25,66.02)(326.34,62.97)(331.44,60.27)
+\qbezier(331.44,60.27)(335.97,57.86)(340.50,55.92)
+\qbezier(340.50,55.92)(345.31,59.95)(350.13,64.93)
+\qbezier(350.13,64.93)(354.94,69.83)(359.75,76.67)
+\qbezier(359.75,76.67)(363.60,82.05)(367.45,90.55)
+\qbezier(367.45,90.55)(370.14,96.33)(372.84,106.86)
+\qbezier(372.84,106.86)(374.38,112.72)(375.92,124.35)
+\qbezier(375.92,124.35)(376.69,130.08)(377.46,141.58)
+\put(263.50,100.08){\makebox(0,0){$\bullet$}}
+\put(340.50,55.92){\makebox(0,0){$\bullet$}}
+\end{picture}
+\caption{The field $h=H(x)$ for $b=0$, $A=2$, $c=\gamma=1$.
+Dots mark turns. Horizontal lines between the critical heights
+meet the curve three times. The right pair of turns are corners.
+Curves are drawn by quadratic interpolation, not used as a root test.}
+\label{fig:gates}
+\end{figure}
+
+\subsection{What exactly shifts?}
+
+At $b=2a$, $\gamma=1$, the origin is stationary only at
+$h=-c\tanh(2a/c)$. At that field, loss curvature vanishes when
+\begin{equation}\label{eq:rho}
+ a(1-\rho)\sech^2(2a/c)=1 .
+\end{equation}
+For $a(1-\rho)>1$ the contact cap is
+$2a/\operatorname{arcosh}\sqrt{a(1-\rho)}$; otherwise no finite
+cap solves this equation. For $\rho=0$ this recovers
+$a\sech^2(2a/c)=1$. For positive offset $G'(0)<0$, so this is
+an ordinary fold, \emph{not} the onset of all possible folds.
+At $b=h=0$, $G$ is even and strictly log-concave in the interior
+for both smooth families. Thus the cusp is at $\gamma A=1$ for
+$c\tanh(z/c)$, since its central slope is one. In contrast,
+\[
+ \phi_\delta'(0)=\frac c\delta\tanh\!\left(\frac{\delta}{c-\delta}\right),
+ \qquad (\gamma A)_{\rm crit}\big|_{\delta=c/2}
+ =\frac{1}{2\tanh 1}\simeq0.65651764 .
+\]
+Correlations also change the group mass $h$
+via $Z_n$; this is separate from changing $A$. Holding $A$ and
+$h$ fixed eliminates both effects.
+
+\section{A fixed-tree Steiner price}\label{app:tree}
+
+The shared-index question is inspired by arithmetic tensor
+geometry, including the work of Alp\"oge and collaborators \cite{alp} as
+compared by Eto \cite{eto}, and OpenAI \cite{atg}. In the latter's
+planar formulation the price per bit is a convex hull
+half-perimeter. Finite places concern arithmetic of coefficients.
+Here the $p$-adic valuation is on the \emph{addresses}. The tree
+price below is proved by flattening ranks in a specified network;
+we do not identify it with an adelic functional.
+
+Give every edge ending at digit $j<L$ length
+$(p^{-(j-1)}-p^{-j})/2$, and every final edge length
+$p^{-(L-1)}/2$. The resulting leaf distance is $d_p$ by
+telescoping. For nonempty sites $S$ on the tree let
+$\mathcal T(S)$ be the union of the paths joining them, with
+length $\mathcal L(S)$. This is the unique minimal subtree (allowing
+a single vertex). Sharing with a central reader requires including
+the root in $S$.
+For general tree network ranks see Ye and Lim \cite{yl}.
+Here the product-copy structure permits an explicit simultaneous
+construction and converse, without a field restriction.
+
+Consider a shared index of alphabet size $r$ placed on $S$, i.e.,
+the copy tensor $\sum_{a=1}^r\bigotimes_{i\in S}e_a$.
+The price of a tree tensor network is $\sum_e d_e\log_2 r_e$
+for edge lengths $d_e$ and bond dimensions $r_e$. For a product
+of such indices the exact minimum price is
+\begin{equation}\label{eq:steiner}
+ \sum_{\alpha}\mathcal L(S_\alpha)\log_2 r_\alpha .
+\end{equation}
+Indeed cutting $e$ bounds the corresponding flattening rank by
+$r_e$. The rank for one index is $r_\alpha$ precisely if the
+cut splits its sites, otherwise one. Ranks multiply under tensor
+products after regrouping factors. Conversely transmit each
+symbol only along its minimal subtree, imposing equality of its
+incident copies at every vertex and summing the common label.
+Bundling all symbols on an edge attains every cut bound at once.
+This proves \eqref{eq:steiner} over any field for exact networks.
+There is no approximation or arithmetic divisibility premise.
+
+For three leaves of mutual distance one the price per bit is
+$3/2$, as for a planar equilateral triangle, but such coincidences
+are not an identification theorem. Four equidistant leaves
+($p\ge5$) do not even admit an isometric planar placement. The
+price is also not the minimum spanning tree length on sites alone:
+for the three leaves that length is two.
+
+\section{Loss barriers and three notions of time}\label{app:time}
+
+The input is the scalar loss, with a specified metric and mobility.
+No distributional hypothesis on the original score tree is needed.
+To assign a query coordinate to each depth, choose one pair of
+representatives splitting at each depth $l$ (common prefix
+$l-1$). Use orthogonal copies of the contrast coordinates so
+that the scalar gate variables form a query $q=(x_1,\ldots,x_L)$
+in a cube, with Euclidean metric in these coordinates. The loss
+is $\sum_l U_l(x_l)$ from \eqref{eq:U}. This is a separable
+multi-head model with static group fields, not a reduction of
+every dense attention loss. For a nonzero contrast one can set
+$A_l=a_l(1-\rho_l)$ as above. In a flat segment of the covariance
+there may be identical keys, in which case zero contrast yields
+a constant update. Set
+\[
+ \Phi(z)=
+ \begin{cases}
+ z^2/2 &\text{linear},\\
+ c^2\log\cosh(z/c)&\text{smooth},\\
+ z^2/2\quad (|z|\le c),\quad c|z|-c^2/2\quad (|z|>c)
+   &\text{clip}.
+ \end{cases}
+\]
+A barrier is the potential rise from a minimum to the adjacent
+separating maximum in a coordinate, other coordinates fixed at
+local minima. For escape from a product basin the least such
+rise is the minimum over its bounding faces.
+
+\setcounter{theorem}{3}
+\begin{theorem}[Depth-resolved barriers and times]\label{thm:motion}
+For each bistable coordinate suppress $l$. Write $x_-<x_0<x_+$
+for the three roots of $H=h$. The two barriers are
+\begin{equation}\label{eq:B}
+ B_\pm=J(x_0)-J(x_\pm)-h(x_0-x_\pm)
+ -\frac{\gamma}{A}\{\Phi(b+Ax_0)-\Phi(b+Ax_\pm)\}.
+\end{equation}
+Deterministic gradient flow starting in a well has infinite exit
+time at fixed field. At a smooth nondegenerate fold $r_0$, the
+vanishing barrier at field distance $\eta$ inside the strip is
+\[
+ \frac{4\sqrt2}{3\sqrt{|H''(r_0)|}}\eta^{3/2}
+ +o(\eta^{3/2}).
+\]
+At a strict clip corner with absolute one-sided slopes $\kappa_-,\kappa_+>0$
+it is $(1/\kappa_-+1/\kappa_+)\eta^2/2+o(\eta^2)$.
+
+In the high-gain limit use $h=\gamma d$ and normalize $U$ by
+$\gamma$. Within \eqref{eq:trop} the limiting potential, separator
+and barriers are
+\begin{align}
+ V_d(x)&=-dx-\Phi(b+Ax)/A,\qquad
+ r=\frac{\phi^{-1}(-d)-b}{A},\label{eq:V}\\
+ B_\pm^\infty&=V_d(r)-V_d(\pm1).
+\end{align}
+For the inverse take $-c\atanh(d/c)$ for the smooth cap,
+$-d$ for clip or linear. These are the limits of $B_\pm/\gamma$.
+The projected gradient flow on the cube at this scale admits
+the following explicit times.
+
+\emph{Forced passage.} Change the field to $D_{\rm q}$ with
+$D_{\rm q}+\phi(b-A)>0$. The time from $-1$ to $1$ along that coordinate
+is $P(1)-P(-1)$, where $z=b+Ax$ and
+\begin{align}
+ P_{\rm lin}(x)&=A^{-1}\log(D_{\rm q}+z),\nonumber\\
+ P_{\rm sm}(x)&=\frac{c}{2A}\left[
+ \frac{\log w}{D_{\rm q}-c}
+ -\frac{2c}{D_{\rm q}^2-c^2}\log((D_{\rm q}+c)w+D_{\rm q}-c)\right],
+ \quad w=e^{2z/c}.\label{eq:quench}
+\end{align}
+For the smooth formula take $D_{\rm q}>c$ or $-c<D_{\rm q}<c$ on the stated
+positive range; at $D_{\rm q}=c$ take $(\log w-1/w)/(4A)$.
+For clip, split at $z=\pm c$ and use the linear primitive on
+the middle piece and $x/(D_{\rm q}\pm c)$ on the corresponding plateau.
+
+\emph{Diffusive passage.} With drift $-V_d'$ and noise coefficient
+$\sqrt{2\epsilon}$, reflect at $-1$ and stop on first reaching
+$r$ from $-1$. The mean time is
+\begin{align}
+ \tau_-&=\epsilon^{-1}\int_{-1}^r e^{V_d(y)/\epsilon}
+             \int_{-1}^y e^{-V_d(z)/\epsilon}\,dz\,dy,\label{eq:pass}\\
+ \tau_-&\sim
+ \frac{1}{V_d'(-1)}
+ \sqrt{\frac{\pi\epsilon}{2|V_d''(r)|}}\,
+ e^{B_-^\infty/\epsilon}\qquad(\epsilon\downarrow0).\label{eq:escape}
+\end{align}
+For the right well reflect $x\mapsto-x$, replacing $V_d'(-1)$
+by $|V_d'(1)|=-V_d'(1)>0$ and $B_-^\infty$ by $B_+^\infty$.
+In the linear formula below replace $s=1+r$ by $1-r$ for that
+well. The exact left time is
+\begin{equation}\label{eq:hyper}
+ \frac{s^2}{2\epsilon}\,
+ {}_2F_2\left(1,1;2,\tfrac32;\frac{A s^2}{2\epsilon}\right).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+At finite gain the scalar gradient equation is
+$\dot x=h-H(x)$. Its vector field points inward near the endpoints
+and is locally Lipschitz in the interior even at clip corners.
+Uniqueness prevents crossing a stationary point. A solution between
+successive roots moves monotonically to the attracting root, except
+when initialized exactly at equilibrium. Separability gives the
+product assertion since on a first exit face every other coordinate
+is still in the closure of its basin and cannot contribute negative
+rise. Keeping them fixed attains the path bound.
+Integrating $H-h$ gives \eqref{eq:B}. Near a local maximum of $H$
+write $x=r_0+y$; between the coalescing roots the integrand is
+$\eta-|H''(r_0)|y^2/2+O(|y|^3)$. The roots are at
+$y=\pm\sqrt{2\eta/|H''(r_0)|}+O(\eta)$. Integration gives the
+first constant. At a corner the two widths are
+$\eta/\kappa_-+o(\eta)$ and $\eta/\kappa_++o(\eta)$; the triangular areas give
+the second. A minimum follows by reversing signs. If one slope
+vanishes the triangular approximation does not apply.
+
+Since $J$ is bounded, normalized potentials converge uniformly to
+\eqref{eq:V}. On compact interior intervals the normalized force
+converges to $d+\phi(b+Ax)$, strictly changing sign at $r$ in
+the open strip. Testing on either side of $r$ and near the
+endpoints forces the three roots to tend to $-1,r,1$
+respectively. The limiting force points outwards at both endpoints;
+projection sets the outward velocity to zero. After the positive
+quench the time integral is $\int_{-1}^1 dx/(D_{\rm q}+\phi(b+Ax))$.
+For the smooth cap substitute $w=e^{2z/c}$ to obtain
+\[
+ \frac{c}{2A}\int\frac{1+w}{w((D_{\rm q}+c)w+D_{\rm q}-c)}\,dw .
+\]
+Partial fractions, or direct integration at $D_{\rm q}=c$, give the stated
+times. In particular a deterministic passage requires a change in
+the force, not just a large waiting time.
+
+For the diffusion, integrating
+$\epsilon u''-V_d'u'=-1$ with $u'(-1)=0$, $u(r)=0$ gives
+\eqref{eq:pass}; applying the stopped diffusion formula to this
+bounded nonnegative solution first at the hitting time truncated
+at $T$, then letting $T$ increase, verifies the expectation.
+This is the elementary one-dimensional first-passage method
+\cite{berg}. The maximum of $V_d(y)-V_d(z)$ on
+$-1\le z\le y\le r$ occurs uniquely at $(r,-1)$.
+Here the separating point is in the active region, so
+$V_d''(r)=-A\phi'(b+Ar)<0$, and $V_d'(-1)>0$.
+Near that pair take $r-y=\sqrt\epsilon\,u$,
+$z+1=\epsilon v$. Taylor expansion gives the product of a half
+Gaussian integral and a one-sided exponential integral. Quadratic
+and linear lower bounds on their respective potential gaps dominate
+the rescaled integrand; outside a fixed neighborhood there is a
+strict exponential loss. This proves \eqref{eq:escape}. The
+boundary minimum explains the factor $\sqrt{\epsilon}$.
+
+For a linear score the potential is a constant minus
+$A(x-r)^2/2$. Reversing distance from $r$ and changing order
+in \eqref{eq:pass} reduces it to
+\[
+ \epsilon^{-1}\int_0^s t\int_0^1
+ \exp\{At^2(1-u^2)/(2\epsilon)\}\,du\,dt .
+\]
+Termwise integration is justified by positivity. Using
+$\int_0^1(1-u^2)^jdu=j!/(3/2)_j$, with $(a)_j$ the rising
+factorial, gives the hypergeometric series \eqref{eq:hyper}.
+\end{proof}
+
+\subsection{A schedule that removes only deep traps}
+
+For $b_l=0$ and $A_l>0$, a positive field $d_l$ leaves two
+\emph{strict attracting endpoint wells} in the limiting projected
+flow if and only if $d_l<\phi(A_l)$. At clip equality $d_l=c$
+with $A_l>c$, the force $c+\clip_c(A_l x)$ vanishes throughout
+$[-1,-c/A_l]$. This neutral interval is not a second strict well.
+For linear logits within the open strip
+\[
+ B_{l,-}^\infty=(A_l-d_l)^2/(2A_l).
+\]
+Choose distinct representative directions with $\rho_l<1$, set
+$a_l=2^l/(1-\rho_l)$, take $d_l=1/4$ for $l\le l_0$ and
+$d_l=3/2$ later, $l_0\ge1$. Uncapped deep barriers grow as
+$2^{l-1}$. At cap one both smooth and clip gates retain the
+shallow choices and eliminate all deep negative wells. The
+positive deep velocity is at least $1/2$, so a full switch costs
+at most four time units. A norm constraint giving $A_l\le1$
+also removes deep wells for the linear gate; clamping effective
+$A_l$ to one retains the shallow choices. In particular a model with
+unit keys and an unnormalized mixture query of common gain $a$
+has $A_l=a(1-\rho_l)$; both preservation and removal must be
+checked with these actual values. Normalizing keys alone cannot
+control an unbounded learned gain.
+
+In this example exponential depth growth was put into the
+contrast schedule. With bounded $a_l$ and nonnegative $\rho_l$,
+the contrasts cannot grow exponentially. At zero field and zero
+offset every strictly positive contrast retains two strict endpoint
+solutions even after smooth capping. The energy scale can fall
+without the well disappearing. Likewise multiplying the mobility
+changes times without changing the weights or stationary points.
+Thus no universal depth clock can be read off from the tree metric.
+
+\begin{thebibliography}{99}
+\small\raggedright
+\bibitem{rem}
+B. Derrida. Random-energy model: Limit of a family of disordered
+models. \emph{Phys. Rev. Lett.} 45 (1980), 79--82.
+\bibitem{grem}
+B. Derrida. A generalization of the random energy model which
+includes correlations between energies. \emph{J. Physique Lett.}
+46 (1985), L401--L407.
+\bibitem{dg}
+B. Derrida and E. Gardner. Solution of the generalised random
+energy model. \emph{J. Phys. C} 19 (1986), 2253--2274.
+\bibitem{ruelle}
+D. Ruelle. A mathematical reformulation of Derrida's REM and
+GREM. \emph{Comm. Math. Phys.} 108 (1987), 225--239.
+\bibitem{bk}
+A. Bovier and I. Kurkova. Derrida's generalised random energy
+models 1: models with finitely many hierarchies.
+\emph{Ann. Inst. H. Poincar\'e Probab. Statist.} 40 (2004), 439--480.
+\bibitem{jr}
+N. K. Jana and B. V. Rao. Large deviations and random energy
+models. arXiv:math/0612836 (2006).
+\bibitem{hv}
+T. S. Han and S. Verd\'u. Approximation theory of output statistics.
+\emph{IEEE Trans. Inform. Theory} 39 (1993), 752--772.
+\bibitem{hay}
+M. Hayashi. Second order asymptotics in fixed-length source coding
+and intrinsic randomness. arXiv:cs/0503089.
+\bibitem{mer}
+N. Merhav. The generalized random energy model and its application to
+the statistical physics of ensembles of hierarchical codes.
+arXiv:0712.4209.
+\bibitem{rrb}
+V. J. Ribeiro, R. H. Riedi and R. G. Baraniuk. Optimal sampling
+strategies for multiscale stochastic processes.
+\emph{IMS Lecture Notes--Monograph Series} 49 (2006), 266--290.
+\bibitem{was}
+G. W. Wasilkowski. Optimal algorithms for linear problems with Gaussian
+measures. \emph{Rocky Mountain J. Math.} 16 (1986), no.~4.
+\bibitem{yl}
+K. Ye and L.-H. Lim. Tensor network ranks. arXiv:1801.02662.
+\bibitem{tal}
+M. Talagrand. The Parisi formula. \emph{Ann. of Math.}
+163 (2006), 221--263.
+\bibitem{pan}
+D. Panchenko. The Parisi ultrametricity conjecture.
+\emph{Ann. of Math.} 177 (2013), 383--393.
+\bibitem{xiao}
+G. Xiao, Y. Tian, B. Chen, S. Han and M. Lewis.
+Efficient streaming language models with attention sinks.
+\emph{ICLR} (2024).
+\bibitem{bar}
+F. Barbero et al. Why do LLMs attend to the first token?
+arXiv:2504.02732 (2025).
+\bibitem{gemma}
+Gemma Team. Gemma 2: Improving open language models at a
+practical size. arXiv:2408.00118 (2024).
+\bibitem{hop}
+H. Ramsauer et al. Hopfield networks is all you need.
+\emph{ICLR} (2021).
+\bibitem{alem}
+F. Alemanno. Attention over noisy examples: generalization and
+memorization in the exponential Hopfield network.
+arXiv:2610.22191 (2026).
+\bibitem{lufkin}
+L. Lufkin et al. Subquadratic attention with a hierarchical
+tree-structured indexer. arXiv:2610.42112 (2026).
+\bibitem{ms}
+D. Maclagan and B. Sturmfels. \emph{Introduction to Tropical
+Geometry}. Graduate Studies in Mathematics 161, AMS, 2015.
+\bibitem{znl}
+L. Zhang, G. Naitzat and L.-H. Lim. Tropical geometry of deep
+neural networks. \emph{PMLR} 80 (2018), 5824--5832.
+\bibitem{alp}
+L. Alp\"oge, Anonymous and Claude. Lean projects, readable
+edition and verification files hosted by A. V. Sutherland,
+December 2026. \texttt{math.mit.edu/\textasciitilde{}drew/alpoge-anon-claude/}.
+\bibitem{eto}
+T. Eto. The integers we thought we knew: Arithmetic tensor
+geometry through the proofs of Alp\"oge and OpenAI.
+arXiv:2612.39031 (2026). Secondary source for the comparison.
+\bibitem{atg}
+OpenAI. Arithmetic tensor geometry. Preprint, 11 December 2026.
+OpenAI math repository, preprints, Arithmetic-tensor-geometry
+(December 11 version).
+\bibitem{berg}
+N. Berglund. Kramers' law: Validity, derivations and
+generalisations. arXiv:1106.5799 (2011).
+\end{thebibliography}
+\end{document}

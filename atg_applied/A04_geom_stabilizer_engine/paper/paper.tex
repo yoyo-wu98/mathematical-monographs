@@ -1,0 +1,1449 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+\documentclass[11pt,letterpaper]{article}
+\usepackage[textwidth=6.48in,textheight=9.15in,centering]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx}
+\usepackage{url}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\newcommand{\lib}{\texttt{geom\_stabilizer}}
+\newcommand{\sech}{\operatorname{sech}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\Vert#1\right\Vert}
+\newcommand{\clip}{\operatorname{clip}}
+\newcommand{\soft}{\operatorname{softmax}}
+\newcommand{\tr}{^{\mathsf T}}
+\newcommand{\topic}[1]{\par\smallskip\textbf{#1}\enspace}
+\newcommand{\captionline}[2]{\par\medskip{\small\textbf{#1.} #2\par}\smallskip}
+\newcommand{\pg}{\clearpage}
+\newcommand{\tight}{\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.05}}
+\makeatletter
+\renewcommand{\maketitle}{\begin{center}
+{\LARGE\bfseries \@title\par}\vspace{8pt}
+{\normalsize \@author\par}\end{center}}
+\makeatother
+\title{\lib: Fold-Safe Learned QK-Norm,\\
+ Momentum Depth-Scaled Polar Optimization,\\
+ and Soft-Triggered Edge-of-Stability Damping\\
+ for Deep Transformers}
+\author{Shuang (Yoyo) Wu --- Bank of China}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+Three interventions in Transformer training can reduce a diagnostic while hurting
+prediction. We study when each intervention should leave its baseline alone.
+A learned attention guard is exactly transparent below a row-dependent knee.
+A momentum polar optimizer preserves the Muon rate when residual branches
+already carry inverse-square-root scaling. A directional curvature trigger
+reverts to partial polar descent below a specified threshold. We derive
+the corresponding identities and give counterexamples to stronger guarantees.
+In 666 deterministic CPU byte-model trials, including 237 runs on held-out
+seeds, the learned guard reduces 2,048-byte perplexity from 23.6273 to
+23.3749 relative to a fixed guard, versus 23.3636 for unconstrained QK-Norm.
+Under high gain, majority rows fall from 14,891 to 340 of 55,296 but
+perplexity increases. At depth 36, branch-aware transfer reduces Gram drift
+relative to unscaled Muon, yet gives up much of the old optimizer's drift
+advantage. Triggered damping matches raw polar at moderate rates and beats
+it in all nine aggressive-rate test pairs, but the largest rate has no
+ramp steps. A separate open experiment tests matched interventions on
+prose. The guard misses a .02 nat/byte loss tolerance on two authors;
+at rate .64 the sign of the gating effect reverses across estimators.
+\end{abstract}
+
+\section{Introduction}
+A training engineer observing concentrated attention, large adjacent Gram
+defects or reversing gradients faces the same decision: is the intervention
+worth its effect on the loss? The three signals describe different objects.
+For example, a very concentrated head may retrieve a useful byte; flattening
+its distribution can make prediction worse even as entropy rises. Conversely,
+a nearly stationary matrix can have excellent drift statistics because it
+barely learned.
+
+We turn this ambiguity into three testable contracts for \lib{} v0.3.0.
+Each specifies a baseline, an exact equality regime and an observable cost
+outside that regime. We pair each new component with the corresponding
+v0.1.0 arm rerun on the same unseen seeds. A second comparison against a
+strong external or undamped control separates improvements over old code
+from improvements over common practice. No archival run failed;
+the data cannot establish a reduction in divergence.
+
+\pg
+\subsection{What is inherited, and what changes}
+\topic{Normalized attention.}
+Henry et al.~\cite{henry} normalize queries and keys and learn a multiplier.
+Our QK reference puts a signed scalar on each head and absorbs a fixed
+$\sqrt d$ into the convention for that scalar. Dehghani et al.~\cite{vit}
+use query/key LayerNorm to address large logits in ViT-22B; this differs
+from unit-vector normalization. A smooth tanh cap already appears in the
+Grok-1 implementation~\cite{grok} and Gemma 2~\cite{gemma}. Our Cap30
+control applies a cap of 30 to attention alone. It is not a Gemma 2
+replication: that report distinguishes attention and output caps.
+The change here is to couple a learned gain and a cap through the
+\emph{visible} key count while preserving small scores exactly.
+
+Xiao et al.~\cite{xiao} identify the special role of initial tokens in
+streaming inference. Zhai et al.~\cite{zhai} relate attention entropy
+collapse to training instability and propose spectral reparameterization.
+We count both first-key and any-key majorities, which can disagree by
+orders of magnitude. Neither event demonstrates a persistent attention
+sink, and we do not test streaming cache eviction.
+
+\topic{Depth and matrix updates.}
+Depth-$\mu$P of Yang et al.~\cite{yang} studies feature learning and
+diversity in depth limits. CompleteP of Dey et al.~\cite{dey} treats
+compute-efficient depth scaling and non-laziness. Wong et al.~\cite{wong}
+study depth transfer via smoothness under inverse-depth residual scaling.
+Our finite-budget rule concerns two specific branch conventions and a
+fixed width. It is neither a replacement for these parameterizations
+nor evidence about their scaling limits. Momentum, an approximate polar
+update and the quintic iteration are inherited from Muon~\cite{muon}.
+The scaled Newton--Schulz arm is deliberately an equality control.
+
+\topic{Instability and damping.}
+Cohen et al.~\cite{cohen} study full-batch gradient descent near a
+sharpness threshold. Arora, Li and Panigrahi~\cite{arora} analyze normalized
+descent and related dynamics. Li, Lyu and Arora~\cite{li} connect learning
+rate and weight decay under scale invariance; Lyu, Li and Arora~\cite{lyu}
+study sharpness reduction with normalization. We instead use a same-batch
+directional secant to control the singular response of a matrix update.
+We do not observe the top Hessian eigenvalue.
+
+\topic{Closest mechanisms.}
+The Gaussian calculation specializes random-energy large deviations
+\cite{jana} to a bounded tanh energy. Smoothed matrix-polar flows
+\cite{liu} already regularize singular responses; local gradient
+differences also inform step adaptation \cite{malitsky}. We claim
+neither ingredient. We test a visible-count envelope and a discrete
+gate on damping at fixed rate, not a new general convergence theory.
+
+\pg
+\section{Unified modular stabilizer architecture}
+Write a pre-normalized block as two sequential residual additions,
+\[
+ y=x+\alpha A(\mathrm{LN}(x)),\qquad
+ x^+=y+\alpha F(\mathrm{LN}(y)),\qquad
+ \alpha\in\{1,(2L)^{-1/2}\}.
+\]
+The attention guard replaces only the map from rotated queries, keys and
+values to the weighted sum. The optimizer interface takes ordered, dense
+hidden matrices. Embeddings, readout, normalization parameters and optional
+head gains remain with an auxiliary optimizer. A parameter must have a
+single update owner. In particular the two matrix optimizers below are
+\emph{alternatives} for a given group, not consecutive steps on it. The
+guard can accompany either. The experiments vary one subsystem at a time;
+they do not measure the joint recipe.
+
+\subsection{A learned barrier indexed by visible count}
+For a row with $n\ge2$ visible keys, let $z_j=\sqrt d\,\bar q\tr\bar k_j$,
+where bars denote Euclidean normalization with the implementation's
+small-norm floor. For a signed head parameter $g$ set
+\[
+ u=\sqrt{2\log n},\quad C=c\log n,\quad A=a_{\rm safe}u,\quad
+ B=\min(1,a_{\rm safe})u,\quad K=.86B,\quad W=A-K .
+\]
+Section 3 derives $a_{\rm safe}$. With $e=(|g|-K)_+$, the effective
+multiplier, gate and scores of \texttt{LearnedSafeQKNormGuard} are
+\begin{align}
+ h&=\begin{cases}g& |g|\le K,\\
+ \operatorname{sgn}(g)(K+We/\sqrt{e^2+W^2})& |g|>K,\end{cases}\\
+ t&=\clip_{[0,1]}((|h|-K)/(.13B)),\qquad b=t^2(3-2t),\\
+ s_j&=(1-b)h z_j+b C\tanh(h z_j/C),\qquad p=\soft(s).
+\end{align}
+Thus the gate acts on the compressed gain, not the requested gain. In the
+blend a global bound $|s_j|\le C$ need not follow from tanh alone. The
+high-gain arm uses $c=6$ just like the ordinary learned arm.
+
+\topic{Mask contract.}
+A Boolean true marks a visible key. Causal masking aligns the last query
+to the last key of the cache, then intersects the user mask. Counts are
+computed per row after intersection. The arithmetic clamps $n$ to at least
+two before taking logs and sets $h=0$ for $n\le1$. A singleton returns its
+value before dropout; an empty row has zero weights and zero output.
+Observers see pre-dropout weights; evaluation chunking requires them off.
+Even on inactive rows we reject $c$ outside
+$[\sqrt{\mathrm{tiny}},\mathrm{max}/64]$ and nonfinite gains after casting
+to the scoring dtype. A positive margin alone does not ensure representable
+arithmetic. Promotion before normalization protects only the forward norm.
+At zero query the $10^{-12}$ floor permits derivatives of order $10^{12}$:
+FP16 leaf gradients can overflow. Keep near-zero queries, keys and their
+gradient paths in FP32 or wider for training.
+
+\pg
+\subsection{Branch-aware momentum polar updates}
+Let $G$ be the current gradient of an $r$-by-$k$ matrix. For
+\texttt{DepthScaledMuon}, with $\mu=.95$, use the recurrences
+\[
+ M^+=\mu M+(1-\mu)G,\qquad Y=(1-\mu)G+\mu M^+,\qquad M_0=0,
+\]
+\[
+ W^+=(1-\eta\lambda)W-\eta\sqrt{\max(1,r/k)}\,P(Y).
+\]
+The transferred rate $\eta$ enters decay \emph{before} shape adjustment.
+The exact backend forms a thin SVD $Y=U\operatorname{diag}(\sigma)V\tr$
+and returns $U\operatorname{diag}(\mathbf1_{\sigma_i>\epsilon_*})V\tr$,
+where $\epsilon_*=\max(r,k)\epsilon_{\rm mach}\sigma_1$. This partial
+polar choice suppresses numerical null modes. It need not be a full
+isometry.
+
+The Newton--Schulz (NS) backend casts to BF16, transposes tall inputs
+and divides by the Frobenius norm floored at $10^{-7}$. It executes
+five iterations, then undoes the transpose:
+\[
+ D=XX\tr,\qquad X\gets3.4445X+(-4.775D+2.0315D^2)X.
+\]
+The polynomial approximates the polar factor. We preserve Muon's BF16
+order, including its limits: norm overflow can zero the step at
+$G=10^{21}I_2$. At zero rate we advance momentum like Muon; the previous
+wrapper paused it. Archived rates were positive. Raw polar uses neither
+momentum nor shape scaling.
+
+\subsection{Same-batch control of a partial polar step}
+\texttt{SoftTriggeredPolar} replaces the nonzero-mode response of raw
+polar by $\sigma/\sqrt{\sigma^2+\tau^2}$ if $\tau>0$. At $\tau=0$ it takes
+the numerical partial-polar branch above. For finite extreme pairs we
+divide both operands by their maximum before taking the norm. There is no
+momentum or shape multiplier. Stack active hidden weights in $w$ and batch
+gradients in $g$. Set $\delta=-.01g/\|g\|_2$ and use
+\[
+ s_t=\frac{\|\nabla\ell_t(w+\delta)-g\|_2}
+               {\|(w+\delta)-w\|_2},\quad
+ \widehat L_1=s_1,\quad \widehat L_t=.95\widehat L_{t-1}+.05s_t
+ \quad(t>1).
+\]
+The denominator uses the realized displacement. A zero gradient or a
+rounded-away displacement is an error. The closure uses the same batch
+without random draws or buffer updates. A temporary copy restores weights
+even on exceptions; differentiated gradients do not accumulate into the
+original buffers. The measurement is shared across matrices. The benchmark
+disables the optional cosine trigger; a default constructor alone does
+not implement this recipe. A separate probe records diagnostics only.
+
+\pg
+\section{Exact operational stability laws and tradeoffs}
+\subsection{Fold-safe smooth soft-cap logit barrier}
+\topic{Theorem 1 (nominal boundary).}
+Let $Z_j$ be independent standard normal scores. Scale them by
+$au$ for $a\ge0$, then fully cap at $c\log n$ with $c>0$. In the
+log-partition variational limit the positive extreme becomes the
+maximizer exactly when
+\[
+ F(a,c)=a\sech^2(2a/c)\ \ge 1.
+\]
+Equality is the fold boundary in this surrogate. For $y_*>0$ solving
+$2y_*\tanh y_*=1$, set $a_*=\cosh^2 y_*$ and $c_*=2a_*/y_*$.
+There are no equality roots for $c<c_*$, one tangent contact at $c_*$,
+and two roots for $c>c_*$. The implemented barrier stays strictly below
+the first contact in nominal slope, including its blend.
+
+\topic{Proof.}
+At $Z_j/u=x$ the capped score in units of $\log n$ is
+$f(x)=c\tanh(2ax/c)$. For completeness, the log of the sum of exponentials
+divided by $\log n$ converges in probability to
+\[
+ \max_{0\le x\le1}\ \Phi(x),\qquad \Phi(x)=1-x^2+f(x).
+\]
+Indeed the Gaussian density after rescaling is
+$u n^{-x^2}/\sqrt{2\pi}$. For a fixed interval $I$ of nonzero width,
+its expected count is $n^{1-\inf_I x^2+o(1)}$. When the exponent is
+positive, binomial concentration gives the same log count in probability.
+A union bound excludes $|x|>1+\varepsilon$ with probability tending to one.
+On a finite mesh, Markov's inequality bounds all log counts from above
+by the positive part of their exponents plus $\varepsilon$. Bounding
+$f$ on each bin and refining the mesh gives the upper bound; interior
+bins approaching an optimizer give the lower bound, including at the
+endpoint. Negative $x$ cannot improve on $|x|$.
+
+On the positive interval $\Phi$ is strictly concave, with
+$\Phi'(1)=2(F-1)$. Thus the optimizer reaches the endpoint at the stated
+threshold. When $F<1$, the strict gap $\max\Phi-f(1)>0$ implies that the
+largest normalized weight vanishes in probability. The endpoint case by
+itself gives no finite-row event frequency.
+
+Finally put $y=2a/c$. Differentiation gives
+$\partial_a F=\sech^2(y)(1-2y\tanh y)$. The term $2y\tanh y$ increases
+strictly from zero to infinity. The maximum is proportional to $c$ and
+equals one at the claimed contact. This proves the root classification.
+
+\pg
+\topic{Proof continued: the implemented margin.}
+Use $a_{\rm safe}=.95$ below $c_*$ and $.95a_-(c)$ otherwise, where
+$a_-$ is the smaller root (the contact at equality). Since $F(1,c)<1$
+and $F(a_*,c)\ge1$ for $c\ge c_*$, the first root is bracketed by
+$[1,a_*]$. The code takes the low endpoint after 60 bisections and
+applies the safety factor. In real arithmetic for fixed $n$, $|h|<A$ because
+$e/\sqrt{e^2+W^2}<1$. The tail derivative is
+$W^3/(e^2+W^2)^{3/2}$ and joins the identity at one. Smoothstep has zero
+endpoint derivatives. The score map is consequently continuously
+differentiable in $g$, with exact QK scores and gain derivative below
+the knee. FP32 tails can round flat (e.g., at $g=10^{12}$).
+
+For $a=|h|/u$ the blended extreme slope divided by two is
+$(1-b)a+bF(a,c)$, using the favorable sign of the Gaussian extreme.
+While $b<1$ this is at most $a<.99\min(1,a_{\rm safe})$.
+At $b=1$ and $c\ge c_*$ it is at most $F(a_{\rm safe},c)<1$ by
+monotonicity up to the first root. Below $c_*$ the maximum may lie
+earlier, but $F\le a\le.95$ suffices for strict safety. This is a
+slope statement; no Gaussian approximation is needed to evaluate it. \hfill$\square$
+
+\topic{Finite-row implication.}
+For fixed inputs and gain, sort the unguarded logits $v_j=gz_j$.
+The guarded scores are a common increasing 1-Lipschitz transform of
+$v_j$ since $0\le h/g\le1$ for $g\ne0$. For each top-$k$ set, all
+cross-boundary gaps contract. Summing
+$e^{s_i+v_j}\le e^{v_i+s_j}$ over inside $i$ and outside $j$ proves
+that every top-$k$ probability sum weakly decreases. Thus entropy cannot
+decrease and squared participation cannot increase. In particular a
+majority cannot be created on that fixed row. Training changes the
+inputs, so this is not a paired training guarantee.
+
+If $D$ is the score range then $p_{\max}\le[1+(n-1)e^{-D}]^{-1}$.
+Exclusion requires only $D\le\log(n-1)$, which the barrier need not
+supply. The regression fixture uses one aligned and 4,095 opposed keys
+at $d=16,g=8$; the first weight exceeds $.99$ despite a positive margin.
+For fixed $d$ even an uncapped $|g|=a u$ with fixed $a$ gives
+$D\le2au\sqrt d$ and $e^D/n\to0$. Thus a Gaussian fold is not a
+necessary asymptotic criterion for bounded cosines.
+
+\topic{Why loss can rise.}
+In a readout that predicts a distinct symbol for each selected key, a
+correct top key incurs extra loss $\log(p_{\max}/p'_{\max})\ge0$ after
+compression. A correct bottom key can benefit. This example explains
+the possibility of a sharpness cost, not the cause of the measured
+downstream perplexity (PPL) change.
+
+\pg
+\subsection{Depth-aligned residual-branch scaling}
+\topic{Theorem 2 (budget and finite-horizon drift).}
+Let $L_0=6$ and let $\eta_0$ denote the reference weight rate. Suppose
+the first-order effects $v_i$ of unit updates in the $2L$ branches
+include downstream transport, have common second moment $s^2$ across branches and depths and
+satisfy $\E\langle v_i,v_j\rangle=0$ for $i\ne j$. Holding the RMS
+of the aggregate update fixed for $s>0$ gives
+\[
+ \eta_L=\eta_0\frac{\sqrt{2L_0}\alpha_{L_0}}{\sqrt{2L}\alpha_L}
+ =\begin{cases}
+ \eta_0 & \alpha_L=1/\sqrt{2L},\\
+ \eta_0\sqrt{L_0/L} & \alpha_L=1 .
+ \end{cases}
+\]
+For fixed width and horizon $T$, suppose each attention-output weight
+has initial operator norm at most $R$ and each update direction has
+operator norm at most $J$, uniformly in $L$. Under $0\le\eta_L\lambda<2$
+the absolute change of the mean adjacent Gram defect is $O(1)$ in $L$.
+
+\topic{Proof.}
+Expanding the squared norm of $\alpha_L\eta_L\sum_i v_i$ leaves
+$2L(\alpha_L\eta_L)^2s^2$. By contrast identical aligned $v_i$ give a
+norm proportional to $2L\alpha_L\eta_L$. The old depth policy matches this
+coherent budget, yielding ratios $\sqrt{6/L}$ and $6/L$ respectively.
+On scaled branches its additional inverse-square-root factor shrinks
+the RMS proxy by $\sqrt{6/L}$; removing it does not improve every possible
+correlation structure.
+
+For $L\ge L_0=6$ we have $\eta_L\le\eta_0$. For square outputs put $R_T=R+T\eta_0J$. Iterating the update
+with $|1-\eta_L\lambda|\le1$ gives $\|W_t\|_2\le R_T$. At width $p$,
+each adjacent defect
+$D_i(t)=\|W_i(t)\tr W_i(t)-W_{i-1}(t)W_{i-1}(t)\tr\|_F$
+is at most $2\sqrt p R_T^2$. Averaging does not introduce a factor of
+$L$. Nonnegativity gives the same bound on absolute final-minus-initial
+drift. Exact partial polar permits $J=1$. For NS a uniform direction
+bound is assumed in finite precision; in exact arithmetic a fixed
+polynomial iterated five times is bounded on normalized singular values
+in $[0,1]$. \hfill$\square$
+
+\topic{What the bound does not explain.}
+The bound also applies to constant-rate polar under these hypotheses.
+It does not imply small drift, a particular ratio to Muon, or stability
+as $T$ grows. A positive common pair correlation $\rho$ multiplies the
+RMS proxy by $\sqrt{1+(2L-1)\rho}$. No such moments were logged in the old study.
+The measured drift curves therefore test an engineering choice, not the
+orthogonality assumption.
+
+\pg
+\subsection{Inactive equality and triggered damping}
+\topic{Theorem 3 (inactive equality and the exact scalar window).}
+Set $\eta>0$, $\lambda\ge0$, $\eta\lambda<2$, $\tau_0=.04$,
+$q=\eta\widehat L/(2\tau_0)$ and $S(t)=t^2(3-2t)$. With the cosine
+channel off, the controller is
+\[
+ t=\clip_{[0,1]}((q-1)/.25),\qquad
+ \tau=1.1\frac{\eta\widehat L}{2-\eta\lambda}S(t).
+\]
+For $\eta\widehat L\le 2\tau_0$ it returns exactly the undamped update.
+For a centered scalar quadratic of curvature $\ell>0$, freeze $\tau>0$.
+Strict linear stability at the origin is equivalent to
+\[
+ 0<\eta<\frac{2}{\lambda+\ell/\tau}
+ \quad\Longleftrightarrow\quad
+ \tau>\frac{\eta\ell}{2-\eta\lambda}.
+\]
+Thus the active rule is strictly linearly stable precisely when
+$1.1\widehat L S(t)>\ell$. Full activation suffices if
+$\widehat L\ge\ell$. Merely crossing the trigger does not.
+
+\topic{Proof.}
+At or below contact, $S=0$ and the implementation uses the raw partial
+polar path, not a positive damping floor. Given equal incoming weights,
+gradients and decay, the steps coincide. Induction extends equality
+through an inactive prefix if the secant closure preserves state and
+the data order agrees. The additional computation remains.
+
+For the frozen scalar mode the exact map is
+\[
+ x^+=x\left(1-\eta\lambda-
+       \frac{\eta\ell}{\sqrt{\ell^2 x^2+\tau^2}}\right).
+\]
+The derivative at zero lies strictly between $-1$ and $1$ exactly under
+the stated condition. At equality it is $-1$, so the linear test is
+marginal. Below critical damping the origin repels locally and
+$\pm\ell^{-1}\sqrt{(\eta\ell/(2-\eta\lambda))^2-\tau^2}$ form a
+nonzero symmetric two-cycle by substitution. Above critical damping
+the multiplier has magnitude less than one at every finite $x$;
+monotone decrease of $|x|$ and continuity then imply convergence.
+Substitution gives the controller criterion. \hfill$\square$
+
+\topic{Two failure modes.}
+Even with an exact estimate, $S(t)\to0$ at onset, leaving an unstable
+part of the ramp. For a quadratic with Hessian
+$\operatorname{diag}(\ell_1,\ell_2)$ and gradient along the first axis,
+the secant sees only $\ell_1$ however large $\ell_2$ is. An EMA also lags
+a changing curvature. We therefore claim neither a multivariate stability
+certificate nor direct detection of an edge-of-stability phase.
+
+\topic{Numerical discontinuity.}
+Smooth $\tau$ need not give a smooth step. With FP32
+$G=\operatorname{diag}(1,10^{-7})$, $W=0$, $\eta=.16,\lambda=.01$,
+raising $\eta\widehat L$ from $.08$ to $.080001$ restores a discarded
+mode: the second diagonal update jumps from zero to about $-.16$.
+
+\pg
+\section{A 666-trial held-out study}
+\subsection{Design and accounting}
+We audit the locked v0.2.0 CPU archive. A trial is a training run, not
+one evaluation length. There are 429 development runs (seeds 17, 29, 43)
+and 237 held-out runs (101, 137, 173). Within a seed the arms share
+hidden initialization at given depth and batch draws within a suite and
+split. The 237 runs are separate from selection, not 237 independent
+samples of a treatment effect. All old arms in test tables are reruns.
+Validation scores saved alongside held-out evaluations are excluded from
+development summaries.
+
+\captionline{Table 1}{Trial ledger. Targets are per run; evaluation is per
+length. Control and transfer together constitute the depth suite.}
+{\centering\tight
+\begin{tabular}{llrrrr}\toprule
+Cohort & Stage & Runs & Failed & Train targets & Eval targets\\\midrule
+% data:ledger
+Dev & control & 240 & 0 & 15360 & 6144 \\
+Dev & transfer & 96 & 0 & 15360 & 6144 \\
+Dev & context & 27 & 0 & 122880 & 6144 \\
+Dev & stress & 12 & 0 & 122880 & 12288 \\
+Dev & eos & 54 & 0 & 25600 & 6144 \\
+Test & transfer & 144 & 0 & 15360 & 6144 \\
+Test & context & 27 & 0 & 122880 & 6144 \\
+Test & stress & 12 & 0 & 122880 & 12288 \\
+Test & eos & 54 & 0 & 25600 & 6144 \\
+% end:ledger
+\bottomrule\end{tabular}\par}
+
+\topic{Split geometry.}
+The data are three related technical \TeX{} manuscripts of 65,497,
+60,819 and 54,208 bytes. Each contributes a final test span and an
+equally long immediately preceding validation span. Spans have 2,049
+bytes (4,097 for stress retraining), leaving 168,230 (155,942)
+prefix bytes. The last byte in each span supplies a target. Sampling
+selects a document uniformly and then a legal start uniformly, with
+replacement. No window crosses a boundary. The stress test region
+is an overlapping re-split: 2,047 ordinary validation and 2,048 ordinary
+test targets recur per document (4,095 of 4,096). Neither recipe nor length was selected on stress test scores.
+
+\topic{Fixed training protocol.}
+The causal byte model uses an untied 256-symbol input and readout,
+width 32, two 16-dimensional heads, rotary positions with base 10,000,
+a width-64 GELU sublayer and no dropout. Baseline parameter counts are
+66,368 at six blocks and 315,968 at 36. Learned gains add $2L$.
+All arms use decoupled decay $.01$ and auxiliary AdamW at $.004$.
+Batches have four windows. There is no warm-up, clipping, early stopping
+or learning-rate schedule.
+
+The archived profile is deterministic PyTorch 2.16.0 on CPU, one intra-
+and inter-op thread per worker, FP32 models with BF16 NS and selected
+FP64 reductions. Nonfinite values, overflow or linear algebra failures
+count as failures; large finite losses remain. We report arithmetic
+means and sample standard deviations (SD) over three seeds, not confidence
+intervals. Paired differences use unrounded per-seed scores.
+
+\pg
+\subsection{Ordinary context: which comparison changes?}
+At depth six, train each recipe for 240 AdamW updates at $.004$ on
+128-byte windows. Evaluate identical next-byte targets with context
+reset every $N$ inputs. PPL averages $\exp(\mathrm{CE})$ over runs;
+cross-entropy (CE) uses natural logs per byte. Diagnostics use the last
+eighth of queries per segment across layers and heads. A length sweep
+reuses one checkpoint per seed and recipe.
+
+\captionline{Table 2}{Ordinary split. V is development PPL; test is
+mean $\pm$ SD. $H$ is mean entropy divided rowwise by $\log n$,
+$P_2=\sum_j p_j^2$, $R$ averages $np_1$. First and Any count
+$p_1>1/2$ and $\max p_j>1/2$ among 27,648 rows per recipe and length.}
+{\centering\tight\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{rlrrrrrrr}\toprule
+$N$ & Arm & V & Test PPL & $H$ & $P_2$ & $R$ & First & Any\\\midrule
+% data:context
+128 & Dot & 21.0489 & 19.8927 $\pm$ 0.5733 & 0.5121 & 0.3031 & 1.1351 & 50 & 9682 \\
+128 & QK & 21.0998 & 19.7114 $\pm$ 0.3172 & 0.6984 & 0.1015 & 1.3076 & 0 & 2006 \\
+128 & Cap30 & 21.0218 & 19.8749 $\pm$ 0.5485 & 0.5162 & 0.2934 & 1.1596 & 48 & 9473 \\
+128 & Low & 20.8321 & 19.4954 $\pm$ 0.3025 & 0.6384 & 0.1277 & 1.2781 & 0 & 2666 \\
+128 & Fold & 21.3504 & 20.2836 $\pm$ 0.1627 & 0.2359 & 0.5038 & 0.9438 & 119 & 18202 \\
+128 & Return & 21.4184 & 20.3633 $\pm$ 0.3707 & 0.2218 & 0.5051 & 0.7227 & 89 & 17985 \\
+128 & Dynamic & 21.4841 & 20.2675 $\pm$ 0.3102 & 0.2345 & 0.5042 & 0.7823 & 84 & 18239 \\
+128 & Fixed & 21.3522 & 19.6239 $\pm$ 0.4492 & 0.6562 & 0.1169 & 1.5008 & 4 & 2312 \\
+128 & Learned & 21.1097 & 19.7064 $\pm$ 0.2992 & 0.6987 & 0.1014 & 1.3085 & 0 & 2004 \\
+512 & Dot & 24.6096 & 23.3185 $\pm$ 1.0124 & 0.5710 & 0.1816 & 0.5183 & 0 & 5668 \\
+512 & QK & 22.9045 & 21.5797 $\pm$ 0.3624 & 0.7910 & 0.0196 & 0.6489 & 0 & 0 \\
+512 & Cap30 & 24.3178 & 23.2677 $\pm$ 1.0668 & 0.5834 & 0.1580 & 0.5182 & 0 & 4733 \\
+512 & Low & 22.8763 & 21.5851 $\pm$ 0.7958 & 0.7455 & 0.0257 & 0.6221 & 0 & 0 \\
+512 & Fold & 23.1277 & 22.3425 $\pm$ 0.8824 & 0.3369 & 0.2585 & 0.7966 & 17 & 7604 \\
+512 & Return & 23.6884 & 22.4845 $\pm$ 1.2102 & 0.3600 & 0.1983 & 0.7167 & 3 & 3885 \\
+512 & Dynamic & 23.4441 & 23.3240 $\pm$ 1.5987 & 0.2779 & 0.3410 & 0.8134 & 12 & 11684 \\
+512 & Fixed & 23.4017 & 21.6389 $\pm$ 0.4890 & 0.7002 & 0.0368 & 0.6395 & 0 & 21 \\
+512 & Learned & 22.9240 & 21.5899 $\pm$ 0.3800 & 0.7911 & 0.0196 & 0.6488 & 0 & 0 \\
+2048 & Dot & 28.1642 & 29.0200 $\pm$ 2.2626 & 0.6138 & 0.1050 & 0.9211 & 0 & 2937 \\
+2048 & QK & 24.2860 & 23.3636 $\pm$ 0.4622 & 0.8388 & 0.0042 & 0.9341 & 0 & 0 \\
+2048 & Cap30 & 27.3775 & 28.5087 $\pm$ 2.4177 & 0.6338 & 0.0764 & 0.8869 & 0 & 1599 \\
+2048 & Low & 24.5478 & 23.6363 $\pm$ 0.9022 & 0.8022 & 0.0056 & 0.9234 & 0 & 0 \\
+2048 & Fold & 24.8271 & 24.3679 $\pm$ 1.4783 & 0.4266 & 0.1051 & 0.9235 & 0 & 968 \\
+2048 & Return & 25.5099 & 23.8681 $\pm$ 1.3806 & 0.4711 & 0.0580 & 0.9617 & 0 & 69 \\
+2048 & Dynamic & 25.1969 & 26.3080 $\pm$ 2.5140 & 0.3044 & 0.2311 & 0.7318 & 3 & 6374 \\
+2048 & Fixed & 25.0648 & 23.6273 $\pm$ 0.5661 & 0.7290 & 0.0116 & 0.8843 & 0 & 0 \\
+2048 & Learned & 24.3056 & 23.3749 $\pm$ 0.4912 & 0.8389 & 0.0042 & 0.9333 & 0 & 0 \\
+% end:context
+\bottomrule\end{tabular}\par}
+
+\topic{Controls.}
+Dot uses $q\tr k/\sqrt d$. Cap30 soft-caps Dot. Low, Fold and Return
+use $(a,c)=(.6,6),(2,6),(5,6)$ calibrated at 128 visible keys, while
+Dynamic recalculates the middle recipe per row. Fixed is the old
+rowwise $(.6,4)$ guard. QK and Learned start at $g=1$ and have equal
+parameter counts. The control names refer to nominal calibration, not
+a measured phase of the trained model.
+
+At 2,048 the new guard wins all three pairs against Fixed, but only
+one against QK. Neither learned arm has a majority on those measured
+rows. At 128, Fixed has lower mean PPL than Learned. Gain adaptation
+does not improve every context length.
+
+\pg
+\subsection{Stress: fewer peaks at higher perplexity}
+We retrain both learned methods on the shorter prefixes and score four
+lengths. The suffix \texttt{-8} denotes an initial multiplier of eight, not
+a clamp on the trained parameter. Both high-gain arms have the same
+initial \emph{parameter}, not the same initial effective logits.
+That distinction is part of the intervention.
+
+\captionline{Table 3}{Stress split, same columns as Table 2; 55,296
+measured rows per recipe and length. The normal pair is a within-split
+control for the change of training and evaluation bytes.}
+{\centering\tight\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{rlrrrrrrr}\toprule
+$N$ & Arm & V & Test PPL & $H$ & $P_2$ & $R$ & First & Any\\\midrule
+% data:stress
+128 & QK & 15.1921 & 21.4773 $\pm$ 0.7874 & 0.7119 & 0.0962 & 1.3127 & 1 & 3950 \\
+128 & Learned & 15.1998 & 21.5036 $\pm$ 0.8168 & 0.7123 & 0.0960 & 1.3136 & 1 & 3935 \\
+128 & QK-8 & 15.4648 & 21.9257 $\pm$ 1.2308 & 0.1549 & 0.6449 & 0.7413 & 248 & 45163 \\
+128 & Learned-8 & 14.7665 & 21.0697 $\pm$ 1.3908 & 0.3917 & 0.3173 & 1.0022 & 104 & 21129 \\
+512 & QK & 16.9800 & 23.0853 $\pm$ 1.2449 & 0.7971 & 0.0192 & 0.6733 & 0 & 0 \\
+512 & Learned & 16.9971 & 23.1167 $\pm$ 1.3143 & 0.7973 & 0.0191 & 0.6760 & 0 & 0 \\
+512 & QK-8 & 17.2284 & 23.4557 $\pm$ 1.3513 & 0.2053 & 0.4685 & 0.8826 & 61 & 34150 \\
+512 & Learned-8 & 16.8782 & 24.1731 $\pm$ 3.0069 & 0.4505 & 0.1572 & 0.5262 & 2 & 6112 \\
+2048 & QK & 18.4974 & 24.6040 $\pm$ 1.4681 & 0.8439 & 0.0041 & 0.9793 & 0 & 0 \\
+2048 & Learned & 18.5095 & 24.6225 $\pm$ 1.5552 & 0.8439 & 0.0041 & 0.9794 & 0 & 0 \\
+2048 & QK-8 & 19.2360 & 25.6828 $\pm$ 2.0476 & 0.2506 & 0.3161 & 0.9252 & 11 & 21096 \\
+2048 & Learned-8 & 18.8046 & 26.9718 $\pm$ 4.2099 & 0.4899 & 0.0766 & 1.0113 & 1 & 990 \\
+4096 & QK & 19.1012 & 25.1014 $\pm$ 1.4681 & 0.8608 & 0.0019 & 0.9272 & 0 & 0 \\
+4096 & Learned & 19.1082 & 25.1097 $\pm$ 1.5529 & 0.8608 & 0.0019 & 0.9271 & 0 & 0 \\
+4096 & QK-8 & 20.0004 & 26.2730 $\pm$ 2.3700 & 0.2764 & 0.2486 & 0.7413 & 2 & 14891 \\
+4096 & Learned-8 & 19.6221 & 27.6175 $\pm$ 3.8665 & 0.5075 & 0.0519 & 0.8608 & 0 & 340 \\
+% end:stress
+\bottomrule\end{tabular}\par}
+
+\topic{The primary contrast.}
+At 4,096 under high gain, the majority frequency falls from
+$26.9296\%$ to $.6149\%$, a count ratio $14891/340$ of about $44$.
+First-key events fall from two to zero, yet relative first-key mass
+\emph{rises} from $.7413$ to $.8608$. The comparator's problem is
+mostly concentration elsewhere. Reporting the ratio as a reduction
+in persistent first-token sinks would misidentify the event.
+
+Mean normalized entropy rises from $.2764$ to $.5075$ and participation
+falls from $.2486$ to $.0519$. The validation PPL change
+$20.0004\to19.6221$ reverses on test, $26.2730\to27.6175$.
+Two of the three test seeds get worse. At ordinary initialization the
+corresponding test difference is only $+.0083$ and both majority counts
+are zero. A cap cannot be credited with removing a measured problem in
+that regime.
+
+\topic{Why the denominator matters.}
+Multiple heads see the same prefixes; neighboring queries share keys
+and a model contributes rows to every length. A binomial interval over
+55,296 independent draws would imply precision the design does not
+supply. We retain the descriptive count and inspect sensitivity at the
+training-seed level. A claim of cost-free universal collapse prevention
+fails both the residual-event and test-loss checks.
+
+\pg
+\subsection{Attention audit at the longest contexts}
+\captionline{Table 4}{Per-seed test PPL. Gain is the mean absolute
+effective multiplier at full $N$ for trainable recipes. Max is the mean
+of per-run maximum absolute transformed logits on monitored rows.
+Peak is the any-key percentage. The two blocks use different splits.}
+{\centering\tight
+\begin{tabular}{rlrrrrrr}\toprule
+$N$ & Arm & 101 & 137 & 173 & Gain & Max & Peak (\%)\\\midrule
+% data:attseed
+2048 & Dot & 31.2211 & 29.1384 & 26.7006 & -- & 33.0066 & 10.6228 \\
+2048 & QK & 23.8954 & 23.1376 & 23.0580 & 1.6018 & 7.3425 & 0.0000 \\
+2048 & Cap30 & 31.0006 & 28.3526 & 26.1728 & -- & 24.7315 & 5.7834 \\
+2048 & Low & 24.5127 & 22.7103 & 23.6859 & -- & 7.0803 & 0.0000 \\
+2048 & Fold & 25.9788 & 24.0516 & 23.0734 & -- & 19.5499 & 3.5012 \\
+2048 & Return & 25.4600 & 22.9987 & 23.1456 & -- & 28.1722 & 0.2496 \\
+2048 & Dynamic & 28.6481 & 23.6503 & 26.6256 & -- & 25.9157 & 23.0541 \\
+2048 & Fixed & 24.2691 & 23.1988 & 23.4140 & -- & 8.7163 & 0.0000 \\
+2048 & Learned & 23.9412 & 23.1197 & 23.0639 & 1.6017 & 7.3284 & 0.0000 \\
+4096 & QK & 26.7951 & 24.3146 & 24.1944 & 1.5717 & 7.4729 & 0.0000 \\
+4096 & Learned & 26.9024 & 24.2468 & 24.1799 & 1.5716 & 7.4612 & 0.0000 \\
+4096 & QK-8 & 28.8670 & 24.2209 & 25.7310 & 7.6038 & 30.0623 & 26.9296 \\
+4096 & Learned-8 & 31.2490 & 23.5525 & 28.0511 & 4.4584 & 16.5730 & 0.6149 \\
+% end:attseed
+\bottomrule\end{tabular}\par}
+
+\topic{What near parity means.}
+Recompute $b$ from final head gains at every visible count $2,\ldots,N$.
+Ordinary Learned has $b>0$ on 177 of 73,692 head-seed-count triples
+at 2,048, all at $n\le11$. Stress-normal has 162 of 147,420, all at
+$n\le13$. Thus neither intervenes on any monitored final-eighth row
+directly at those checkpoints. Stress-high has $b=1$ on all 147,420.
+Early positions can still affect later inputs. Training-time occupancy
+was not archived.
+
+The fixed, 128-calibrated high-gain controls further separate finite
+concentration from the nominal boundary. Return has a smaller majority
+count than Fold at 2,048, but both occupy many rows at 128. The
+positive nominal margin on the far side of a fold would not be a
+sufficient reason to choose that operating point. Dynamic changes the
+scale for every visible count; its high majority count illustrates why
+count adaptation alone is not a guard.
+
+\topic{Which comparison isolates what?}
+Learned versus QK holds the number of parameters, optimizer and gain
+initialization fixed, changing both tail compression and blending.
+Learned versus Fixed additionally changes learnability and cap
+coefficient. These archival arms cannot identify the smoothstep
+alone. Section 5 holds the gain map fixed in a new experiment.
+
+The task is next-byte prediction in texts sharing notation and macros.
+Longer contexts can expose different position distributions from those
+used in training. A lower loss on these spans is not evidence of better
+retrieval, reliable length extrapolation or streaming stability.
+
+\pg
+\subsection{Scaled residuals: an equality control for depth transfer}
+Train 60 updates on 64-byte windows. For each optimizer and residual
+convention choose the lowest mean validation CE at $L=6$, breaking ties
+toward smaller base rates and excluding failed cells. Freeze those
+choices before scoring the four target depths. The complete scan is in
+Appendix A. Scaled bases are $.01$ for AdamW, $.16$ for raw and old
+depth polar, and $.04$ for Muon and both new backends.
+
+\captionline{Table 5}{Scaled branches, $\alpha=1/\sqrt{2L}$. Rate is
+before shape adjustment. Drift is the mean final-minus-initial adjacent
+Gram defect of attention output matrices. Last three columns give test
+CE by seed. Old denotes v0.1.0 depth polar; NS and Exact denote v0.2.0.}
+{\centering\tight
+\begin{tabular}{rlrrrrrr}\toprule
+$L$ & Arm & Rate & Test CE $\pm$ SD & Drift & 101 & 137 & 173\\\midrule
+% data:scaled
+6 & AdamW & 0.01000 & 3.4067 $\pm$ 0.0348 & 3.519 & 3.3666 & 3.4288 & 3.4247 \\
+6 & Muon & 0.04000 & 3.3219 $\pm$ 0.0411 & 8.209 & 3.3106 & 3.3674 & 3.2876 \\
+6 & Polar & 0.16000 & 3.3204 $\pm$ 0.0207 & 13.463 & 3.3065 & 3.3443 & 3.3104 \\
+6 & Old & 0.16000 & 3.3204 $\pm$ 0.0207 & 13.463 & 3.3065 & 3.3443 & 3.3104 \\
+6 & NS & 0.04000 & 3.3219 $\pm$ 0.0411 & 8.209 & 3.3106 & 3.3674 & 3.2876 \\
+6 & Exact & 0.04000 & 3.3196 $\pm$ 0.0365 & 9.770 & 3.3162 & 3.3577 & 3.2848 \\
+12 & AdamW & 0.01000 & 3.3433 $\pm$ 0.0089 & 3.052 & 3.3400 & 3.3366 & 3.3534 \\
+12 & Muon & 0.04000 & 3.2738 $\pm$ 0.0186 & 8.249 & 3.2763 & 3.2910 & 3.2541 \\
+12 & Polar & 0.16000 & 3.2822 $\pm$ 0.0194 & 13.198 & 3.2676 & 3.3043 & 3.2748 \\
+12 & Old & 0.11314 & 3.2851 $\pm$ 0.0346 & 7.726 & 3.2485 & 3.3174 & 3.2895 \\
+12 & NS & 0.04000 & 3.2738 $\pm$ 0.0186 & 8.249 & 3.2763 & 3.2910 & 3.2541 \\
+12 & Exact & 0.04000 & 3.2648 $\pm$ 0.0220 & 10.060 & 3.2689 & 3.2844 & 3.2411 \\
+24 & AdamW & 0.01000 & 3.2987 $\pm$ 0.0062 & 2.360 & 3.2980 & 3.3052 & 3.2929 \\
+24 & Muon & 0.04000 & 3.2472 $\pm$ 0.0254 & 8.311 & 3.2760 & 3.2376 & 3.2280 \\
+24 & Polar & 0.16000 & 3.2720 $\pm$ 0.0118 & 13.290 & 3.2673 & 3.2854 & 3.2634 \\
+24 & Old & 0.08000 & 3.2712 $\pm$ 0.0163 & 4.185 & 3.2894 & 3.2660 & 3.2582 \\
+24 & NS & 0.04000 & 3.2472 $\pm$ 0.0254 & 8.311 & 3.2760 & 3.2376 & 3.2280 \\
+24 & Exact & 0.04000 & 3.2365 $\pm$ 0.0233 & 10.203 & 3.2628 & 3.2284 & 3.2183 \\
+36 & AdamW & 0.01000 & 3.3658 $\pm$ 0.0324 & 2.163 & 3.3354 & 3.3999 & 3.3620 \\
+36 & Muon & 0.04000 & 3.2806 $\pm$ 0.0235 & 8.611 & 3.3055 & 3.2774 & 3.2588 \\
+36 & Polar & 0.16000 & 3.3050 $\pm$ 0.0221 & 13.355 & 3.3219 & 3.2801 & 3.3132 \\
+36 & Old & 0.06532 & 3.3211 $\pm$ 0.0052 & 3.001 & 3.3203 & 3.3266 & 3.3164 \\
+36 & NS & 0.04000 & 3.2806 $\pm$ 0.0235 & 8.611 & 3.3055 & 3.2774 & 3.2588 \\
+36 & Exact & 0.04000 & 3.2801 $\pm$ 0.0234 & 10.607 & 3.2987 & 3.2880 & 3.2538 \\
+% end:scaled
+\bottomrule\end{tabular}\par}
+
+\topic{Interpretation.}
+NS matches PyTorch Muon bit for bit on the stored loss trajectories
+and scores at all four depths. Direct matrix tests also compare weights
+and momentum buffers through a restart. The traces are not a dump of
+all training states, nor does equality extend to arbitrary hardware.
+There is no improvement to attribute to a different scaled NS schedule.
+
+At 36 layers, Exact lowers mean CE from Old's 3.3211 to 3.2801, but
+drift rises from 3.001 to 10.607. Against Muon the CE difference is
+only $-.0004$ before display rounding. The larger difference at 24
+layers ($-.0107$) does not persist at 36. The SVD backend is not
+uniformly preferable.
+
+\pg
+\subsection{Unscaled residuals: changing the transferred rate}
+When $\alpha=1$, AdamW selects $.01$ and every matrix polar or Muon
+arm selects $.04$ at six layers. NS and Muon now differ only in the
+nominal transfer rule at greater depth, with the same momentum, shape
+adjustment and polynomial. Both the update and the amount of decoupled
+shrinkage change with this rate. This is the cleanest schedule contrast
+in the study.
+
+\captionline{Table 6}{Unscaled branches, $\alpha=1$. Definitions and
+fixed training budget as in Table 5. The two residual conventions have
+separate validation selections.}
+{\centering\tight
+\begin{tabular}{rlrrrrrr}\toprule
+$L$ & Arm & Rate & Test CE $\pm$ SD & Drift & 101 & 137 & 173\\\midrule
+% data:unscaled
+6 & AdamW & 0.01000 & 3.3642 $\pm$ 0.0088 & 1.415 & 3.3543 & 3.3707 & 3.3677 \\
+6 & Muon & 0.04000 & 3.3238 $\pm$ 0.0303 & 6.837 & 3.3272 & 3.3523 & 3.2919 \\
+6 & Polar & 0.04000 & 3.3369 $\pm$ 0.0187 & 1.039 & 3.3180 & 3.3555 & 3.3374 \\
+6 & Old & 0.04000 & 3.3369 $\pm$ 0.0187 & 1.039 & 3.3180 & 3.3555 & 3.3374 \\
+6 & NS & 0.04000 & 3.3238 $\pm$ 0.0303 & 6.837 & 3.3272 & 3.3523 & 3.2919 \\
+6 & Exact & 0.04000 & 3.3363 $\pm$ 0.0312 & 8.553 & 3.3484 & 3.3595 & 3.3008 \\
+12 & AdamW & 0.01000 & 3.3564 $\pm$ 0.0082 & 1.200 & 3.3641 & 3.3478 & 3.3573 \\
+12 & Muon & 0.04000 & 3.3145 $\pm$ 0.0369 & 8.564 & 3.2957 & 3.3570 & 3.2908 \\
+12 & Polar & 0.04000 & 3.3247 $\pm$ 0.0421 & 0.948 & 3.3047 & 3.3732 & 3.2964 \\
+12 & Old & 0.02000 & 3.3194 $\pm$ 0.0285 & 0.251 & 3.3019 & 3.3523 & 3.3040 \\
+12 & NS & 0.02828 & 3.3082 $\pm$ 0.0234 & 3.990 & 3.2869 & 3.3333 & 3.3043 \\
+12 & Exact & 0.02828 & 3.3064 $\pm$ 0.0197 & 5.062 & 3.2900 & 3.3282 & 3.3009 \\
+24 & AdamW & 0.01000 & 3.4575 $\pm$ 0.0205 & 1.485 & 3.4350 & 3.4626 & 3.4750 \\
+24 & Muon & 0.04000 & 3.3093 $\pm$ 0.0205 & 10.192 & 3.3125 & 3.3281 & 3.2875 \\
+24 & Polar & 0.04000 & 3.3245 $\pm$ 0.0112 & 0.948 & 3.3243 & 3.3358 & 3.3134 \\
+24 & Old & 0.01000 & 3.3331 $\pm$ 0.0230 & 0.044 & 3.3370 & 3.3540 & 3.3085 \\
+24 & NS & 0.02000 & 3.2996 $\pm$ 0.0271 & 2.132 & 3.3218 & 3.3076 & 3.2694 \\
+24 & Exact & 0.02000 & 3.2911 $\pm$ 0.0316 & 2.735 & 3.3152 & 3.3028 & 3.2553 \\
+36 & AdamW & 0.01000 & 3.4689 $\pm$ 0.0542 & 1.512 & 3.5021 & 3.4981 & 3.4064 \\
+36 & Muon & 0.04000 & 3.3661 $\pm$ 0.0139 & 11.405 & 3.3592 & 3.3821 & 3.3570 \\
+36 & Polar & 0.04000 & 3.3593 $\pm$ 0.0197 & 0.937 & 3.3598 & 3.3787 & 3.3394 \\
+36 & Old & 0.00667 & 3.3689 $\pm$ 0.0399 & 0.010 & 3.3560 & 3.4137 & 3.3371 \\
+36 & NS & 0.01633 & 3.3565 $\pm$ 0.0194 & 1.581 & 3.3668 & 3.3687 & 3.3342 \\
+36 & Exact & 0.01633 & 3.3572 $\pm$ 0.0221 & 2.006 & 3.3776 & 3.3602 & 3.3337 \\
+% end:unscaled
+\bottomrule\end{tabular}\par}
+
+\topic{Relative to constant-rate Muon.}
+Mean CE and drift both fall for NS at 12, 24 and 36 layers. At depth
+36 the drift ratio is approximately $11.405/1.581=7.2$, while test CE
+moves from 3.3661 to 3.3565. Seed 101 goes in the other direction on
+CE. Exact gives the lower mean at 12 and 24; at 36 NS is slightly lower.
+
+\topic{Relative to polar baselines.}
+The old depth policy yields CE 3.3689 with drift .010 at depth 36.
+Raw polar reaches 3.3593 with drift .937. Hence the drift advantage
+over Muon must not be transferred to either comparison. Reporting the
+largest CE gain against one control and the largest drift reduction
+against another as a single joint effect would be misleading.
+
+\pg
+\subsection{Gram drift as a diagnostic, not an objective}
+\newcommand{\axes}{
+\put(12,10){\line(1,0){148}}\put(12,10){\line(0,1){87}}
+\put(9,10){\makebox(0,0)[r]{0}}
+\put(9,40){\makebox(0,0)[r]{5}}\put(9,70){\makebox(0,0)[r]{10}}
+\put(12,40){\line(1,0){3}}\put(12,70){\line(1,0){3}}
+\put(22,2){\makebox(0,0){6}}\put(65,2){\makebox(0,0){12}}
+\put(108,2){\makebox(0,0){24}}\put(151,2){\makebox(0,0){36}}}
+\begin{center}\small
+\setlength{\unitlength}{1.28pt}
+\begin{picture}(168,116)
+\put(86,109){\makebox(0,0){Scaled}}\axes
+% data:plotscaled
+\put(22,59.25){\circle{6}}
+\put(65,59.49){\circle{6}}
+\qbezier(22,59.25)(43.5,59.37)(65,59.49)
+\put(108,59.87){\circle{6}}
+\qbezier(65,59.49)(86.5,59.68)(108,59.87)
+\put(151,61.67){\circle{6}}
+\qbezier(108,59.87)(129.5,60.77)(151,61.67)
+\put(22,59.25){\circle*{3}}
+\put(65,59.49){\circle*{3}}
+\qbezier(22,59.25)(43.5,59.37)(65,59.49)
+\put(108,59.87){\circle*{3}}
+\qbezier(65,59.49)(86.5,59.68)(108,59.87)
+\put(151,61.67){\circle*{3}}
+\qbezier(108,59.87)(129.5,60.77)(151,61.67)
+\put(22,68.62){\makebox(0,0){$\times$}}
+\put(65,70.36){\makebox(0,0){$\times$}}
+\qbezier(22,68.62)(43.5,69.49)(65,70.36)
+\put(108,71.22){\makebox(0,0){$\times$}}
+\qbezier(65,70.36)(86.5,70.79)(108,71.22)
+\put(151,73.64){\makebox(0,0){$\times$}}
+\qbezier(108,71.22)(129.5,72.43)(151,73.64)
+\put(22,90.78){\makebox(0,0){$+$}}
+\put(65,56.36){\makebox(0,0){$+$}}
+\qbezier(22,90.78)(43.5,73.57)(65,56.36)
+\put(108,35.11){\makebox(0,0){$+$}}
+\qbezier(65,56.36)(86.5,45.73)(108,35.11)
+\put(151,28.01){\makebox(0,0){$+$}}
+\qbezier(108,35.11)(129.5,31.56)(151,28.01)
+\put(22,90.78){\makebox(0,0){$\triangle$}}
+\put(65,89.19){\makebox(0,0){$\triangle$}}
+\qbezier(22,90.78)(43.5,89.98)(65,89.19)
+\put(108,89.74){\makebox(0,0){$\triangle$}}
+\qbezier(65,89.19)(86.5,89.47)(108,89.74)
+\put(151,90.13){\makebox(0,0){$\triangle$}}
+\qbezier(108,89.74)(129.5,89.94)(151,90.13)
+% end:plotscaled
+\end{picture}\hfill
+\begin{picture}(168,116)
+\put(86,109){\makebox(0,0){Unscaled}}\axes
+% data:plotunscaled
+\put(22,51.02){\circle{6}}
+\put(65,61.38){\circle{6}}
+\qbezier(22,51.02)(43.5,56.20)(65,61.38)
+\put(108,71.15){\circle{6}}
+\qbezier(65,61.38)(86.5,66.27)(108,71.15)
+\put(151,78.43){\circle{6}}
+\qbezier(108,71.15)(129.5,74.79)(151,78.43)
+\put(22,51.02){\circle*{3}}
+\put(65,33.94){\circle*{3}}
+\qbezier(22,51.02)(43.5,42.48)(65,33.94)
+\put(108,22.79){\circle*{3}}
+\qbezier(65,33.94)(86.5,28.37)(108,22.79)
+\put(151,19.48){\circle*{3}}
+\qbezier(108,22.79)(129.5,21.14)(151,19.48)
+\put(22,61.32){\makebox(0,0){$\times$}}
+\put(65,40.37){\makebox(0,0){$\times$}}
+\qbezier(22,61.32)(43.5,50.84)(65,40.37)
+\put(108,26.41){\makebox(0,0){$\times$}}
+\qbezier(65,40.37)(86.5,33.39)(108,26.41)
+\put(151,22.03){\makebox(0,0){$\times$}}
+\qbezier(108,26.41)(129.5,24.22)(151,22.03)
+\put(22,16.24){\makebox(0,0){$+$}}
+\put(65,11.51){\makebox(0,0){$+$}}
+\qbezier(22,16.24)(43.5,13.87)(65,11.51)
+\put(108,10.27){\makebox(0,0){$+$}}
+\qbezier(65,11.51)(86.5,10.89)(108,10.27)
+\put(151,10.06){\makebox(0,0){$+$}}
+\qbezier(108,10.27)(129.5,10.16)(151,10.06)
+\put(22,16.24){\makebox(0,0){$\triangle$}}
+\put(65,15.69){\makebox(0,0){$\triangle$}}
+\qbezier(22,16.24)(43.5,15.96)(65,15.69)
+\put(108,15.69){\makebox(0,0){$\triangle$}}
+\qbezier(65,15.69)(86.5,15.69)(108,15.69)
+\put(151,15.62){\makebox(0,0){$\triangle$}}
+\qbezier(108,15.69)(129.5,15.66)(151,15.62)
+% end:plotunscaled
+\end{picture}
+
+$\circ$ Muon \quad $\bullet$ NS \quad $\times$ Exact \quad
+$+$ Old \quad $\triangle$ Polar
+\end{center}
+\captionline{Figure 1}{Mean signed drift versus depth (categorical
+horizontal axis). Segments connect tested configurations, not training
+steps. NS coincides with Muon on the left; Old and Polar share the
+six-layer point on both panels. AdamW is tabulated separately.}
+
+\topic{Reading the curves.}
+On scaled branches, the new NS curve remains close to its initial
+six-layer level while Old falls with depth. The smaller weight steps
+of Old reduce drift but do not give the lowest CE. On unscaled branches
+the Muon curve climbs as the transferred NS curve falls. This sign
+change between schedules is measurable without inferring how much of a
+residual stream is carried by either branch.
+
+\topic{Why the defect is not a balance certificate.}
+The observable takes a difference of two weight Grams, not a product
+of block Jacobians. Even a sequence of identical scalar matrices
+$W_i=rI$ has zero adjacent defect for every $r$. If the corresponding
+residual maps are $x\mapsto x+\alpha r x$, their composition scales
+norms by $|1+\alpha r|^L$. Thus even zero defect cannot preclude
+amplification. In the actual model, normalization, attention weights,
+GELU and the skip paths create further differences from a linear chain.
+
+\topic{Choice of control.}
+The comparison against Old changes the schedule, momentum, rectangular
+multiplier and sometimes the polar backend. Comparing Exact to NS holds
+the transferred rate and momentum fixed here, but changes numerical
+precision as well as the spectral response. These contrasts do not
+isolate a causal effect of Gram drift on CE. At fixed branch convention
+the data support a rate decision at the tested horizon, not a single
+ordering of optimizers across architectures.
+
+\pg
+\subsection{Damping: inactive equality and aggressive rates}
+At depth six, use 100 updates on 64-byte windows. Raw is partial polar.
+Always is the old per-matrix cross-step secant EMA (initial 1, coefficient
+$.8$, safety 1.1, floor $10^{-8}$). Soft uses the joint same-batch
+estimate from Section 2. The change therefore combines estimator, smoothing
+and activation policy. A fixed training probe, with seed offset 98,765,
+is evaluated after each step and never feeds the controller.
+
+\captionline{Table 7}{CE on validation and test (mean $\pm$ SD).
+On counts active updates out of 300 test-seed steps. Norm is the mean
+peak/median probe gradient norm. Index averages the negative part of
+consecutive gradient cosines. Var is mean population variance of probe
+loss. Diagnostics use the final 50 updates of each held-out run.}
+{\centering\tight\setlength{\tabcolsep}{3pt}
+\begin{tabular}{rlrrrrrr}\toprule
+$\eta$ & Arm & Validation CE & Test CE & On & Norm & Index & Var\\\midrule
+% data:eos
+0.01 & Raw & 3.3265 $\pm$ 0.0449 & 3.3407 $\pm$ 0.0627 & 0 & 1.20 & 0.000000 & 0.005980 \\
+0.01 & Always & 3.3731 $\pm$ 0.0415 & 3.3967 $\pm$ 0.0606 & 300 & 1.24 & 0.000000 & 0.005599 \\
+0.01 & Soft & 3.3265 $\pm$ 0.0449 & 3.3407 $\pm$ 0.0627 & 0 & 1.20 & 0.000000 & 0.005980 \\
+0.04 & Raw & 3.2608 $\pm$ 0.0371 & 3.2629 $\pm$ 0.0531 & 0 & 1.28 & 0.000000 & 0.003272 \\
+0.04 & Always & 3.3296 $\pm$ 0.0389 & 3.3391 $\pm$ 0.0621 & 300 & 1.30 & 0.000000 & 0.005170 \\
+0.04 & Soft & 3.2608 $\pm$ 0.0371 & 3.2629 $\pm$ 0.0531 & 0 & 1.28 & 0.000000 & 0.003272 \\
+0.16 & Raw & 3.1942 $\pm$ 0.0408 & 3.2025 $\pm$ 0.0374 & 0 & 1.44 & 0.000000 & 0.004546 \\
+0.16 & Always & 3.3097 $\pm$ 0.0300 & 3.3033 $\pm$ 0.0418 & 300 & 1.37 & 0.000000 & 0.005254 \\
+0.16 & Soft & 3.1942 $\pm$ 0.0408 & 3.2025 $\pm$ 0.0374 & 0 & 1.44 & 0.000000 & 0.004546 \\
+0.64 & Raw & 3.3421 $\pm$ 0.0270 & 3.4049 $\pm$ 0.0585 & 0 & 1.72 & 0.000000 & 0.004490 \\
+0.64 & Always & 3.3272 $\pm$ 0.0134 & 3.3060 $\pm$ 0.0322 & 300 & 1.55 & 0.001266 & 0.005891 \\
+0.64 & Soft & 3.2336 $\pm$ 0.0288 & 3.2889 $\pm$ 0.0531 & 221 & 2.00 & 0.005641 & 0.004544 \\
+1.28 & Raw & 3.5731 $\pm$ 0.0434 & 3.5917 $\pm$ 0.0381 & 0 & 4.54 & 0.013041 & 0.003147 \\
+1.28 & Always & 3.3620 $\pm$ 0.0052 & 3.3353 $\pm$ 0.0258 & 300 & 1.76 & 0.007287 & 0.006031 \\
+1.28 & Soft & 3.3441 $\pm$ 0.0427 & 3.3278 $\pm$ 0.0523 & 291 & 1.84 & 0.005900 & 0.004266 \\
+2.56 & Raw & 3.6982 $\pm$ 0.0209 & 3.7357 $\pm$ 0.0083 & 0 & 13.77 & 0.015107 & 0.001353 \\
+2.56 & Always & 3.4000 $\pm$ 0.0073 & 3.3627 $\pm$ 0.0415 & 300 & 2.16 & 0.017425 & 0.006692 \\
+2.56 & Soft & 3.3843 $\pm$ 0.0178 & 3.3371 $\pm$ 0.0396 & 300 & 1.99 & 0.004500 & 0.005504 \\
+% end:eos
+\bottomrule\end{tabular}\par}
+
+\topic{Inactive paths.}
+The first three rates give zero activations in both cohorts. In all
+18 matched trajectories Soft reproduces Raw training, evaluation,
+probe, drift and oscillation values. At $.16$, 3.1942 is development
+validation CE. Held-out CE is 3.2025, down from 3.3033 under Always.
+Equality here describes the updates and archived traces, not runtime.
+
+\topic{Active paths.}
+At $.64,1.28,2.56$ Soft lowers test CE against Raw in nine of nine
+rate-seed pairs and against Always in seven of nine. Nevertheless $.16$
+Raw has lower mean CE than any aggressive Soft arm. The result supports
+damage reduction at a given aggressive rate, not choosing an aggressive
+rate. Nor do nine comparisons provide nine independent seeds.
+
+At $.64$ the reversal index rises from zero to $.005641$ and the norm
+ratio rises from 1.72 to 2.00 versus Raw. Both metrics improve at the
+two higher rates. Probe loss variance increases at all three.
+
+\pg
+\subsection{What the gradient probe actually detects}
+Let $g_t$ concatenate the probe gradients of all hidden matrices. Record
+$I_t=\max(0,-\cos(g_{t-1},g_t))$, assigning zero at zero norm.
+The 50 pairs end at steps 51 through 100. A negative inner product
+does not mean all coordinates reversed sign. Conversely a zero index
+can coexist with rapid changes in loss. A spike requires $I_t>.5$.
+
+\captionline{Table 8}{Test CE by seed, mean within-run peak index,
+total spikes out of 150 pairs, late training-loss population variance,
+and mean final per-run median damping. A variance includes any trend.}
+{\centering\tight
+\begin{tabular}{rlrrrrrrr}\toprule
+$\eta$ & Arm & 101 & 137 & 173 & Peak & Spikes & Train var & Final $\tau$\\\midrule
+% data:probe
+0.01 & Raw & 3.2937 & 3.4119 & 3.3165 & 0.0000 & 0 & 0.034760 & 0.000000 \\
+0.01 & Always & 3.3445 & 3.4632 & 3.3823 & 0.0000 & 0 & 0.034600 & 0.028668 \\
+0.01 & Soft & 3.2937 & 3.4119 & 3.3165 & 0.0000 & 0 & 0.034760 & 0.000000 \\
+0.04 & Raw & 3.2521 & 3.3206 & 3.2160 & 0.0000 & 0 & 0.031391 & 0.000000 \\
+0.04 & Always & 3.2975 & 3.4105 & 3.3093 & 0.0000 & 0 & 0.034417 & 0.027097 \\
+0.04 & Soft & 3.2521 & 3.3206 & 3.2160 & 0.0000 & 0 & 0.031391 & 0.000000 \\
+0.16 & Raw & 3.1978 & 3.2421 & 3.1677 & 0.0000 & 0 & 0.033689 & 0.000000 \\
+0.16 & Always & 3.3008 & 3.3462 & 3.2628 & 0.0000 & 0 & 0.033393 & 0.028251 \\
+0.16 & Soft & 3.1978 & 3.2421 & 3.1677 & 0.0000 & 0 & 0.033689 & 0.000000 \\
+0.64 & Raw & 3.4444 & 3.4327 & 3.3377 & 0.0000 & 0 & 0.035572 & 0.000000 \\
+0.64 & Always & 3.3133 & 3.3339 & 3.2708 & 0.0317 & 0 & 0.032018 & 0.030409 \\
+0.64 & Soft & 3.3455 & 3.2810 & 3.2401 & 0.1362 & 0 & 0.033973 & 0.041634 \\
+1.28 & Raw & 3.6357 & 3.5711 & 3.5683 & 0.2654 & 0 & 0.034017 & 0.000000 \\
+1.28 & Always & 3.3479 & 3.3524 & 3.3056 & 0.1945 & 0 & 0.031930 & 0.042501 \\
+1.28 & Soft & 3.3451 & 3.3693 & 3.2691 & 0.1281 & 0 & 0.031175 & 0.075625 \\
+2.56 & Raw & 3.7453 & 3.7315 & 3.7303 & 0.1687 & 0 & 0.029602 & 0.000000 \\
+2.56 & Always & 3.3943 & 3.3780 & 3.3157 & 0.2980 & 0 & 0.033579 & 0.080181 \\
+2.56 & Soft & 3.3784 & 3.3333 & 3.2996 & 0.1014 & 0 & 0.031673 & 0.124594 \\
+% end:probe
+\bottomrule\end{tabular}\par}
+
+\captionline{Table 9}{Soft occupancy per 300 steps in each cohort:
+off $q\le1$, ramp $1<q<1.25$, full $q\ge1.25$.}
+{\centering\tight
+\begin{tabular}{r rrr rrr}\toprule
+$\eta$ & Dev off & Ramp & Full & Test off & Ramp & Full\\\midrule
+% data:activations
+0.01 & 300 & 0 & 0 & 300 & 0 & 0 \\
+0.04 & 300 & 0 & 0 & 300 & 0 & 0 \\
+0.16 & 300 & 0 & 0 & 300 & 0 & 0 \\
+0.64 & 74 & 199 & 27 & 79 & 134 & 87 \\
+1.28 & 1 & 35 & 264 & 9 & 11 & 280 \\
+2.56 & 0 & 0 & 300 & 0 & 0 & 300 \\
+% end:activations
+\bottomrule\end{tabular}\par}
+
+No spike passes the threshold. At $2.56$, minimum $q$ is 1.94868
+in development and 1.35585 on test. All 600 steps are fully on;
+a matched always-full joint controller follows by induction the same
+path from step one. Neither switching nor partial activation explains
+the gain over Always. That arm also changes estimation, pooling, EMA
+and initialization. No Hessian spectrum or cycle is inferred.
+
+\pg
+\subsection{Paired contrasts and seed sensitivity}
+\captionline{Table 10}{First method minus reference; smaller is better.
+First four rows: PPL at 2,048 (Learned) or 4,096 (Normal and High).
+S and U: scaled and unscaled CE at depth 36. Rate rows: Soft CE minus
+the named baseline. SD is the sample SD of paired differences. Low and
+high are the extreme means after dropping one seed. W counts strict wins
+out of three; equalities are not wins.}
+{\centering\footnotesize\setlength{\tabcolsep}{3.1pt}\renewcommand{\arraystretch}{1.14}
+\begin{tabular}{lrrrrrrrr}\toprule
+Contrast & 101 & 137 & 173 & Mean & SD & Low & High & W\\\midrule
+% data:pairs
+Learned / Fixed & -0.3279 & -0.0791 & -0.3502 & -0.2524 & 0.1505 & -0.3390 & -0.2035 & 3 \\
+Learned / QK & +0.0458 & -0.0179 & +0.0059 & +0.0113 & 0.0322 & -0.0060 & +0.0258 & 1 \\
+Normal / QK & +0.1073 & -0.0678 & -0.0145 & +0.0083 & 0.0897 & -0.0411 & +0.0464 & 2 \\
+High / QK-8 & +2.3820 & -0.6684 & +2.3201 & +1.3446 & 1.7436 & +0.8258 & +2.3511 & 1 \\
+S NS / Old & -0.0148 & -0.0493 & -0.0576 & -0.0406 & 0.0227 & -0.0534 & -0.0320 & 3 \\
+S NS / Muon & +0.0000 & +0.0000 & +0.0000 & +0.0000 & 0.0000 & +0.0000 & +0.0000 & 0 \\
+S Exact / Old & -0.0217 & -0.0387 & -0.0626 & -0.0410 & 0.0206 & -0.0506 & -0.0302 & 3 \\
+S Exact / Muon & -0.0069 & +0.0106 & -0.0050 & -0.0004 & 0.0096 & -0.0060 & +0.0028 & 2 \\
+U NS / Old & +0.0108 & -0.0450 & -0.0029 & -0.0124 & 0.0290 & -0.0239 & +0.0039 & 2 \\
+U NS / Muon & +0.0075 & -0.0134 & -0.0228 & -0.0096 & 0.0155 & -0.0181 & -0.0029 & 2 \\
+U Exact / Old & +0.0216 & -0.0535 & -0.0034 & -0.0117 & 0.0382 & -0.0284 & +0.0091 & 2 \\
+U Exact / Muon & +0.0184 & -0.0219 & -0.0233 & -0.0089 & 0.0237 & -0.0226 & -0.0018 & 2 \\
+0.16 / Raw & +0.0000 & +0.0000 & +0.0000 & +0.0000 & 0.0000 & +0.0000 & +0.0000 & 0 \\
+0.16 / Always & -0.1030 & -0.1042 & -0.0950 & -0.1007 & 0.0050 & -0.1036 & -0.0990 & 3 \\
+0.64 / Raw & -0.0990 & -0.1516 & -0.0976 & -0.1161 & 0.0308 & -0.1253 & -0.0983 & 3 \\
+0.64 / Always & +0.0322 & -0.0529 & -0.0307 & -0.0171 & 0.0441 & -0.0418 & +0.0007 & 2 \\
+1.28 / Raw & -0.2906 & -0.2018 & -0.2991 & -0.2638 & 0.0539 & -0.2948 & -0.2462 & 3 \\
+1.28 / Always & -0.0027 & +0.0169 & -0.0364 & -0.0074 & 0.0270 & -0.0196 & +0.0071 & 2 \\
+2.56 / Raw & -0.3669 & -0.3982 & -0.4307 & -0.3986 & 0.0319 & -0.4145 & -0.3825 & 3 \\
+2.56 / Always & -0.0159 & -0.0447 & -0.0161 & -0.0256 & 0.0166 & -0.0304 & -0.0160 & 3 \\
+% end:pairs
+\bottomrule\end{tabular}\par}
+
+\topic{Sensitivity analysis.}
+These post hoc summaries use only the three paired differences
+$d_s$. For each omitted seed $i$ we compute
+$(\sum_s d_s-d_i)/2$. The range in the table is a deterministic
+sensitivity check, not an uncertainty interval for future training.
+For instance the direction of Learned versus Fixed persists when
+any one seed is removed. The direction against QK does not. The
+high-gain PPL cost persists in the two-seed means despite one individual
+improvement.
+
+The modest advantage of Exact over scaled Muon at 36 layers changes
+sign under deletion. The larger improvement over Old does not.
+Unscaled NS versus Muon retains a negative two-seed mean, but
+the comparison to Old is more fragile. At $.64$ and $1.28$ a Soft
+advantage over Always is sensitive to the particular seeds, whereas
+every aggressive-rate Soft versus Raw difference is negative.
+
+\topic{Inference limit.}
+The same three seeds recur across rows. The contrasts are correlated,
+and differences across depths and recipes are not independent draws
+from a distribution of tasks. With no registered equivalence margin,
+no independent corpus sample and many related endpoints, we report
+neither equivalence tests nor confirmatory significance claims. In
+particular, decimal precision in the tables is for reconstruction.
+
+\pg
+\section{Open study: when does intervention pay?}
+\begingroup\small
+This is a new experiment, not authentication of the old scores. We
+ship 139,266 UTF-8 bytes of Carroll's \emph{Alice} and 4,097 of Baum's
+\emph{Oz} (public-domain editions 11 and 55; \texttt{DESIGN.md} gives
+sources and the pre-fit plan). Train only on the first 131,072 Alice
+bytes. Each following 4,097-byte span supplies 4,096 targets, validation
+then test. Oz is entirely unseen: a different author, still children's
+prose. Use width 48, two heads, 512 steps of four length-64 windows
+with replacement (131,072 targets), otherwise Section 4's stack.
+Evaluate every 64 updates, context 512 for attention and 64 elsewhere.
+
+Minimize final mean validation CE on seeds 211/223, requiring complete
+pairs, smaller rate on ties. QK at gain 1 selects .004 from .002/.004;
+unscaled six-layer Muon selects .01 from .01/.04; scaled Raw selects
+.04 from .04/.16/.64. Share each winner within its family. The 14
+development fits precede 99 test fits on seeds 307/331/353. No tuning
+on Oz, target depth or stress gains. These small grids do not locate
+global optima.
+
+\captionline{Table 11}{Six blocks. A and O: mean test CE on Alice and
+Oz. $\Delta$ and SD: paired Alice differences vs Q1 for gain 1, MidNone
+for 2.65 and Q8 for 8. Peaks: strict majority counts over 18,432
+final-eighth rows per book. Time: mean training seconds. Budget: Alice
+CE at the loaded cap, distinct from the serial cap in Table 14.}
+{\centering\tight
+\begin{tabular}{lrrrrrrrr}\toprule
+Arm & A & $\Delta$ & SD & O & Peaks A & Peaks O & Time & Budget\\\midrule
+% data:openA
+Q1 & 2.1564 & +0.0000 & 0.0000 & 2.3115 & 29 & 23 & 51.76 & 2.4227 \\
+Fold1 & 2.1741 & +0.0177 & 0.0137 & 2.3328 & 15 & 12 & 29.68 & 2.2989 \\
+Q8 & 2.0648 & +0.0000 & 0.0000 & 2.2637 & 14297 & 14327 & 52.01 & -- \\
+Clip & 2.0865 & +0.0218 & 0.0393 & 2.2600 & 6960 & 6830 & 57.89 & 2.3789 \\
+Compress & 2.0945 & +0.0298 & 0.0473 & 2.2614 & 6883 & 6702 & 56.28 & 2.3445 \\
+Cap & 2.5495 & +0.4847 & 0.0201 & 2.6913 & 9646 & 9394 & 28.55 & 2.5000 \\
+Hard & 2.1485 & +0.0837 & 0.0438 & 2.3296 & 4666 & 4536 & 50.68 & 2.3501 \\
+Fixed & 2.1723 & +0.1075 & 0.0556 & 2.3304 & 3446 & 3201 & 52.35 & 2.4330 \\
+Matched & 2.1891 & +0.1244 & 0.0270 & 2.3626 & 4623 & 4442 & 24.74 & 2.2250 \\
+Fold & 2.1485 & +0.0837 & 0.0438 & 2.3296 & 4666 & 4536 & 70.21 & 2.3848 \\
+MidNone & 2.0975 & +0.0000 & 0.0000 & 2.2785 & 2869 & 2701 & 57.90 & -- \\
+MidHard & 2.1781 & +0.0806 & 0.0242 & 2.3631 & 2252 & 2078 & 58.83 & 2.4484 \\
+MidFold & 2.1831 & +0.0856 & 0.0514 & 2.3758 & 1650 & 1433 & 144.42 & -- \\
+% end:openA
+\bottomrule\end{tabular}\par}
+
+All register 12 gains. Clip clamps at $\pm A$ and is effectively fixed:
+decay alone leaves $8(1-.004\cdot.01)^{512}\simeq7.84$, above even the
+512-key ceiling (3.88), so the task gradient stays zero. Compress uses
+$h$ alone; Cap uses $g$ and full tanh. Hard switches at $b\ge.5$;
+Fold blends. Fixed sets $a_{\rm safe}=.95$ throughout the smooth map.
+The archived Fixed switch was hard but fully on for $n\ge2$; smooth
+replay matches all three final hashes. Matched uses full tanh on
+$h(8,n)+(g-8)$, matching
+Fold's initial logits at every count but changing gain derivatives.
+MidNone/Hard/Fold hold compression fixed. The pre-fit hurdle vs Q8:
+halve events with at most .02 nat/byte mean CE cost on each book.
+
+Fold more than halves peaks but fails the CE hurdle on both books
+($+.0837,+.0659$); even Clip misses on Alice ($+.0218$). Hard and
+Fold have identical training losses and final parameters: the sampled
+high-gain gate is saturated. Fold improves on Matched but loses to
+Clip. In the mid regime the smooth gate reduces peaks versus hard
+switching at a mean Alice cost of $.0050$ (paired SD $.0278$).
+
+\pg
+\subsection{Rate transfer and a matched trigger factorial}
+\captionline{Table 12}{Unscaled, $L=12$ except Ref ($L=6$).
+Differences vs Muon. P25 to P100 use exponents $.25$ to $1$ on
+$6/L$; RMS is $.5$. Shrink holds $\eta\lambda$ at Muon's value
+with RMS rate. Exact changes the RMS backend. Drift is signed.}
+{\centering\tight\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrrrrr}\toprule
+Arm & A & $\Delta$ & SD & O & Drift & $U$ & $R$ & Time & Budget\\\midrule
+% data:openD
+Ref & 1.8183 & +0.0197 & 0.0335 & 2.0761 & 5.48 & 0.085 & 6.74 & 95.83 & -- \\
+Muon & 1.7985 & +0.0000 & 0.0000 & 2.0647 & 6.18 & 0.205 & 12.84 & 294.92 & -- \\
+P25 & 1.7964 & -0.0022 & 0.0199 & 2.0751 & 4.39 & 0.172 & 12.84 & 324.91 & -- \\
+RMS & 1.7981 & -0.0004 & 0.0200 & 2.0709 & 3.17 & 0.145 & 12.84 & 190.01 & 2.1913 \\
+P75 & 1.8110 & +0.0125 & 0.0152 & 2.0879 & 2.27 & 0.122 & 12.84 & 230.99 & 2.3887 \\
+P100 & 1.8240 & +0.0255 & 0.0036 & 2.0954 & 1.63 & 0.103 & 12.84 & 419.36 & -- \\
+Shrink & 1.7983 & -0.0002 & 0.0209 & 2.0713 & 3.05 & 0.145 & 12.84 & 210.54 & 2.2548 \\
+Exact & 1.7953 & -0.0032 & 0.0250 & 2.0821 & 3.95 & 0.170 & 13.21 & 260.40 & -- \\
+% end:openD
+\bottomrule\end{tabular}\par}
+
+For each first-step hidden branch, apply just its finite update
+excluding decay, all other hidden matrices at initialization, auxiliary
+parameters held at their common post-step values within that fit.
+Let $v_i$ be the change at the last residual on the fixed training
+probe. Report mean $U=\|\sum v_i\|/\sqrt{\dim v_i}$ and
+$R=\|\sum v_i\|^2/\sum\|v_i\|^2$. At one, only the net cross term vanishes;
+this finite check is not a Jacobian estimate or a population test.
+At $L=12$ the cross terms are large and positive. RMS reduces drift
+but loses on Oz and beats Muon on Alice in only one seed. Fixing
+shrinkage barely changes this comparison.
+
+\captionline{Table 13}{Scaled, six blocks. Gate differences vs Full
+at the same rate and estimator; all other differences vs selected Raw.
+O/R/F: off/ramp/full of the potential gate, even for Full, out of 1,536.
+Full applies the entire target regardless.}
+{\centering\tight\setlength{\tabcolsep}{3pt}
+\footnotesize\begin{tabular}{rlrrrrrrr}\toprule
+Rate & Arm & A & $\Delta$ & SD & O & O/R/F & Time & Budget\\\midrule
+% data:openE
+0.04 & Raw & 1.8885 & +0.0000 & 0.0000 & 2.1226 & -- & 76.82 & -- \\
+0.04 & SameFull & 2.0782 & +0.1897 & 0.0437 & 2.2320 & 1511/25/0 & 101.86 & 2.3928 \\
+0.04 & SameGate & 1.8884 & -0.1898 & 0.0436 & 2.1229 & 1527/9/0 & 85.95 & -- \\
+0.04 & CrossFull & 2.1838 & +0.2953 & 0.0415 & 2.3140 & 602/227/707 & 223.83 & -- \\
+0.04 & CrossGate & 1.8885 & -0.2953 & 0.0415 & 2.1226 & 1536/0/0 & 142.21 & -- \\
+0.64 & Raw & 2.3146 & +0.4261 & 0.0577 & 2.4028 & -- & 28.07 & 2.3646 \\
+0.64 & SameFull & 2.1762 & +0.2878 & 0.0132 & 2.3068 & 301/102/1133 & 86.67 & -- \\
+0.64 & SameGate & 2.1464 & -0.0299 & 0.0138 & 2.3002 & 19/194/1323 & 75.12 & 2.3824 \\
+0.64 & CrossFull & 2.1796 & +0.2912 & 0.0241 & 2.3184 & 539/739/258 & 151.40 & -- \\
+0.64 & CrossGate & 2.3108 & +0.1312 & 0.0418 & 2.3935 & 1531/5/0 & 479.25 & -- \\
+2.56 & SameFull & 2.3080 & +0.4195 & 0.0027 & 2.4054 & 0/0/1536 & 90.11 & -- \\
+2.56 & SameGate & 2.3080 & +0.0000 & 0.0000 & 2.4054 & 0/0/1536 & 79.62 & 2.5698 \\
+% end:openE
+\bottomrule\end{tabular}\par}
+
+Both estimators use the joint same-batch bootstrap, .95 EMA, no
+cosine or floor. Cross then uses successive joint gradient differences
+over realized weight displacement, changing minibatches. Both estimates
+are computed for each non-Raw step to match work. Only one feeds
+the update. At $.64$ the gate helps Same on Alice in three pairs but
+hurts Cross in all three; neither beats tuned Raw. On Oz the mean
+Same effect shrinks to $-.0066$. At $2.56$ the matched paths coincide.
+
+\pg
+\subsection{What fits in a CPU budget?}
+\captionline{Table 14}{Post-hoc serial reruns: 30 full fits, no new seeds. Step: mean training
+ms after eight warm steps; throughput in targets/s from that mean.
+Wall: mean fit seconds including setup, probes, transport and scoring,
+excluding imports and post-fit microbenchmarks. RSS: maximum process
+high water in MiB across three fresh processes. Hit: validation
+CE $\le2.60$ at a checkpoint, out of three. First-hit training seconds
+and thousands of targets (units of 1,024) average hits only; misses
+are censored at 512. Probe ms and scoring seconds per checkpoint. B: serial-budget Alice CE.}
+{\centering\tight\setlength{\tabcolsep}{3pt}
+\footnotesize\begin{tabular}{lrrrrrrrrrr}\toprule
+Arm & Step & T/s & Wall & RSS & Hit & Sec & Ki & Probe & Score & B\\\midrule
+% data:cost
+Q1 & 25.86 & 9901 & 22.20 & 611 & 3 & 1.43 & 16.0 & 22.9 & 1.10 & 2.1799 \\
+Q8 & 23.89 & 10714 & 20.29 & 672 & 3 & 1.34 & 16.0 & 21.7 & 0.98 & 2.0620 \\
+Clip & 24.79 & 10326 & 21.25 & 712 & 3 & 1.04 & 16.0 & 21.2 & 1.05 & 2.1102 \\
+Fold & 30.76 & 8323 & 29.59 & 744 & 3 & 1.52 & 16.0 & 25.2 & 1.71 & 2.1845 \\
+Muon & 83.59 & 3062 & 45.66 & 404 & 3 & 5.49 & 16.0 & 33.5 & 0.30 & 1.9092 \\
+RMS & 89.35 & 2865 & 48.88 & 389 & 3 & 4.92 & 16.0 & 37.9 & 0.35 & 1.9917 \\
+Exact & 60.19 & 4254 & 33.47 & 426 & 3 & 3.73 & 16.0 & 30.5 & 0.28 & 1.7953 \\
+Raw 0.04 & 19.76 & 12954 & 10.98 & 379 & 3 & 1.13 & 16.0 & 9.8 & 0.10 & 1.8885 \\
+SameGate 0.04 & 35.97 & 7116 & 19.37 & 398 & 3 & 2.36 & 16.0 & 11.6 & 0.11 & 2.0831 \\
+SameGate 0.64 & 26.52 & 9652 & 14.34 & 382 & 3 & 1.80 & 16.0 & 8.5 & 0.08 & 2.2139 \\
+% end:cost
+\bottomrule\end{tabular}\par}
+
+\topic{Accounting.}
+Elapsed training includes cold steps, forward and backward passes,
+finite checks, optimization, and both estimators where applicable.
+We sample windows before timing steps; the separate probe uses the
+same sampler with seed offset 98,765. Test-time observation is outside
+training. For each family and seed set the budget to the smallest
+terminal training time (excluding Ref). Take the last checkpoint within
+it, never interpolate or choose by score. A dash means no comparison
+or incomplete coverage; the certificate lists every step count.
+This coarsens the comparison by up to 63 intervening steps.
+
+\topic{Measurement limits.}
+Tables 11--13 used shuffled order, up to four one-thread fits at once
+on a shared ARM host under variable load. Timings include scheduling
+delays. Under load, 20 of 96 eligible runs miss the first checkpoint;
+15 of 32 eligible Budget rows are incomplete. Ref is excluded. Use only
+Table 14 for local time comparisons: ten arms, all 30 runs covered,
+order rotated within family across seeds, caps recomputed on that subset
+and all non-cost fields checked against the original fits. These small
+CPU models (widths 32--48) do not test joint interventions or scaling.
+RSS includes the runtime and allocator, not just model storage.
+Repeated seeds are not dedicated machine replicates. The CE trajectories
+are replay targets; timing rankings, hit times and affordable checkpoints
+are local measurements. A fast first hit says little about final quality.
+
+\topic{Operating points.}
+All serial fits hit the loose target at the first check. At the
+serial cap Q8 is cheaper and more accurate than Fold but has more
+peaks at 512 steps. Exact is faster than BF16 NS here, not a general
+SVD advantage. At $.04$ SameGate spends 6.38 of 18.41 training seconds
+on same-batch measurement and .33 on the matched cross-step control.
+Raw costs 10.12 seconds and wins at equal time.
+
+\topic{Separate inference costs.}
+In the serial panel, average three seed medians of three runs after one warm-up.
+On Alice (4,096 targets, context 512), Fold without/with observers
+takes 569/631 ms; Q8 takes 288/310 ms. For Fold's first attention
+kernel on one such input, dense versus 64-query chunks takes
+11.97 versus 10.57 ms. These checks exclude training and are outside
+the reported wall and memory window.
+
+\pg
+\endgroup
+\section{Systems implications and reproducibility}
+\topic{Cost accounting.}
+For $m$ queries, $n$ keys and head dimension $d$, materialized attention
+forms $mn$ scores and costs $O(mnd)$ for score products. The guard
+adds row counts, gain transforms and pointwise tanh. The evaluation
+chunker bounds the score workspace by $O(bn)$ for query chunk size $b$
+per head, excluding stored inputs, outputs and any caller-owned mask.
+It neither eliminates quadratic total work nor supplies a fused training
+kernel. Attention observers may retain reductions; they are removed
+before chunking.
+
+For $r$-by-$k$ updates with $p=\min(r,k)$, thin SVD has conventional
+dense cost $O(rkp)$, while the oriented NS loop forms $p$-by-$p$
+Grams and applies a fixed number of matrix products. Momentum stores
+a matrix-sized buffer. A same-batch secant adds a saved parameter copy,
+a forward evaluation and gradient calculation. Even a never-active
+controller pays that cost. Monitoring the probe adds further work to
+all damping arms. Equal target counts and fixed steps do not equalize
+compute or memory traffic. We measure CPU cost only for the open study;
+no energy or accelerator claim follows.
+
+\topic{Independent checks available to a reader.}
+The accompanying verifier reconstructs the Cartesian trial grids,
+selection rule, split roles, paired digests, PPL, gains, trigger
+trajectories, equality cases and the data rows of the tables and figure.
+Numeric mode reconstructs hidden initializations and runs 112 CPU tests.
+Independent oracles exercise changes to the gain, blend, Fixed control,
+input checks, depth ratio, shape factor, trigger threshold, damping ratio
+and decay denominator. They run the changed functions. The certificate
+binds the archived inputs and presentation.
+
+\topic{Reproducibility boundary.}
+The three source manuscripts are not distributed. The archive contains
+their digests and the run records, not training bytes or final model
+weights. One can check common batch digests, not reconstruct their
+contents from a hash. Full retraining and independent confirmation of
+token provenance require the original inputs. The supplied runner
+accepts explicit files for that purpose. The audit cannot establish the
+chronology of model development from traces alone.
+
+For the open study, \texttt{replay\_open.py} regenerates the selection
+and every fit from packaged bytes. It compares discrete fields and
+digests exactly, floats within $10^{-6}$ absolute or relative, excluding
+resource observations. The numeric check rebuilds all inputs, probe
+windows and initial states plus three two-step training prefixes. It
+does not substitute for the full run. The wheel mirrors the revised
+v0.3.0 sources; the audit certifies neither historical provenance nor
+a version-independent bit pattern.
+
+\section{Conclusion}
+At ordinary gain, an identity region recovers most of the fixed guard's
+PPL gap to QK-Norm. At high gain, entropy and predictive quality move
+in opposite directions. The depth policy is an exact Muon control on
+scaled branches and a rate intervention elsewhere. The damping policy
+removes the moderate-rate update penalty in these runs, but neither
+eliminates computation nor certifies the full system. A deployment
+decision needs both a loss and a time budget. On open prose the simpler
+clip costs less CE than the fold, and the gate's value depends on how
+curvature is measured. We find no case for universal adoption.
+
+\pg
+\appendix
+\section{Depth selection ledger}
+\captionline{Table 15}{Development mean validation CE. S uses scaled
+residuals; U uses unscaled residuals. For AdamW the four ordered base
+rates are $.0025,.01,.04,.16$; all others use $.01,.04,.16,.64$.
+Only six-layer rows select rates. Larger scaled scans are retained
+as diagnostics, including depth eight, which has no held-out target.}
+{\centering\tight\setlength{\tabcolsep}{8pt}
+\begin{tabular}{crlrrrr}\toprule
+Mode & $L$ & Arm & Rate 1 & Rate 2 & Rate 3 & Rate 4\\\midrule
+% data:grid
+S & 6 & AdamW & 3.5930 & 3.5256 & 3.5726 & 3.7273 \\
+S & 6 & Muon & 3.4664 & 3.3780 & 3.5117 & 3.7501 \\
+S & 6 & Polar & 3.4789 & 3.3762 & 3.3461 & 3.4677 \\
+S & 6 & Old & 3.4789 & 3.3762 & 3.3461 & 3.4677 \\
+S & 6 & NS & 3.4664 & 3.3780 & 3.5117 & 3.7501 \\
+S & 6 & Exact & 3.4661 & 3.3810 & 3.5908 & 3.7617 \\
+S & 8 & AdamW & 3.5300 & 3.4775 & 3.5671 & 3.7484 \\
+S & 8 & Muon & 3.4401 & 3.3786 & 3.5618 & 3.7447 \\
+S & 8 & Polar & 3.4539 & 3.3695 & 3.3563 & 3.4611 \\
+S & 8 & Old & 3.4672 & 3.3733 & 3.3527 & 3.4490 \\
+S & 12 & AdamW & 3.5030 & 3.4120 & 3.5449 & 3.7315 \\
+S & 12 & Muon & 3.4054 & 3.3390 & 3.4871 & 3.7345 \\
+S & 12 & Polar & 3.4216 & 3.3416 & 3.3112 & 3.4087 \\
+S & 12 & Old & 3.4555 & 3.3469 & 3.3149 & 3.3611 \\
+S & 24 & AdamW & 3.4978 & 3.4187 & 3.5307 & 3.7354 \\
+S & 24 & Muon & 3.4250 & 3.3515 & 3.4584 & 3.7659 \\
+S & 24 & Polar & 3.4191 & 3.3611 & 3.3302 & 3.4531 \\
+S & 24 & Old & 3.4889 & 3.3734 & 3.3467 & 3.3648 \\
+S & 36 & AdamW & 3.4763 & 3.3948 & 3.5592 & 3.7485 \\
+S & 36 & Muon & 3.4008 & 3.3375 & 3.4485 & 3.7561 \\
+S & 36 & Polar & 3.3959 & 3.3514 & 3.3323 & 3.4758 \\
+S & 36 & Old & 3.4756 & 3.3696 & 3.3503 & 3.3488 \\
+U & 6 & AdamW & 3.5207 & 3.4484 & 3.6087 & 3.7423 \\
+U & 6 & Muon & 3.4317 & 3.3860 & 3.5831 & 3.7508 \\
+U & 6 & Polar & 3.4146 & 3.3795 & 3.3808 & 3.5459 \\
+U & 6 & Old & 3.4146 & 3.3795 & 3.3808 & 3.5459 \\
+U & 6 & NS & 3.4317 & 3.3860 & 3.5831 & 3.7508 \\
+U & 6 & Exact & 3.4315 & 3.3850 & 3.5857 & 3.7559 \\
+% end:grid
+\bottomrule\end{tabular}\par}
+
+\topic{Accounting for the scan.}
+Four original optimizers at five scaled depths, four rates and three
+seeds contribute 240 controls. Two new scaled optimizers and all six
+unscaled optimizers contribute 96 reference runs at depth six. The
+held-out transfer stage uses two conventions, four depths, six
+optimizers and three seeds, with one frozen base per convention and
+optimizer. It contributes 144 trials. There are no stress pilots or
+historical test summaries in these denominators.
+
+\topic{Reconstructing the rate.}
+Choose the minimum full-precision development mean within a qualifying
+row. For Old, multiply that base by $\sqrt{6/L}$ in S or $6/L$ in U.
+For NS and Exact use Theorem 2. Raw polar, Muon and AdamW use the
+selected base unchanged. The last three columns of Tables 5 and 6
+then compare models with the same training horizon, without optimizing
+the rate at the test depth.
+
+\pg
+\begin{thebibliography}{99}
+\footnotesize\setlength{\itemsep}{4pt}
+\bibitem{henry} A. Henry, P. R. Dachapally, S. S. Pawar, and Y. Chen.
+Query-Key Normalization for Transformers. \emph{Findings of EMNLP},
+2020. \url{https://aclanthology.org/2020.findings-emnlp.379/}
+
+\bibitem{vit} M. Dehghani et al. Scaling Vision Transformers to 22
+Billion Parameters. \emph{ICML}, 2023.
+\url{https://arxiv.org/abs/2302.05442}
+
+\bibitem{grok} xAI. Grok-1 reference implementation, attention logit
+transform, 2024. \url{https://github.com/xai-org/grok-1/blob/main/model.py}
+
+\bibitem{gemma} Gemma Team. Gemma 2: Improving Open Language Models
+at a Practical Size. 2024. \url{https://arxiv.org/abs/2408.00118}
+
+\bibitem{xiao} G. Xiao, Y. Tian, B. Chen, S. Han, and M. Lewis.
+Efficient Streaming Language Models with Attention Sinks.
+\emph{ICLR}, 2024. \url{https://arxiv.org/abs/2309.17453}
+
+\bibitem{zhai} S. Zhai et al. Stabilizing Transformer Training by
+Preventing Attention Entropy Collapse. \emph{ICML}, 2023.
+\url{https://arxiv.org/abs/2303.06296}
+
+\bibitem{yang} G. Yang et al. Tensor Programs VI: Feature Learning in
+Infinite-Depth Neural Networks. 2023. \url{https://arxiv.org/abs/2310.02244}
+
+\bibitem{dey} N. Dey et al. Don't be lazy: CompleteP enables
+compute-efficient deep transformers. 2025.
+\url{https://arxiv.org/abs/2505.01618}
+
+\bibitem{wong} M. Wong, C. Xu, J. Li, and Y. Lu.
+On the Depth Transfer of Neural Optimizers via L-Smoothness. arXiv:2610.14344.
+\url{https://arxiv.org/abs/2610.14344}
+
+\bibitem{muon} K. Jordan, Y. Jin, V. Boza, J. You, F. Cesista,
+L. Newhouse, and J. Bernstein. Muon: An optimizer for hidden layers
+in neural networks. 2024. \url{https://kellerjordan.github.io/posts/muon/}
+
+\bibitem{cohen} J. M. Cohen, S. Kaur, Y. Li, J. Z. Kolter, and
+A. Talwalkar. Gradient Descent on Neural Networks Typically Occurs
+at the Edge of Stability. 2021. \url{https://arxiv.org/abs/2103.00065}
+
+\bibitem{arora} S. Arora, Z. Li, and A. Panigrahi. Understanding
+Gradient Descent on the Edge of Stability in Deep Learning.
+\emph{ICML}, 2022. \url{https://proceedings.mlr.press/v162/arora22a.html}
+
+\bibitem{li} Z. Li, K. Lyu, and S. Arora. Reconciling Modern Deep
+Learning with Traditional Optimization Analyses: The Intrinsic Learning
+Rate. 2020. \url{https://arxiv.org/abs/2010.02916}
+
+\bibitem{lyu} K. Lyu, Z. Li, and S. Arora. Understanding the
+Generalization Benefit of Normalization Layers: Sharpness Reduction.
+2022. \url{https://arxiv.org/abs/2206.07085}
+\bibitem{jana} N. K. Jana and B. V. Rao. Large Deviations and Random
+Energy Models. 2006. \url{https://arxiv.org/abs/math/0612836}
+\bibitem{liu} J. Liu, S. Chen, J. Liu and C. Xu. A Continuous-Time
+Analysis of Smoothed Matrix-Polar Spectral Gradient Flows for Muon-Type
+Optimization. arXiv:2608.01911. \url{https://arxiv.org/abs/2608.01911}
+\bibitem{malitsky} Y. Malitsky and K. Mishchenko. Adaptive Gradient
+Descent without Descent. \emph{ICML}, 2020.
+\url{https://proceedings.mlr.press/v119/malitsky20a.html}
+\end{thebibliography}
+\end{document}

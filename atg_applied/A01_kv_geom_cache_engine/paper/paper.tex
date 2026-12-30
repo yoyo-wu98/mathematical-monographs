@@ -1,0 +1,1441 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,textwidth=6.45in,textheight=8.98in,top=1.12in,headheight=15pt,headsep=16pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor}
+\definecolor{ink}{RGB}{20,51,75}
+\definecolor{deep}{RGB}{0,98,98}
+\definecolor{pale}{RGB}{231,242,243}
+\definecolor{muted}{RGB}{67,86,98}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt minus 1pt}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\emergencystretch}{2em}
+\linespread{1.075}
+\raggedbottom
+\makeatletter
+\def\ps@study{\def\@oddhead{\small\sffamily\color{muted}KV GEOMETRY\hfill
+  CPU INFERENCE\quad / \quad\thepage}\let\@evenhead\@oddhead
+  \def\@oddfoot{}\let\@evenfoot\@oddfoot}
+\pagestyle{study}
+\newcommand{\byline}{\@author}
+\makeatother
+\author{Shuang (Yoyo) Wu \quad / \quad Bank of China}
+\newcommand{\topic}[1]{\par\smallskip{\large\bfseries\color{ink}#1}\par\nobreak}
+\newcommand{\lead}[1]{\textbf{\color{deep}#1}\enspace}
+\newcommand{\note}[1]{\par\begingroup\small\color{muted}#1\par\endgroup}
+\newcommand{\claim}[1]{\par\medskip\begingroup\setlength{\fboxsep}{8pt}%
+\colorbox{pale}{\parbox{\dimexpr\linewidth-16pt\relax}{\small\color{ink}#1}}\par\endgroup}
+\newcounter{tbl}
+\newcommand{\tab}[2]{\par\smallskip\begin{minipage}{\linewidth}\stepcounter{tbl}\begingroup\small
+{\sffamily\bfseries\color{deep}Table \thetbl.\enspace #1}\par\nobreak
+\footnotesize\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}#2@{}}\toprule}
+\newcommand{\etab}{\bottomrule\end{tabular*}\par\endgroup\end{minipage}\par}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\KL}{\operatorname{KL}}
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\soft}{\operatorname{softmax}}
+\newcommand{\osc}{\operatorname{osc}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\proof}{\textit{Proof.}\enspace}
+\newcommand{\qed}{\hfill$\square$}
+\newcommand{\repo}{\texttt{kv\_geom\_cache}}
+\begin{document}
+\thispagestyle{empty}
+{\color{deep}\sffamily\bfseries MACHINE LEARNING SYSTEMS\hfill CPU CACHE STUDY}\par
+{\color{ink}\rule{\linewidth}{1.1pt}}\par
+{\LARGE\bfseries\color{ink}\raggedright
+What survives a four-bit KV cache?\\
+A CPU study of scaling, eviction and sparse reads\par}
+\medskip
+{\sffamily\byline\par}
+\bigskip
+\lead{Abstract.}The geometry that minimizes a surrogate noise law can be
+irrelevant to an implemented codec. We prove that diagonal gains cancel
+on ideal per-channel key grids and show how finite endpoints break that
+identity. On three distinct archived Qwen2.5-0.5B traces, the combined
+Geom4 recipe beats local KIVI4 in 11 of 12 nested mean-error comparisons;
+on the earlier validation trace at 8192 it is \textbf{23.71\% worse}.
+The dense bridge costs 29.5\% more retained memory than KIVI4 after a
+512-to-768 model run. The historical no-frontier policy scores 8.76148
+perplexity against SafeEvict's 9.64479, with the same six answers.
+We therefore separate key scaling from phase, scalar-grid changes and
+value maps, and separate resident bytes from inspected rows. New CPU
+experiments cover all 24 layers, a 64-cell factorial, 2048 continuation
+labels per setting, and single-copy retrieval with distractors. We find
+no universal advantage for balancing, guarded eviction or the native
+bridge. We give conditional perturbation bounds and an executable
+audit of the contrary cases.
+
+\section{Introduction}
+KV compression changes three objects: numerical coordinates, the set of visible
+positions, and the work performed per token. These changes admit different
+controls. A dense attention operator can consume an exact decoding of an
+inexact cache. A model can answer a duplicated passkey without retaining both
+copies. A smaller persistent cache can still expand into a large scratch buffer.
+
+We separate these effects in \repo{} v0.4.0. Section 2 gives the byte layout
+and update order. Section 3 asks when a gauge helps, what actually survives
+pruning, and which additional assumptions turn attention error into a bound on
+perplexity (PPL). Section 4 pairs historical regressions with separate passages
+and post hoc component diagnostics. The cache with the lowest attention error
+among the tested uncapped INT4 recipes need not give the fastest decode or
+the best continuation loss on new text. Section 5 tests a frozen set of
+controls. Geom4 and SafeEvict name historical settings; the new default
+key fit retains phase and drops the balancing gain. The score called
+Safe certifies no future answer.
+
+\section{System design and memory layout}
+\subsection{A change of coordinates that can cross RoPE}
+Consider one physical KV head of width $d$, shared by $r$ query heads.
+We use column vectors. For invertible $T,S$, replace
+\[
+ k_i\mapsto Tk_i,\quad q_h\mapsto T^{-\top}q_h,\quad
+ v_i\mapsto Sv_i,\quad O_h\mapsto O_h S^{-1}.
+\]
+Here $O_h$ is the block of the output projection acting on query head $h$.
+Both the dot product and the projected weighted sum are invariant in real
+arithmetic. To fold into projections \emph{before} rotary position embedding
+(RoPE), $T$ and $T^{-\top}$ must commute with the rotations. If $T$ commutes
+with every rotation then so does its inverse transpose by orthogonality.
+Different positions for $q$ and $k$ therefore cause no problem.
+
+Write $A,B$ for key and pooled query second moments, with the ridge below.
+For positive definite matrices the Bures--Wasserstein transport map
+\cite{bw} and its symmetric lift are
+\begin{equation}
+ M=A^{-1/2}(A^{1/2}BA^{1/2})^{1/2}A^{-1/2},\qquad T_*=M^{1/2}.
+\end{equation}
+The positive solution of $MAM=B$ is unique: conjugation by $A^{1/2}$
+reduces the equation to a positive square root. Thus $T_*AT_*^\top=
+T_*^{-\top}BT_*^{-1}$. The map is the geometric mean of $A^{-1}$ and $B$,
+not the geodesic midpoint of $A$ and $B$. General matrix means have a
+broader theory \cite{lim}; we need only this two-matrix identity.
+
+\lead{Implemented restriction.}Dense $T_*$ generally mixes frequencies.
+On split-half planes $(j,j+d/2)$ take the two diagonal-block traces $a_j,b_j$
+of $A,B$ and use
+\begin{equation}
+ T_j=g_jR(\phi_j),\qquad g_j=(b_j/a_j)^{1/4}.
+\end{equation}
+This is the lift after replacing each plane by its isotropic part and ignoring
+cross-plane blocks. It balances plane energy, not arbitrary covariances.
+Each phase minimizes calibration key reconstruction SSE on complete time tiles
+over $\phi\in\{i\pi/16:0\le i<8\}$, in the historical fit, with the unrefined grid on rotated keys
+before gain. This finite set is a search budget, not a symmetry proof:
+odd-level midpoint ties can break sign symmetry. It does not minimize downstream PPL.
+
+\lead{Estimation.}Empirical moments are uncentered; the ridge adds
+$0.01\max(\tr(A_{\rm raw})/d,10^{-12})I$ and analogously for other moments.
+We pool the $r$ sharing heads before fitting. The first 512 training tokens
+fit the maps, and the next 512 select value maps. These parameters stay fixed
+during streaming. Accumulating Gram sums online would give the same moments
+in exact arithmetic, but the measured system does not refit a live cache.
+
+\subsection{Value maps, grouped grids and physical storage}
+For each physical head choose $S$ among identity, normalized Hadamard and the
+symmetric lift in (1), now with the value moment and the mean of $O_h^\top O_h$
+over sharing heads. In the historical layer-only replay the second matrix before ridge is
+$I$: the call to \texttt{fit} omits the attention module. Selection minimizes
+reconstructed value MSE \emph{after} inverse mapping on the selection tokens,
+using the refined grid. The full model chooses 29 balanced and 19 Hadamard
+maps across 48 groups. A mode label shared by the two experiments does not
+mean that the fitted matrices agree.
+
+Folding left-multiplies the Q, K and V weights and biases and right-multiplies
+the corresponding output blocks by $S^{-1}$. The implementation prepares
+finite replacements before committing, rejects incompatible query/key
+normalization, checks a rotary generator and rejects a second fold. It changes
+a disposable model only. The historical fold maximum over vocabulary at the
+last position of one 128-token warm prefill is $5.627\,10^{-5}$, so invariance is not a bitwise claim about
+the model.
+
+\lead{Grid.}For each group, store FP16 endpoints $l,u$ and assign a code
+$c=\mathrm{clip}_{[0,15]}(\mathrm{round}(15(x-l)/\max(u-l,10^{-20})))$.
+Decode as $l+c(u-l)/15$ in FP32. Keys group one channel across 32 times;
+values group 32 features within a token, following the asymmetry of
+KIVI \cite{kivi}. In Geom4 one least-squares step regresses the data on
+the initial codes. Round the proposed endpoints to FP16, reassign, and
+accept only ordered endpoints with lower group SSE. In v0.3 we
+decode first in FP32, subtract and sum squares in FP64. Historical runs
+used the reassociated FP32 proxy $(x-l)-cs$, where $s$ is the step.
+On $[-1,0,-0.9333407283,\ldots]$ with 30 repeated entries, this
+accepted a decoded SSE increase from $1.638796$ to $1.638970$ in units
+of $10^{-9}$. The revised predicate rejects it. Lower local SSE does
+not imply smaller attention error after the inverse map.
+
+\lead{Lanes.}At width 64, byte $j$ contains $c_j+16c_{j+32}$ for
+$0\le j<32$. Splitting halves lets a vectorized mask and right shift write
+to two contiguous destinations. Codes and endpoints occupy separate arrays.
+For batch one, two KV heads and a full tile of 32 rows:
+\[
+ \underbrace{2\cdot2\cdot32\cdot32}_{\text{code bytes}}+
+ \underbrace{4\cdot2\cdot64\cdot2}_{\text{endpoint bytes}}=5120.
+\]
+\begin{center}
+\small\sffamily
+\colorbox{pale}{\strut Hot prefix}\quad
+\colorbox{ink}{\color{white}\strut INT4 tiles + FP16 endpoints}\quad
+\colorbox{pale}{\strut Hot tail}\quad $\longrightarrow$\quad
+\colorbox{deep}{\color{white}\strut Current K/V}
+\end{center}
+\note{Figure 1. Logical read order. The prefix and tail share one window.
+Current rows participate before their lossy write becomes visible.}
+
+The four endpoint planes are K low/high and V low/high. Each V plane
+reinterprets its 64 entries per head as 32 pairs. This gives 160 bytes per
+packed row including metadata versus 512 for FP16 K and V. Neither figure
+includes policy state or slack.
+
+\claim{\textbf{Accounting convention.} A row spans both physical heads at
+one layer and one logical time. After pruning, the two heads may keep
+different absolute positions. No copies are charged for query-head sharing.}
+
+\subsection{Tile promotion and two CPU decode paths}
+Let $s=4$ sinks, $w=28$ residual rows and $g=32$ rows per tile. The uncapped
+arena reserves $s+w+g=64$ FP16 slots for both K and V. It uses contiguous
+capacity for the cold tiles. The initial aligned prefill of length $N$ occupies
+$N-32$ cold rows and 32 hot rows. A new token normally writes to the window.
+
+\claim{\textbf{Update invariant.} After the sink prefix is filled, let $u$ be
+the old nonsink hot count and $m$ the incoming count. Promote
+$c=g\max(0,\lfloor(u+m-w)/g\rfloor)$ oldest nonsink rows. Keep $u+m-c$
+in the window. The chronological view is sinks, completed tiles, unfinished
+tail, then the current uncompressed inputs for this attention call.}
+
+Stored old hot rows have already rounded to FP16. Incoming rows that complete
+a tile directly need not round through that window. Thus identical call
+partitions matter in parity tests. With current capacity $C>0$ tiles, a
+growth request for $D>C$ allocates $\max(D,C+\max(4,\lfloor C/4\rfloor))$
+tiles and copies the used packed arrays. No completed tile is quantized
+again. Each promoted row is encoded once, and geometric growth gives
+amortized linear copy volume in the number of inserted rows. Reading all
+keys and values for dense attention still costs linear work per step.
+
+\lead{Exact bridge (principal measurement).}A C loop materializes both
+lanes with the reference arithmetic and places the current FP32 K/V in
+a shared workspace. Standard scaled dot-product attention (SDPA) then
+consumes it. The workspace can be reused only after this consumer finishes.
+For $C$ reserved tiles it costs $1024(32C+64)$ bytes, shared across
+sequential layers. The bridge also appends hot inputs or delegates a boundary
+to the promotion code. Chunk calls take the ordinary path.
+In v0.3 only the scoped SDPA consumer borrows scratch. Public updates
+return independent dense materializations, including inside observation.
+
+\lead{Scale-folded path (pilot).}For channel scales $s^K$ and offsets $l^K$
+within a tile, the unscaled score is
+$q^\top l^K+(q\odot s^K)^\top c^K_i$. For value half $b$ and feature $j$
+in that half, the contribution from packed tokens is
+\[
+ \sum_i p_i l^V_{ib}+\sum_i(p_i s^V_{ib})c^V_{ij}.
+\]
+Add hot rows separately. A global output multiplier would lose token-specific
+scales. This path uses a score buffer rather than a dense K/V workspace and
+changes summation order. The two native backends are different experiments;
+we never attribute the main bridge timings to the scale-folded kernel.
+
+\lead{Interface boundary.}The bridge is for single-token, width-64 FP32
+CPU updates with 32-row tiles and a nonempty packed history. The
+low-scratch model wrapper is scoped to an eligible evaluation request;
+other calls retain the ordinary model path. Neither a kernel launch
+nor a projection fold is a requirement for using the Python block store.
+
+\subsection{Three-zone stratified retention}
+The capped configuration uses the block store, not the append-only arena.
+On an update, current queries see prior survivors and all causally accessible
+new rows. The policy scores this view and prunes for the \emph{next} update.
+Absolute sequence length increases even when the live count falls.
+Attention on a chunk of $m$ new rows is lower-right aligned: query $j$
+(zero-based) sees all old live keys and the first $j+1$ new keys.
+
+For each physical head, let $p_{thi}$ denote the observed causal probability
+of row $i$ for query time $t$ and sharing head $h$. Among rows still present,
+carry forward a FP32 sum $M_i$ and a FP16 peak $P_i$:
+\begin{equation}
+ M_i=\sum_{t,h}p_{thi},\qquad P_i=\max_{t,h}p_{thi},\qquad
+ U_i=M_i/r+\lambda P_i .
+\end{equation}
+The probabilities use the cache as it existed at each update. Re-encoding
+survivors does not rescore historical queries. Accumulation processes causal
+blocks of at most 128 new queries. Chunking limits temporary score storage;
+it does not remove quadratic prefill work.
+
+\lead{Selection at a prune.}Pin the first $s=8$ rows and the most recent
+$w=64$. For target $L$, set middle budget $b=L-s-w$. Reserve
+$h=\max(1,\lfloor\gamma b\rfloor)$ slots when $b>0$ by largest
+\begin{equation}
+ R_i=\max\left\{\frac{\norm{k_i}^2}{\overline{\norm{k}^2}},
+                 \frac{\norm{v_i}^2}{\overline{\norm{v}^2}}\right\}.
+\end{equation}
+Bars average only over middle candidates; denominators have a $10^{-20}$
+floor. Norms use stored coordinates, so the gauge can change selection.
+Fill the other $b-h$ places by $U_i$ among unguarded middle rows. Return
+all survivors in time order per head. The selected $\lambda=0.5$ and
+$\gamma=1/16$ are fixed. No token identity enters (3) or (4).
+
+\lead{Cap and representation.}For an aligned prefill the KIVI4 reference
+budget is $B_N=160(N-32)+512\cdot32$. Each kept row adds 20 policy bytes
+for two sums, peaks and int32 positions. Hence the chosen cap is
+\[
+ C_N=32+32\left\lfloor\frac{B_N-532\cdot32}{180\cdot32}\right\rfloor .
+\]
+At $N=512$ this gives 448 rows, with 8 FP16 sinks and a 24-row FP16
+tail. Recent protection extends into packed rows. Single-step overflow
+prunes to $C_N-31$; other overflow prunes to $C_N$. This path can repack
+old rows. At the initial prune there are 376 middle places, of which 23 are reserved by norm. The cap neither limits transient allocations nor enforces a fixed
+byte ceiling at every partial tile.
+
+\section{Exact perturbation and conditional retention}
+\subsection{What balancing optimizes}
+Fix a calibration law with positive moments $A,B$ and use the same moments
+in the noise model. If the matrices include a ridge, this is a surrogate
+law, not an assertion about held-out activations. We first separate this
+model from the actual channel codec.
+
+\lead{Theorem 1 (Bures--Wasserstein variance ratio).}Suppose the transformed
+key error $e$ is centered conditional on $q$, with conditional covariance
+$\alpha\tr(TAT^\top)I/d$, $\alpha>0$, and $\E qq^\top=B$.
+Put $X=T^\top T$. For error in one scaled dot product,
+\begin{equation}
+ V(T)=\E[(q^\top T^{-1}e/\sqrt d)^2]
+ =\frac{\alpha}{d^2}\tr(AX)\tr(BX^{-1}).
+\end{equation}
+The best unconstrained ratio to $I$ and the best plane-restricted ratio are
+\begin{equation}
+ \rho_*=\frac{[\tr\big((A^{1/2}BA^{1/2})^{1/2}\big)]^2}{\tr A\,\tr B},
+ \qquad
+ \rho_{\rm plane}=\frac{(\sum_j\sqrt{a_j b_j})^2}{\sum_j a_j\sum_j b_j}.
+\end{equation}
+The minimizers include (1) and (2), respectively. The plane ratio is
+strictly below one exactly when $b_j/a_j$ is not constant.
+
+\proof Condition on $q$ and contract the covariance to obtain (5).
+Use $B=MAM$ and Frobenius Cauchy--Schwarz on $X^{1/2}A^{1/2}$ and
+$X^{-1/2}MA^{1/2}$. Their inner product is $\tr(AM)$, the trace in (6).
+Equality holds exactly for $X=cM$, $c>0$. In the plane family the product
+is $(\sum_j a_j g_j^2)(\sum_j b_j/g_j^2)$. Scalar Cauchy--Schwarz gives
+the second formula, with equality for $g_j^2\propto\sqrt{b_j/a_j}$.
+Applying the same inequality to $\sqrt{a_j},\sqrt{b_j}$ proves the strictness
+condition.\qed
+
+\lead{Sharpness.}Take $A=\diag(1,9,1,9)$ and
+$B=\diag(9,1,9,1)$. Both ratios are $0.36$ and are attained, for example
+by independent centered Gaussian error with the stated covariance. With
+$B=A$ the spectra remain anisotropic but the best ratio is one. A phase
+rotation cannot affect (5); its role in the real grid is a departure from
+isotropy.
+
+For a projected value with a full-column-rank output map, replace $A$ by its value moment and $B$ by
+$O^\top O$. The same calculation gives projected squared error with factor
+$\alpha/d$ instead of $\alpha/d^2$. This is not yet a softmax output
+theorem. The calibration model assumes scale tied to total energy, whereas
+the implemented grid responds to individual groups.
+
+\subsection{The actual grid and the attention output}
+\lead{Proposition 2 (a counterexample for channel grids).}For a positive
+diagonal gain $D$ and a channel-wise min--max grid $Q$, exact endpoints
+and arithmetic give $Q(Dk)=D Q(k)$ on each tile (vector notation across
+channels, nondegenerate ranges above the numerical floor). The codes are
+unchanged because the range and distance from the low endpoint scale
+together. Consequently
+\[
+ (D^{-\top}q)^\top Q(Dk)=q^\top Q(k).
+\]
+This remains true for the ideal refinement: fitted intercept and slope
+scale together, and both SSEs scale by the same squared gain. With fixed
+phase, the gain commutes with the plane rotation and the argument applies
+after rotation. The actual implementation has FP16 endpoints, FP32
+operations, and sometimes a rounded hot window, so equality can break.
+
+For a finite-precision witness, take the 32 rows
+$(i\bmod 17)(1,3,1,3)$ for $i=0,\ldots,31$, and
+$D=\diag(2,1/2,2,1/2)$. For each channel the code cannot reconstruct
+all 17 levels. The executable check obtains nonzero error and exactly
+equal inverse-scaled residuals. Query moments can be chosen with plane
+energies $b_j=g_j^4 a_j$; adding variation to the queries does not remove
+the equality. Even more simply, a grid with all values at exactly
+representable endpoints can already have zero error. Anisotropy cannot
+imply a strict reduction relative to KIVI4.
+
+\lead{Exact output risk under a separate hypothesis.}Let $p$ be the true
+attention, $\hat p$ the weights using stored keys, and $\epsilon_i$ the
+restored value errors. Conditional on the true data and key errors, assume
+independent centered $\epsilon_i$ with covariances $\Sigma_i$ depending only on the data and $\hat p$. Then
+\begin{equation}
+ \E\left[\norm{O(\hat y-y)}^2\mid\hat p,\text{data}\right]
+ =\left\|O\sum_i(\hat p_i-p_i)v_i\right\|^2+
+ \sum_i\hat p_i^2\tr(O\Sigma_i O^\top).
+\end{equation}
+Expand the square. The conditional means annihilate the cross terms.
+With exact keys and common transformed isotropic noise as in Theorem 1,
+the fixed factor $\sum_i p_i^2$ cancels in the value-risk ratio. With
+noisy keys the first term may dominate; if all true values coincide
+it vanishes for every normalized weighting. Thus even a strict logit
+variance improvement need not change output error.
+
+\claim{For deterministic rounding neither independence nor zero bias follows
+from the code. The next bounds need neither assumption.}
+
+\subsection{Three-zone needle survival}
+\lead{Proposition 3 (rank certificate).}Consider a particular physical head
+and a specified row still live just before a prune. Let $H$ be the actual
+guard set and $b,h$ the budgets in Section 2.4. A pinned or recent row
+survives. A middle row $i$ survives if and only if
+\begin{equation}
+ i\in H\quad\text{or}\quad
+ \operatorname{rank}_{j\in\mathcal M\setminus H}(U_i)\le b-h ,
+\end{equation}
+where ranks are descending with the implementation's chosen tie ordering
+and $\mathcal M$ denotes the middle. For a guarantee independent of tie
+ordering, count all other candidates with score at least $U_i$ and require
+fewer than $b-h$; the analogous count for $R_i$ certifies guard membership.
+Use the realized guard set for the score test, or count over the entire
+middle for a conservative sufficient test.
+
+\proof The protected endpoints and the guard receive infinite priority;
+their total cannot exceed $L$. Among all finite priorities the code takes
+the remaining largest scores. Reordering by time does not change membership.
+Apply this argument inductively at every prune since insertion. For a span,
+intersect the events over its rows. For duplicated spans, take their union
+if one intact copy suffices. This certifies physical storage, not decoding.\qed
+
+\lead{The older frontier rule.}The old geometry policy mixes causal mass
+with normalized singleton value risk. Deleting row $i$ alone changes an
+output by $p_i(v_i-y)/(1-p_i)$ up to sign. The implementation uses the
+norm, a denominator floor and a saturation correction. It mixes normalized
+risk and attention in proportions $0.75$ and $0.25$. For a long prefill
+with frontier $f=64$, let $A_i$ be its accumulated score and $F_i$ the
+last $f$ queries' contribution. The priority before protected peaks is
+\[
+ 0.01\,fr\, A_i/\sum_j A_j+0.99F_i.
+\]
+This is a window mixture, not exponential decay by $0.99$ per token.
+For a shorter update of $m<f$ the previous score is multiplied by $1-m/f$
+before fresh contributions are added.
+
+Off and Front also protect block winners. For each sharing query head,
+\texttt{accumulate} averages the mixed score of each row over a causal
+block of up to 128 new queries. The largest mean wins (first row on
+ties). Only a strictly stronger winner replaces it in a later block
+of this update, before frontier weighting. At pruning, \texttt{survivors}
+pins the union of winners and endpoints before filling the remaining
+slots by priority: at most seven extra rows per physical head here,
+possibly fewer through overlap. Unlike Safe's per-row maximum, these
+winners reset at each update.
+
+An early row with negligible $F_i$ can lose to enough recent competitors
+even after a strong early response, unless separately protected. Retaining
+a historical maximum avoids that particular erasure but cannot enforce
+(8): other rows may have larger maxima, masses or norms. More generally,
+if any middle row is removed, a future query can concentrate on it for
+suitable keys. No score computed from the prefix alone protects every
+unknown future target. We inspect the digit rows directly in Section 4.
+
+\subsection{Information versus retention: one attention distribution}
+Let $z_i$ be finite logits on the accessible support, $p=\soft(z)$, and
+$J$ the nonempty kept set. Put $\eta=p(J^c)$, $u=p(\cdot\mid J)$ and
+$w=\soft(z_J+\delta)$, extended by zero outside $J$. Put
+$\Delta=\max_J\delta-\min_J\delta$. For keys alone,
+$\delta_i=q^\top T^{-1}e_i/\sqrt d$ in the ideal folded coordinates.
+The following also accepts directly measured logit changes.
+
+\lead{Theorem 4 (information--retention bound).}For the direction from
+compressed to full attention,
+\begin{align}
+ \KL(w\|p)&=-\log(1-\eta)+\E_w\delta-\log\E_u e^\delta
+ \ \le\ -\log(1-\eta)+\Delta^2/8,\\
+ \TV(w,u)&\le\tanh(\Delta/4).
+\end{align}
+With $\mu_J,\mu_D$ the conditional means of the original values on kept
+and dropped rows, $D_J$ the kept value diameter, and $\epsilon_i$ the
+restored value errors,
+\begin{equation}
+ \norm{\hat y-y}\le
+ \eta\norm{\mu_D-\mu_J}+D_J\tanh(\Delta/4)+
+ \sum_{i\in J}w_i\norm{\epsilon_i}.
+\end{equation}
+Take the first term as zero if nothing is dropped. The pure deletion
+error equals that first term exactly. Forward $\KL(p\|w)$ is infinite
+when $\eta>0$; the displayed KL is not a language-model loss.
+
+\proof Write $w_i/u_i=e^{\delta_i}/\E_u e^\delta$. Taking logs proves the
+identity. For $f(t)=\log\E_u e^{t\delta}$, $f''(t)$ is a tilted variance
+bounded by $\Delta^2/4$ (center at the range midpoint). Integrating
+$t f''(t)$ from zero to one proves (9). For (10), let $A=\{i:w_i>u_i\}$
+and $x=u(A)$. Odds on $A$ increase by at most $e^\Delta$, so
+$\TV(w,u)\le e^\Delta x/(1-x+e^\Delta x)-x$. Its maximum is attained
+at $x=1/(1+e^{\Delta/2})$ by a two-point tilt spanning the range.
+Finally $y=(1-\eta)\mu_J+\eta\mu_D$. Moving positive excess probability
+from one kept convex combination to another costs at most $D_J\TV$.
+The triangle inequality gives (11).\qed
+
+\lead{Sharpness.}Two distinct kept values at the diameter attain the TV
+term under the extremal tilt. Equal values on each side of a deletion
+attain the corresponding between-group diameter bound. The KL quadratic
+constant is approached by a small symmetric two-point tilt.
+
+\lead{A measurable lower bound.}The tilt contribution is a KL and is
+nonnegative. If only per-layer mean missing masses $\bar\eta_l$ are
+available, Jensen's inequality lower bounds mean reverse KL by the
+mean of $-\log(1-\bar\eta_l)$ over layers. This remains valid even
+when score errors are correlated with the pruning decision.
+\tab{Safe: lower bound on mean reverse attention KL, in nats.}{rrr}
+Prefix & Test & Validation\\\midrule
+% BEGIN kl
+512 & 0.019262 & 0.020316 \\
+2048 & 0.037749 & 0.039292 \\
+4096 & 0.043807 & 0.032946 \\
+8192 & 0.053276 & 0.039217 \\
+% END kl
+\etab
+
+\subsection{What a needle reservation costs}
+For a single known future query, fix endpoint set $E$ and middle quota
+$b$. Sort middle rows by decreasing true attention mass, and write
+$T_j(A)$ for the sum of the largest $j$ masses in $A$, with $T_0=0$.
+For a required set $R\subseteq\mathcal M$ of $k\le b$ needle rows, define
+\begin{align}
+ a_0&=p(E)+T_b(\mathcal M),\\
+ a_R&=p(E)+p(R)+T_{b-k}(\mathcal M\setminus R).
+\end{align}
+\lead{Corollary 5 (exact opportunity cost).}The smallest possible
+compressed-to-full KL under pure deletion increases by
+$\log(a_0/a_R)\ge0$ when $R$ is compulsory. Indeed, exchanging any
+optional row for a higher mass unused one increases retained mass; (9)
+with $\delta=0$ finishes the proof. If a choice of copies is allowed, use
+the largest feasible $a_R$ over copies. For $k>b$ a full middle copy is
+infeasible. This is a query-specific oracle, not the online score.
+
+\lead{From attention to PPL.}For a fixed teacher-forced label $y_t$, let
+$\ell_t$ be full vocabulary logits and $d_t$ their change. Writing
+$\pi_t=\soft(\ell_t)$ gives the exact identity for $n$ scored labels
+\begin{equation}
+ \log\frac{\widehat{\mathrm{PPL}}}{\mathrm{PPL}}=
+ \frac{1}{n}\sum_t \left(\log\E_{\pi_t}\exp(d_t)-d_{t,y_t}\right).
+\end{equation}
+Each summand has absolute value at most $\osc(d_t)=\max d_t-\min d_t$.
+To use (11), unroll the causal computation on the fixed inputs and
+telescope across local read replacements. At replacement $j$ evaluate
+(11) on the common incoming states of that hybrid, calling its bound $B_j$.
+If the downstream map from this read to label-$t$ logits has Lipschitz
+constant $L_{tj}$ from the chosen output norm to infinity norm along the
+change, then
+\[
+ \left|\log(\widehat{\mathrm{PPL}}/\mathrm{PPL})\right|
+ \le \frac{2}{n}\sum_{t,j} L_{tj}B_j .
+\]
+This follows by the triangle inequality; the constants must include all
+later causal paths. Use a full latent history in each hybrid, with masks
+and restored cache errors specified at reads. Later discrete routing can
+invalidate a smooth sensitivity estimate. No such constants were measured.
+
+\claim{There is no numeric PPL prediction from retention alone. A downstream
+map can ignore the changed coordinate, or multiply a nonzero difference
+by an arbitrarily large factor against the true label. Equation (14)
+explains why the sign can also change across passages.}
+
+\section{Historical evaluation on Qwen2.5-0.5B}
+\subsection{Design, provenance and selection}
+We use the base Qwen2.5-0.5B checkpoint \cite{qwen} with 24 layers,
+14 query heads, two physical KV heads, $r=7$ and $d=64$. Evaluation is
+single-sequence, unpadded, full causal attention. The model runs in FP32;
+FP16 in tables refers to cache storage. The recorded host is macOS 15.7.3
+on arm64, with PyTorch 2.16.0 and Transformers 5.27.1. CPU intra-op and
+inter-op thread counts are one. Timing is wall time unless specified.
+
+WikiText-2 raw v1 \cite{wiki} is tokenized after concatenating text without
+extra special tokens. Intervals below are zero-based, right-open. Training
+tokens $[0,512)$ fit maps; $[512,1024)$ choose value modes. Four retention
+candidates share this fit. Each is scored on a natural continuation from
+$[1024,1793)$ and a delayed-copy task: prefill $[1793,2305)$, then repeat
+its first 257 tokens. Feed 16 chunks of 16 and score 256 next labels per
+task. Minimize summed negative log likelihood (NLL) in nats.
+
+\tab{Training selection at cap 448. Lower summed NLL wins.}{rrrrrrr}
+Sinks & Recent & $\lambda$ & $\gamma$ & Natural & Copy & Sum \\\midrule
+% BEGIN choose
+8 & 64 & 0.5 & 0.0625 & 878.5582 & 78.3855 & 956.9437 \\
+8 & 128 & 1.0 & 0.125 & 875.2621 & 106.6282 & 981.8903 \\
+12 & 192 & 2.0 & 0.125 & 877.7162 & 139.5060 & 1017.2221 \\
+16 & 256 & 1.0 & 0.0625 & 865.6924 & 197.1299 & 1062.8223 \\
+% END choose
+\etab
+The natural task alone prefers 16 sinks and 256 recent rows. An earlier
+pilot using that objective failed on the historical continuation passages.
+The delayed-copy objective was introduced after seeing the failure. The
+chosen mixture $(8,64,0.5,1/16)$ uses training data only in its objective;
+the development process was informed by regression results. No passkey
+score or test loss appears in the final search. The source and selection
+digests identify this choice, not a prospective registration.
+
+\lead{Controls.}Naive4 stores symmetric per-row grids. KIVI4 uses
+asymmetric grouped grids with no refinement, zero sinks and 32 residual
+rows. K+CPU uses the same recipe with the same preallocated bridge as
+Geom4. H2O keeps 32 recent rows and high cumulative mass rows in FP16,
+capped at $\lfloor B_N/528\rfloor$. These are local implementations, not
+published kernel timings. Safe denotes Geom+SafeEvict; in paired historical
+columns its predecessor is Geom+evict.
+
+\claim{The unit of evidence is a passage, prompt or nested trace. Two
+passages per PPL set and one trace per layer split do not justify population
+confidence intervals. We show constituent losses and failures instead.}
+
+\subsection{Continuation loss changes sign across passages}
+For each offset, prefill 512 tokens, feed 16 individual ground-truth tokens,
+then 15 chunks of 16. Score relative labels 513 through 768 inclusive.
+With losses $L_1,L_2$ for two passages, PPL is $\exp((L_1+L_2)/512)$.
+This excludes the prefill and is not a corpus perplexity. The repeated
+test offsets are 0 and 2048; cold test offsets are 16384 and 18432.
+Compare methods within a column. The cold label refers to separate text,
+not an unwarmed processor.
+
+\tab{Continuation PPL and exact key counts. A dash means not run.}{lrrrrrr}
+& \multicolumn{2}{c}{Matched PPL} & Cold PPL & \multicolumn{2}{c}{Old keys} & New keys\\
+Method & v0.1 & v0.2 & v0.2 & v0.1 & v0.2 & v0.2 \\\midrule
+% BEGIN ppl
+FP16 & 7.85891 & 7.85891 & 16.29766 & 6/6 & -- & 12/12 \\
+Naive4 & 8.73940 & 8.73940 & 18.36025 & 6/6 & -- & 12/12 \\
+KIVI4 & 7.87634 & 7.87634 & 16.27914 & 6/6 & -- & 12/12 \\
+H2O & 13.65657 & 13.65657 & 18.20877 & 6/6 & -- & 12/12 \\
+K+CPU & -- & 7.87634 & 16.27914 & -- & -- & -- \\
+Geom4 & 7.86197 & 7.86197 & 16.36280 & 6/6 & 6/6 & 12/12 \\
+Safe & 10.45368 & 9.64479 & 16.29309 & 2/6 & 6/6 & 12/12 \\
+% END ppl
+\etab
+\tab{Per-passage NLL in v0.2, 256 labels per cell.}{lrrrr}
+Offset & 0 & 2048 & 16384 & 18432 \\\midrule
+% BEGIN loss
+FP16 & 361.6149 & 693.9486 & 671.0637 & 757.9391 \\
+Naive4 & 383.8577 & 726.0770 & 709.7593 & 780.2570 \\
+KIVI4 & 362.9277 & 693.7702 & 672.5921 & 755.8289 \\
+H2O & 639.4030 & 699.0781 & 717.3851 & 768.3893 \\
+K+CPU & 362.9277 & 693.7702 & 672.5921 & 755.8289 \\
+Geom4 & 362.1935 & 693.5696 & 671.7363 & 759.3091 \\
+Safe & 467.9714 & 692.4345 & 671.0594 & 757.8002 \\
+% END loss
+\etab
+Geom4 improves over KIVI4 by 0.01437 matched PPL. Its excess over FP16
+is 0.003063 before rounding, slightly greater than 0.003. On the cold
+passages the ordering reverses: KIVI4 has the lowest PPL and Geom4 is
+worse than FP16, KIVI4 and Safe. The bridge control reproduces both
+KIVI4 losses. This provides a control for backend arithmetic, not a
+comparison with another library.
+
+\lead{Where the cap hurts.}Safe's excess matched log PPL relative to
+Geom4 is $0.204381$ nats per label. The first passage accounts for more
+than the full difference: the second moves slightly in the other direction.
+The gap on the cold pair is also negative. A fixed positive PPL penalty
+per evicted token would contradict these observations. The cap changes
+which rows remain, the grid grouping, the extent of re-encoding and the
+later hidden states. We cannot attribute this difference to deletion alone.
+
+\subsection{Policy history and old passkeys}
+Each prompt begins with an instruction to remember a key. A four-digit
+secret appears twice within a single inserted sentence pair; leading zeros
+count. The depth is the rounded fraction of available filler before that
+insertion. Old backgrounds begin at test offset 4096 in 512-token blocks.
+After the prefill a separate question asks for the key. Decode greedily
+for at most six tokens, stopping once the left-stripped response reaches
+four characters. The entire stripped response must equal the key.
+
+\tab{Historical capped variants, matched passages and retrieval.}{lrrrrr}
+Policy & PPL & NLL 0 & NLL 2048 & Old & Other \\\midrule
+% BEGIN history
+No frontier & 8.76148 & 417.225 & 694.002 & 6/6 & -- \\
+Frontier & 10.45368 & 508.253 & 693.387 & 2/6 & -- \\
+Natural only & 11.81333 & 570.371 & 693.873 & 6/6 & 12/12 \\
+Natural + copy & 9.64479 & 467.971 & 692.435 & 6/6 & 12/12 \\
+% END history
+\etab
+\note{The last two rows use different additional suites. The first two
+are archived v0.1 experiments. Natural only is the failed v0.2 pilot.
+No frontier beats Safe by 0.88331 PPL while retaining 2,162,688
+versus 2,205,696 bytes at 512. The 43,008-byte difference is one FP16
+peak per live physical row. This is a comparison of packages, not a
+single-factor experiment.}
+
+The older model runner evaluated whole prompts directly. The newer runner
+shares a causal prompt trace within each weight configuration: it captures
+rotated Q/K and V at all layers, updates fresh caches and calls the model
+for the question and answer. The question is absent from the selection
+trace. All methods see the unpruned current prompt at prefill. Counts for
+the historical six were repeated in v0.2 only for the two geometry methods.
+
+\tab{Old responses and complete-copy coverage just after prefill.}{rrrrrrrrr}
+Depth (\%) & Key & Old reply & Safe reply & Off & Front & Mass & Peak & Safe\\\midrule
+% BEGIN oldkey
+10 & 7263 & 7654 & 7263 & 39 & 19 & 34 & 36 & 37 \\
+50 & 4198 & 499. & 4198 & 40 & 31 & 34 & 32 & 32 \\
+90 & 0852 & 0852 & 0852 & 36 & 48 & 48 & 48 & 48 \\
+10 & 3067 & 365. & 3067 & 40 & 17 & 40 & 37 & 36 \\
+50 & 5614 & 562. & 5614 & 40 & 30 & 38 & 34 & 34 \\
+90 & 9370 & 9370 & 9370 & 40 & 48 & 48 & 48 & 48 \\
+% END oldkey
+\etab
+\note{The last five columns count physical layer-head pairs out of 48
+retaining all four digit tokens of at least one copy. Off and Front replay
+the older policies with frontier 0 and 64. Mass and Peak are diagnostic
+rankings with Safe endpoints, without the norm quota. Peak adds the peak
+term to mass. Only the reply columns report generation.}
+
+For the two 10\% cases the old frontier leaves an intact copy in 19 and
+17 groups, versus 37 and 36 under Safe. At 90\% the frontier retains a
+copy in all groups. This agrees with a recency failure mechanism but does
+not identify which groups determine the answer. Across the six prompts,
+both no-frontier and Safe total 235 intact-copy groups versus 193 for the
+frontier. The matched improvement from 2/6 to 6/6 is relative to the
+released policy, not every earlier variant.
+
+\subsection{Fresh keys: exact answers versus preserved rows}
+The final twelve use separate backgrounds beginning at offset 20480.
+Six prompts have length 512 and six length 1024. Each length covers
+10, 30, 50, 70 and 90 percent depth with a second 50 percent case.
+The cache budget depends on length: 448 and 896 survivors respectively.
+The original test-layer trace overlaps the old keys' background; it does
+not contain the new backgrounds. The failed pilot's additional twelve
+are also different from the final twelve.
+
+\tab{Fresh Safe answers and coverage over 48 groups per prompt.}{rrrrrrrrr}
+$N$ & Depth (\%) & Key & Reply & Mass & Peak & Safe & Both & None\\\midrule
+% BEGIN newkey
+512 & 10 & 2839 & 2839 & 38 & 36 & 35 & 6 & 0 \\
+512 & 30 & 1760 & 1760 & 32 & 31 & 30 & 6 & 0 \\
+512 & 50 & 0285 & 0285 & 38 & 38 & 37 & 4 & 0 \\
+512 & 70 & 9314 & 9314 & 35 & 34 & 33 & 4 & 0 \\
+512 & 90 & 6540 & 6540 & 48 & 48 & 48 & 36 & 0 \\
+512 & 50 & 5197 & 5197 & 36 & 34 & 34 & 3 & 0 \\
+1024 & 10 & 4078 & 4078 & 41 & 40 & 39 & 7 & 1 \\
+1024 & 30 & 8956 & 8956 & 37 & 34 & 35 & 4 & 0 \\
+1024 & 50 & 3671 & 3671 & 38 & 36 & 36 & 5 & 0 \\
+1024 & 70 & 0532 & 0532 & 38 & 35 & 36 & 2 & 0 \\
+1024 & 90 & 7418 & 7418 & 34 & 29 & 30 & 3 & 0 \\
+1024 & 50 & 6295 & 6295 & 40 & 37 & 38 & 4 & 0 \\
+% END newkey
+\etab
+\note{Mass, Peak and Safe count groups keeping an intact copy. Both
+requires all eight digit rows in Safe; None means none of the eight.
+Groups with partial copies need not contribute to either last column.}
+
+\lead{An audit of the mechanism.}We recomputed coverage using the
+folded prompt trace and the physical position tensors from v0.2.0.
+The tokenized clue is checked at the recorded insertion and both occurrences
+of the four digit IDs are located inside it. Each layer-head pair yields
+an eight-bit presence mask. These masks are recorded before the question,
+not after further pruning. Score-only counterfactuals use identical
+candidates, endpoints and budgets and the same causal probabilities.
+No counterfactual was used to refit the policy.
+
+Out of $12\cdot48=576$ group-prompt pairs, mass alone retains a complete
+copy in 455, adding peak in 432, and the full rule in 431. For key 4078
+the group at layer 7, physical head 0 (zero based), retains no digit.
+A correct answer can coexist with missing digits in some groups. Nineteen
+groups have an intact copy on every fresh success; this does not establish
+that any named group is necessary. Relative to mass, Safe loses 46 intact
+cases and gains 22, increases double coverage from 55 to 84, and reduces
+empty masks from 7 to 1. Historical mass retains 242/288 versus Safe's 235.
+
+\claim{All six evaluated methods score 12/12. K+CPU did not run this test.
+The second copy at position 460 in a 512-token, 90\% case is inside the
+recent window. No superiority follows.}
+
+\subsection{Independent-query attention error}
+For each split, capture one real 8208-token forward at layers 0, 11 and
+23. The test trace starts at 0; the validation trace starts at 9216.
+At each length $N$, the next 16 rotated queries independently attend
+only the prefix of length $N$, without intervening keys. The reference
+uses FP64 softmax and value product on FP32 activations. Restore the
+value gauge before averaging squared differences over output coordinates,
+heads and queries, then average the three layers equally. Prefixes are
+nested. K+CPU and KIVI4 have identical prefill MSE in every cell.
+
+\tab{Matched test trace. Coordinate MSE, lower is better.}{rrrrrrr}
+$N$ & FP16 & Naive4 & KIVI4 & H2O & Geom4 & Safe\\\midrule
+% BEGIN test
+512 & 7.277293e-08 & 0.008572605 & 0.00148035 & 0.03512462 & 0.001035956 & 0.001022419 \\
+2048 & 3.691085e-08 & 0.008017317 & 0.0004537871 & 0.01588803 & 0.0003876348 & 0.0009042457 \\
+4096 & 2.341335e-08 & 0.002870329 & 0.0003351775 & 0.009941644 & 0.0002950083 & 0.0007145131 \\
+8192 & 3.361139e-08 & 0.009411576 & 0.0009585157 & 0.01956326 & 0.0004520981 & 0.001506968 \\
+% END test
+\etab
+\tab{Separate validation trace, identical probe protocol.}{rrrrrrr}
+$N$ & FP16 & Naive4 & KIVI4 & H2O & Geom4 & Safe\\\midrule
+% BEGIN val
+512 & 4.408428e-08 & 0.006529269 & 0.0007402562 & 0.01364582 & 0.0004394912 & 0.0004438939 \\
+2048 & 4.379707e-08 & 0.007403435 & 0.0006570392 & 0.01746764 & 0.0004121435 & 0.001398742 \\
+4096 & 3.347794e-08 & 0.005908547 & 0.0007537252 & 0.01511271 & 0.0004968501 & 0.0005370618 \\
+8192 & 8.838131e-08 & 0.009655229 & 0.001651629 & 0.01679816 & 0.0005972926 & 0.0009427083 \\
+% END val
+\etab
+
+\tab{Earlier validation and failed pilot. Last two columns are pilot Safe.}{rrrrrrr}
+$N$ & KIVI4 & Geom4 & Old & Old at naive bytes & Test S & Val S\\\midrule
+% BEGIN earlier
+512 & 0.0009583743 & 0.0005904845 & 0.0006365389 & 0.001733439 & 0.008098981 & 0.002464582 \\
+2048 & 0.0005350065 & 0.0004195368 & 0.0004955483 & 0.0008406148 & 0.0005229406 & 0.0005845616 \\
+4096 & 0.001524537 & 0.0008426892 & 0.001046919 & 0.001712415 & 0.0002778284 & 0.00123364 \\
+8192 & 0.001074914 & 0.001329766 & 0.0009811539 & 0.00146825 & 0.001451317 & 0.002491681 \\
+% END earlier
+\etab
+
+\lead{Contrary evidence.}The holdout and failed validation records agree
+exactly on 36 common Naive4, KIVI4 and Geom4 layer cells across five
+quality fields. They count once. Both lack an explicit offset: zero is
+a replay hypothesis, not recovered provenance. After pilot feedback the
+final validation probe moved to 9216; the common source digest proves
+neither window location nor disjointness. At 8192 the earlier uncapped
+error rises 23.71\%; layer 23 moves from 0.00208727 to 0.00344823,
+outweighing two improvements. This precedes native decoding and does
+not depend on the eviction mix. There are 11/12 mean wins but only 2/3
+at 8192, and 9, 10 and 12 of 12 layer wins on test, early and later
+validation. At test 4096 only layer 11 improves. Repeated test baselines
+and nested prefixes are not additional trials.
+
+Geom4 has lower mean MSE than KIVI4 at 4/4 lengths on each final trace.
+At 8192, the KIVI4-to-Geom4 ratio is 2.120 on test and 2.765 on
+validation. Safe is better at 3/4 lengths on validation (losing at
+2048) but only 1/4 on test (winning at 512). These comparisons are
+neither per-head wins nor end-to-end PPL results at 8192 tokens.
+
+\tab{Regression MSE across versions and the no-frontier pilot.}{rrrrrr}
+$N$ & Pilot cap & Old cap & Safe & Geom4 v0.1 & Geom4 v0.2\\\midrule
+% BEGIN ablate
+512 & 0.00127949 & 0.00120051 & 0.00102242 & 0.00103596 & 0.00103596 \\
+2048 & 0.00104989 & 0.000404458 & 0.000904246 & 0.000387635 & 0.000387635 \\
+4096 & 0.000757465 & 0.000324442 & 0.000714513 & 0.000295008 & 0.000295008 \\
+8192 & 0.0016692 & 0.000420805 & 0.00150697 & 0.000452098 & 0.000452098 \\
+% END ablate
+\etab
+The change in capped error is large enough to reverse the ranking.
+The old frontier that failed four retrieval cases gives lower immediate
+test-probe error than Safe at all three longer lengths. Those probes
+are adjacent to the prefix, precisely the regime favored by a recent
+frontier. In contrast, Geom4's MSE is stable across implementations.
+This distinction is why we report both numerical replay and delayed
+questions.
+
+\subsection{Which component accounts for the reduction?}
+The original comparison changes sink layout, grid refinement, phase,
+gain and value map together. We replayed the frozen validation trace
+with the library one component at a time. Each row through the value
+map includes all preceding changes. The last row removes only the
+key/query gain, retaining phase and selected value maps. It is a
+post hoc diagnostic, not an alternative selected on validation.
+
+\tab{Component ladder, validation MSE.}{lrrrr}
+Recipe & 512 & 2048 & 4096 & 8192\\\midrule
+% BEGIN ladder
+KIVI4 & 0.0007402562 & 0.0006570392 & 0.0007537252 & 0.001651629 \\
++ sink split & 0.0006007237 & 0.000546173 & 0.000749881 & 0.0009709497 \\
++ refinement & 0.000525003 & 0.000422705 & 0.0006083884 & 0.000888727 \\
++ gain & 0.0004536164 & 0.0004217732 & 0.0005947114 & 0.0008853146 \\
++ phase & 0.0004935255 & 0.0004303501 & 0.0005083199 & 0.0006273804 \\
++ value map & 0.0004394912 & 0.0004121435 & 0.0004968501 & 0.0005972926 \\
+Full without gain & 0.0004373099 & 0.0004184655 & 0.0005007418 & 0.0005886386 \\
+% END ladder
+\etab
+At 8192, moving four of the 32 hot rows to the front changes which
+keys share endpoints and accounts for a substantial part of the drop.
+Refinement reduces all four means in this ordering. Adding phase worsens
+the first two and improves the last two. Adding the selected value maps
+reduces all four. Removing gain from the complete recipe improves 512
+and 8192 and worsens 2048 and 4096. These interactions refute a strict
+gain-only explanation. The ablation uses the layer replay fit, not a
+separate full-model fold for each variant. Sink split plus refinement
+accounts for 71.6, 95.7, 56.6 and 72.4 percent of the net drops in
+this order. Omitting gain improves 9/12 layer cells. Layer 23 selects
+balance/Hadamard here but Hadamard/Hadamard in the full model.
+
+\tab{Test: lost mass (\%) and individual Safe layer MSE.}{rrrrrr}
+$N$ & H2O & Safe & Layer 0 & Layer 11 & Layer 23\\\midrule
+% BEGIN losttest
+512 & 28.8674 & 1.8933 & 3.01701e-06 & 0.000902603 & 0.00216164 \\
+2048 & 36.5180 & 3.6604 & 4.71595e-06 & 0.00152978 & 0.00117824 \\
+4096 & 34.0163 & 4.2302 & 4.46807e-06 & 0.00108837 & 0.0010507 \\
+8192 & 36.3805 & 5.1152 & 1.13835e-05 & 0.00069192 & 0.0038176 \\
+% END losttest
+\etab
+\tab{Validation: lost mass (\%) and individual Safe layer MSE.}{rrrrrr}
+$N$ & H2O & Safe & Layer 0 & Layer 11 & Layer 23\\\midrule
+% BEGIN lostval
+512 & 24.1041 & 1.9903 & 3.08334e-06 & 7.63255e-05 & 0.00125227 \\
+2048 & 32.8508 & 3.8181 & 4.23889e-06 & 0.000684604 & 0.00350738 \\
+4096 & 31.3966 & 3.1940 & 4.61161e-06 & 7.97067e-05 & 0.00152687 \\
+8192 & 35.7410 & 3.8216 & 4.03901e-06 & 0.000923494 & 0.00190059 \\
+% END lostval
+\etab
+The reference mass missing from stored positions estimates the average
+$\eta$ in (11). The near-equal validation losses of mass at 2048 and
+8192 coexist with quite different layer-23 errors. A mean mass is not
+a worst-query certificate: the nonlinear term $-\log(1-\eta)$ must
+be evaluated before averaging, and value separation matters too.
+
+\subsection{Allocated bytes and the cost of dense scratch}
+The accounting walks retained tensor storage, deduplicating views by
+storage address. It includes codes, endpoints, hot windows, slack, score
+and position tensors, pending tensors and native scratch. It excludes
+weights, transient work, Python overhead and allocator reservations.
+Process peak RSS cannot be assigned to one cache.
+
+\tab{One layer, matched prefix. Ratios use FP16 at the same $N$.}{rlrrrrrrr}
+& & \multicolumn{2}{c}{Kept} & \multicolumn{2}{c}{Prefill bytes} &
+\multicolumn{2}{c}{Ratio} & After 16\\
+$N$ & Method & Old & New & Old & New & Old & New & New bytes\\\midrule
+% BEGIN bytes
+512 & KIVI4 & 512 & 512 & 93184 & 93184 & 2.81 & 2.81 & 101376 \\
+512 & Geom4 & 512 & 512 & 93184 & 109572 & 2.81 & 2.39 & 666628 \\
+512 & Safe & 448 & 448 & 90112 & 91904 & 2.91 & 2.85 & 94656 \\
+2048 & KIVI4 & 2048 & 2048 & 338944 & 338944 & 3.09 & 3.09 & 347136 \\
+2048 & Geom4 & 2048 & 2048 & 338944 & 355332 & 3.09 & 2.95 & 2485252 \\
+2048 & Safe & 1856 & 1792 & 337920 & 333824 & 3.10 & 3.14 & 336576 \\
+4096 & KIVI4 & 4096 & 4096 & 666624 & 666624 & 3.15 & 3.15 & 674816 \\
+4096 & Geom4 & 4096 & 4096 & 666624 & 683012 & 3.15 & 3.07 & 4910084 \\
+4096 & Safe & 3712 & 3616 & 664576 & 662144 & 3.16 & 3.17 & 664896 \\
+8192 & KIVI4 & 8192 & 8192 & 1321984 & 1321984 & 3.17 & 3.17 & 1330176 \\
+8192 & Geom4 & 8192 & 8192 & 1321984 & 1338372 & 3.17 & 3.13 & 9759748 \\
+8192 & Safe & 7424 & 7264 & 1317888 & 1318784 & 3.18 & 3.18 & 1321536 \\
+% END bytes
+\etab
+At an aligned prefix Geom4 allocates $160(N-32)+512\cdot64+4$ bytes.
+The last four bytes are two FP16 reduction scalars. It therefore delivers
+$3.13\times$ at 8192 versus $3.17\times$ for the previous layout; these
+are not the endpoints of the v0.2 length sweep. Charging one layer for
+the entire shared workspace adds $1024(N+32)$ after the first single
+step. At 8192 this makes the single-layer allocation exceed FP16. In
+the full model that workspace is charged once across 24 layers.
+
+\tab{Cold full model: retained bytes and wall ms per token.}{lrrrr}
+Method & After 512 & After 768 & Prefill & Serial mean / median\\\midrule
+% BEGIN memory
+FP16 & 6291456 & 9437184 & 5.441 & 101.36 / 63.05 \\
+Naive4 & 1959936 & 2795520 & 5.773 & 114.71 / 72.08 \\
+KIVI4 & 2236416 & 3219456 & 2.955 & 90.95 / 87.00 \\
+H2O & 2230272 & 2230272 & 5.657 & 128.90 / 84.11 \\
+K+CPU & 2629728 & 4169824 & 2.806 & 87.12 / 78.29 \\
+Geom4 & 2629728 & 4169824 & 4.968 & 833.41 / 60.30 \\
+Safe & 2205696 & 2205696 & 2.498 & 66.12 / 56.24 \\
+% END memory
+\etab
+For Safe, prefill uses $416\cdot180+32\cdot532=91904$ bytes per layer
+at 512. After 16 single steps the live count is 432 with 48 hot rows.
+Fewer rows can cost more bytes. For the bridge the final chunks do not
+force a workspace resize; another single step may do so.
+At 768 the measured difference is $4{,}169{,}824/3{,}219{,}456-1=29.5\%$
+(2.26 versus 2.93 times compression). Safe can reach 102,636 bytes
+per layer at singleton 31, above $B_{512}=93{,}184$ on 18 of 32 steps.
+A conservative aligned ceiling subtracts
+$\max(0,31(512+p)-32(c+p))$ before flooring, for policy bytes $p$ and
+packed row bytes $c$. At residue 31 the extra hot rows replace a cold
+tile; all smaller nonzero residues cost less. This bounds retained
+payload at dense singleton cycles, not transient allocations.
+
+\subsection{Decode latency and the heavy tail}
+The principal comparison interleaves three methods over two 64-step
+continuations starting after 512-token prefills at offsets 0 and 2048.
+All methods see identical tokens; order rotates each step and reverses
+on passage two. Models share read-only non-attention weights. Attention
+modules and caches are separate. Each of the 128 calls per method
+includes cache work and logits. No samples are removed.
+
+\tab{Serial ms/token. Edge: steps 32 and 64; CPU: process time.}{lrrrrrrr}
+Method & Mean & Median & P95 & Max & Edge & Other & CPU mean / med.\\\midrule
+% BEGIN speed
+KIVI4 & 158.66 & 55.55 & 210.89 & 4137.78 & 86.35 & 160.99 & 74.55 / 43.13 \\
+K+CPU & 110.55 & 52.68 & 176.87 & 5371.83 & 76.35 & 111.65 & 54.00 / 37.55 \\
+Geom4 & 131.39 & 56.04 & 131.49 & 2926.59 & 92.75 & 132.64 & 60.96 / 37.30 \\
+% END speed
+\etab
+\note{Nearest-rank P95. Edge and Other are means over 4 and 124 calls,
+respectively. K+CPU and Geom4 both use the exact dense bridge here.}
+
+\tab{Tail concentration and the separate low-scratch pilot.}{lrrrrr}
+Method & Mean 0 & Mean 2048 & $>1$ s & Time share (\%) & Pilot mean / med.\\\midrule
+% BEGIN tails
+KIVI4 & 62.70 & 254.62 & 3 & 54.30 & 43.25 / 41.13 \\
+K+CPU & 59.68 & 161.42 & 1 & 37.96 & 45.95 / 43.34 \\
+Geom4 & 59.53 & 203.26 & 4 & 54.04 & 46.76 / 43.56 \\
+% END tails
+\etab
+\note{Time share is the percentage of wall time in calls over one second.
+In the pilot only K+CPU and Geom4 use scale folding. The pilot Geom4
+matched PPL was 7.86227. Comparisons across runs are uncontrolled.}
+
+Geom4 has lower mean latency than standard KIVI4 but higher median.
+K+CPU is faster on both summaries. More than half the elapsed time for
+Geom4 comes from four calls. The ordering of per-passage means and the
+gap between process and wall time caution against extrapolation. Host
+load was uncontrolled; the benchmark report notes one-minute load
+averages above 200. The cause of individual pauses is unknown.
+
+\tab{Short sequential runs. Mean / median and maxima in ms.}{lrrrr}
+Method & Old matched & New matched & New max & Cold max\\\midrule
+% BEGIN stall
+FP16 & 69.00 / 65.33 & 60.20 / 58.31 & 114.64 & 1236.41 \\
+Naive4 & 90.03 / 85.65 & 75.66 / 73.99 & 131.52 & 1246.04 \\
+KIVI4 & 77.83 / 72.40 & 298.70 / 95.79 & 3096.52 & 207.53 \\
+H2O & 49.05 / 48.11 & 90.11 / 79.37 & 205.38 & 1281.31 \\
+K+CPU & -- & 79.63 / 72.47 & 236.45 & 173.12 \\
+Geom4 & 105.57 / 55.65 & 1691.45 / 68.83 & 11502.02 & 8143.23 \\
+Safe & 67.46 / 62.28 & 121.68 / 52.31 & 2186.81 & 154.30 \\
+% END stall
+\etab
+Only the first 16 serial calls per passage enter these short-run summaries.
+They do not reach the first aligned tile crossing. Their stalls cannot
+be explained solely by tile promotion.
+
+\subsection{Layer time, numerical parity and reproducibility}
+\tab{Validation single-query layer time, mean / median ms.}{rrrrr}
+$N$ & KIVI4 & K+CPU & Geom4 & Safe\\\midrule
+% BEGIN layer_ms
+512 & 0.7586 / 0.5873 & 0.4696 / 0.2967 & 0.2968 / 0.2415 & 0.9687 / 0.5917 \\
+2048 & 1.8622 / 1.5543 & 0.8188 / 0.5225 & 0.7265 / 0.4428 & 2.4817 / 1.3792 \\
+4096 & 4.5370 / 4.0963 & 1.0445 / 0.7275 & 1.6532 / 1.2589 & 4.8287 / 2.9148 \\
+8192 & 7.9479 / 7.1186 & 1.9131 / 1.5213 & 1.6391 / 1.4581 & 21.6591 / 6.2829 \\
+% END layer_ms
+\etab
+The 48 calls per cell comprise 16 steps at each of three layers, starting
+from aligned lengths. They include attention and cache update but not the
+projection layers. They follow the independent probes and now include
+the current token in attention. Safe's cost includes scoring and possible
+repacking. Its 8192 mean is much larger than its median. It would be
+misleading to multiply the fastest single-layer measurement by 24 and
+call it model latency.
+
+\lead{What is bit-exact?}The bridge's first single-query output has
+maximum absolute difference zero against materialized SDPA in both
+layer replays. The CPU unit cases exercise nibble
+round trips, rotary compatibility, fold guards, partial tiles, growth,
+beam reordering, scoring, masked chunks, native dispatch and restoration.
+Equality tests compare the preallocated store with the same codec under
+the same update partition, and the exact bridge with its dense reference.
+Scale-folded native attention is tested with tolerances. No test claims
+that four-bit inference reproduces FP16 logits bit for bit.
+
+\lead{Audit levels.}The accompanying verifier computes all empirical
+table rows from archived records, checks source hashes and the selected
+objective, and compares the rows to the source of this paper. Its numeric
+mode exercises twelve executable output mutations (including a recompiled
+C high lane and both removal and reversal of SSE acceptance), six record
+tamper cases, unit tests and raw-trace recomputation. Failure to compile
+does not count. The digest seal detects edits but is not an independent
+signature. The legacy optional replay uses archived logic with editorial
+changes only. The two old engines and failed pilot are reaggregations.
+
+
+\tab{Other historical test points: MSE by length, then bytes at 8192.}{lrrrrr}
+Method & 512 & 2048 & 4096 & 8192 & Bytes\\\midrule
+% BEGIN rates
+KIVI2 & 0.0314969 & 0.0217414 & 0.0196316 & 0.0277442 & 799744 \\
+Mixed & 0.0122933 & 0.0117411 & 0.0049533 & 0.00600921 & 1060864 \\
+RawOwn4 & 0.00270505 & 0.000917228 & 0.000541959 & 0.00129287 & 1453056 \\
+HybridH & 0.0893832 & 0.0559738 & 0.0364434 & 0.0747217 & 408192 \\
+% END rates
+\etab
+
+These unequal-rate points are not held-out model comparisons. Mixed
+uses sensitivity-ranked bit upgrades; RawOwn4 uses a ridge-selected
+post-rotation decoder and HybridH a rank-16 decoder. The greedy
+cumulative deletion routine is a small oracle diagnostic only.
+
+\section{New CPU controls: what changes the decision?}
+\subsection{Fixed windows and a factorial comparison}
+Before running the new comparison we fixed offsets and candidates in
+executable code. This is an internal freeze following the historical
+failures, not an external preregistration. No new selection on evaluation
+loss was made. We use the same checkpoint and WikiText sources, binding
+configuration, tokenizer, assets and little-endian token streams. Training
+is the same 512 plus 512 split. All 24 layers now use actual projection
+Grams. The 15 refined calibration tiles start after four sinks and the
+phase map stays fixed across factorial cells, including zero-sink cells.
+The default divides each column by its norm. Explicit gain remains
+available as a control. Endpoints, inverse maps and the number of hot
+rows are held fixed in design, not their numerical contents.
+
+The first two validation starts are diagnostic. Five further windows of
+8208 tokens do not overlap each other or those two runs. The 16 probes
+per length share a prefix. We report unweighted layer means; relative
+error averages the layerwise ratio of Frobenius norms. Projected error
+applies the original output block to the concatenated head residual,
+not the rest of the network. Full uses both key factors and selected V;
+Unit removes gain. Scalar uses only split and refinement. All pay
+$B_N$ in dynamic KV cache tensors with the same block decoder.
+
+\lead{What the bytes count.}In Tables 22--24 the sweep and cohort
+(\texttt{sizes()}) count cache tensors, including policy state, not
+process memory. Start and End in Table 24 are dynamic KV cache bytes.
+Cache-owned codec maps count when present. We report
+immutable external gauges separately, once per distinct storage, not
+per request. Unfused Unit or Full uses two FP64 maps of shape
+$2\times64\times64$: 131,072 bytes per layer or 3,145,728 over 24.
+The expanded identity pair shares one 32,768-byte base per layer.
+Settings share maps too: all 25 together use 393,216 bytes per layer
+(9,437,184 total). Folding needs no separate map at inference.
+
+\tab{All layers, 8192. MSE $\times10^6$; final three columns for Unit.}{rrrrrrrr}
+Start & K & Scalar & Unit & Full & Relative & Projected & Wins/24\\\midrule
+% BEGIN sweep
+0 & 667.31 & 374.55 & 386.84 & 401.66 & 0.0494 & 148.532 & 22 \\
+9216 & 713.15 & 325.75 & 338.37 & 339.92 & 0.0489 & 146.519 & 22 \\
+18432 & 626.30 & 280.76 & 275.72 & 273.70 & 0.0531 & 122.912 & 22 \\
+26640 & 965.97 & 543.61 & 520.42 & 505.04 & 0.0607 & 192.429 & 22 \\
+34848 & 550.50 & 276.78 & 283.01 & 279.72 & 0.0440 & 112.344 & 22 \\
+43056 & 705.10 & 360.93 & 350.70 & 340.16 & 0.0501 & 143.189 & 23 \\
+51264 & 506.25 & 177.47 & 185.54 & 187.82 & 0.0401 & 79.727 & 22 \\
+% END sweep
+\etab
+
+At 8192 on the five new windows, K, Scalar, Unit and Full average
+670.82, 327.91, 323.08 and 317.29 in these units. Unit loses to Scalar on two of
+five. At 4096 their means are 254.15 and 243.32: the direction reverses.
+Raw MSE can underweight low-energy layers. All per-query errors and
+layerwise relative and projected errors are retained, including losses.
+
+\tab{Mean MSE change (\%). Unit vs Scalar at left; Full vs Unit at right.}{rrrrrrrrr}
+Start & 512 & 2048 & 4096 & 8192 & 512 & 2048 & 4096 & 8192\\\midrule
+% BEGIN contrast
+0 & +5.69 & +2.93 & -6.30 & +3.28 & -1.62 & -8.61 & -0.91 & +3.83 \\
+9216 & +0.50 & +60.79 & -6.59 & +3.88 & +8.02 & +2.72 & -4.59 & +0.46 \\
+18432 & -9.04 & -7.99 & -9.31 & -1.79 & +3.86 & +0.45 & -5.50 & -0.73 \\
+26640 & -15.48 & +4.54 & +10.93 & -4.27 & +0.64 & -1.55 & -3.53 & -2.95 \\
+34848 & +12.61 & +14.27 & +23.06 & +2.25 & -0.85 & +3.07 & +2.06 & -1.16 \\
+43056 & +4.68 & -20.83 & +7.31 & -2.83 & -2.75 & +1.31 & +1.68 & -3.01 \\
+51264 & -0.71 & -7.93 & -7.34 & +4.54 & +0.50 & +3.02 & +0.13 & +1.23 \\
+% END contrast
+\etab
+
+Positive entries are regressions. On the five new windows Unit improves
+over Scalar in 11/20 cells, and adding gain improves Unit in 9/20.
+Each comparison uses the unrounded mean over 24 layers at one length
+and start.
+At the later historical start, Unit costs 60.79\% over Scalar at 2048.
+Neither the layer set nor the maps match the historical three-layer
+probe: improvement at start zero does not retract the old reversal.
+
+\begin{center}
+\begin{minipage}{.95\linewidth}
+\small\sffamily
+\newcommand{\barrow}[3]{\makebox[6em][l]{#1}\textcolor{#2}{\rule{#3pt}{6pt}}\par}
+\barrow{K}{muted}{313.15}
+\barrow{Split}{ink}{150.56}
+\barrow{Refine}{muted}{350.41}
+\barrow{Scalar}{ink}{140.38}
+\barrow{Unit}{deep}{137.86}
+\barrow{Full}{deep}{136.85}
+\note{Figure 2. Offset 18432, 8192 tokens, 24-layer mean MSE. Common zero;
+each point of bar length denotes two millionths. Refinement alone hurts,
+yet it helps after moving the tile boundary.}
+\end{minipage}
+\end{center}
+Here we cross split and refinement, phase and gain, and identity,
+Hadamard, balanced and selected V ($2^4\cdot4$ cells per layer).
+Under split and refinement, identity V gives 280.76 with neither key
+factor, 263.14 with gain alone, 284.47 with phase alone and 282.44
+with both. With both, the remaining V choices score 271.66, 275.38
+and 273.70. Hadamard beats selection on this window. Split alone has
+worse coordinate error but better projected error than Scalar
+(122.80 versus 154.07). These are not additive effects.
+
+\subsection{End-to-end continuation under a common schedule}
+Use eight separated test starts $32768+2048j$, $0\le j<8$.
+A full causal prefill of 512 is shared; each variant then computes
+its own states and scores 256 labels (relative positions 513--768)
+in eight updates of 32. Positionwise projections and MLPs batch
+independent settings and positions. Attention updates remain causal
+within each layer. We apply the projection-aware maps after rotation
+and undo them before output projection, algebraically equivalent to
+folding but not necessarily bitwise identical. This measures model
+loss, not the latency of an in-place fold. The common map fit including
+capture took 3.455 seconds here; fixed controls need not incur that cost.
+
+Phase and Gain use one key factor and identity V. Had and Balance
+replace selected V with a fixed choice. The four No rows remove one
+component of Full; Unit is the fifth removal. Split and Refine each
+modify only one aspect of K. FP denotes FP16 storage. Policy variants
+use Unit maps with eight sinks, 64 recent, 24 residual and a common
+448 cap at 512 except for the layer redistribution below. Off and Front reimplement the old scoring rules
+with matched endpoints (not the old layouts); Front uses 64.
+Mass is compact INT4 plus cumulative H2O. Peak and Guard add just
+one of the Safe terms. Stream keeps sinks plus the latest remaining
+rows, preserving original rotated positions. It stores a time score
+for layout parity. Snap pools causal mass over the last 32 prompt
+queries with width-five max pooling, then adds new chunk mass.
+Pyramid gives one extra page to the first half of layers and takes one
+from the second half using Snap scores. Total capacity is unchanged.
+
+
+\tab{Continuation, retained bytes and hits. Last columns out of 4 and 2.}{lrrrrrrrr}
+Method & PPL & $\Delta$ & Low & High & Start & End & 4K & 8K\\\midrule
+% BEGIN cohort
+FP & 15.4885 & -0.00267 & -0.01036 & +0.00488 & 6291456 & 9437184 & 4 & 2 \\
+K & 15.5300 & +0.00000 & +0.00000 & +0.00000 & 2236416 & 3219456 & 4 & 2 \\
+Split & 15.5012 & -0.00186 & -0.00907 & +0.00491 & 2236416 & 3219456 & 4 & 2 \\
+Refine & 15.5315 & +0.00010 & -0.00339 & +0.00339 & 2236416 & 3219456 & 4 & 2 \\
+Scalar & 15.5372 & +0.00046 & -0.00773 & +0.00812 & 2236416 & 3219456 & 4 & 2 \\
+Phase & 15.5316 & +0.00010 & -0.00760 & +0.00797 & 2236416 & 3219456 & 4 & 1 \\
+Gain & 15.5311 & +0.00007 & -0.00821 & +0.00777 & 2236416 & 3219456 & 4 & 2 \\
+Full & 15.4992 & -0.00199 & -0.01025 & +0.00650 & 2236416 & 3219456 & 4 & 1 \\
+Unit & 15.5114 & -0.00120 & -0.01001 & +0.00808 & 2236416 & 3219456 & 4 & 1 \\
+Had & 15.4789 & -0.00330 & -0.01100 & +0.00452 & 2236416 & 3219456 & 4 & 1 \\
+Balance & 15.4908 & -0.00252 & -0.01000 & +0.00524 & 2236416 & 3219456 & 4 & 1 \\
+NoSplit & 15.5532 & +0.00149 & -0.00874 & +0.01274 & 2236416 & 3219456 & 4 & 1 \\
+NoRefine & 15.4949 & -0.00226 & -0.01098 & +0.00695 & 2236416 & 3219456 & 4 & 1 \\
+NoPhase & 15.5158 & -0.00092 & -0.00930 & +0.00688 & 2236416 & 3219456 & 4 & 2 \\
+NoValue & 15.5215 & -0.00055 & -0.00817 & +0.00686 & 2236416 & 3219456 & 4 & 1 \\
+Off & 15.7766 & +0.00000 & +0.00000 & +0.00000 & 2162688 & 2162688 & 4 & 2 \\
+Front & 15.6917 & -0.00540 & -0.01470 & +0.00440 & 2162688 & 2162688 & 3 & 1 \\
+Mass & 15.7907 & +0.00089 & -0.00588 & +0.00740 & 2162688 & 2162688 & 3 & 1 \\
+Peak & 15.7515 & -0.00159 & -0.00578 & +0.00337 & 2205696 & 2205696 & 4 & 2 \\
+Guard & 15.7718 & -0.00031 & -0.00691 & +0.00616 & 2205696 & 2205696 & 4 & 2 \\
+Safe & 15.6866 & -0.00572 & -0.01225 & +0.00005 & 2205696 & 2205696 & 3 & 2 \\
+Stream & 16.0208 & +0.01536 & -0.00451 & +0.03410 & 2162688 & 2162688 & 3 & 2 \\
+Snap & 15.8849 & +0.00684 & -0.01202 & +0.02755 & 2162688 & 2162688 & 1 & 1 \\
+Pyramid & 15.8926 & +0.00733 & -0.00939 & +0.02569 & 2162688 & 2162688 & 1 & 1 \\
+Quest & 15.5785 & +0.00312 & -0.00758 & +0.01617 & 2236416 & 5382144 & 4 & 1 \\
+% END cohort
+\etab
+
+The signed change is nats per label against K for uncapped and Quest
+rows and against Off for the nine permanent policies. Intervals use
+10,000 paired passage bootstrap resamples (seed 7245); they describe
+window variation, not independent articles or simultaneous inference.
+The archive holds each label loss. A cheap fixed Hadamard is competitive
+with Full. Removing gain does not always help. Safe reverses its
+historical loss ordering against Off on this schedule, with extra state;
+that does not establish the need for both added terms. The Safe minus Off interval spans zero, as do all of these marginal contrasts.
+
+\subsection{Single-copy questions after repeated pruning}
+At test starts 52000, 57000, 62000, 67000, 72000 and 82000 the new
+prompts contain a single designated four-digit sequence at approximately
+10, 50, 80, 30, 20 and 70 percent depth, respectively. Locker and room
+codes distract at 40 and 90 percent. After prefill feed 96 more natural
+tokens in three 32-token updates, then the question. Generate six greedy
+tokens and score the first response reaching four characters after left stripping,
+retaining leading zeros. Repeated updates include all causal new rows
+before each prune. The question is never used in prefill scoring.
+
+\tab{Intact copies across 288 physical groups; hit bits in prompt order.}{lrrrrrrr}
+Method & Prompt & +32 & +64 & +96 & Question & Final & Hits\\\midrule
+% BEGIN survive
+Off & 194 & 191 & 187 & 184 & 184 & 180 & 111111 \\
+Front & 224 & 223 & 220 & 218 & 218 & 218 & 111001 \\
+Mass & 190 & 186 & 183 & 181 & 179 & 173 & 101101 \\
+Peak & 187 & 184 & 177 & 175 & 175 & 170 & 111111 \\
+Guard & 192 & 190 & 188 & 186 & 184 & 179 & 111111 \\
+Safe & 191 & 187 & 184 & 179 & 177 & 174 & 101111 \\
+Stream & 240 & 240 & 240 & 240 & 240 & 240 & 011111 \\
+Snap & 213 & 213 & 209 & 207 & 207 & 206 & 010001 \\
+Pyramid & 212 & 212 & 207 & 205 & 205 & 204 & 010001 \\
+Quest & 288 & 288 & 288 & 288 & 288 & 288 & 111101 \\
+% END survive
+\etab
+
+The final mask follows the call predicting token six. The record also
+includes all intermediate masks. Quest counts resident positions, not
+query-specific reads. Shared prefill has already propagated information;
+storage, access and generated digits answer different questions.
+At 50 percent on the second prompt both Safe and Mass return the locker
+code 8932 instead of 0493. At the first 8192-token prompt K, Scalar,
+Off and Safe answer 5081; Full, Unit, Mass, Snap and Quest give 2107.
+All settings answer 1654 on the last 8192-token prompt. Off, Peak and
+Guard score 6/6, Safe 5/6 and Mass 4/6. Off also retains 180 complete
+groups at the final call versus Safe's 174. Thus even an uncapped
+quantized prefill can fail, and aggregate mask counts need not rank
+answer quality. Six prompts cannot identify causal heads.
+
+\subsection{Resident bytes versus active pages}
+Quest \cite{quest} motivates a different contract: retain access to
+backing pages. Our local variant uses channel endpoints already present
+in each INT4 key tile. For each page compute
+$\max_h\sum_j\max(q_{hj}l_j,q_{hj}u_j)$ within a sharing group, an
+upper score proxy before the common normalization. Pin page zero and
+the hot tail. Gather selected packed pages before decoding. Rank on the
+first query of each update, never a later one. For model continuations
+we leave new rows in an additional FP16 tail, not in the prefill budget;
+the growth to 5,382,144 bytes is a real disadvantage.
+
+We bundle a separate fixed trace: layer 11, test offset 104448, 2176
+positions cast to FP16 then promoted. For each of 16 following queries
+use a fresh ranking on the same prefix. The reference uses FP64.
+Delete measures only removal with original rows; Distort compares
+decoded against exact survivors. Cross terms prevent adding the two.
+Neither includes altered future hidden states. Times include build
+or query read and SDPA, not reference diagnostics.
+
+\tab{2048 prefix, 338944-byte ceiling. Errors in thousandths; times in ms.}{lrrrrrrrr}
+Method & Read & Held & Lost \% & Delete & Distort & MSE & Build & Read ms\\\midrule
+% BEGIN pages
+Off & 1856 & 337920 & 2.543 & 1.5670 & 1.0590 & 2.7339 & 1110.91 & 2.147 \\
+Front & 1856 & 337920 & 0.491 & 0.0695 & 1.3314 & 1.3759 & 1456.36 & 3.979 \\
+Mass & 1856 & 337920 & 2.498 & 1.5627 & 1.1665 & 2.7144 & 523.89 & 4.155 \\
+Peak & 1792 & 333824 & 2.816 & 1.5977 & 0.8632 & 2.5183 & 480.39 & 3.829 \\
+Guard & 1792 & 333824 & 3.100 & 2.1904 & 0.9957 & 3.2993 & 520.42 & 5.999 \\
+Safe & 1792 & 333824 & 3.182 & 2.0756 & 0.9905 & 3.1404 & 530.77 & 3.511 \\
+Stream & 1856 & 337920 & 0.981 & 0.2425 & 1.3101 & 1.5663 & 51.97 & 3.888 \\
+Snap & 1856 & 337920 & 0.496 & 0.0861 & 1.2986 & 1.3864 & 53.30 & 3.042 \\
+Quest & 1792 & 338944 & 0.794 & 0.5430 & 1.6741 & 2.2116 & 27.47 & 3.668 \\
+% END pages
+\etab
+
+Quest scans 32,256 bytes of extrema already included in its backing.
+The logical read totals 302,080 bytes including selected data and hot rows
+when those extrema are reused. This is not hardware traffic. Our gather
+may load selected extrema again. At 2048 Safe loses to Mass and Front
+on total MSE under the byte ceiling (3.1404 versus 2.7144 and 1.3759
+in thousandths), despite lower Distort (0.9905 versus 1.1665 and
+1.3314). At equal rows (1792), Safe narrowly beats Mass on total MSE
+(3.1404 versus 3.1851). The archive crosses 512 and 2048 with
+a common row count, a common ceiling, and 75 percent ceilings for INT4
+and INT2. Full INT4 backing cannot fit the lower ceiling. Safe is
+INT4-only; its INT2 cell is excluded, not an observed failure.
+On the same probes the mean squared change of unrefined key logits
+under fixed nonbinary gain at 2048 is 0.001385 with half endpoints
+versus 0.0001074 with float endpoints. Finite arithmetic and ties still
+matter; neither is the ideal equivariance proposition.
+
+\subsection{Serial CPU replay and the cost of scratch}
+
+\tab{One layer, milliseconds; maximum retained bytes and process peak MB.}{lrrrrrrrrr}
+Path & Build & Mean & Med. & P95 & Max & CPU & Edge & Retained & RSS\\\midrule
+% BEGIN serial
+FP & 237.6 & 1.491 & 0.902 & 3.871 & 33.135 & 0.818 & 1.333 & 1114112 & 105.9 \\
+K & 206.8 & 2.601 & 2.213 & 5.488 & 19.069 & 1.307 & 2.623 & 370176 & 104.1 \\
+Bridge & 220.1 & 1.799 & 1.419 & 4.308 & 10.893 & 0.871 & 3.160 & 3053572 & 94.6 \\
+Exact & 218.3 & 1.732 & 1.265 & 4.441 & 10.612 & 0.854 & 4.233 & 3053572 & 121.2 \\
+Slim & 387.0 & 15.621 & 9.709 & 49.724 & 89.532 & 3.010 & 21.419 & 442376 & 125.6 \\
+Safe & 961.5 & 5.701 & 2.202 & 22.804 & 109.909 & 1.734 & 35.066 & 344556 & 351.6 \\
+Mass & 791.1 & 2.977 & 1.974 & 7.622 & 29.436 & 1.534 & 16.908 & 337392 & 347.8 \\
+Off & 2023.9 & 9.677 & 5.175 & 35.940 & 144.930 & 2.482 & 52.945 & 337392 & 559.8 \\
+% END serial
+\etab
+
+\tab{Run means, paired difference interval vs Bridge and one-minute loads.}{lrrrrrrrr}
+Path & Run 1 & Run 2 & Run 3 & Low & High & Load 1 & Load 2 & Load 3\\\midrule
+% BEGIN repeat
+FP & 1.435 & 1.149 & 1.888 & -0.689 & 0.374 & 91.9 & 90.7 & 97.8 \\
+K & 2.618 & 2.302 & 2.882 & 0.463 & 1.368 & 91.9 & 93.4 & 97.8 \\
+Bridge & 2.044 & 1.839 & 1.514 & 0.000 & 0.000 & 91.9 & 93.4 & 100.3 \\
+Exact & 1.862 & 1.591 & 1.743 & -0.247 & 0.229 & 91.9 & 97.8 & 100.3 \\
+Slim & 15.640 & 15.907 & 15.315 & 13.595 & 14.069 & 91.5 & 92.4 & 100.3 \\
+Safe & 3.686 & 2.725 & 10.693 & 0.886 & 9.179 & 91.5 & 92.4 & 100.3 \\
+Mass & 2.975 & 2.808 & 3.148 & 0.931 & 1.635 & 91.5 & 92.4 & 97.8 \\
+Off & 9.218 & 15.641 & 4.171 & 2.657 & 13.803 & 93.4 & 90.7 & 97.8 \\
+% END repeat
+\etab
+
+The host is a 12-core Apple M4 Pro with Apple Clang 17.0.0.
+The isolated unit is a fresh forkserver worker, not an isolated machine.
+Each worker warms up, builds a 2048-row prefix and advances 128 real
+singletons. Three rotated orders include a reversal. We retain every
+sample, reporting nearest-rank P95 and the full percentile bootstrap of
+the three paired run means. Edge means denote overflow steps for capped
+paths and multiples of 32 otherwise (FP has no promotions). The input is
+the same recorded layer for every path; Exact and Slim compare refined
+four-sink layouts on the exact and scale-folded kernels, not different
+projection maps. Bridge is preallocated K. Process high water includes
+imports, inputs, scratch and transient allocations. It is not a tensor
+sum. Per-step RSS samples can miss short-lived peaks. Build is cache
+ingest, not model time to first token. Scheduling and thermals are
+uncontrolled. The process CPU column helps expose preemption, but
+cannot turn a shared-host measurement into a deployment claim.
+One-minute load ranged from 90.7 to 100.3 at start, well above the
+core count. There are no one-second stalls here, but the interval for
+Exact minus Bridge spans zero. Slim cuts maximum retained bytes from
+3,053,572 to 442,376 yet increases mean wall time from 1.732 to 15.621
+ms. Safe peaks at 344,556 retained bytes versus 337,392 for Off; its
+third run costs nearly four times its second. These data rule out
+treating the small Exact difference as a demonstrated speedup.
+
+\section{Related work and limits of the comparison}
+\lead{Quantization.}KIVI \cite{kivi} motivates the key-channel and
+value-token asymmetry and the residual window. Our KIVI4 control uses
+four bits and FP16 endpoints; it is not a reproduction of the paper's
+two-bit hardware results. KVQuant \cite{kvquant} studies low-bit cache
+representations including pre-RoPE keys and outlier handling. Here we
+store rotated keys and use a projection change that can commute through
+RoPE. QuaRot \cite{quarot} uses function-preserving rotations and
+SpinQuant \cite{spin} learns rotations. RotateKV \cite{rotate} specifically
+targets KV outliers. CommVQ \cite{comm} exploits RoPE commutation for a
+vector codebook. Neither rotation nor commutation is new here. Our
+restricted plane scaling, phase search and value selection operate with
+ordinary scalar grids. We do not compare accuracy against those systems.
+
+\lead{Eviction.}H2O \cite{h2o} motivates accumulated heavy hitters and
+StreamingLLM \cite{sinks} motivates separating initial attention sinks
+from a recent window. SnapKV \cite{snap} uses prompt observations to
+identify important positions; PyramidKV \cite{pyramid} varies capacity
+across layers. Ada-KV \cite{ada} relates eviction error to adaptive head
+budgets. We instead use a common per-head budget, with a historical
+peak over sharing heads and a separate norm reservation. We do not claim
+optimal online selection. The known-query comparison in (12)--(13)
+makes explicit the price of spending slots on a required span.
+
+\lead{External validity.}Our controls implement the named mechanisms,
+not the original systems or their serving kernels. The primary cohort
+is one small checkpoint and one corpus. There is no bandwidth counter,
+accelerator test, multi-user serving result or assumption of concurrency
+safety. Long prompt answers do not measure free generation for 8192
+steps. Beam, padding and arbitrary position biases are outside this
+study.
+
+\section{Conclusion}
+The grid and the cost model both change the decision. Removing gain
+eliminates a parameter with no ideal channel-grid effect; phase and
+value mapping remain empirical choices. A shifted scalar grid is a
+strong baseline. A conservative memory plan must include score arrays,
+unfinished tiles, spare capacity, workspace and the distinction between
+reading fewer rows and storing fewer rows. The historical reversal,
+new single-copy failures and opposing window-level effects argue
+against a general accuracy, recall or latency guarantee.
+
+\begin{thebibliography}{99}
+\small
+\setlength{\itemsep}{0pt}
+\bibitem{bw} R. Bhatia, T. Jain and Y. Lim.
+On the Bures--Wasserstein distance between positive definite matrices.
+\emph{Expositiones Mathematicae}, 2019. arXiv:1712.01504.
+\bibitem{lim} Y. Lim and M. P\'alfia.
+Matrix power means and the Karcher mean.
+\emph{Journal of Functional Analysis}, 262(4), 2012.
+\bibitem{kivi} Z. Liu et al.
+KIVI: A tuning-free asymmetric 2bit quantization for KV cache.
+\emph{ICML}, 2024. arXiv:2402.02750.
+\bibitem{qwen} Qwen Team.
+Qwen2.5 technical report. arXiv:2412.15115, 2024.
+\bibitem{wiki} S. Merity, C. Xiong, J. Bradbury and R. Socher.
+Pointer sentinel mixture models. \emph{ICLR}, 2017. arXiv:1609.07843.
+\bibitem{kvquant} C. Hooper et al.
+KVQuant: Towards 10 million context length LLM inference with KV cache
+quantization. \emph{NeurIPS}, 2024. arXiv:2401.18079.
+\bibitem{quarot} S. Ashkboos et al.
+QuaRot: Outlier-free 4-bit inference in rotated LLMs.
+arXiv:2404.00456, 2024.
+\bibitem{spin} Z. Liu et al.
+SpinQuant: LLM quantization with learned rotations.
+\emph{ICLR}, 2025. arXiv:2405.16406.
+\bibitem{rotate} Z. Su et al.
+RotateKV: Accurate and robust 2-bit KV cache quantization for LLMs via
+outlier-aware adaptive rotations. arXiv:2501.16383, 2025.
+\bibitem{comm} J. Li et al.
+CommVQ: Commutative vector quantization for KV cache compression.
+arXiv:2506.18879, 2025.
+\bibitem{h2o} Z. Zhang et al.
+H$_2$O: Heavy-hitter oracle for efficient generative inference of large
+language models. \emph{NeurIPS}, 2023. arXiv:2306.14048.
+\bibitem{sinks} G. Xiao et al.
+Efficient streaming language models with attention sinks.
+\emph{ICLR}, 2024. arXiv:2309.17453.
+\bibitem{quest} J. Tang, Y. Zhao, K. Zhu, G. Xiao, B. Kasikci and S. Han.
+QUEST: Query-aware sparsity for efficient long-context LLM inference.
+\emph{ICML}, PMLR 235:47901--47911, 2024.
+\bibitem{snap} Y. Li et al.
+SnapKV: LLM knows what you are looking for before generation.
+arXiv:2404.14469, 2024.
+\bibitem{pyramid} Z. Cai et al.
+PyramidKV: Dynamic KV cache compression based on pyramidal information
+funneling. arXiv:2406.02069, 2024.
+\bibitem{ada} Y. Feng et al.
+Ada-KV: Optimizing KV cache eviction by adaptive budget allocation for
+efficient LLM inference. arXiv:2407.11550, 2024.
+\end{thebibliography}
+\end{document}

@@ -1,5 +1,4 @@
 {
-  "revision": "R2",
   "seeds": [
     137,
     239,
@@ -12,8 +11,8 @@
   ],
   "numpy": "2.5.5",
   "scipy": "1.18.1",
-  "source_sha256": "06a3b16e1d80fe0550abf9937673932d88780c2bbd2809605e0ab7ee50db6d7c",
-  "R1": {
+  "source_sha256": "07ad58ebd05c3fc0ade558ef169abb7556091bebfb16971e4eb220346512d096",
+  "slopes": {
     "paths": 96,
     "steps": 48,
     "rows": [
@@ -61923,7 +61922,7 @@
       }
     ]
   },
-  "R2": {
+  "fixation": {
     "T": 240,
     "runs_per_seed": 5000,
     "columns": [
@@ -64341,7 +64340,7 @@
       }
     ]
   },
-  "archive": {
+  "protocols": {
     "runs": 100000,
     "rows": [
       {
@@ -65201,7 +65200,7 @@
       ]
     }
   },
-  "R3": {
+  "signs": {
     "g": 6,
     "G": 8,
     "a": 1.0,

@@ -1,0 +1,2172 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=0.92in,top=0.88in,bottom=0.88in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\sech}{\operatorname{sech}}
+\newcommand{\soft}{\operatorname{softmax}}
+\newcommand{\argmax}{\operatorname{arg\,max}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\atthead}{Method & MSE 5 & MSE 10 & MSE 20 & Hit & Top & Mass & ms & Save\\\midrule}
+\newcommand{\attbegin}{\small\setlength{\tabcolsep}{3.0pt}\begin{tabular}{@{}lrrrrrrrr@{}}\toprule\atthead}
+\newcommand{\attend}{\bottomrule\end{tabular}}
+\newcommand{\starttab}[1]{\par\smallskip\small\begin{tabular}{#1}\toprule}
+\newcommand{\stoptab}{\bottomrule\end{tabular}}
+\setlength{\emergencystretch}{1.6em}
+\setlength{\parskip}{2pt}
+\setlength{\parindent}{1.2em}
+\raggedbottom
+\title{Sparse Reads and Expert Balance:\\
+What Does Binary Routing Add?}
+\author{Shuang (Yoyo) Wu \\ Bank of China}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+When does per-query structure justify its cost? We solve a finite
+tree minimax problem by conductance allocation, then distinguish
+that linear optimum from the ratio estimator used for attention.
+In a locked test on four newly trained byte models we replace
+attention in one layer, measure next-byte loss and charge every
+index build. At 128 and 256 frozen rows, two layers and two budgets,
+all strict policies meet a .02-nat loss limit but only one of eight
+settings also meets .01 head MSE. There a fixed cut gives .00419
+versus .00515 for adaptive depth. No sparse path earns its CPU cost;
+an alignment gate always falls back. Separately, soft contraction
+cannot ensure balanced hard dispatch. With equal controller searches
+and 20 new paired seeds, the three-step policy raises load variation
+by .07688 over one step (95 percent interval .05104 to .10273),
+exceeding a .03 materiality threshold. We report the decision tests,
+including when a simpler control suffices, rather than a speedup.
+\end{abstract}
+
+\section{What is being estimated?}
+Consider a read-only memory of keys and values. A dense read computes
+all query--key scores and combines every value. A sparse read has at
+least three prices: maintaining the index, finding a support and
+evaluating the supported sum. Matching only the last price can obscure
+the first two. It also leaves open whether maximizing retained mass
+is appropriate for the output metric.
+
+For example, suppose one topic has probability $0.6$ and contains
+many almost identical records, while another has probability $0.4$ and
+opposite values. If the largest individual scores all belong to the
+first topic, exact top-$k$ can return its value almost unchanged. One
+inspection in each topic, together with accurate topic probabilities,
+would suffice in the constant-value limit. If the two topics are
+unrelated to values, this argument has no force. Both cases matter to
+the design of retrieval systems.
+
+A related distinction appears in mixtures of experts (MoE).
+A probability model can assign positive mass everywhere and still route
+every token to the same two experts. Changing the temperature of a
+flat gate does not even change the ordering in exact arithmetic.
+Hierarchical gates can change rankings because different paths acquire
+different normalizers. We examine whether controlling feedback on
+each path also improves load balance.
+
+\paragraph{Contributions.}
+We give a finite, explicitly restricted instance of a prefix minimax
+problem. Its exact solution separates a heap of group marginals from
+a balanced schedule within each group. We connect that solution to a
+query-dependent variance calculation, and distinguish the resulting
+estimator from both the optimal linear proxy and ordinary truncated
+attention. We implement a second, independent use of the binary tree:
+a differentiable bounded-feedback gate, with sparse execution of the
+selected feed-forward networks. The controller fits retain dense causal attention. A separate
+intervention measures sparse inference inside longer byte models.
+
+
+\paragraph{Decision questions.}
+Does a query profile earn its cost over a fixed stratification?
+Can we detect when such sampling is inappropriate, including when
+only the values change? Separately, after a controller already sees
+dispatch counts, is there evidence for adding a cap and feedback?
+We specify access tiers and a paired decision rule rather than treating
+zero unused experts or fewer dot products as sufficient evidence.
+
+\section{Position relative to prior systems}
+Routing Transformers [2] group queries and keys by online clustering.
+Streaming attention with sinks [3] retains initial positions as well as
+a recent window. Multipole Attention [4] uses hierarchical key centroids
+and approximate contributions for less salient groups. These systems
+already motivate content-based indexing, multi-resolution summaries and
+positional retention. Our comparisons are local controls for these
+ideas, not performance reproductions of the complete systems. In
+particular, the estimator stores no vectors of value means:
+unseen groups cannot contribute a value term. An optional detector
+uses a scalar computed from all values at build time.
+
+Hierarchical mixtures [5] predate neural sparse dispatch. Shazeer et
+al.~[6] describe sparse gates including multi-stage routing. We compute
+all leaf probabilities and activate exactly two leaves globally, rather
+than branching twice at each level. This saves expert work relative to
+a dense mixture, but it does not make gate evaluation logarithmic.
+Switch Transformers [7] use a load-dependent auxiliary term. Loss-free
+balancing [8] adjusts the ranking bias instead. Both receive explicit
+load information that scalar feedback alone lacks. Soft-capped logits have been used
+in attention and output layers [9]; the nonlinearity alone is not the
+contribution here.
+
+Ribeiro, Riedi and Baraniuk [10] establish uniform sampling for
+symmetric positive-correlation-progression trees and give recursive
+water filling for more general designs. We do not claim priority for
+balanced supports or greedy marginal allocation. Here the use of
+these ideas is to turn centroid-derived group weights into a finite
+inspection plan and compare different readouts on that plan.
+
+
+With uniform sampling inside each stratum, expansion by the inverse
+sampling fraction estimates the two totals in a stratified ratio.
+The ratio of those estimates need not be unbiased, and unvisited
+strata pose a separate problem. Our main offsets are deterministic;
+we include uniform sampling without replacement as a control.
+The covariance-optimal coefficients below pertain to a different
+problem with known weights. Likewise ordinary hierarchical softmax
+requires no recurrence: our one-step uncapped control implements
+that comparison. We claim no priority for any of these ingredients.
+
+\section{From a valuation tree to a query profile}
+\subsection{Coordinates and finite diagnostics}
+Let $N=2^L$. A record has a root-to-leaf path with bits
+$i_1,\ldots,i_L$. Give it the integer label
+$\sum_{\ell=1}^L i_\ell 2^{\ell-1}$, independent of its physical
+address. For distinct leaves the shared depth is the two-adic
+valuation $\nu_2(i-j)$. The distance $2^{-\nu_2(i-j)}$, extended by
+zero on the diagonal, satisfies the strong triangle inequality:
+if two pairs agree through depth $a$, so does the remaining pair.
+Physical storage groups paths lexicographically. This distinction
+between label and address matters when visiting balanced prefixes.
+
+Consider a finite plot with positive horizontal widths $b_j$ and
+nonnegative rises $v_j$. Independent Gaussian increments on a tree
+motivate using level variances for these rises. Write
+$B_j=\sum_{i\le j}b_i$ and $V_j=\sum_{i\le j}v_i$. Pool neighboring
+blocks of the cumulative plot whenever their slopes are nondecreasing.
+For a resulting block $a$ of width $h_a$ and rise $u_a$ define
+\begin{align}
+ \theta_a&=\sqrt{2h_a/u_a},&
+ t_j(t)&=\min(t,\theta_{a(j)}),&
+ X(t)&=\sum_j v_jt_j(t),\\
+ S_j&=B_j-\tfrac12\sum_{i\le j}v_it_i(t)^2,&
+ R_j&=\min_{k\ge j}S_k.&&
+\end{align}
+The pooling gives the least concave majorant: each merge replaces
+two chords by a dominating chord, and at termination all remaining
+vertices are original points. Any concave majorant must dominate the
+chords between those vertices.
+
+For linear logits take $t=\beta$. For $c>0$ an alternative
+diagnostic would solve $\beta=t\cosh^2(X(t)/c)$, uniquely because the
+right side is continuous and strictly increasing from zero to infinity.
+We use no asymptotic entropy assertion. The suffix minimum is just a
+way to mark a smaller residual later in the plot. For instance, two equal
+binary steps with variances $0$ and $6$ in the finite formula pool
+into one block. At unit inverse temperature the first residual is
+$\log 2$, but the terminal residual and both suffix minima are zero.
+Zero variance here is a continuous extension of the formula.
+
+\subsection{Computing the finite profile without reading all keys}
+Let $K_i\in\R^d$, $t_q=q/\sqrt d$, and let $\mu_u$ average the keys
+below $u$. The logits are $s_i=t_q^\top K_i$. With $u0,u1$ denoting
+children, cache the following $d$ by $d$ matrix per level:
+\begin{equation}
+ \delta_u=(\mu_{u0}-\mu_{u1})/2,\qquad
+ C_\ell=2^{1-\ell}\sum_{|u|=\ell-1}\delta_u\delta_u^\top .
+\end{equation}
+At query time set $\widehat v_\ell=t_q^\top C_\ell t_q$, clamped at
+zero against roundoff. This is a population variance contribution for
+this particular query. The implementation retains the centroid tree and
+the input-to-tree permutation. It does not cache query-dependent scores
+or require a calibration fit on held-out queries.
+
+\begin{lemma}
+For every fixed set of keys and every query, the sum of these contributions
+is the variance of the $N$ logits under the uniform leaf distribution.
+\end{lemma}
+\begin{proof}
+Expose a uniformly drawn path one bit at a time. The conditional means
+are the projected centroids. At each step their difference from the
+parent takes the two opposite projected offsets with equal probability.
+Successive differences are orthogonal in expectation by conditioning
+on the earlier prefix. The final conditional mean is the logit itself;
+summing the squared differences in expectation gives the identity.
+\end{proof}
+
+We use the finite substitution $b_\ell=\log 2$, $v_\ell=\widehat
+v_\ell$, $\beta=1$ and return the knots, clocks, residuals and suffix
+profile. A zero-rise block has infinite threshold. The transformed
+profile is a diagnostic: orthogonality under uniform leaves does not
+imply independent Gaussian node scores. Even a perfectly computed
+suffix profile need not equal the entropy of the actual Gibbs weights.
+
+\paragraph{Cut rule.}
+To bound centroid work, let $h=\lfloor L/2\rfloor$. Use the deepest
+hull endpoint in $[h-1,h+1]\cap[1,L-1]$, falling back to $h$.
+The rule uses hull vertices, not a fitted entropy threshold. It keeps
+the number of groups within a constant factor of $\sqrt N$.
+This is a heuristic computational restriction, not an optimizer over
+possible cuts. For a fixed depth we skip the entire profile. We also support an order obtained by recursively
+splitting at the median of the most variable coordinate, with stable
+sorting. The tree uses only keys.
+
+\section{A finite minimax problem that fits in a heap}
+\subsection{What the inspection theorem requires}
+Suppose normalized leaf weights $w_i$ are known before any values are
+observed. Let $W_e$ denote their mass below edge $e$. Scalar values
+are sums of centered pairwise uncorrelated increments of variance at
+most $r_e$ along their paths. The desired output is $Y_w=\sum_iw_iY_i$.
+For a support $I$ and coefficients $\alpha$ let $\alpha_e$ be their
+sum below the edge. The minimax risk with at most $k$ observations is
+\begin{equation}
+ \mathcal R_k=
+ \min_{|I|\le k}\ \min_{\alpha\in\R^I}
+             \sum_e r_e(W_e-\alpha_e)^2 .                 \label{risk}
+\end{equation}
+Indeed the expression upper bounds linear risk by orthogonality.
+Independent Gaussian increments attaining the bounds give a matching
+lower bound: conditional variance for a fixed list is the squared
+projection residual. Conditional on a private random seed, the event
+that an adaptive rule follows a particular ordered list and stops
+depends only on its observed entries. Given these entries it supplies
+no further information about the residual. Each realized list therefore
+has conditional risk at least the minimum over lists. Singular increments
+may be omitted. This reasoning does not allow the unknown weights to
+depend on revealed values.
+
+For arbitrary nonuniform weights the exact recursion keeps a cost
+function of both subtree budget and incoming coefficient sum. A
+single locally optimal quadratic can lose after the total is constrained.
+We avoid discarding such pieces by choosing a model in which the
+continuous optimization inside every group has a common shape.
+
+\subsection{Cut-uniform approximation}
+At selected depth $\ell$ there are $g=2^\ell$ groups of $m=N/g$
+leaves. Assign group masses
+\begin{equation}
+ P_a=\soft_a(t_q^\top\mu_a),\qquad
+ \widetilde w_i=P_a/m\quad(i\in a).
+\end{equation}
+These are not the true group masses except under additional conditions.
+For example, equal within-group means need not imply equal exponential
+moments. On incoming edges at the cut and below, impose common
+positive value variance bounds $r_0,\ldots,r_s$, $s=\log_2 m$;
+edges strictly above the cut have zero cost. We use unit bounds
+in all benchmarks. They are deliberately distinct from logit
+variances and need not describe the data generator. In particular,
+shared variation above the cut is a source of model error.
+
+Write $C=\sum_{i=0}^s 2^{-i}r_i$. Let $G(j)$ be the maximal effective
+conductance from just above the entering edge to $j$ selected leaves
+shorted together, with resistances $r_i$. Set $G(0)=0$.
+\begin{proposition}
+For this proxy, the optimal reduction in risk from inspecting $j$
+leaves in group $a$ is $P_a^2 C^2 G(j)$. The maximum is achieved by
+recursively balanced splits. One global optimum is obtained by assigning
+each successive read to the group with greatest remaining
+$P_a^2[G(j+1)-G(j)]$.
+\end{proposition}
+\begin{proof}
+For total coefficient $z$ in the group the objective expands to
+$P_a^2C-2P_aCz+\sum_e r_e\alpha_e^2$: at each depth the sum of the
+flows is $z$. For a fixed nonempty support, minimizing the last sum
+gives $z^2/G_I$ by the series and parallel laws, or equivalently by
+minimizing each split of a fixed flow. The minimizing total is
+$z=P_aCG_I$. Thus the best support maximizes conductance, and an
+empty support contributes its unchanged constant cost.
+
+At a terminal edge the conductances are $0,1/r_s$. Given identical
+nondecreasing discretely concave child sequences $F$, equalizing the
+two counts to within one maximizes their sum: a one-unit transfer
+from a larger to a smaller count cannot decrease it. The successive
+marginals of the balanced parallel sum are the marginals of $F$,
+each repeated twice. Applying the incoming series map
+$u\mapsto u/(1+r_i u)$ preserves monotonicity and discrete concavity.
+Induction proves the split claim and that each group's marginal list
+is nonincreasing. A heap merges these lists in decreasing order,
+respecting predecessors even at ties. Selecting $k$ marginals proves
+optimality because no cost couples different groups above the cut.
+\end{proof}
+
+\paragraph{Constructive details.}
+Within a group visit offsets in bit-reversal order; for eight slots
+the order is $0,4,2,6,1,5,3,7$. Every initial segment alternates
+between the children, and its restrictions use the same order
+recursively. Thus it realizes all balanced counts without rebuilding
+a support. A maximum of one pending marginal per nonfull group suffices.
+Ties between groups go to the lower index. For the exact proxy
+estimator, split the optimal group total in proportion to the two
+child conductances and interleave the resulting coefficient lists.
+The coefficients need not sum to one. The tests compare this procedure
+with exhaustive Gaussian projection at every positive budget on eight
+leaves, including unequal masses and a nonconstant resistance profile.
+
+\subsection{Estimating the actual output}
+For the primary estimator we retain the design but evaluate the true
+logits of the $k$ selected leaves. Let $j_a$ be the count in group $a$,
+$I_a$ its selected subset, and $V_i$ the vector of values. Return
+\begin{equation}
+ \widehat y =
+ \frac{\sum_{a:j_a>0}(m/j_a)\sum_{i\in I_a} e^{s_i}V_i}
+      {\sum_{a:j_a>0}(m/j_a)\sum_{i\in I_a} e^{s_i}} .       \label{ratio}
+\end{equation}
+Numerically we add $\log(m/j_a)$ to each selected score before a
+max-shifted softmax. If all groups are visited and within each group
+the two sample means match their population counterparts, this ratio
+is exact. In particular the full budget recovers dense attention.
+Unequal sampling fractions without the correction would overrepresent
+groups already favored by the planner.
+
+This is deterministic quadrature, not unbiased random sampling.
+For a direct error decomposition let $(U,Z)$ be the dense numerator
+and denominator, $(\widehat U,\widehat Z)$ their approximations.
+For $\|V_i\|\le B$ and positive $\widehat Z$,
+\[
+ \|\widehat y-y\|
+ \le \frac{\|\widehat U-U\|+B|\widehat Z-Z|}{Z}.
+\]
+To see this, subtract after multiplying by $Z$ and use
+$\|\widehat y\|\le B$. Unvisited groups contribute at most twice
+$B$ times their true omitted mass to this bound. The within-group
+term can still be large: a rare large score at an unvisited offset
+may dominate both totals. Nothing in the proxy proposition controls
+this term. The system exposes both estimators so this change of
+objective can be measured.
+
+\section{A guarded tree of expert contrasts}
+\subsection{Why a cap is insufficient}
+For opposite group log weights and scalar feedback the reference
+update is
+\begin{equation}
+ T(x)=\tanh(h+\gamma\phi(b+Ax)),\qquad
+ \phi(z)=c\tanh(z/c).
+\end{equation}
+Here $h$ is a base half log-mass difference, $b$ an offset,
+$A>0$ a feedback slope and $\gamma>0$ a gain. A fixed point solves
+$H(x)=h$ with $H(x)=\operatorname{atanh}(x)-\gamma\phi(b+Ax)$.
+Its turning-point test is
+\[
+ (1-x^2)H'(x)=1-G(x),\qquad
+ G(x)=\gamma A(1-x^2)\sech^2((b+Ax)/c).
+\]
+For $\max G>1$ the open decreasing interval $(l,r)$ is unique
+by strict log concavity of $G$ on $(-1,1)$. Three fixed points occur
+for $H(r)<h<H(l)$: the outer two are attracting and the middle one
+repels since the derivative of $T$ at a fixed point is $G$. At zero
+offset, $\max G=\gamma A$ for every positive cap. Merely making $c$
+smaller cannot remove the zero-offset fold regime. This is why a
+gain bound is part of the algorithm.
+
+\subsection{Implementation and guarantee}
+For $E=2^D$ experts project the hidden state to $E$ logits with the
+same bias-free linear layer as the flat gate. At every internal node
+take the difference of the sums of logits in the left and right halves
+of its subtree divided by the square root of its number of leaves.
+These $E-1$ orthonormal Haar contrasts remove the common shift.
+For each such $b$ set $h=0$, $x_0=0$ and iterate in parallel:
+\begin{equation}
+ a_j=\gamma c\tanh((b+Ax_{j-1})/c),\qquad
+ x_j=\tanh a_j,\qquad j=1,\ldots,J.
+\end{equation}
+At each node use the conditional log-softmax of $(a_J,-a_J)$.
+Sum the log probabilities along paths, take the two largest leaf
+scores globally and renormalize them. The gate is trained through
+selected probabilities, with no derivative through discrete ranks.
+The Haar basis is a fixed buffer. No sample passes through every
+expert to calculate these scores.
+
+For desired gain $\gamma_0>0$ and margin $\epsilon\in(0,1)$ set
+\begin{equation}
+ \gamma=\min\{\gamma_0,(1-\epsilon)/A,\,
+                    (1-\epsilon)\sqrt{2\log 2}/c\}.
+\end{equation}
+As a reference take $J=3$, $A=1.25$, $c=\gamma_0=1$, $\epsilon=0.1$;
+thus $\gamma=0.72$. The unguarded tree uses the identity in place of
+$\phi$ and the requested gain $1$ without the minimum. This control
+changes both the cap and the gain; we separate them experimentally.
+
+\begin{proposition}
+In real arithmetic the guarded update is a contraction, uniformly in $b$ and $h$.
+With $h=0$, every leaf probability before hard selection lies in
+$[p_-^D,(1-p_-)^D]$ for $p_-=(1+\exp(2\gamma c))^{-1}$.
+For $E>2$ no positive lower bound on every expert's hard top-two
+dispatch fraction follows. At $E=2$ both receive half of all assignments.
+\end{proposition}
+\begin{proof}
+The derivative of $T$ in magnitude is at most
+$\gamma A\le1-\epsilon$, so there is exactly one fixed point and
+iteration from zero has error at most $(1-\epsilon)^J$ on $[-1,1]$.
+The log odds at each branch have magnitude at most $2\gamma c$,
+giving the product bound. For a batch of repeated identical tokens
+with a strict top pair, the same two experts receive all assignments.
+Such scores occur, for example, by favoring one depth-$(D-1)$
+subtree and choosing a small final contrast there. For $E>2$ other
+experts receive none.
+\end{proof}
+
+The third term in the gain minimum has a narrower interpretation.
+A bounded pre-gain increment in $[-c,c]$ has variance at most $c^2$.
+For any block of binary cuts the reference threshold computed with
+these variance bounds is at least $\sqrt{2\log2}/c$. Our gain is
+strictly below this proxy freezing boundary. Learned contrasts are
+correlated; log conditional probabilities include path-dependent
+normalizers. We have not proved a thermodynamic transition, or its
+absence, for the trained network. The contraction result, in contrast,
+uses no distributional hypothesis. Nor do we claim three iterations
+solve the fixed point accurately: $0.9^3$ is a loose bound. We train
+and evaluate the same finite map.
+
+\paragraph{Computational price.}
+A direct dense Haar matrix costs $O(E^2)$ per token after projection.
+All branch normalizations and path additions together cost $O(E)$;
+the contrasts require $O(JE)$ scalar nonlinearities. The matrix is
+convenient for eight experts. A bottom-up sum tree could replace it
+for larger systems. The implementation does not claim an optimized
+expert-parallel kernel, communication savings or capacity scheduling.
+
+
+\paragraph{A finite-step distinction.}
+All derivative and floor claims concern real arithmetic. A margin
+of $2^{-55}$ can disappear in binary64; even $10^{-10}$ can
+disappear in single precision. The guarded API rejects a rounded
+gain-feedback product outside $(0,1)$ at scalar construction and
+for recurrent updates in the working tensor type. This is not a bound on all rounded
+iterations. Expert ties use the tensor backend, not attention tie order.
+Ranking bias must be a finite floating tensor.
+For reset state and $h=0$, differentiating the recurrence in $b$
+gives $0<a'_J\le L_J=\gamma\sum_{r=0}^{J-1}(\gamma A)^r$
+for the identity and capped maps. Indeed the derivative of the
+inner transform is positive and at most one, and
+$x'_j=(1-x_j^2)a'_j$. At zero both inequalities in the upper bound
+are tight. For branch sign $\sigma=\pm1$, the final half-logit
+and input contrast give different derivatives:
+\[
+ \partial_{a_J}\log p_\sigma=\sigma-\tanh a_J,\qquad
+ \partial_b\log p_\sigma=(\sigma-\tanh a_J)a'_J .
+\]
+Their magnitudes are bounded by $2$ and $2L_J$, respectively.
+With identity transform, $\gamma=1$, $A=1.25$ and $J=3$, the
+second magnitude at zero is $3.8125$. If each input contrast changes by at most
+$\delta$, a path score changes by at most $2D L_J\delta$.
+A gap above $4D L_J\delta$ between second and third protects the
+selected set under a fixed ranking bias. Even a perfectly stable pair
+can starve every other expert. The unrolled network does not select
+among equilibria; it starts afresh for every token.
+
+\section{The one-cut competitor and the detector}
+\paragraph{A simpler policy.}
+At a fixed cut let a cluster contain $m_a$ items, with centroid
+logit $s_a$. Rank the slots $j=1,\ldots,m_a$ by
+$m_a\exp(s_a)/j$, breaking ties in cluster then slot order. Use
+the first $j_a$ records in original order and replace $m$ by $m_a$
+in the ratio. For equal sizes this is capped highest averages on
+the centroid masses. It needs neither an internal tree nor scatter
+matrices. We call this direct implementation \emph{six} at depth six,
+and \emph{tuned} at the validation-selected depth. Applying exactly
+the same weighting, allocation and correction to Lloyd's unequal
+nonempty bins gives \emph{cluster ratio}. Ranked bucket filling is
+another comparator, not this one.
+
+There is a reason to expect different omissions. For unit
+resistances, one and two reads have conductances $1/(1+s)$ and
+$1/(1+s/2)$. After the first observation in group one, the competing
+first observation in group two has priority over a repeat if
+$P_2/P_1>\sqrt{s/(s+2)}$ under the proxy, versus $1/2$ under highest
+averages. At $s=6$ this is about 0.866. A support that is optimal
+for a shrinkage estimator can omit useful strata for the ratio.
+
+\paragraph{Vectorization and numerical domain.}
+We cache bit reversals and incremental gains. Before cache lookup
+we validate each resistance and convert it to binary64. Otherwise
+equal keys with different scalar arithmetic can change a later
+support. We reject nonfinite logits and priorities before selection.
+For parallel conductances
+$u\le w$ propagate a child marginal twice through the series map using
+\[
+ F(w)-F(u)=\frac{w-u}{(1+ru)(1+rw)}.
+\]
+Here the numerator is the previously stored increment, never a
+difference of rounded totals. The production planner broadcasts the
+$g$ squared masses against $m$ increments. Partition the $N$ slots
+at the budget boundary; keep every strict winner and just enough
+tied slots in row-major order. Integer division and remainder
+identify groups and ranks. A histogram gives all expansion weights.
+This replaces $k$ Python heap steps by array operations, at the
+price of $O(N)$ priority work and scratch storage per query. The heap
+remains a reference with $O(g+k\log g)$ work.
+
+The theorem is over the reals. The implementation accepts resistances
+in $[10^{-40},10^{40}]$, checks increments for positivity, finiteness
+and monotonicity up to rounding, and resolves ties in floating point.
+This excludes reciprocal overflow from a terminal $10^{-320}$.
+For $(1,10^{-16})$ and masses $(1-10^{-10},10^{-10})$, the
+two-slot choice is $(2,0)$ even when the stored totals coincide.
+For $(10^{16},1,1)$ with equal masses and six reads it is $(3,3)$.
+Neither test certifies all borderline orderings or underflowed masses.
+We reject complex data before conversion. Real CPU keys and queries,
+including bfloat16, are lifted to binary64; this cannot recover lost
+input precision. Scalar group counts must be integers. Center selected
+scores before adding log expansion weights and again at softmax:
+at $2^{53}$ adding $\log 2$ directly can erase the correction.
+Compare PAV cross-products in integer units of $2^{-1074}$, scale
+pooled sums before square rooting, and evaluate a level cost as
+$\tfrac12(\sqrt{v}\min(\theta,\beta))^2$. A positive subnormal
+$10^{-310}$ has a finite single-level threshold near $1.1774\,10^{155}$.
+
+\paragraph{Detection and access.}
+For a snapshot of aligned rows and a uniform leaf $I$, let $A$
+be its stratum. Define two between-to-total fractions:
+\[
+ K(q)=\frac{\Var(\E[s_I\mid A])}{\Var(s_I)},\quad
+ V_*=\frac{\E\|\E[V_I\mid A]-\E V_I\|^2}{\E\|V_I-\E V_I\|^2}.
+\]
+A zero denominator gets a zero score. For numerical stability,
+scale each matrix by its largest absolute entry (one for a zero
+matrix), subtract its first row, then center. Compute both moments
+from these same residuals. Two key covariance matrices
+give the first fraction by quadratic forms, without reading leaf keys.
+With $u=32$ times machine epsilon, $C$ the scaled total key
+covariance and $t$ the direction rescaled to unit maximum magnitude,
+we reject a zero direction or projected variance at most
+$u^2\|t\|_1^2+u(N+d)|t|^\top |C| |t|$ (entrywise absolute values).
+For values reject mean squared residual per entry at most $u^2$.
+Apply each floor to both total and between moments, so a single
+group cannot pass on a rounding residual. These cutoffs give score zero; we clip
+resolved fractions to $[0,1]$ and require both positive. For example,
+64 copies of the FP64 key .1 must reject even if values identify
+all eight groups. Dividing two independently rounded moments could
+instead yield one. A full static value scan computes the second
+fraction; only the scalar is
+retained beyond the KV snapshot. The build is charged, and any
+change in keys or values requires a rebuild. For untrusted order
+or a client requiring exact output the explicit exact mode bypasses
+selection. Otherwise accept the tuned plan only when both scores
+clear their thresholds. A rejection uses dense attention, so it has
+zero error by construction but consumes all $N$ keys and values.
+We separately simulate the same decision with ranked Lloyd on
+rejection (\emph{strict}), using exactly $k$ individual keys and
+values after indexing. That tier has no zero-error guarantee.
+
+\paragraph{Calibration.}
+Use seeds 601--605 only. Verify all 24 query IDs within every
+size, seed, regime and depth, including discarded trials. First minimize mean ten-percent ratio
+MSE on the aligned calibration contexts over depths 5, 6 and 7.
+Choose the two cutoffs from $\{.35,.50,.65,.80\}^2$ by minimizing
+the sum of accepted one-cut minus top-$k$ errors on aligned, flat
+and value-permuted calibration queries. Break ties by higher key
+then higher value threshold. This selects against a full-score
+alternative; it is not trained against the zero-error dense oracle.
+The measured latency frontier below is a separate deployment screen:
+if setup plus query time exceeds the service budget, do not enable
+this policy. We did not use test latency to fit any threshold.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Calibration: ordered error and locked thresholds}
+\par\smallskip\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+$N$ & Depth 5 & Depth 6 & Depth 7 & Lock & Key & Value\\\midrule
+% DATA validation
+1024 & 0.028292 & 0.003811 & 0.005241 & 6 & 0.65 & 0.8 \\
+4096 & 0.020205 & 0.000736 & 0.001017 & 6 & 0.65 & 0.8 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+\section{Static attention experiment}
+\subsection{Contexts, independence and budgets}
+For each $N\in\{1024,4096\}$ and each regime we generate five
+contexts with NumPy seeds 701--705 paired with $N$. Each context has
+24 independent queries. Keys, values and queries have dimension 32.
+In the hierarchical regime, each key is a sum of four independent
+centered Gaussian vectors along a path. The four partitions have
+4, 16, 64 and $N$ groups, with per-coordinate variances
+$0.30,0.35,0.25,0.10$, respectively. Each group shares its draw;
+contiguous equal subdivisions implement ancestry. Values use independent
+draws on the same partitions. Thus the topic structure is real in
+the covariance of both fields, but no value is copied from its key.
+Flat keys and values have independent standard normal coordinates.
+Both regimes have the same one-record marginals. Queries have
+independent normal coordinates with standard deviation 2.5, and are
+independent of the memory.
+
+These are controlled synthetic contexts, not hidden states from a
+pretrained model. In particular the primary tree has privileged
+access to the ordering, also given to the contiguous cluster and
+positional controls. The median variant tests grouping from content.
+
+The main
+seeds served earlier exploratory comparisons, so these are paired
+diagnostics, not an untouched confirmatory sample. We also change
+the partition and dispersion on separate contexts below.
+
+For requested fractions $5,10,20$ percent we round $N$ times the
+fraction to the nearest integer. The resulting budgets are
+$(51,102,205)$ and $(205,410,819)$. Before any dense fallback all sparse methods use exactly
+$k$ distinct values. The ordinary prefix method, positional masks,
+and clustering controls score exactly $k$ individual keys. Exact
+flat top-$k$ is a stronger access model: it scores $N$ keys and reads
+$k$ values. The proxy uses centroid scores and no individual key
+scores at query time. Dense reads $N$ of both. The benchmark checks
+the number, uniqueness and range of returned indices for every call
+used for scoring.
+
+\subsection{Baselines and ablations}
+\begin{itemize}
+\item \emph{dense} computes the full softmax-weighted sum in float64;
+\emph{top} uses a partial partition of all scores and renormalizes the
+selected entries. It maximizes retained probability among $k$-sets.
+\item \emph{window} keeps four initial records and the most recent
+$k-4$; \emph{stride} selects $\lfloor jN/k\rfloor$ for $0\le j<k$.
+These are single end-of-context reads. The data have no learned sinks.
+\item \emph{cluster} ranks the $2^h$ contiguous group centroids;
+\emph{lloyd} fits that many Euclidean clusters by ten assignment and
+mean updates from evenly spaced initial records. Both fill buckets in
+descending centroid-score order, truncating the final bucket by
+original position. Neither sorts individual keys before selection.
+\item \emph{prefix} uses the proposed plan and ratio readout.
+\emph{selected} removes the sampling correction on the same support.
+\emph{fixed} forces cut $h$. \emph{median} constructs a new ordering
+from keys. \emph{proxy} evaluates the exact linear proxy on the same
+support as \emph{prefix}. These controls separate ordering, depth,
+support and readout.
+\end{itemize}
+
+\subsection{Accounting}
+For each query, MSE is $\|\widehat y-y\|_2^2/32$ against the full
+output. Let $b$ be the index of the largest dense weight and
+$H=1_{\{b\in I\}}$. Report the mean hit rate, the fraction
+$\sum_q H_q w_{q,b}/\sum_q w_{q,b}$ of top-one mass recovered,
+and mean retained mass $\sum_{i\in I} w_i$. These quantities use the
+original probabilities, not the renormalized sparse weights. No
+dense computation for evaluation is charged as retrieval work.
+All accuracy summaries average 120 queries per cell.
+
+We count multiply-add work as two FLOPs, with $d=d_v=32$.
+Dense query work is $4dN$ under this convention. Charge $2d$ for each
+key dot, centroid dot and weighted value row. The prefix profile
+adds $2L(d^2+d)$, including matrix--vector products and their final
+inner products. For the default estimator the reported fractional
+saving is consequently
+\[
+  1-\frac{2k+2^\ell+L(d+1)}{2N}.
+\]
+The proxy removes one $k$ term. Top-$k$ substitutes $N+k$ in the
+numerator; flat masks use $2k$ and cluster methods $2k+2^h$.
+The fixed control omits the profile charge.
+These are reductions in dot-product FLOPs, not all instructions:
+heap operations, gathers, sorting, division, exponentials and
+normalization remain in the wall clock. Counts omit construction.
+At fixed $k/N$ even ideal query work is linear in $N$. Nothing here
+establishes subquadratic complete-sequence attention at fixed fraction.
+
+
+\paragraph{Index costs.}
+The tree needs $O(Nd+Nd^2)$ construction time and $O(Nd+Ld^2)$
+floating-point storage, plus indices, gains and values. Recursive
+median ordering adds $O(NdL+NL^2)$ work in this implementation.
+A single fixed equal cut needs group means and a divisor vector in
+addition to the KV snapshot. We report NumPy array payloads, excluding
+allocator overhead, Python objects, transient workspaces and global
+caches. The tree stores a key snapshot, ordered leaves and centroids
+and validates and copies all values at build, as do the direct
+indexes. Querying with external values instead would require a fresh
+$O(Nd_v)$ finite check on every call, outside this online budget.
+Dense and top borrow both. A zero build entry denotes no additional
+index, not zero memory traffic. No incremental update path is assumed.
+
+\section{Support, readout and intervention results}
+The first two tables give all budgets against the important comparators.
+Here and below smaller MSE is better. Full-score top reads all keys;
+the final column may also read all values. Cluster in this first table
+means cluster ratio at the locked number of groups.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Matched queries: mean squared output error}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}\toprule
+Kind & $N$ & \% & Top & Vector & Six & Tuned & Cluster & Gate\\\midrule
+% DATA budgets
+hier & 1024 & 5 & 0.031788 & 0.014499 & 0.011043 & 0.011043 & 0.011043 & 0.011043 \\
+hier & 1024 & 10 & 0.012044 & 0.004374 & 0.003157 & 0.003157 & 0.003157 & 0.003157 \\
+hier & 1024 & 20 & 0.003025 & 0.000764 & 0.000654 & 0.000654 & 0.000654 & 0.000654 \\
+flat & 1024 & 5 & 0.005096 & 0.275239 & 0.234972 & 0.234972 & 0.158236 & 0.000000 \\
+flat & 1024 & 10 & 0.001395 & 0.167731 & 0.169215 & 0.169215 & 0.096772 & 0.000000 \\
+flat & 1024 & 20 & 0.000254 & 0.102309 & 0.101110 & 0.101110 & 0.047654 & 0.000000 \\
+hier & 4096 & 5 & 0.033132 & 0.003825 & 0.002728 & 0.002728 & 0.002728 & 0.002728 \\
+hier & 4096 & 10 & 0.013499 & 0.000969 & 0.000778 & 0.000778 & 0.000778 & 0.000778 \\
+hier & 4096 & 20 & 0.003610 & 0.000198 & 0.000153 & 0.000153 & 0.000153 & 0.000153 \\
+flat & 4096 & 5 & 0.001679 & 0.175674 & 0.186317 & 0.186317 & 0.133376 & 0.000000 \\
+flat & 4096 & 10 & 0.000461 & 0.117788 & 0.136518 & 0.136518 & 0.071307 & 0.000000 \\
+flat & 4096 & 20 & 0.000082 & 0.076252 & 0.082672 & 0.082672 & 0.027914 & 0.000000 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+The next two panels detail support properties. Hit, Top and Mass are
+percentages at ten percent; ms is historical mean wall time and Save is the
+percentage reduction in counted dots, not a throughput gain.
+Here cluster denotes contiguous bucket filling. At 410 reads
+the error rises from 0.000969 to 0.031890 on removing the ratio
+correction without changing any selected row. Lloyd and contiguous
+buckets coincide on the aligned 4,096-key contexts. The two rows
+are not independent evidence.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Ordered hierarchy, 4,096 keys}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}\toprule
+Method & MSE 5 & MSE 10 & MSE 20 & Hit & Top & Mass & ms & Save\\\midrule
+% DATA hier4096
+dense & 0.000000 & 0.000000 & 0.000000 & 100.0 & 100.0 & 100.0 & 0.106 & 0.0 \\
+top & 0.033132 & 0.013499 & 0.003610 & 100.0 & 100.0 & 74.9 & 0.122 & 45.0 \\
+window & 0.784123 & 0.683476 & 0.580829 & 13.3 & 13.0 & 12.1 & 0.055 & 90.0 \\
+stride & 0.019639 & 0.010347 & 0.004621 & 9.2 & 8.4 & 9.8 & 0.075 & 90.0 \\
+cluster & 0.088375 & 0.031806 & 0.007990 & 99.2 & 99.8 & 68.6 & 0.085 & 89.2 \\
+lloyd & 0.088375 & 0.031806 & 0.007990 & 99.2 & 99.8 & 68.6 & 0.071 & 89.2 \\
+prefix & 0.003825 & 0.000969 & 0.000198 & 88.3 & 95.0 & 58.5 & 0.223 & 84.4 \\
+selected & 0.052785 & 0.031890 & 0.011929 & 88.3 & 95.0 & 58.5 & 0.246 & 84.4 \\
+fixed & 0.003825 & 0.000969 & 0.000198 & 88.3 & 95.0 & 58.5 & 0.164 & 89.2 \\
+median & 0.012807 & 0.004734 & 0.001438 & 62.5 & 75.9 & 48.4 & 0.264 & 83.8 \\
+proxy & 0.003972 & 0.001307 & 0.000577 & 88.3 & 95.0 & 58.5 & 1.843 & 89.4 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Independent Gaussian rows, 4,096 keys}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}\toprule
+Method & MSE 5 & MSE 10 & MSE 20 & Hit & Top & Mass & ms & Save\\\midrule
+% DATA flat4096
+dense & 0.000000 & 0.000000 & 0.000000 & 100.0 & 100.0 & 100.0 & 0.090 & 0.0 \\
+top & 0.001679 & 0.000461 & 0.000082 & 100.0 & 100.0 & 87.8 & 0.124 & 45.0 \\
+window & 0.189158 & 0.134931 & 0.089957 & 9.2 & 12.1 & 10.5 & 0.054 & 90.0 \\
+stride & 0.182484 & 0.139707 & 0.086770 & 5.8 & 2.3 & 8.9 & 0.064 & 90.0 \\
+cluster & 0.156743 & 0.106969 & 0.068071 & 15.0 & 12.3 & 15.2 & 0.078 & 89.2 \\
+lloyd & 0.087353 & 0.042309 & 0.016064 & 62.5 & 70.5 & 41.1 & 0.088 & 89.2 \\
+prefix & 0.175674 & 0.117788 & 0.076252 & 8.3 & 13.2 & 11.2 & 0.233 & 84.4 \\
+selected & 0.175491 & 0.118485 & 0.075259 & 8.3 & 13.2 & 11.2 & 0.201 & 84.4 \\
+fixed & 0.175674 & 0.117788 & 0.076252 & 8.3 & 13.2 & 11.2 & 0.173 & 89.2 \\
+median & 0.131501 & 0.080114 & 0.053067 & 28.3 & 33.7 & 22.9 & 0.232 & 84.4 \\
+proxy & 0.051079 & 0.050857 & 0.050300 & 8.3 & 13.2 & 11.2 & 2.332 & 89.4 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+\paragraph{Crossing the factors.}
+For each query and budget, cross the direct depth six, tuned depth
+and hull cut with two allocations, four offset orders and two
+readouts. A random order is a fresh uniform permutation in each
+stratum shared by the two allocators. Spaced offsets are
+$\lfloor rm/j_a\rfloor$ for $0\le r<j_a$. Bit denotes bit reversal.
+Raw uses only the selected softmax. The certificate includes all
+48 cells per condition and budget; coincident depth choices do not
+increase the number of independent observations.
+
+New stress contexts at 4,096 use seeds 801--805. In mixed, the two
+halves of the key coordinates have respectively 32 and 128 Gaussian
+groups plus noise of standard deviation .22. Alternating queries
+zero out one half; values share 128 groups plus .2 noise. Irregular
+uses 53 nonempty unequal groups from a Dirichlet--multinomial
+partition and .25 noise in keys and values. Noisy adds .9 Gaussian
+noise to hierarchical keys. Shift changes only one in 128 rows,
+adding noise of standard deviation three to their keys and replacing
+their values by independent rows.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Ten percent, 4,096 keys: offset and readout effects}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+Cut & Counts & Order & Hier ratio & Hier raw & Mixed ratio & Irreg. ratio\\\midrule
+% DATA crossed
+six & minimax & bit & 0.000969 & 0.031890 & 0.001370 & 0.006794 \\
+six & minimax & first & 0.001026 & 0.032157 & 0.037255 & 0.015701 \\
+six & minimax & space & 0.001019 & 0.032071 & 0.001309 & 0.006908 \\
+six & minimax & random & 0.001018 & 0.032678 & 0.002992 & 0.007563 \\
+six & proportional & bit & 0.000734 & 0.033528 & 0.001272 & 0.009665 \\
+six & proportional & first & 0.000778 & 0.033936 & 0.025377 & 0.017792 \\
+six & proportional & space & 0.000817 & 0.034187 & 0.001302 & 0.009710 \\
+six & proportional & random & 0.000769 & 0.034287 & 0.002856 & 0.008795 \\
+hull & minimax & bit & 0.000969 & 0.031890 & 0.000482 & 0.004090 \\
+hull & minimax & first & 0.001026 & 0.032157 & 0.014841 & 0.006947 \\
+hull & minimax & space & 0.001019 & 0.032071 & 0.000484 & 0.004050 \\
+hull & minimax & random & 0.000985 & 0.032556 & 0.000980 & 0.004428 \\
+hull & proportional & bit & 0.000734 & 0.033528 & 0.000336 & 0.004849 \\
+hull & proportional & first & 0.000778 & 0.033936 & 0.010393 & 0.007254 \\
+hull & proportional & space & 0.000817 & 0.034187 & 0.000331 & 0.005377 \\
+hull & proportional & random & 0.000765 & 0.034462 & 0.000794 & 0.004776 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Vector minus six MSE by context, ten percent}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+Condition & 1 & 2 & 3 & 4 & 5\\\midrule
+% DATA deltas
+hier1024 & 0.001461 & 0.000213 & 0.001046 & 0.001244 & 0.002122 \\
+hier4096 & 0.000076 & 0.000270 & 0.000179 & 0.000111 & 0.000320 \\
+mixed4096 & -0.027878 & -0.023918 & -0.018501 & -0.028221 & -0.025953 \\
+irregular4096 & -0.015902 & -0.012170 & -0.012682 & -0.014718 & -0.013037 \\
+flat4096 & -0.050163 & -0.033090 & -0.001144 & -0.004563 & -0.004691 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+The sampling unit for paired intervals is a context, not a query.
+We use the mean plus or minus $2.77645$ times the sample standard
+deviation divided by $\sqrt5$, without multiplicity adjustment.
+For aligned 4,096-key contexts, vector minus six is 0.000191
+with descriptive interval $[0.000063,0.000319]$.
+The main hull picks depth six on every aligned query at both sizes.
+In the mixed intervention its depth counts are 5: 60, 7: 60.
+We cannot credit the profile with the main aligned gain.
+On mixed, however, holding proportional counts and bit reversal
+fixed as rules, switching from depth six to the hull lowers MSE
+from .001272 to .000336. On the aligned task, proportional with
+bit reversal gives .000734; minimax raises error on all five
+contexts at these same offsets. On irregular the hull with bit reversal
+gives .004090 for minimax against .004849 for proportional.
+The factor ordering is workload dependent.
+
+For a single-change comparison use proportional, bit-reversed,
+corrected reads. Profile replaces depth six by the hull. Allocation
+compares minimax to proportional at the hull. Offset compares bit
+reversal to first at six. Correction compares ratio to raw on the
+same hull/minimax/bit support. Each row gives first minus second,
+averaged within context before computing the interval. Wins count
+strict improvements among five contexts; identical cuts are ties.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Matched changes in MSE, 410 reads}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+Regime & Change & Mean & Low & High & Wins\\\midrule
+% DATA effects
+hier & profile & 0.000000 & 0.000000 & 0.000000 & 0 \\
+hier & allocation & 0.000235 & 0.000132 & 0.000339 & 0 \\
+hier & offset & -0.000044 & -0.000153 & 0.000064 & 3 \\
+hier & correction & -0.030921 & -0.035150 & -0.026692 & 5 \\
+mixed & profile & -0.000936 & -0.001542 & -0.000330 & 5 \\
+mixed & allocation & 0.000147 & 0.000084 & 0.000209 & 0 \\
+mixed & offset & -0.024105 & -0.029154 & -0.019056 & 5 \\
+mixed & correction & -0.022050 & -0.025632 & -0.018467 & 5 \\
+irregular & profile & -0.004816 & -0.011326 & 0.001694 & 4 \\
+irregular & allocation & -0.000759 & -0.003022 & 0.001503 & 4 \\
+irregular & offset & -0.008126 & -0.012074 & -0.004179 & 5 \\
+irregular & correction & -0.031074 & -0.036375 & -0.025772 & 5 \\
+perm & profile & 0.000000 & 0.000000 & 0.000000 & 0 \\
+perm & allocation & 0.000059 & -0.000111 & 0.000229 & 2 \\
+perm & offset & -0.000031 & -0.000658 & 0.000597 & 3 \\
+perm & correction & -0.000316 & -0.000561 & -0.000071 & 5 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+\paragraph{Does the cut need the query?}
+Two retrospective controls keep bit reversal and ratio correction
+fixed. First, for each workload choose a single depth in $\{5,6,7\}$
+by least proportional MSE at 410 reads on seeds 601--605 (24 queries
+each; smaller depth breaks ties). Reuse it across budgets and both
+allocators. This grants the workload label. Second, apply the hull
+rule once per snapshot with rises $\mathrm{tr}(C_\ell)/32$, using
+neither queries nor values. Both rules choose six on aligned data
+and seven on mixed and irregular data, on all five test snapshots
+per workload. Trace thus also reports the workload-matched fixed
+control. The last three columns compare query hull minus trace
+using five paired context means.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Depth controls at 4,096 keys: MSE and descriptive differences}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrrr@{}}\toprule
+Regime & Counts & \% & Six & Seven & Trace & Hull & Diff. & Low & High\\\midrule
+% DATA depth
+hier & proportional & 10 & 0.000734 & 0.000913 & 0.000734 & 0.000734 & 0.0000000 & 0.0000000 & 0.0000000 \\
+hier & minimax & 10 & 0.000969 & 0.001445 & 0.000969 & 0.000969 & 0.0000000 & 0.0000000 & 0.0000000 \\
+mixed & proportional & 5 & 0.004060 & 0.001336 & 0.001336 & 0.001240 & -0.0000959 & -0.0001796 & -0.0000123 \\
+mixed & proportional & 10 & 0.001272 & 0.000341 & 0.000341 & 0.000336 & -0.0000049 & -0.0000160 & 0.0000063 \\
+mixed & proportional & 20 & 0.000352 & 0.000062 & 0.000062 & 0.000066 & 0.0000045 & -0.0000031 & 0.0000121 \\
+mixed & minimax & 5 & 0.005618 & 0.002637 & 0.002637 & 0.002003 & -0.0006345 & -0.0008097 & -0.0004593 \\
+mixed & minimax & 10 & 0.001370 & 0.000649 & 0.000649 & 0.000482 & -0.0001668 & -0.0002015 & -0.0001321 \\
+mixed & minimax & 20 & 0.000355 & 0.000102 & 0.000102 & 0.000083 & -0.0000196 & -0.0000219 & -0.0000172 \\
+irregular & proportional & 10 & 0.009665 & 0.004391 & 0.004391 & 0.004849 & 0.0004578 & -0.0008622 & 0.0017778 \\
+irregular & minimax & 10 & 0.006794 & 0.003540 & 0.003540 & 0.004090 & 0.0005494 & -0.0011438 & 0.0022426 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+At 410 mixed reads, depth seven recovers almost all the proportional
+gain over six. The interval against seven includes zero. At five
+percent the proportional contrast favors adaptation; at twenty
+percent its sign reverses and the interval includes zero.
+With minimax allocation, the query hull improves on trace at all
+three mixed budgets, but its 410-read error still exceeds fixed
+seven with proportional counts. The irregular point estimates
+favor trace. These are reused contexts, not new test units,
+equivalence tests or evidence of a latency advantage.
+
+An additional independent allocation check uses 24 new queries
+per seed at 901--905 and shared bit reversal, again with 410 reads.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Additional contexts: MSE by allocation}
+\par\smallskip\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr@{}}\toprule
+Kind & Minimax & Highest averages & Equal\\\midrule
+% DATA controls
+hier & 0.000968 & 0.000686 & 0.008345 \\
+flat & 0.131787 & 0.129625 & 0.129374 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+\subsection{What can be detected?}
+Perm reorders only values once per context using generator seed
+$[991,\mathrm{seed},N]$. Shuffle moves complete KV pairs together
+and destroys the supplied order. Neither changes the dense answer
+in distribution under independent rows; the joint permutation
+preserves the dense answer for each query up to roundoff. Perm
+leaves the key score and plan unchanged.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Alignment and decisions at 410 reads, 120 queries per row}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrr@{}}\toprule
+Kind & $K$ & $V_*$ & Used & Worse & Top & Tuned & Gate\\\midrule
+% DATA shift
+hier & 0.880 & 0.893 & 120 & 0 & 0.013499 & 0.000778 & 0.000778 \\
+flat & 0.015 & 0.015 & 0 & 0 & 0.000461 & 0.136518 & 0.000000 \\
+perm & 0.880 & 0.015 & 0 & 0 & 0.000395 & 0.001467 & 0.000000 \\
+shuffle & 0.015 & 0.015 & 0 & 0 & 0.013499 & 0.016491 & 0.000000 \\
+mixed & 0.708 & 0.477 & 0 & 0 & 0.014160 & 0.025377 & 0.000000 \\
+irregular & 0.691 & 0.709 & 0 & 0 & 0.015011 & 0.017792 & 0.000000 \\
+noisy & 0.473 & 0.896 & 1 & 1 & 0.000433 & 0.033013 & 0.000000 \\
+shift & 0.819 & 0.882 & 119 & 117 & 0.000604 & 0.891739 & 0.877373 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+Used counts sparse decisions; Worse counts those decisions on which
+top-$k$ has lower MSE. On flat data the detector rejected 120
+of 120 at 410 reads. Across sizes and budgets it rejected all 720
+flat query--budget pairs (240 distinct queries). This is empirical:
+even independent Gaussians can realize neighborhoods of aligned
+arrays. Only a dense call guarantees exactness. The printed zero on
+the noisy row is rounded; its gate error is positive. Dense fallback
+is an explicit change in access.
+In particular a key-only trigger cannot distinguish the aligned
+and permuted cases. The shift row tests a further limitation:
+rare high scores can dominate an exponential sum even when both
+average fractions look favorable.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Ten percent: costs of decisions in MSE units}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+Kind & Ranked & Strict & Gate--always & Top regret & Strict regret\\\midrule
+% DATA regret
+hier & 0.031806 & 0.000778 & 0.000000 & 0.000000 & 0.000000 \\
+flat & 0.042309 & 0.042309 & -0.136518 & 0.000000 & 0.001714 \\
+perm & 0.000767 & 0.000767 & -0.001467 & 0.000000 & 0.000053 \\
+shuffle & 0.043151 & 0.043151 & -0.016491 & 0.005595 & 0.031332 \\
+mixed & 0.043957 & 0.043957 & -0.025377 & 0.002687 & 0.023143 \\
+irregular & 0.040596 & 0.040596 & -0.017792 & 0.007340 & 0.029211 \\
+noisy & 0.039054 & 0.039054 & -0.033013 & 0.000000 & 0.018852 \\
+shift & 0.617292 & 0.877373 & -0.014366 & 0.876812 & 0.398733 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+Gate--always subtracts always using tuned. For each alternative
+(top or ranked), regret compares the policy using that fallback
+to a per-query oracle choosing the lower error of tuned and that
+alternative. The corresponding regret with dense fallback is
+just the gate MSE. The strict column counts only online reads;
+holding a second cluster index is an additional fixed cost.
+
+\paragraph{An exploratory outlier veto.}
+The shift failure is large: the two fractions accept 119 of
+120 queries and the mean gate error is about .877. After observing
+this failure we added a static veto, without changing that experiment.
+Reject the snapshot if
+$\max_i\|K_i-\mu_{A(i)}\|^2/d>0.5$.
+This cutoff is in generator units, five times the nominal
+within-topic variance. The additional $O(Nd)$ scan stores one
+maximum, not an online key search. We locked this rule and
+tested new contexts 1001--1005 with the same eight interventions.
+Old and Used count sparse decisions before and after the veto.
+Worse compares the new policy to full-score top. The last two
+columns are median call microseconds and median total build ms.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{New contexts: residual veto at 410 reads}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}\toprule
+Kind & Old & Used & Worse & Before & After & Top & Call & Build\\\midrule
+% DATA veto
+hier & 120 & 120 & 0 & 0.000773 & 0.000773 & 0.011042 & 54.90 & 1.61 \\
+flat & 0 & 0 & 0 & 0.000000 & 0.000000 & 0.000495 & 36.65 & 1.55 \\
+perm & 0 & 0 & 0 & 0.000000 & 0.000000 & 0.000383 & 37.21 & 1.40 \\
+shuffle & 0 & 0 & 0 & 0.000000 & 0.000000 & 0.011042 & 36.75 & 1.37 \\
+mixed & 0 & 0 & 0 & 0.000000 & 0.000000 & 0.014673 & 36.83 & 1.73 \\
+irregular & 0 & 0 & 0 & 0.000000 & 0.000000 & 0.012116 & 36.23 & 1.46 \\
+noisy & 0 & 0 & 0 & 0.000000 & 0.000000 & 0.000353 & 36.50 & 1.66 \\
+shift & 120 & 0 & 0 & 0.823538 & 0.000000 & 0.000729 & 38.60 & 1.50 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+On fresh shifts, 120 accepted reads become zero and MSE goes
+from .823538 to zero by switching to dense. On the fresh hierarchy
+all 120 remain sparse. The extra test trades coverage for caution. It does not bound
+the projection of a small residual along every possible query,
+and it is not invariant to rescaling the keys. For $s>0$, replacing
+$(K,q)$ by $(sK,q/s)$ leaves logits unchanged but multiplies this
+statistic by $s^2$. A change of units requires the same factor on
+the cutoff; no transfer to new distributions is assumed. Even if a family
+of controls produces no false acceptances, exactness outside that
+family still requires a full read.
+
+\paragraph{Why the reversal is possible.}
+Let $e$ be the padded sparse weight vector minus the dense weights.
+Conditional on fixed keys and query, for policies whose weights do
+not inspect values, the hierarchical generator gives exact expected
+per-coordinate squared error
+\[
+ \sum_{g\in\{4,16,64,N\}} v_g
+      \sum_{a=1}^g\left(\sum_{i\in a}e_i\right)^2.
+\]
+This follows by collecting each independent centered increment
+once. For independent unit-variance values it becomes $\|e\|^2$.
+For a random permutation of fixed values and zero-sum errors, the
+answer is $\|e\|^2$ times the mean coordinate sample variance:
+the off-diagonal covariance is minus the population variance
+divided by $N-1$. Thus errors can cancel within topics yet be
+expensive after permutation. These conditional formulas do not
+apply unchanged to a decision that inspected value alignment.
+
+\section{Where the time goes}
+Times in the original attention and controller panels are historical.
+Only the new decision studies use release 0.4.0. These are
+paired single-query CPU measurements, with one thread
+requested for BLAS, OpenMP and tensor operations. Our training and timing runs did not overlap. The host was
+shared, without core pinning or cache flushing. Each method was
+warmed, and order randomized per query. The main timing study uses
+the median of five consecutive calls per observation and nearest-rank
+quantiles. Dense and top use contiguous matrix--vector operations;
+top uses partial selection. Heap recomputes the same profile and
+implements a scalar priority queue. We checked ordered support
+identity against the vector path on every timing query. The earlier
+support panels use three repeats with diagnostics; these timings
+should not be pooled. Detect times the two-threshold decision on an
+already scaled query. Gate includes its own detection. Times of
+individual components are not additive.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Latency in microseconds, 410 reads}
+\par\smallskip\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+Path & Hier 50 & 95 & 99 & Flat 50 & 95 & 99\\\midrule
+% DATA time
+dense & 68.5 & 199.9 & 236.0 & 69.0 & 163.7 & 303.9 \\
+top & 71.3 & 247.1 & 388.8 & 82.5 & 239.0 & 268.6 \\
+heap & 454.3 & 1125.5 & 1402.8 & 484.6 & 1188.3 & 1790.1 \\
+vector & 142.0 & 403.8 & 569.1 & 147.5 & 493.6 & 582.1 \\
+six & 90.2 & 228.9 & 323.2 & 101.4 & 264.2 & 397.3 \\
+tuned & 91.5 & 217.0 & 294.0 & 99.3 & 324.8 & 389.8 \\
+cluster & 96.6 & 247.4 & 334.3 & 101.5 & 265.5 & 398.5 \\
+ranked & 61.4 & 151.5 & 200.2 & 61.9 & 195.0 & 247.8 \\
+detect & 17.5 & 21.9 & 37.2 & 0.3 & 0.4 & 0.4 \\
+gate & 113.0 & 269.5 & 367.6 & 70.3 & 207.8 & 269.9 \\
+strict & 113.1 & 269.1 & 375.1 & 64.5 & 243.0 & 608.7 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+On the ordered workload the ratio of median heap to vector times
+is 3.20 and the ratio of
+vector to dense medians is 2.07.
+These are ratios of nearest-rank medians for complete query paths,
+including assembly and checks, not paired-ratio medians or timings
+of the partition kernel alone. At 410 reads the depth-six
+profile plan counts $2(32)(820+64+396)=81{,}920$ dot FLOPs versus
+524,288 dense, a reduction of 84.375 percent. Partitioning,
+temporary arrays and scattered reads are not included in that count.
+
+For a simple reuse calculation add median build time divided by
+the number of queries to the query median, without fitting a latency
+model. The next panel varies the budget at fixed $N$ and repeats
+on larger contexts (five seeds 801--805, eight queries per context,
+reusing the 4,096 lock without retuning). Build is in milliseconds,
+array payload in KiB, and query and amortized columns in microseconds.
+The 32 and 1,024 columns are accounting scenarios, not new timings.
+A rebuild is required after an update.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Ordered error--cost frontier with setup amortization}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}\toprule
+$N$ & \% & Path & MSE & Query & Build & KiB & 32 & 1,024\\\midrule
+% DATA cost
+4096 & 5 & dense & 0.000000 & 68.5 & 0.00 & 0.0 & 68.5 & 68.5 \\
+4096 & 5 & top & 0.033132 & 62.3 & 0.00 & 0.0 & 62.3 & 62.3 \\
+4096 & 5 & six & 0.002728 & 73.3 & 0.39 & 2064.5 & 85.4 & 73.7 \\
+4096 & 5 & vector & 0.003825 & 130.0 & 2.78 & 4319.7 & 216.9 & 132.7 \\
+4096 & 5 & gate & 0.002728 & 92.1 & 2.75 & 2088.5 & 178.0 & 94.8 \\
+4096 & 10 & dense & 0.000000 & 68.5 & 0.00 & 0.0 & 68.5 & 68.5 \\
+4096 & 10 & top & 0.013499 & 71.3 & 0.00 & 0.0 & 71.3 & 71.3 \\
+4096 & 10 & six & 0.000778 & 90.2 & 0.39 & 2064.5 & 102.3 & 90.6 \\
+4096 & 10 & vector & 0.000969 & 142.0 & 2.78 & 4319.7 & 228.9 & 144.7 \\
+4096 & 10 & gate & 0.000778 & 113.0 & 2.75 & 2088.5 & 198.9 & 115.7 \\
+4096 & 20 & dense & 0.000000 & 68.7 & 0.00 & 0.0 & 68.7 & 68.7 \\
+4096 & 20 & top & 0.003610 & 83.9 & 0.00 & 0.0 & 83.9 & 83.9 \\
+4096 & 20 & six & 0.000153 & 120.4 & 0.39 & 2064.5 & 132.5 & 120.8 \\
+4096 & 20 & vector & 0.000198 & 179.7 & 2.78 & 4319.7 & 266.6 & 182.4 \\
+4096 & 20 & gate & 0.000153 & 139.4 & 2.75 & 2088.5 & 225.3 & 142.1 \\
+16384 & 5 & dense & 0.000000 & 100.2 & 0.00 & 0.0 & 100.2 & 100.2 \\
+16384 & 5 & top & 0.032469 & 111.6 & 0.00 & 0.0 & 111.6 & 111.6 \\
+16384 & 5 & six & 0.000775 & 88.3 & 0.91 & 8210.0 & 116.7 & 89.2 \\
+16384 & 5 & vector & 0.000742 & 139.0 & 5.58 & 17007.7 & 313.5 & 144.5 \\
+16384 & 5 & gate & 0.000775 & 98.4 & 6.50 & 8234.0 & 301.7 & 104.8 \\
+16384 & 10 & dense & 0.000000 & 99.0 & 0.00 & 0.0 & 99.0 & 99.0 \\
+16384 & 10 & top & 0.013335 & 133.6 & 0.00 & 0.0 & 133.6 & 133.6 \\
+16384 & 10 & six & 0.000209 & 131.3 & 0.91 & 8210.0 & 159.7 & 132.2 \\
+16384 & 10 & vector & 0.000236 & 184.5 & 5.58 & 17007.7 & 359.0 & 190.0 \\
+16384 & 10 & gate & 0.000209 & 124.3 & 6.50 & 8234.0 & 327.6 & 130.7 \\
+16384 & 20 & dense & 0.000000 & 97.5 & 0.00 & 0.0 & 97.5 & 97.5 \\
+16384 & 20 & top & 0.003522 & 220.7 & 0.00 & 0.0 & 220.7 & 220.7 \\
+16384 & 20 & six & 0.000050 & 233.2 & 0.91 & 8210.0 & 261.6 & 234.1 \\
+16384 & 20 & vector & 0.000057 & 296.2 & 5.58 & 17007.7 & 470.7 & 301.7 \\
+16384 & 20 & gate & 0.000050 & 242.4 & 6.50 & 8234.0 & 445.6 & 248.7 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+At 16,384 keys and ten percent the direct six path takes
+131.3 microseconds versus
+99.0 dense and
+133.6 for top-$k$.
+At five percent and 16,384 rows the direct cut is faster online
+(88.3 versus
+100.2 microseconds)
+but incurs nonzero error and loses that advantage at reuse 32.
+The vector path remains slower than dense at all six ordered points.
+The six and tuned paths coincide in algorithm; differences in
+their timings indicate measurement variability. Host interruptions also make some
+setup estimates noisy. A latency crossover with nonzero error
+is not a matched-exactness
+win. At any given error tolerance, discard rows that violate it
+before comparing times. For exact reads dense is preferable to
+running a detector and then falling back. We have not tested
+batched serving, streaming inserts, distributed memory or accelerators.
+
+\subsection{A held-out frozen-head check}
+We refit the plain model described below, seed 101, checking losses
+and load arrays against its original fit. We freeze it, extract the
+four heads in the first layer and take only the last query of each
+64-byte input. Every indexed row is visible at that point. We pick
+between position order and stable sorting along the largest-variance
+key coordinate using 16 validation blocks at six reads, with eight
+equal groups. The lower-error order was \emph{axis}
+(validation errors 0.065205 and
+0.060765, respectively).
+We keep the 4,096-key gate thresholds, without adapting them to
+test heads. We evaluate 64 disjoint test blocks, four heads each,
+and transfer both choices to layer four. The permutation controls
+act before ordering. The estimand is output error against that
+head's dense attention, not LM loss after replacing every layer.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Frozen heads: 256 queries per row, median microseconds}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrrr@{}}\toprule
+Trace & $k$ & $K$ & $V_*$ & Used & Top & One & Gate & Dense & Gate\\\midrule
+% DATA heads
+visible & 3 & 0.511 & 0.357 & 0 & 0.220516 & 0.128398 & 0.000000 & 4.5 & 5.8 \\
+visible & 6 & 0.511 & 0.357 & 0 & 0.124745 & 0.059751 & 0.000000 & 4.4 & 5.8 \\
+visible & 13 & 0.511 & 0.357 & 0 & 0.048975 & 0.022882 & 0.000000 & 4.4 & 5.8 \\
+shuffle & 3 & 0.511 & 0.357 & 0 & 0.220516 & 0.128398 & 0.000000 & 4.5 & 5.9 \\
+shuffle & 6 & 0.511 & 0.357 & 0 & 0.124745 & 0.059751 & 0.000000 & 4.5 & 5.8 \\
+shuffle & 13 & 0.511 & 0.357 & 0 & 0.048975 & 0.022882 & 0.000000 & 4.4 & 5.8 \\
+perm & 3 & 0.511 & 0.111 & 0 & 0.095307 & 0.135676 & 0.000000 & 4.5 & 5.9 \\
+perm & 6 & 0.511 & 0.111 & 0 & 0.039412 & 0.066051 & 0.000000 & 4.4 & 5.8 \\
+perm & 13 & 0.511 & 0.111 & 0 & 0.014233 & 0.027367 & 0.000000 & 4.4 & 5.8 \\
+layer4 & 3 & 0.622 & 0.420 & 0 & 0.152010 & 0.439746 & 0.000000 & 4.4 & 5.8 \\
+layer4 & 6 & 0.622 & 0.420 & 0 & 0.109081 & 0.250372 & 0.000000 & 4.4 & 5.8 \\
+layer4 & 13 & 0.622 & 0.420 & 0 & 0.051555 & 0.076070 & 0.000000 & 4.4 & 5.8 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+At six reads, one cut beats top on the first layer (.05975 versus
+.12475) and loses after a value permutation (.06605 versus .03941)
+and on layer four (.25037 versus .10908). The axis sort restores
+the joint shuffle, so the duplicate result is expected. None of
+the 256 visible head queries passes both thresholds. This gate
+also discards an opportunity on the first layer.
+
+For the visible six-read case, the median per-head index build
+including ordering is 73.4
+microseconds. One query per index cannot hide this cost. The
+observations share one trained network; the four heads in a block
+are not four independent language corpora. Low or zero coverage
+is an abstention result, not demonstrated efficient inference.
+
+\section{Does feedback improve a count controller?}
+\subsection{A self-contained byte task}
+The distributed text is a contiguous portion of Jane Austen's
+\emph{Pride and Prejudice} [1]. Starting from the opening sentence,
+we use character ranges $[0,450000)$, $[450000,540000)$ and
+$[540000,650000)$ respectively for training, validation and test.
+The UTF-8 edition excerpt retains illustration tags and inline
+publisher notices. Of the retained blocks, 59, 1 and 9 respectively
+contain a complete literal Illustration or Copyright marker.
+Only line endings are normalized within the excerpt. These are chronological
+book segments, not random sentences from several documents.
+Within each split divide into nonoverlapping 65-byte records,
+discarding the incomplete tail. Shuffle with independent resets
+of Python seed 1709. Take 4,096, 128 and 1,024 distinct blocks,
+skipping exact duplicates also across earlier splits. The audit
+recomputes the source and retained block hashes from the shipped
+bytes. Shorter repeats are possible, and a boundary can bisect a
+multibyte character. This is byte, not word, perplexity.
+
+Each block supplies 64 input positions and their one-byte-shifted
+targets. The vocabulary contains the 256 byte values. The model has
+learned token and position embeddings, four pre-normalized residual
+blocks, four causal attention heads of dimension 12 and width 48.
+Each block replaces its feed-forward sublayer by eight independent
+$48\to64\to48$ networks with GELU. A final normalization and untied
+linear readout produce byte logits. All variants have 268,128
+trainable parameters; no dropout, capacity drops or shared expert
+are used. Parameters and training data order are paired within each
+seed. A CPU determinism setting and explicit generator seeds are used.
+The initial trainable parameter bytes, excluding nontrainable gate
+buffers, and the order of training indices are hashed for every run.
+
+Dispatch flattens the two selected IDs per token, sorts by expert,
+gathers token rows, applies each feed-forward network to its assigned
+rows and scatters the weighted outputs by addition. Empty slices are
+allowed. The number of expert-row evaluations is exactly twice the
+token count, independent of imbalance. This avoids simulating sparse
+execution by computing a dense stack and masking its results. It
+also means a collapse need not make this single-process training loop
+slower: no distributed straggler has to finish before a barrier.
+
+\paragraph{Matched routers.}
+All flat gates project to eight logits without a bias. Plain top-two
+selection uses the largest logits, with a softmax over the selected
+pair. For the Switch-style adaptation, let $M$ be the number of
+tokens in a batch and $p_{te}$ the full softmax probabilities. Use
+\[
+ f_e=\frac{1}{2M}\sum_{t=1}^M1_{\{e\in I_t\}},\qquad
+ L_{\rm aux}=E\sum_e f_e\left(\frac1M\sum_{t=1}^M p_{te}\right).
+\]
+Average this term over layers and add 0.01 times the result to
+training cross-entropy. The fractions are detached. The count-controlled
+methods instead rank detached scores plus a per-expert offset,
+retaining the original scores for mixing. After each training batch
+add $\eta\operatorname{sign}(2M/E-n_e)$ and recenter across experts.
+Evaluation freezes the offsets. For trees the score is a leaf log
+probability; the soft bound does not constrain biased ranks.
+
+\paragraph{Factorial controls.}
+Plain, switch and bias use a flat projection. Zero is the identity
+inner map, unit gain and one iteration, i.e., no feedback. Tree
+uses three iterations. Cap adds only $c=1$; gain changes only the
+multiplier. Guard combines both, once is its one-step ablation,
+and clock sets $c=2.5$ so the third term of the minimum binds
+($\gamma\simeq0.424$). TreeBias and guardBias apply the same
+count update to tree and guard. GuardSwitch uses the auxiliary loss
+on full tree probabilities instead of the bias. All variants score
+the same number of leaves, using exactly two experts per token.
+
+\paragraph{Pilot and selection.}
+A fractional grid varies learning rate, bias step and target
+reduced gain. These parameters act only where applicable; some
+controls have redundant settings. We choose one shared configuration
+to isolate the contrasts. Each cell uses two seeds (37 and 73)
+and 32 AdamW updates of 512 targets, gradient norm clipped at one,
+weight decay .01, no schedule. Score each fit on 8,192 validation
+targets. Minimize mean validation NLL over all methods and seeds
+plus .05 times mean layer load CV among the three bias methods,
+breaking ties by lower index. The coefficient prices a .2 CV
+difference at .01 nats; it is a design choice, not an estimated
+exchange rate.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Joint validation objective, 208 fits}
+\par\smallskip\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Index & Rate & $\eta$ & Gain & Objective\\\midrule
+% DATA pilot
+0 & 0.003 & 0.003 & 0.54 & 2.715682 \\
+1 & 0.003 & 0.01 & 0.72 & 2.705835 \\
+2 & 0.006 & 0.003 & 0.72 & 2.602620 \\
+3 & 0.006 & 0.01 & 0.54 & 2.603261 \\
+4 & 0.009 & 0.003 & 0.54 & 2.592129 \\
+5 & 0.009 & 0.01 & 0.72 & 2.593222 \\
+6 & 0.012 & 0.003 & 0.72 & 2.595410 \\
+7 & 0.012 & 0.01 & 0.54 & 2.590806 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+The choice was index 7, at the highest rate.
+The pilot is short and does not claim optimal tuning or independent
+estimates of hyperparameter effects. The pilot code does not open
+test data. Its digest in the final record binds bytes, not chronology;
+the design order is author-reported without a trusted timestamp.
+
+Final fits use 192 updates (98,304 training targets per run) starting
+from scratch, paired at seeds 101, 202, 303, 404 and 505. The order
+is a common permutation prefix without replacement for each seed.
+We evaluate the last iterate on 128 batches of 512 targets, common
+to all methods. The original 65 fits use the same book. For byte perplexity
+exponentiate the mean of the equal-sized batch NLLs within a fit,
+then average the five results.
+
+\paragraph{Decision rule and denominators.}
+The original primary comparison is guardBias versus flat bias. Require the
+upper endpoint of the descriptive paired 95 percent interval for
+the relative change in perplexity to be below $+3$ percent, and
+the upper endpoint for the difference in CV to be below zero.
+This local engineering tolerance is not evidence of equivalence.
+All other comparisons are exploratory. The unit is a paired seed
+on a single text sample.
+
+Each layer receives 131,072 assignments. For the eight shares
+$p_e$ we compute load CV and entropy:
+\[
+  \mathrm{CV}=\sqrt{\tfrac18\sum_e(8p_e-1)^2},\qquad
+  H=-\sum_{e:p_e>0}p_e\log p_e .
+\]
+We average over layers and then seeds. Among 160 expert cells,
+Dead counts zeros and Tiny counts loads below one percent of
+16,384. Severe counts the layers in which two experts take at
+least 90 percent of assignments, out of 20 seed--layer pairs.
+Peak is their maximum combined share. It includes assignments
+from tokens sent to only one member of that pair.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Byte prediction and observed hard dispatch}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}\toprule
+Router & NLL & PPL & CV & Entropy & Dead & Tiny & Severe & Peak\\\midrule
+% DATA lm
+plain & 2.4497 & 11.5855 & 0.8484 & 1.6619 & 0 & 1 & 1 & 0.946 \\
+switch & 2.4514 & 11.6049 & 0.3329 & 2.0183 & 0 & 0 & 0 & 0.419 \\
+bias & 2.4499 & 11.5873 & 0.2539 & 2.0403 & 0 & 0 & 0 & 0.514 \\
+zero & 2.4557 & 11.6553 & 0.7954 & 1.6978 & 0 & 5 & 1 & 0.949 \\
+tree & 2.4604 & 11.7101 & 0.7053 & 1.7802 & 0 & 2 & 0 & 0.849 \\
+cap & 2.4622 & 11.7307 & 0.7725 & 1.6916 & 0 & 5 & 3 & 0.958 \\
+gain & 2.4566 & 11.6650 & 0.6659 & 1.8087 & 0 & 0 & 0 & 0.826 \\
+guard & 2.4502 & 11.5905 & 0.7655 & 1.6973 & 0 & 8 & 1 & 0.982 \\
+once & 2.4550 & 11.6463 & 0.7254 & 1.7413 & 0 & 5 & 1 & 0.941 \\
+clock & 2.4552 & 11.6493 & 0.7274 & 1.7508 & 0 & 3 & 0 & 0.870 \\
+treeBias & 2.4663 & 11.7794 & 0.4855 & 1.9317 & 0 & 0 & 0 & 0.667 \\
+guardBias & 2.4593 & 11.6968 & 0.1450 & 2.0659 & 0 & 0 & 0 & 0.359 \\
+guardSwitch & 2.4572 & 11.6722 & 0.4979 & 1.9154 & 0 & 3 & 0 & 0.524 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+The most direct check on the guard is the busiest pair. If two
+counts sum to $S$ among $M$ tokens, at least $\max(0,S-M)$ tokens
+must use that pair by inclusion--exclusion. For example, the
+concrete layer vector
+\[
+ (9,87,25,91,3245,860,63764,62991)
+\]
+from a separate earlier run implies at least 61,219 of 65,536
+tokens (93.41 percent) selected both, with no dead cell. We give
+this vector as an arithmetic stress example only; it is not a
+measurement on the bundled book. In the new five fits the largest
+guard-only lower bound is 63127 of 65,536.
+In particular the fourth layer at seed 404 has counts
+\[
+ (64004,64659,124,111,793,327,1027,27).
+\]
+This implies at least 96.32 percent pair co-dispatch. With two
+distinct assignments per token the maximum CV is $\sqrt3$:
+each expert has share at most $1/2$, so $\sum p_e^2\le 1/2$.
+The cap can coexist with severe imbalance even when each
+conditional probability is strictly positive.
+
+\subsection{Tails, overflow and stability}
+For each seed and layer take the nearest-rank 99th percentile over
+128 batches of the busiest count divided by 128, then average.
+For a capacity factor $f$ compute
+$\sum_e(n_e-128f)_+/1024$ within each batch, then average.
+These are exact excess fractions for these assignments, not observed
+drops or retrained outcomes. Churn compares unordered pairs on a
+fixed 512-token training probe at initialization and every 32 updates;
+we average the fraction changed over six transitions. It measures
+training drift, not temporal changes among unrelated tokens.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Batch tails, pair churn and counterfactual excess}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}\toprule
+Router & p99 & Churn & 1 & 1.25 & 1.5 & 2 & Fit s & Eval s\\\midrule
+% DATA tails
+plain & 2.846 & 0.449 & 0.354 & 0.264 & 0.202 & 0.125 & 45.83 & 5.98 \\
+switch & 1.789 & 0.597 & 0.140 & 0.051 & 0.016 & 0.001 & 46.28 & 6.21 \\
+bias & 1.706 & 0.567 & 0.106 & 0.035 & 0.016 & 0.007 & 42.42 & 5.69 \\
+zero & 2.698 & 0.485 & 0.337 & 0.246 & 0.184 & 0.102 & 44.72 & 7.00 \\
+tree & 2.461 & 0.518 & 0.300 & 0.209 & 0.150 & 0.072 & 42.65 & 6.81 \\
+cap & 2.532 & 0.424 & 0.337 & 0.250 & 0.185 & 0.101 & 42.70 & 6.73 \\
+gain & 2.421 & 0.495 & 0.286 & 0.192 & 0.128 & 0.055 & 42.17 & 6.77 \\
+guard & 2.584 & 0.379 & 0.324 & 0.250 & 0.196 & 0.116 & 41.47 & 6.90 \\
+once & 2.466 & 0.371 & 0.312 & 0.222 & 0.153 & 0.081 & 46.96 & 7.49 \\
+clock & 2.527 & 0.427 & 0.312 & 0.228 & 0.165 & 0.081 & 49.12 & 7.01 \\
+treeBias & 2.138 & 0.557 & 0.192 & 0.113 & 0.073 & 0.041 & 48.40 & 7.14 \\
+guardBias & 1.443 & 0.536 & 0.064 & 0.007 & 0.000 & 0.000 & 50.59 & 8.03 \\
+guardSwitch & 1.980 & 0.422 & 0.211 & 0.119 & 0.062 & 0.006 & 51.62 & 7.50 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Layer detail: means over five seeds}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}\toprule
+Router & CV1 & CV2 & CV3 & CV4 & p99-1 & p99-2 & p99-3 & p99-4\\\midrule
+% DATA layers
+plain & 0.302 & 0.715 & 1.051 & 1.325 & 1.733 & 2.397 & 3.508 & 3.747 \\
+switch & 0.369 & 0.370 & 0.323 & 0.269 & 2.048 & 1.731 & 1.666 & 1.712 \\
+bias & 0.186 & 0.226 & 0.200 & 0.403 & 1.637 & 1.561 & 1.538 & 2.089 \\
+tree & 0.354 & 0.616 & 0.801 & 1.049 & 1.709 & 2.361 & 2.728 & 3.047 \\
+guard & 0.360 & 0.419 & 0.927 & 1.356 & 1.791 & 1.952 & 2.928 & 3.664 \\
+treeBias & 0.261 & 0.313 & 0.403 & 0.964 & 1.625 & 1.633 & 1.938 & 3.356 \\
+guardBias & 0.154 & 0.179 & 0.102 & 0.146 & 1.552 & 1.420 & 1.350 & 1.448 \\
+guardSwitch & 0.399 & 0.420 & 0.563 & 0.610 & 1.866 & 1.913 & 2.078 & 2.066 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+The fit seconds include the periodic probes and exclude model
+initialization; measured wall times include contention from up to
+four one-thread training workers. They are not a throughput ranking.
+We separately time a forward routing probe on 512 rows at increasing
+expert counts. All paths include ranking bias, top-two selection,
+mixing and histogram, with no expert networks. The first two columns
+preserve a shared-host run: guard at eight was slower than at 32.
+That inversion and setup spikes are consistent with contention, not
+evidence of inverse scaling. The next four columns are a separate
+serial replay, with shuffled order, five warm-ups and 50 timed calls
+per path. Neither run reserves a core. Guard uses reference gain .72;
+one and three use fitted .54 with identical projections and offsets.
+The tree paths pay for dense Haar even at one step.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Routing medians in microseconds: shared and serial}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+Experts & Old flat & Old guard & Flat & Guard & One & Three\\\midrule
+% DATA scale
+8 & 62.1 & 12494.5 & 61.3 & 263.6 & 200.1 & 263.6 \\
+32 & 318.0 & 6047.4 & 193.7 & 975.1 & 715.5 & 941.8 \\
+128 & 866.5 & 42944.9 & 212.6 & 3488.4 & 2404.3 & 3605.0 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Paired seeds: byte perplexity and CV for each method}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}\toprule
+Seed & Bias & CV & Guard & CV & TreeBias & CV & GuardBias & CV\\\midrule
+% DATA seeds
+101 & 11.6157 & 0.1987 & 11.5594 & 0.7226 & 11.7112 & 0.4684 & 11.6467 & 0.1779 \\
+202 & 11.6198 & 0.3648 & 11.6308 & 0.8489 & 11.8906 & 0.4529 & 11.6490 & 0.1372 \\
+303 & 11.5469 & 0.2354 & 11.6068 & 0.6792 & 11.7567 & 0.5159 & 11.7720 & 0.1528 \\
+404 & 11.6375 & 0.2074 & 11.5419 & 0.7951 & 11.7773 & 0.4886 & 11.7036 & 0.1640 \\
+505 & 11.5164 & 0.2631 & 11.6137 & 0.7816 & 11.7613 & 0.5019 & 11.7126 & 0.0932 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Paired effects: relative PPL, absolute CV, wins out of five}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}\toprule
+First minus second & Rel. & Low & High & CV & Low & High & P & C\\\midrule
+% DATA paired
+guardBias-bias & 0.0095 & -0.0007 & 0.0196 & -0.1089 & -0.2174 & -0.0003 & 0 & 5 \\
+guardBias-treeBias & -0.0070 & -0.0169 & 0.0030 & -0.3405 & -0.3979 & -0.2831 & 4 & 5 \\
+guardBias-guard & 0.0092 & 0.0027 & 0.0157 & -0.6204 & -0.7237 & -0.5172 & 0 & 5 \\
+guard-tree & -0.0101 & -0.0227 & 0.0024 & 0.0602 & -0.0186 & 0.1390 & 5 & 1 \\
+guard-cap & -0.0119 & -0.0212 & -0.0026 & -0.0070 & -0.2107 & 0.1966 & 5 & 3 \\
+guard-gain & -0.0064 & -0.0139 & 0.0012 & 0.0995 & 0.0117 & 0.1874 & 4 & 1 \\
+guard-once & -0.0048 & -0.0096 & 0.0001 & 0.0400 & -0.1603 & 0.2404 & 5 & 2 \\
+guard-clock & -0.0050 & -0.0107 & 0.0007 & 0.0381 & -0.0989 & 0.1750 & 4 & 2 \\
+guardSwitch-switch & 0.0058 & -0.0003 & 0.0119 & 0.1650 & 0.0816 & 0.2484 & 0 & 0 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+For guardBias versus bias, the relative PPL upper endpoint is
+1.96 percent and the absolute
+CV upper endpoint is -0.0003.
+The joint criterion passes.
+Compared with guard alone, adding bias changes mean CV by
+-0.6204. Compared with treeBias, adding
+the cap and gain changes it by -0.3405.
+The gain in balance has a price. Against flat bias the combined
+method reduces CV on five of five seeds but has lower perplexity
+on zero of five. Mean byte perplexity is 11.697 versus 11.587.
+The upper CV endpoint is $-0.000289$ before table rounding.
+Omit any one seed and every corresponding four-seed $t_3$ interval
+crosses zero. These intervals measure seed sensitivity within one
+book, not variability across corpora. The result
+would not clear a one-percent PPL margin, and five equal signs
+alone give two-sided sign-test probability .0625. At factor 1.25
+the excess falls from 3.53 to about .75 percent in the mean, but its
+paired difference interval includes zero. The auxiliary route
+does not share the win: guardSwitch loses to flat switch on
+variation and perplexity on every seed.
+
+\subsection{Matched steps, caps and controller scale}
+The original comparison changes score geometry, gain, cap and
+recurrence together. To isolate the last two, we made a post hoc
+$2\times2$ comparison at the locked learning rate .012 and gain .54.
+Use the same Haar projection, $A=1.25$, top-two rule, raw mixing,
+centered sign step .01 and evaluation freeze. Cross one and three
+steps with a unit cap (onceBias and guardBias) or identity
+(linearBias and gainBias). At one step the reset makes $Ax_0=0$
+exactly. This removes recurrence, not the count controller.
+Uncapped arms retain the gain limit but have no uniform soft floor.
+At zero, the capped contrast slope is .54 at one step and
+$.54(1+.675+.675^2)$ at three. Thus even with a fixed
+controller the score gaps it acts on can change.
+
+A fixed offset in flat logits and tree log probabilities need not
+have comparable effects. As a sensitivity check, tune only the flat
+step on two validation seeds at 192 updates, with the same learning
+rate and NLL plus .05 CV objective. Break ties toward smaller steps.
+This adds ten validation fits and gives the flat comparator an extra
+search, not an equal tuning budget.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Flat controller validation: two seeds per step}
+\par\smallskip\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr@{}}\toprule
+$\eta$ & NLL & CV & Objective\\\midrule
+% DATA flatval
+0.003 & 2.45047 & 0.52350 & 2.476649 \\
+0.01 & 2.44638 & 0.30887 & 2.461820 \\
+0.03 & 2.44408 & 0.12300 & 2.450230 \\
+0.1 & 2.44586 & 0.17816 & 2.454764 \\
+0.3 & 2.45031 & 0.25747 & 2.463186 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+Lock $\eta=0.03$ for flatTune before loading test in this
+extension. Train all six rows from scratch on the same five seeds,
+192 updates each. Initial trainable bytes and minibatch order match
+within seed. Ten of these 30 fits repeat original bias and guardBias;
+every non-time training and test field matches. They add no independent
+units. The other 20 fits reuse the same test book and seeds too.
+The records include training traces and all evaluation batches.
+Here X is excess at factor 1.25 in fraction units.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Controller-matched results: seed means}
+\par\smallskip\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+Method & PPL & CV & X & p99 & Churn\\\midrule
+% DATA matched
+bias & 11.58728 & 0.25389 & 0.03532 & 1.70625 & 0.56707 \\
+guardBias & 11.69680 & 0.14503 & 0.00745 & 1.44258 & 0.53646 \\
+onceBias & 11.61471 & 0.11737 & 0.00386 & 1.40078 & 0.53389 \\
+gainBias & 11.76487 & 0.32077 & 0.05534 & 1.75000 & 0.54225 \\
+linearBias & 11.71443 & 0.26970 & 0.03722 & 1.68008 & 0.55475 \\
+flatTune & 11.64082 & 0.12824 & 0.00511 & 1.44766 & 0.57144 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Individual seeds: capped steps and tuned flat}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrrr@{}}\toprule
+Seed & One & CV & X & Three & CV & X & Flat & CV & X\\\midrule
+% DATA matchseed
+101 & 11.60162 & 0.11455 & 0.00174 & 11.64674 & 0.17792 & 0.01779 & 11.61447 & 0.10083 & 0.00227 \\
+202 & 11.65005 & 0.11643 & 0.00294 & 11.64904 & 0.13719 & 0.00377 & 11.67374 & 0.12794 & 0.00515 \\
+303 & 11.56612 & 0.09920 & 0.00101 & 11.77205 & 0.15282 & 0.00957 & 11.48431 & 0.14273 & 0.00884 \\
+404 & 11.62236 & 0.10571 & 0.00355 & 11.70361 & 0.16403 & 0.00516 & 11.70692 & 0.13099 & 0.00557 \\
+505 & 11.63339 & 0.15095 & 0.01004 & 11.71256 & 0.09320 & 0.00094 & 11.72466 & 0.13868 & 0.00369 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Paired changes: relative PPL and absolute CV}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}\toprule
+Contrast & Rel. & Low & High & CV & Low & High & P & C\\\midrule
+% DATA matchci
+onceBias-guardBias & -0.00700 & -0.01510 & 0.00110 & -0.02766 & -0.09046 & 0.03514 & 4 & 4 \\
+gainBias-guardBias & 0.00586 & -0.01875 & 0.03047 & 0.17574 & 0.09795 & 0.25352 & 3 & 0 \\
+linearBias-onceBias & 0.00858 & -0.00283 & 0.01998 & 0.15234 & 0.08257 & 0.22210 & 0 & 0 \\
+linearBias-gainBias & -0.00419 & -0.01402 & 0.00564 & -0.05106 & -0.16939 & 0.06726 & 4 & 4 \\
+onceBias-bias & 0.00238 & -0.00343 & 0.00819 & -0.13652 & -0.21764 & -0.05540 & 2 & 5 \\
+onceBias-flatTune & -0.00220 & -0.00967 & 0.00526 & -0.01087 & -0.04138 & 0.01964 & 4 & 3 \\
+guardBias-flatTune & 0.00488 & -0.00930 & 0.01906 & 0.01679 & -0.03831 & 0.07190 & 3 & 1 \\
+flatTune-bias & 0.00463 & -0.00623 & 0.01549 & -0.12565 & -0.20579 & -0.04552 & 2 & 5 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+P and C count strict wins in perplexity and CV. The intervals use
+five paired differences or within-seed ratios minus one. The
+one-step controller has lower CV on 4 seeds and lower PPL
+on 4. Its mean CV is
+19.1 percent lower by ratio of means.
+The paired absolute difference is $-0.02766$,
+interval $[-0.09046,0.03514]$. Relative PPL changes by
+$-0.700$ percent,
+interval $[-1.510,0.110]$ percent.
+Both include zero: we establish neither superiority nor equivalence.
+With just five pairs, the data allow both a CV reduction of about
+.090 and an increase of .035. More batches do not add seeds.
+At factor 1.25 the excess difference (one minus three) is
+$-0.359$ percentage points,
+interval $[-1.525,0.807]$.
+The one-step comparison against the original flat bias also clears
+both local endpoints. Meeting the original rule on these data does not
+require feedback. At three steps removing the cap at fixed gain
+raises CV on all five seeds, as it does at one step. The paired
+intervals exclude zero at both lengths. This is a contrast of trained systems,
+not proof of why training responds to compression.
+
+Against flatTune (PPL 11.6408, CV 0.1282),
+the same two-endpoint rule fails
+for one step and fails
+for three. In fact, changing only the flat step clears the rule
+against the original flat baseline. The original package comparison
+survives, but it cannot identify a need for a tree.
+These exploratory contrasts have no multiplicity
+correction. We find no incremental benefit that warrants repeated
+feedback here; the flat scale sweep and the one-step gate are
+the relevant starting points for a deployment comparison.
+
+\section{Preregistered decision studies}
+We locked two further comparisons in \code{PREREG.md} before these
+fits. They use fresh seeds, not a new text source. The raw splits and
+older findings were already known. File digests bind the protocol and
+selection records, not an independently witnessed time. We test two
+different deployment decisions, not a joint optimization.
+
+\subsection{A: When does depth selection pay for itself?}
+Train four plain models, two seeds (8101, 8102) at each prefix length
+$N=128,256$. Use the same architecture and optimizer at rate .012, but
+learn positions for $N+15$ inputs from scratch. Partition each raw byte
+split from its start into nonoverlapping chunks of $N+16$, dropping
+the remainder. Draw 192 batches of eight without replacement from the
+training chunks. Use the first 24 test chunks at each length. These
+are longer contexts, not positions extrapolated from the old model.
+
+In separate passes replace attention in layer 1 or 4 for all four heads
+at input positions $N-1+j$, $0\le j<16$, indexing from zero. The first
+$N$ rows are visible to every such query. Their keys and values do not
+depend on the replacement at this layer. Build each index once, including
+a stable sort on the highest-variance key coordinate. Use exactly
+$k=N/8$ prefix reads (primary) or $N/4$ (sensitivity). Append the $j$
+new visible rows with weight one to both totals, then divide once:
+\[
+ \widehat y_j =
+ \frac{\sum_{i\in I_j} (m/j_{a(i)}) e^{s_i}V_i+
+              \sum_{N\le i<N+j}e^{s_i}V_i}
+      {\sum_{i\in I_j} (m/j_{a(i)}) e^{s_i}+
+              \sum_{N\le i<N+j}e^{s_i}} .
+\]
+Here $I_j$ is the selected prefix support, $j_a$ its count in group
+$a$. The strict cap covers the frozen prefix, not new rows, build reads
+or the other three layers. Earlier outputs use causal dense attention.
+Feed the replacement through the output projection, residuals, experts,
+remaining layers and byte classifier. Score the actual next 16 bytes
+under teacher forcing. This measures a partial layer intervention,
+not autoregressive throughput or a surrogate perplexity from head MSE.
+
+All sparse paths use proportional counts, bit reversal and the same ratio.
+F fixes $\lfloor\log_2(N)/2\rfloor+1$; T takes the hull of the key
+trace profile once; Q recomputes the projected hull per query.
+The separate gated versions screen at the selected depth with the
+original $(.65,.80)$ thresholds. Rejection computes dense output.
+Each panel has 48 chunk-model pairs, 768 target bytes and 3,072
+head-queries per policy. Dense D uses the same FP64 replacement
+interface with every visible row; native uses the original tensor
+kernel throughout. Report PPL as the exponential of pooled mean
+byte NLL here. Loss changes subtract D in nats.
+
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Dense controls: length/layer and wall/CPU costs}
+\par\smallskip\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+$N$/L & D NLL & D PPL & Native NLL & D $\mu$s & D ms & Native ms\\\midrule
+% DATA longbase
+128/1 & 2.40706 & 11.101 & 2.40706 & 27.3/20.2 & 9.52/6.51 & 7.17/4.64 \\
+128/4 & 2.40706 & 11.101 & 2.40706 & 27.8/20.2 & 9.52/6.75 & 10.20/5.39 \\
+256/1 & 2.52014 & 12.430 & 2.52014 & 40.3/23.1 & 20.85/11.68 & 19.26/10.51 \\
+256/4 & 2.52014 & 12.430 & 2.52014 & 45.3/22.1 & 31.70/11.73 & 23.16/10.41 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Strict and gated inference: error, loss and coverage}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}\toprule
+$N$/L & $k$ & Cut & Prefix & MSE & $\Delta$NLL & PPL & Used & Gate MSE & $\Delta$NLL & PPL\\\midrule
+% DATA quality
+128/1 & 16 & F & 0.03449 & 0.03023 & 0.00375 & 11.143 & 0 & 0.00000 & 0.00000 & 11.101 \\
+128/1 & 16 & T & 0.03877 & 0.03473 & 0.00269 & 11.131 & 0 & 0.00000 & 0.00000 & 11.101 \\
+128/1 & 16 & Q & 0.03871 & 0.03468 & 0.00304 & 11.135 & 0 & 0.00000 & 0.00000 & 11.101 \\
+128/1 & 32 & F & 0.01303 & 0.01139 & 0.00200 & 11.123 & 0 & 0.00000 & 0.00000 & 11.101 \\
+128/1 & 32 & T & 0.01696 & 0.01514 & 0.00093 & 11.112 & 0 & 0.00000 & 0.00000 & 11.101 \\
+128/1 & 32 & Q & 0.01686 & 0.01508 & 0.00112 & 11.114 & 0 & 0.00000 & 0.00000 & 11.101 \\
+128/4 & 16 & F & 0.08567 & 0.07485 & 0.00011 & 11.102 & 0 & 0.00000 & 0.00000 & 11.101 \\
+128/4 & 16 & T & 0.13457 & 0.11904 & -0.00052 & 11.095 & 0 & 0.00000 & 0.00000 & 11.101 \\
+128/4 & 16 & Q & 0.13693 & 0.12234 & -0.00085 & 11.092 & 0 & 0.00000 & 0.00000 & 11.101 \\
+128/4 & 32 & F & 0.04198 & 0.03680 & 0.00018 & 11.103 & 0 & 0.00000 & 0.00000 & 11.101 \\
+128/4 & 32 & T & 0.08433 & 0.07462 & -0.00022 & 11.099 & 0 & 0.00000 & 0.00000 & 11.101 \\
+128/4 & 32 & Q & 0.07613 & 0.06817 & 0.00074 & 11.109 & 0 & 0.00000 & 0.00000 & 11.101 \\
+256/1 & 32 & F & 0.01268 & 0.01176 & 0.00194 & 12.454 & 0 & 0.00000 & 0.00000 & 12.430 \\
+256/1 & 32 & T & 0.01375 & 0.01280 & 0.00064 & 12.438 & 0 & 0.00000 & 0.00000 & 12.430 \\
+256/1 & 32 & Q & 0.01340 & 0.01248 & 0.00019 & 12.433 & 0 & 0.00000 & 0.00000 & 12.430 \\
+256/1 & 64 & F & 0.00446 & 0.00419 & 0.00052 & 12.437 & 0 & 0.00000 & 0.00000 & 12.430 \\
+256/1 & 64 & T & 0.00513 & 0.00485 & 0.00142 & 12.448 & 0 & 0.00000 & 0.00000 & 12.430 \\
+256/1 & 64 & Q & 0.00545 & 0.00515 & 0.00136 & 12.447 & 0 & 0.00000 & 0.00000 & 12.430 \\
+256/4 & 32 & F & 0.05765 & 0.05616 & -0.00125 & 12.415 & 0 & 0.00000 & 0.00000 & 12.430 \\
+256/4 & 32 & T & 0.06796 & 0.06588 & -0.00139 & 12.413 & 0 & 0.00000 & 0.00000 & 12.430 \\
+256/4 & 32 & Q & 0.07245 & 0.06912 & -0.00132 & 12.414 & 0 & 0.00000 & 0.00000 & 12.430 \\
+256/4 & 64 & F & 0.03007 & 0.02958 & -0.00090 & 12.419 & 0 & 0.00000 & 0.00000 & 12.430 \\
+256/4 & 64 & T & 0.02483 & 0.02391 & -0.00054 & 12.424 & 0 & 0.00000 & 0.00000 & 12.430 \\
+256/4 & 64 & Q & 0.03295 & 0.03202 & -0.00079 & 12.421 & 0 & 0.00000 & 0.00000 & 12.430 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+The first two errors are strict mean squared differences per coordinate
+before and after including recent rows. Used counts actual sparse
+head-queries in the gated policy, not the number of shortlists built.
+Gate MSE includes rejections. Loss is measured on the resulting mixed
+head outputs, not averaged over hypothetical separate head interventions.
+The paired table subtracts F or T from Q under strict access. Count
+different depths over 3,072 queries. Average within chunk over heads
+(for MSE), positions and both seeds, then form descriptive 95 percent
+$t_{23}$ intervals across the 24 chunk differences. Nearby passages
+can be dependent. Neither the heads nor the overlapping length studies
+are independent replications.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Strict query adaptation: Q minus indicated comparator}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrrr@{}}\toprule
+$N$/L & $k$ & Ref & Differ & MSE & Low & High & NLL & Low & High\\\midrule
+% DATA depthpairs
+128/1 & 16 & F & 2728 & 0.004455 & 0.001721 & 0.007189 & -0.00071 & -0.00497 & 0.00355 \\
+128/1 & 16 & T & 897 & -0.000044 & -0.000785 & 0.000697 & 0.00035 & -0.00086 & 0.00155 \\
+128/1 & 32 & F & 2728 & 0.003688 & 0.001957 & 0.005420 & -0.00088 & -0.00287 & 0.00112 \\
+128/1 & 32 & T & 897 & -0.000062 & -0.000372 & 0.000248 & 0.00019 & -0.00083 & 0.00122 \\
+128/4 & 16 & F & 2012 & 0.047498 & 0.024063 & 0.070934 & -0.00096 & -0.00398 & 0.00205 \\
+128/4 & 16 & T & 1302 & 0.003300 & -0.011883 & 0.018483 & -0.00033 & -0.00277 & 0.00211 \\
+128/4 & 32 & F & 2012 & 0.031370 & 0.009977 & 0.052764 & 0.00056 & -0.00113 & 0.00224 \\
+128/4 & 32 & T & 1302 & -0.006452 & -0.018099 & 0.005196 & 0.00096 & -0.00034 & 0.00226 \\
+256/1 & 32 & F & 2922 & 0.000716 & -0.000271 & 0.001702 & -0.00174 & -0.00412 & 0.00064 \\
+256/1 & 32 & T & 913 & -0.000317 & -0.000984 & 0.000349 & -0.00044 & -0.00151 & 0.00063 \\
+256/1 & 64 & F & 2922 & 0.000958 & 0.000653 & 0.001262 & 0.00083 & -0.00034 & 0.00201 \\
+256/1 & 64 & T & 913 & 0.000301 & -0.000012 & 0.000614 & -0.00007 & -0.00051 & 0.00037 \\
+256/4 & 32 & F & 2255 & 0.012963 & 0.000758 & 0.025168 & -0.00008 & -0.00172 & 0.00156 \\
+256/4 & 32 & T & 1165 & 0.003245 & -0.002275 & 0.008766 & 0.00007 & -0.00094 & 0.00108 \\
+256/4 & 64 & F & 2255 & 0.002438 & -0.018109 & 0.022985 & 0.00011 & -0.00104 & 0.00125 \\
+256/4 & 64 & T & 1165 & 0.008108 & -0.005643 & 0.021859 & -0.00025 & -0.00098 & 0.00048 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+\paragraph{Costs in release 0.4.0.}
+Warm each path and shuffle the order within each chunk. Each path
+builds its own index, then answers all 16 queries. F, T and Q use the
+same general tree constructor; a specialized fixed implementation
+could omit work. Q with gating builds detectors for the three possible
+depths, whereas F and T need one. Numbers separated by a slash are
+elapsed/process CPU times, arithmetic means. B is construction
+(including ordering, trace or detector where applicable) divided by
+64 head-queries per chunk in microseconds. A adds the measured calls,
+also per head-query. Full is milliseconds per entire forward pass
+including construction, tensor conversion and all other layers but
+not loss reduction. D uses the same units in the dense panel. Each
+policy is run once per chunk after warm-up; clocks are local to a
+shared host, not a timing guarantee.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Measured reuse 16, 128 frozen rows: strict then gated}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}\toprule
+L & $k$ & Cut & B & A & Full & Gate B & Gate A & Gate full\\\midrule
+% DATA amort128
+1 & 16 & F & 44.8/25.0 & 172.5/109.1 & 22.26/12.53 & 48.9/34.3 & 92.0/54.9 & 15.09/8.87 \\
+1 & 16 & T & 45.7/28.4 & 173.0/109.6 & 20.35/12.69 & 65.9/40.0 & 104.1/60.6 & 15.59/9.53 \\
+1 & 16 & Q & 38.9/24.2 & 280.7/163.9 & 26.31/16.15 & 87.4/51.7 & 212.3/121.7 & 23.69/13.50 \\
+1 & 32 & F & 32.9/22.3 & 151.6/102.9 & 19.11/12.00 & 52.6/35.6 & 86.2/56.1 & 14.91/9.27 \\
+1 & 32 & T & 41.3/28.9 & 163.7/111.4 & 19.62/12.65 & 53.7/37.8 & 77.2/57.1 & 12.91/9.11 \\
+1 & 32 & Q & 31.8/24.3 & 270.1/164.1 & 25.83/15.98 & 73.7/50.1 & 165.5/116.0 & 18.55/12.91 \\
+4 & 16 & F & 29.9/23.5 & 143.0/102.7 & 17.44/12.06 & 47.0/34.7 & 73.4/53.9 & 12.91/8.89 \\
+4 & 16 & T & 60.0/27.8 & 230.1/109.6 & 23.65/12.59 & 48.9/36.6 & 76.5/56.3 & 12.26/8.85 \\
+4 & 16 & Q & 32.4/23.8 & 228.9/159.8 & 22.49/15.58 & 83.2/54.3 & 175.8/121.8 & 21.50/13.60 \\
+4 & 32 & F & 36.7/25.9 & 150.2/106.4 & 18.34/12.48 & 45.5/33.3 & 72.8/52.5 & 14.64/8.82 \\
+4 & 32 & T & 41.1/29.1 & 195.1/111.1 & 23.20/12.77 & 52.4/37.2 & 84.3/57.3 & 13.73/9.05 \\
+4 & 32 & Q & 35.3/22.8 & 257.3/152.9 & 25.61/15.28 & 77.1/51.8 & 177.1/119.2 & 21.42/13.15 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Measured reuse 16, 256 frozen rows: strict then gated}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}\toprule
+L & $k$ & Cut & B & A & Full & Gate B & Gate A & Gate full\\\midrule
+% DATA amort256
+1 & 32 & F & 41.3/30.2 & 245.4/114.3 & 42.33/17.96 & 59.8/42.2 & 116.9/64.0 & 25.70/14.77 \\
+1 & 32 & T & 55.0/33.7 & 261.1/115.3 & 36.94/18.45 & 95.2/47.3 & 146.4/68.2 & 31.21/14.99 \\
+1 & 32 & Q & 59.4/28.8 & 389.6/167.5 & 44.29/21.02 & 157.5/63.8 & 289.5/132.5 & 36.56/19.44 \\
+1 & 64 & F & 67.3/28.9 & 286.3/111.4 & 40.48/18.09 & 77.3/42.3 & 171.4/63.3 & 28.86/14.65 \\
+1 & 64 & T & 59.9/33.8 & 233.5/118.2 & 41.81/18.91 & 78.1/49.3 & 158.3/72.9 & 30.48/15.46 \\
+1 & 64 & Q & 37.5/29.5 & 422.7/172.5 & 48.31/22.00 & 127.7/66.6 & 240.5/141.3 & 38.00/20.41 \\
+4 & 32 & F & 59.2/31.2 & 265.2/117.5 & 40.36/18.38 & 71.1/42.8 & 138.0/63.9 & 28.32/14.75 \\
+4 & 32 & T & 54.3/35.4 & 277.1/120.8 & 39.31/18.68 & 66.0/45.9 & 98.1/66.6 & 24.86/15.16 \\
+4 & 32 & Q & 55.1/31.5 & 465.2/179.9 & 48.62/22.12 & 92.1/62.4 & 319.6/137.9 & 39.69/19.71 \\
+4 & 64 & F & 57.5/31.9 & 248.9/118.0 & 36.76/17.60 & 90.8/42.2 & 136.4/64.2 & 31.16/15.09 \\
+4 & 64 & T & 58.1/33.7 & 265.9/119.8 & 36.27/18.45 & 86.9/48.9 & 144.9/70.0 & 29.79/15.00 \\
+4 & 64 & Q & 70.8/29.9 & 432.4/173.9 & 47.09/21.61 & 148.2/63.2 & 288.0/140.3 & 40.26/19.97 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+\paragraph{Locked screen.}
+At each length, layer and budget require mean combined MSE at most
+.01 (RMS .1) and mean NLL increase at most .02 nats
+($e^{.02}-1$ relative PPL). Gated policies also need at least half
+of head-queries sparse. With mandatory prefix limits select the
+fastest quality-feasible strict method by full wall time, or report
+none. With dense available, enable a qualifying alternative only
+if it also beats D on both full clocks. Break elapsed ties F, T, Q.
+These are service choices on measured means, not guarantees per
+request. The decision transfers as a test, not as a universal cutoff.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Decisions: mandatory cap versus dense available}
+\par\smallskip\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr@{}}\toprule
+$N$/L & $k$ & Mandatory & Service\\\midrule
+% DATA screen
+128/1 & 16 & none & dense \\
+128/1 & 32 & none & dense \\
+128/4 & 16 & none & dense \\
+128/4 & 32 & none & dense \\
+256/1 & 32 & none & dense \\
+256/1 & 64 & fixed64 & dense \\
+256/4 & 32 & none & dense \\
+256/4 & 64 & none & dense \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+The three strict policies pass the NLL test in all eight cells,
+including small negative loss changes in layer four. Only one
+cell passes the MSE test: $N=256$, layer one, $k=64$. All three
+pass there; fixed has the lowest observed elapsed time,
+without demonstrated statistical separation. It gives MSE .00419
+and NLL increase .00052. At the same length and budget in layer
+four, trace beats fixed on MSE (.02391 versus .02958), yet both
+fail. The query hull changes thousands of depths relative to fixed
+but has higher mean MSE in all eight comparisons. Its differences
+from trace have both signs; all eight MSE intervals against trace
+include zero. No query-minus-comparator NLL interval excludes zero.
+This small loss response does not imply uniformly accurate heads.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Why the screen fails: counts and online CPU microseconds}
+\par\smallskip\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrr@{}}\toprule
+$N$/L & Cut & Key & Value & Max value & D & Eighth & Quarter\\\midrule
+% DATA diagnose
+128/1 & F & 989 & 0 & 0.5791 & 19.95 & 84.10 & 80.64 \\
+128/1 & T & 565 & 0 & 0.5763 & 19.95 & 81.11 & 82.55 \\
+128/1 & Q & 685 & 0 & 0.5791 & 19.95 & 139.62 & 139.73 \\
+128/4 & F & 1785 & 0 & 0.6816 & 19.93 & 79.19 & 80.50 \\
+128/4 & T & 1465 & 0 & 0.6628 & 19.93 & 81.72 & 81.97 \\
+128/4 & Q & 1529 & 0 & 0.6816 & 19.93 & 136.08 & 130.07 \\
+256/1 & F & 1275 & 0 & 0.6324 & 22.87 & 84.05 & 82.41 \\
+256/1 & T & 975 & 0 & 0.5671 & 22.87 & 81.61 & 84.44 \\
+256/1 & Q & 985 & 0 & 0.6227 & 22.87 & 138.72 & 142.96 \\
+256/4 & F & 2321 & 0 & 0.7555 & 21.79 & 86.30 & 86.03 \\
+256/4 & T & 2001 & 0 & 0.7340 & 21.79 & 85.40 & 86.18 \\
+256/4 & Q & 1961 & 0 & 0.7555 & 21.79 & 148.36 & 144.02 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+\paragraph{Explaining the rejection.}
+This breakdown is descriptive. Counts are individual threshold
+passes among 3,072 queries per row, common to both budgets. Key
+alignment often passes, but the largest selected-cut value fraction
+is .7555, below .80. Thus every gated loss is dense by construction.
+There are 12,288 distinct layer-head-query slots across the four
+panels, not six times as many independent trials. Lowering the gate
+after seeing these data would define another experiment.
+
+The last three columns exclude construction. For measured mean
+online cost $c$ and setup $b$ per frozen head, break-even against
+dense at reuse $R$ requires
+$R(c_D-c_S)>b_S-b_D$. If incremental build is nonnegative, test
+the sign of the online saving before amortizing. On this CPU the
+strict calls alone exceed dense at both budgets in every panel.
+Holding these rates fixed, no reuse rescues the head path. This
+is accounting, not an extrapolation to different query mixes or
+kernels. At the sole feasible cell, fixed full wall/CPU time is
+40.48/18.09 ms versus 20.85/11.68 for D. Dense remains the service
+choice everywhere. A client with a hard prefix limit should reject
+seven cells rather than count exact fallback as a sparse success.
+
+\subsection{B: What survives equal controller tuning?}
+Return to the 65-byte block task and dense attention. Independently
+tune each controller on the same numerical grid, same two validation
+seeds (6101, 6102), 192 updates and the same objective: mean validation
+NLL plus .05 times mean layer CV. Select the lower coefficient on a tie.
+Hold rate .012 and tree gain .54 fixed. In the first three arms this
+coefficient is the sign step. For guardSwitch it multiplies the
+auxiliary term instead of the original .01; no count bias is present.
+The units differ. Equal search buys equal numbers of active settings,
+not equal perturbations or proof that the grid contains an optimum.
+In particular Switch selects the largest candidate. Persist the
+40 validation fits and choices before opening test for this experiment.
+
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Equal search: validation objective}
+\par\smallskip\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Strength & flatTune & onceBias & guardBias & guardSwitch\\\midrule
+% DATA grid
+0.003 & 2.470943 & 2.462211 & 2.464501 & 2.476326 \\
+0.01 & 2.460421 & 2.456838 & 2.464729 & 2.481056 \\
+0.03 & 2.457079 & 2.456909 & 2.462752 & 2.467236 \\
+0.1 & 2.459915 & 2.460339 & 2.464264 & 2.464573 \\
+0.3 & 2.464129 & 2.468130 & 2.489454 & 2.459643 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Twenty paired seeds: means at selected strength}
+\par\smallskip\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrr@{}}\toprule
+Method & Strength & NLL & PPL & CV & X & Train s & Eval s\\\midrule
+% DATA balanced
+flatTune & 0.03 & 2.45085 & 11.59852 & 0.11675 & 0.00523 & 16.78 & 2.40 \\
+onceBias & 0.01 & 2.45322 & 11.62619 & 0.12329 & 0.00553 & 17.57 & 3.26 \\
+guardBias & 0.03 & 2.45800 & 11.68208 & 0.20017 & 0.02002 & 18.20 & 3.28 \\
+guardSwitch & 0.3 & 2.45800 & 11.68283 & 0.16403 & 0.01007 & 18.46 & 3.19 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+All four policies use the same initialization and minibatch permutation
+within each of 20 new test seeds. As before, exponentiate NLL per
+fit before averaging PPL; X is excess at factor 1.25, not observed
+drops. Times include competition among four training workers and a redundant
+one-step guard check removed after collection. They do not rank speed.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Test outcomes: perplexity followed by load CV}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}\toprule
+Seed & Flat & CV & One & CV & Three & CV & Switch & CV\\\midrule
+% DATA newseeds
+7101 & 11.5719 & 0.0921 & 11.7896 & 0.1809 & 11.7618 & 0.2142 & 11.6582 & 0.1717 \\
+7102 & 11.7902 & 0.0830 & 11.6644 & 0.1202 & 11.7841 & 0.1996 & 11.7788 & 0.1631 \\
+7103 & 11.5805 & 0.1103 & 11.5609 & 0.1827 & 11.6003 & 0.1920 & 11.5231 & 0.1779 \\
+7104 & 11.4194 & 0.1382 & 11.6249 & 0.1269 & 11.7899 & 0.1689 & 11.5631 & 0.1778 \\
+7105 & 11.6931 & 0.1339 & 11.7069 & 0.0866 & 11.7118 & 0.2169 & 11.8814 & 0.1988 \\
+7106 & 11.6499 & 0.1032 & 11.7385 & 0.0809 & 11.7047 & 0.1954 & 12.2384 & 0.1090 \\
+7107 & 11.5898 & 0.1190 & 11.6667 & 0.1073 & 11.6907 & 0.2262 & 11.6978 & 0.2164 \\
+7108 & 11.6839 & 0.1130 & 11.6577 & 0.1207 & 11.8115 & 0.2011 & 11.8924 & 0.1750 \\
+7109 & 11.4930 & 0.1086 & 11.4166 & 0.1641 & 11.4737 & 0.1703 & 11.4022 & 0.1578 \\
+7110 & 11.5594 & 0.1315 & 11.5198 & 0.0902 & 11.7583 & 0.2757 & 11.6092 & 0.1776 \\
+7111 & 11.5640 & 0.1164 & 11.5925 & 0.1108 & 11.5714 & 0.1967 & 11.6581 & 0.2081 \\
+7112 & 11.6068 & 0.1072 & 11.5789 & 0.1388 & 11.5916 & 0.2030 & 11.6918 & 0.1349 \\
+7113 & 11.6415 & 0.0990 & 11.6711 & 0.1096 & 11.6557 & 0.1794 & 11.6726 & 0.1827 \\
+7114 & 11.6017 & 0.1434 & 11.5809 & 0.1373 & 11.6704 & 0.2908 & 11.6389 & 0.1693 \\
+7115 & 11.5076 & 0.0742 & 11.5241 & 0.0997 & 11.4979 & 0.2351 & 11.4233 & 0.1281 \\
+7116 & 11.5846 & 0.1638 & 11.5766 & 0.1493 & 11.6422 & 0.2520 & 11.6075 & 0.1855 \\
+7117 & 11.6357 & 0.1351 & 11.6236 & 0.1029 & 12.0176 & 0.1528 & 11.6872 & 0.1242 \\
+7118 & 11.7024 & 0.1349 & 11.8656 & 0.1512 & 11.6464 & 0.1021 & 11.5874 & 0.1356 \\
+7119 & 11.4270 & 0.1019 & 11.5451 & 0.0986 & 11.5663 & 0.1701 & 11.5996 & 0.1158 \\
+7120 & 11.6681 & 0.1264 & 11.6193 & 0.1071 & 11.6950 & 0.1612 & 11.8455 & 0.1712 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+Primary contrast: guardBias minus onceBias. Use absolute CV
+differences and PPL ratios minus one within seed. Require both
+two-sided 95 percent paired $t_{19}$ intervals strictly inside
+$\pm .03$ and $\pm .02$, respectively, for joint practical
+equivalence. Prefer three steps only if the upper CV endpoint is
+below $-.03$ and the PPL endpoint below $.02$. Also give exact
+order-statistic median intervals from sorted differences 6 and 15:
+continuous independent pairs give coverage
+$1-2\sum_{i=0}^5 \binom{20}{i}/2^{20}=.95861$ to five decimals.
+W counts strict reductions, T ties. The mean intervals are parametric;
+the median intervals have a different estimand. Secondary contrasts
+have no multiplicity correction.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small\textbf{Paired effects: mean and median intervals}
+\par\smallskip\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrrr@{}}\toprule
+Contrast & Metric & Mean & Low & High & Median & Low & High & W & T\\\midrule
+% DATA intervals
+guardBias-onceBias & cv & 0.07688 & 0.05104 & 0.10273 & 0.07546 & 0.04987 & 0.11448 & 1 & 0 \\
+guardBias-onceBias & ppl & 0.00484 & -0.00012 & 0.00980 & 0.00273 & -0.00132 & 0.00773 & 6 & 0 \\
+onceBias-flatTune & cv & 0.00654 & -0.01051 & 0.02359 & -0.00446 & -0.01448 & 0.02553 & 11 & 0 \\
+onceBias-flatTune & ppl & 0.00241 & -0.00129 & 0.00611 & 0.00025 & -0.00224 & 0.00663 & 10 & 0 \\
+guardBias-flatTune & cv & 0.08343 & 0.06171 & 0.10514 & 0.08558 & 0.06823 & 0.10721 & 1 & 0 \\
+guardBias-flatTune & ppl & 0.00723 & 0.00229 & 0.01217 & 0.00351 & 0.00064 & 0.01092 & 5 & 0 \\
+guardSwitch-flatTune & cv & 0.04728 & 0.03252 & 0.06203 & 0.04763 & 0.02597 & 0.06766 & 1 & 0 \\
+guardSwitch-flatTune & ppl & 0.00726 & 0.00114 & 0.01339 & 0.00587 & 0.00198 & 0.01259 & 5 & 0 \\
+guardSwitch-guardBias & cv & -0.03615 & -0.05652 & -0.01577 & -0.02734 & -0.06654 & -0.00979 & 15 & 0 \\
+guardSwitch-guardBias & ppl & 0.00010 & -0.00683 & 0.00704 & -0.00157 & -0.00649 & 0.00684 & 11 & 0 \\
+% END
+\bottomrule\end{tabular}
+\end{minipage}\par\medskip
+
+The three-step policy loses CV on 19 of 20 seeds. The mean increase
+.07688 has interval $[.05104,.10273]$, wholly above the material
+harm threshold. The median interval leads to the same decision.
+Its relative PPL interval $[-.00012,.00980]$ lies within the
+quality band. Thus the primary result is a balance reversal,
+not joint equivalence. The selected steps differ (.03 versus .01);
+this does not isolate a causal feedback effect. The two leading
+one-step validation scores differ by less than .0001. Intervals
+condition on the chosen settings, not repeated validation searches.
+
+In the secondary comparisons one step and tuned flat meet both
+equivalence bands. Three steps and Switch both have materially
+higher mean CV than flat by the interval criterion. Switch improves
+mean CV relative to three-step count bias, but its interval spans
+the material reduction threshold. In this setting start with tuned
+flat. To justify additional recurrence, require a material paired
+balance gain after equal search, while checking language quality
+on the same pairs. Neither a soft probability bound nor a comparison
+against an untuned step answers that question.
+
+\section{Audit and limits}
+The offline checker reopens every input, validates wheel member
+hashes and timestamps, recomputes block selection, reduces the
+observations and checks the numeric rows of the manuscript.
+It executes scalar kernels and selected implementation expressions
+under mutation. Tensor tests compare a partial-budget ratio in
+original coordinates, path signs, assigned row counts, expert
+parameter and input gradients against dense evaluation, and
+controller freezing. These checks are distinct from training replay:
+the supplied CPU drivers train from the included text, and a
+separate comparator checks per-run records excluding times.
+Hashes establish consistency with a trusted copy, not authentic
+provenance. Different numerical libraries can perturb discrete ranks.
+
+The practical conclusions are local to this CPU implementation
+and these workloads: one query at a time up to 16,384 rows;
+one book, 268,128 parameters in the original model and 192 updates
+per final fit. Longer models add learned positions.
+They do not predict large-model or accelerator throughput.
+For ordered records, test a
+single partition with sampling correction before paying for a
+profile. For untrusted data, a high average alignment statistic
+does not rule out influential outliers. An exact service must retain
+an exact path. For expert capacity, use measured layer and batch
+counts; contraction is a local sensitivity property, not a scheduling
+policy. The text task is short-context, the retrieval curves are
+single-query, and the two experiments do not jointly demonstrate
+an end-to-end acceleration.
+
+\section*{References}
+\begin{enumerate}
+\item J. Austen. \emph{Pride and Prejudice}. 1813. Electronic
+transcription, text number 1342, 1998. Source and extraction
+coordinates are supplied with the text.
+\item A. Roy, M. Saffar, A. Vaswani and D. Grangier.
+Efficient content-based sparse attention with routing transformers.
+\emph{Transactions of the ACL} 9, 53--68, 2021.
+\item G. Xiao, Y. Tian, B. Chen, S. Han and M. Lewis.
+Efficient streaming language models with attention sinks.
+\emph{ICLR}, 2024. arXiv:2309.17453.
+\item C. Hooper et al. Multipole attention for efficient long context
+reasoning. \emph{NeurIPS}, 2025.
+\item M. I. Jordan and R. A. Jacobs. Hierarchical mixtures of experts
+and the EM algorithm. \emph{Neural Computation} 6, 181--214, 1994.
+\item N. Shazeer et al. Outrageously large neural networks:
+The sparsely-gated mixture-of-experts layer.
+\emph{ICLR}, 2017. arXiv:1701.06538.
+\item W. Fedus, B. Zoph and N. Shazeer. Switch transformers:
+Scaling to trillion parameter models with simple and efficient sparsity.
+\emph{JMLR} 23(120), 1--39, 2022.
+\item L. Wang, H. Gao, C. Zhao, X. Sun and D. Dai.
+Auxiliary-loss-free load balancing strategy for mixture-of-experts.
+arXiv:2408.15664, 2024.
+\item Gemma Team. Gemma 2: Improving open language models at a
+practical size. arXiv:2408.00118, 2024.
+\item V. J. Ribeiro, R. H. Riedi and R. G. Baraniuk.
+Optimal sampling strategies for multiscale stochastic processes.
+\emph{IMS Lecture Notes--Monograph Series} 49, 266--290, 2006.
+arXiv:math/0611191.
+\end{enumerate}
+\end{document}

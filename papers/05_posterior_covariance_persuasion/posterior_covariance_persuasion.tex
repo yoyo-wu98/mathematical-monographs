@@ -35,90 +35,123 @@
 \newcommand{\pVim}{\operatorname{im}}
 \newcommand{\pVCF}{\operatorname{CF}}
 % === END_CUSTOM_MACROS ===
-\title[Posterior covariance and noisy flags]{Posterior Covariance in Persuasion:\\
-Support, Spectral Floors, and Noisy Flags}
+\title[Identification under spectral floors]{What Does Optimal Posterior Covariance Identify?\\
+Spectral Floors in Multi-Sender Persuasion}
 \author{Shuang (Yoyo) Wu}
 \address{Bank of China}
-\email{wushuang.nji@gmail.com}
 \date{}
 \subjclass[2020]{91A28, 62B15, 90C22}
-\keywords{Bayesian persuasion, posterior covariance, support size,
-semidefinite programming, contextual fraction, identification}
+\keywords{Bayesian persuasion, posterior covariance, identification,
+optimal design, Bayes risk, contextual fraction}
 \begin{document}
 \begin{abstract}
-In multi-sender persuasion with rich signals, we characterize
-the joint ranges of residual and revealed covariance from posterior
-support. For $n\ge2$ states, maximizing the residual range for all
-linear readings simultaneously requires $2n-2$ distinct posterior
-atoms in the worst case. An attained semidefinite dual gives the
-largest common variance floor on this range. For a binary state,
-the signal serves as a noisy flag shared across a cycle of parity
-measurements. We determine the interval of contextual fractions
-at fixed prior and residual variance, and characterize the contact
-sets that make the fraction unique at every feasible variance.
+An institution selects among persuasion equilibria to protect the
+least protected linear forecast. What can an auditor infer about
+a nonlinear decision loss? We characterize the largest floor at
+which each unrestricted endpoint remains attainable. On the optimal face,
+two linear tests distinguish ambiguity across covariance matrices
+from ambiguity at the very same matrix. The first test discards
+the block on which the spectral slack can vary; the second keeps
+all coordinates. An affine recovery price gives the worst remaining width
+for reports with bounded operator-norm error. We solve a four-state family in which a change
+of bottleneck switches on within-matrix ambiguity. At one prior the
+floor halves the interval of a downstream statistic, yet both
+remaining endpoints occur at a single matrix. In a second game,
+cross terms identify a loss at a floor where no finite dual price
+supports the payoff frontier. Applications give a
+sharp support cost, a classification for binary testing losses and
+a simultaneous repair of local observations with a common flag.
 \end{abstract}
 \maketitle
 % === BEGIN_BODY ===
-\section{What does posterior covariance identify?}
+\section{What does a guarantee on prediction error buy?}
 
-A receiver forecasts a numerical function of the state after observing
-a public signal. Can one equilibrium leave positive prediction error
-for every function that some equilibrium fails to reveal? How many
-distinct posteriors does this take? What can the receiver infer about
-a nonlinear statistic from those errors?
+Consider a disclosure board that can coordinate senders on a public
+equilibrium but cannot enforce deviations from equilibrium play.
+It wants a lower bound on the expected squared error of predicting
+sensitive state attributes from the public signal. The attributes
+and their units are specified in advance. The direction of the
+forecast can be chosen adversarially after the experiment is
+announced, before the signal is seen. The board maximizes the
+minimum error over unit linear combinations in the subspace where
+some error is possible. This is an ex ante protection criterion,
+not a bound conditional on each message, nor a restriction on the
+receiver's preferences. We assume equilibrium selection, not a new
+message technology or a uniqueness refinement.
 
-Suppose a hidden bit selects one of two sets of parity
-constraints on a cycle. An observer sees an adjacent pair of signs
-and a public signal about the bit. The contextual fraction measures
-how much probability mass cannot be explained by a joint assignment
-to the whole cycle. With prior $1/2$ and residual variance $1/6$,
-two equilibrium signals in the same game can give fractions $0$
-and $1/4$. Changing just two admissible posterior values can instead
-make the fraction unique at every feasible variance. The examples
-following Theorem~\ref{p5:price} use the same cycle and prior.
+Before committing to a downstream decision rule or an outside
+option, an auditor knows the game, prior and guarantee, perhaps
+even the entire residual covariance matrix, but not the selected
+experiment. Consider a second user deciding whether to act on a
+binary event, with costs one for a miss and two for a false alarm.
+At posterior probability $x$ the optimal loss is
+$\min\{x,2(1-x)\}=x-(3x-2)_+$. Can the board's guarantee exclude
+some values of this error? Does publishing the matrix resolve
+the remaining uncertainty? The same questions concern the
+expected hinge $(3x-2)_+$, since the mean of $x$ is known.
 
-\paragraph{Posterior laws and information design.}
-Kamenica and Gentzkow (2011) \cite{p5:kg} formulate persuasion as
-a choice of posterior law subject to Bayes plausibility. Gentzkow
-and Kamenica (2016) \cite{p5:gkmeans} characterize the distributions
-of scalar posterior means induced by signals. In their rich
-multi-sender model (2017) \cite{p5:gk}, equilibrium further restricts
-the support to \emph{simultaneous contacts}: beliefs at which no
-sender gains from a split. Taking this characterization as given,
-we ask which directions of uncertainty these equilibria can sustain.
+Our answer separates three operations on the same set of posterior
+laws: raising the floor, disclosing a matrix, and integrating a
+nonlinear payoff. In a four-state example the optimal floor is
+$1/5$. The interval for the hinge falls from $[0,3/10]$ to
+$[0,3/20]$. Publishing one optimal matrix leaves this entire
+second interval possible. Publishing a different optimal matrix
+identifies the hinge exactly. The difference comes from which
+contacts can carry positive mass, even among dual equalities.
 
-Dworczak and Martini (2019) \cite{p5:dm} use prices for posterior
-beliefs to certify optimal persuasion. Kleiner, Moldovanu and Strack
-(2021) \cite{p5:kms} characterize extreme points under majorization
-and apply them to information design. Here it matters which states
-can have positive probability together at a contact. Even a contact
-of arbitrarily small weight may add a direction to a covariance
-range. Theorems~\ref{p5:joint} and~\ref{p5:cost} in
-\S\ref{p5:persuasion} distinguish the joint range problem from the
-cost of maximizing the residual range alone. To control the size
-of the error as well, Theorem~\ref{p5:design} applies the usual
-$E$-optimality criterion \cite[Theorem~2.1]{p5:dg} to residual
-covariance. The dual prices the fixed prior as well as the least
-protected directions.
+\paragraph{Contribution.}
+The board selects an equilibrium law $\nu$; an auditor who cannot
+observe that selection must allow for the worst loss among laws
+consistent with the announcement. The distinction survives a
+perfect covariance report. We find two different cutoffs for the
+prior mass of the first block: above $9/17$ the loss is ambiguous
+at some optimal matrix; only above $3/5$ does every exact report
+exclude at least one of the two distinct extremes. We also show
+how a specified report can reverse a decision to use the experiment.
+These conclusions depend on incentives and units. With unrestricted
+disclosure, pooling already maximizes residual covariance.
 
-\paragraph{From posterior laws to local observations.}
-Abramsky and
-Brandenburger (2011) \cite{p5:ab} formulate the extension problem
-for general measurement covers. For the broader range of
-contextuality notions see Budroni et al.\ (2022) \cite{p5:bud}.
-We use the contextual fraction of Abramsky, Barbosa and Mansfield
-\cite{p5:cf} and the known cyclic formula \cite{p5:dkc,p5:cervantes}.
-No quantum realization of the tables is assumed.
+The tools have close precedents. With complete prior-orthonormal readings on a connected graph
+the criterion becomes $1-\rho_{\max}^2$ \cite{p5:aal}; with identity
+readings on a connected graph it is a constrained Laplacian design
+\cite{p5:boyd}. Our question is what losses survive among posterior
+decompositions of the same weights. We use moment faces
+\cite{p5:dds}, the kernel description of semidefinite faces
+\cite{p5:rg} and scalar affine recovery \cite{p5:foucart}.
+The contribution is to determine the equilibrium sets on which to
+apply these results, test identification with and without disclosure,
+and evaluate the resulting frontiers sharply.
 
-In \S\ref{p5:context} each flag value selects a posterior probability
-$x$ of the incompatible sector. For an odd number $h$ of sign changes, a cell
-contributes $(hx-h+1)_+$ per unit mass to the contextual fraction,
-but $x(1-x)$ to residual variance. Theorem~\ref{p5:flag} also gives
-the cost of repairing the tables while keeping the flag marginal
-fixed. Theorem~\ref{p5:box} varies the prior through a coupling
-constraint. Theorem~\ref{p5:price} then fixes the prior and varies
-the equilibrium signal. The two state probabilities supply separate
-budgets for replacing fully revealing posteriors by interior ones.
+\begin{center}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.28\linewidth}
+                   >{\raggedright\arraybackslash}p{.65\linewidth}@{}}
+\toprule
+Question & Result and location\\ \midrule
+What can be protected? & Joint images, sharp support and an attained
+matrix price (Section~\ref{p5:persuasion}).\\
+What is learned? & Attainable atoms, endpoint thresholds and the value
+of a report (Theorems~\ref{p5:fibre}, \ref{p5:face},
+\ref{p5:contract} and~\ref{p5:width}).\\
+When does it matter? & Two cutoffs (Theorem~\ref{p5:four});
+cross terms and a boundary without a finite supporting price
+(Proposition~\ref{p5:cross}).\\
+What is observable? & One flag, a simultaneous repair and the binary
+contact classification (Section~\ref{p5:context}).\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The cycle application gives a second, operational interpretation
+of the hinge. An observer sees only local pairs together with the
+public signal. The hinge measures the deficit in a global packing;
+its expectation prices a worst-edge repair in which the signal
+marginal cannot be changed. No cycle is needed for the decision
+problem or the general identification results. An upstream coupling
+problem in Section~\ref{p5:upstream} (Corollary~\ref{p5:box})
+describes which priors may
+enter the analysis. We compare the results to prior work in
+Section~\ref{p5:priorwork}.
 
 \paragraph{Notation.}
 Probability vectors are columns. Write $\Delta(S)$ for the simplex
@@ -130,8 +163,7 @@ $\TV(P,Q)=\frac12\sum_x|P(x)-Q(x)|$ on finite alphabets.
 \section{Residual and revealed covariance in persuasion}\label{p5:persuasion}
 \subsection{The feasible posterior laws}
 
-Let $n=|S|$ and $p_s>0$ for every $s$. There are at least two
-senders. They choose pure commitments simultaneously, each a
+Let $n=|S|$ and $p_s>0$ for every $s$. Take a finite number $N\ge 2$ of senders. They choose pure commitments simultaneously, each a
 finite measurable partition of $S\times[0,1]$, without a common
 upper bound on partition size. The second coordinate is one
 uniform seed independent of the state and shared across the
@@ -139,7 +171,9 @@ partitions. The receiver knows the rules and sees the joint cell,
 not the seed. Payoffs are continuous functions of the action and
 state on a compact metric action space; the receiver has a unique
 best action at every belief. All players have prior $p$.
-This is the rich signal model of \cite[\S\S3--5]{p5:gk}.
+We use the direct-observation reduction of
+\cite[\S\S4.2--5]{p5:gk}: the joint realization is observed
+without a subsequent strategic reporting stage.
 Replacing it by independent private randomizations changes the
 feasible deviations.
 
@@ -159,6 +193,17 @@ A finite law $\nu$ is an equilibrium outcome exactly when
 $\E_\nu q=p$ and $\supp\nu\subseteq C$
 \cite[Proposition 2, manuscript p.~15]{p5:gk}.
 \end{theorem}
+
+To see the reduction directly, in each state $s$ partition the
+seed into lengths $w_j q^j_s/p_s$ for a proposed law.
+All senders can choose this same partition. With another copy
+still observed, any unilateral change only refines the cells,
+which cannot be profitable at contacts. Conversely, if a positive
+joint cell permits a profitable finite split, a sender can retain
+the entire old joint partition and subdivide this cell in each
+positive conditional state using nonatomicity. This implements
+the gain. The existence claim is about laws, not every strategy
+profile inducing them.
 
 In particular the restriction concerns the \emph{support}, not
 which point of a face one chooses for a given risk criterion.
@@ -207,6 +252,8 @@ Call $A$ admissible if $p\in\operatorname{relint}\operatorname{conv} A$.
 All interiors here are relative to affine hulls.
 
 \begin{theorem}[Joint range test]\label{p5:joint}
+For every finite posterior law of mean $p$,
+$R_Z+B_Z=ZK(p)Z^\top$.
 The possible ordered pairs $(\pVim R_Z,\pVim B_Z)$ are exactly
 \[
           (ZW_A,ZH_A),\qquad A\subseteq C
@@ -219,12 +266,12 @@ linear readings whenever the same admissible $A$ is used.
 \begin{proof}
 The support of a positive convex combination with mean $p$ is
 admissible: a relative supporting hyperplane at $p$ would
-contain every positive constituent. Conversely, from $p$ one
-may move slightly away from any specified $q\in A$ within
+contain every positive constituent. Conversely, for each $q\ne p$ in $A$
+one may move from $p$ slightly away from $q$ within
 $\operatorname{conv} A$. Expressing $p$ between the new point
 and $q$ gives a representation with positive mass on $q$.
-Average these representations over $A$. The one-point case
-uses the point mass. Theorem~\ref{p5:residual} now applies.
+For $q=p$ use $\delta_p$, even if $A$ is not a singleton.
+Now average the representations over $A$. Theorem~\ref{p5:residual} now applies.
 
 For these weights $w_q>0$ write $y_s=v^\top z_s$. The two
 quadratic forms are
@@ -285,10 +332,15 @@ until each addition increases dimension. In particular
 $c(W)\le\dim W$.
 
 \begin{theorem}[Sharp support cost]\label{p5:cost}
-The least number of nonvertex atoms realizing $W$ is $c(W)$.
+For nonzero attainable $W$ the least number of nonvertex
+atoms realizing $W$ is $c(W)$.
 At most $n+c(W)-1$ total atoms suffice. For $n\ge2$ the
 worst-case cost of realizing the maximal residual image for
 every reading simultaneously is exactly $2n-2$.
+Equality is forced by the vertices and $q^i=(e_0+e_i)/2$,
+$i>0$, at $p_0<\min_{i>0}p_i$. In contrast, on
+$\{0,t,1\}$ at bit prior $0<t<1$ both maximal images
+together require three atoms.
 \end{theorem}
 \begin{proof}
 Necessity follows from \eqref{p5:energy}. Given $c=c(W)$
@@ -318,15 +370,13 @@ $-\operatorname{dist}(a,C)^2$. Vertex splitting gives value
 zero everywhere and no positive payoff is possible; the contacts
 are exactly $C$. The same implementation works for any closed
 set containing the vertices.
-\end{proof}
-
-\paragraph{Two different requirements.}
 The bound in Theorem~\ref{p5:cost} concerns the residual image
 alone. For a bit with prior $0<t<1$ and contacts $\{0,t,1\}$,
 positive residual variance requires mass at $t$. Positive revealed
 variance then requires both endpoints to keep the mean at $t$.
 Thus attaining both maximal images in Corollary~\ref{p5:range}
 can require three atoms already when $2n-2=2$.
+\end{proof}
 
 Maximal image also differs from greatest covariance.
 In the spoke example with
@@ -342,6 +392,10 @@ finite action set for this comparison.
 
 \subsection{A common spectral floor}
 
+Fix $Z$ including its units. The guarantee concerns unit vectors
+in its nonzero $U$. One law attains both maximal images in
+Corollary~\ref{p5:range}, but rescaling $Z$ by a small factor
+scales all variances by its square.
 Support alone need not protect against a nearly invisible
 direction. Restrict $M(q)=ZK(q)Z^\top$ to the nonzero space $U$
 of Corollary~\ref{p5:range}; let $d=\dim U$. In this subsection
@@ -384,6 +438,11 @@ The maximum is over equilibrium laws; $H$ acts on $U$ and
 $a\in\R^n$. Both extrema are attained. Some maximizing law needs
 at most $n+d(d+1)/2-1$ atoms. At optimality all positive atoms
 are tight and $H$ lives on the bottom eigenspace.
+For the star of Theorem~\ref{p5:cost} with $Z=I$, $n\ge3$,
+spoke masses $2p_0/(n-1)$ attain $\lambda_*=w=p_0/(2(n-1))$;
+the contrast eigenvalues are $w$ (multiplicity $n-2$) and
+$nw$. The trace-normalized leaf contrast projector pairs
+to $1/(4(n-1))$ on each spoke; $a=e_0/(2(n-1))$.
 \end{theorem}
 \begin{proof}
 Take the convex hull of the compact graph $(q,M(q))$ over $C$.
@@ -422,8 +481,6 @@ The tight graph lies in the two independent affine hyperplanes
 $\one^\top q=1$ and $a^\top q=\tr(HM)$ of an ambient space of
 dimension $n+d(d+1)/2$. Apply Carath\'eodory there to retain
 the same pair of moments at the stated cost.
-\end{proof}
-
 For the star in Theorem~\ref{p5:cost}, $n\ge3$, one can read the
 dual certificate without an optimization solver. Take $Z=I$.
 Equal spoke weights $2p_0/(n-1)$ give a weighted star Laplacian
@@ -437,12 +494,578 @@ $a=e_0/(2(n-1))$ is dual feasible with price $w$.
 Theorem~\ref{p5:design} shows that the symmetric allocation is
 optimal even though the prior masses at the leaves can be
 different.
+\end{proof}
+
+\section{Identifying a downstream payoff}\label{p5:identification}
+
+Fix $p,Z,C$ as above, $C$ compact, and a continuous real payoff
+$f$ on $C$. All laws below are finite equilibrium outcomes.
+Use the trace inner product on symmetric operators on $U$, extended
+by zero off $U$. Write $R=\E_\nu M$, $F(\nu)=\E_\nu f$.
+The hull of $(q,M(q),f(q))$ is compact and represents precisely
+the attainable triples of moments, allowing the prior to vary.
+At fixed $p$ each nonempty section by a matrix equality or a
+closed matrix lower bound therefore gives a compact interval of
+payoffs. Every value is attained, including both endpoints. The
+same intervals would result from arbitrary probability measures:
+their moment vectors belong to the same closed convex hull.
+
+\subsection{An exact report and all possible reports}
+
+For $R\in\mathcal M$ let $A_{p,R}$ be the union of the supports of
+all laws giving $(p,R)$. This set has a geometric membership test:
+with $D=\operatorname{conv}\{(q,M(q)):q\in C\}$ and $z=(p,R)$,
+a contact belongs iff $z+\epsilon(z-(q,M(q)))\in D$ for some
+$\epsilon>0$. Indeed the segment then represents $z$ with positive
+weight on that contact; conversely remove a positive weight
+strictly less than one and renormalize.
+
+To connect this test to the moment cone, let $h(q)=(q,M(q))$,
+removing dependent coordinates from both $h$ and $z$. Denote by
+$F_z$ the minimal face of the cone generated by $h(C)$ containing
+$z$, and by $E_z$ its smallest exposed face containing $z$.
+The state rows record mass by $\one^\top q=1$. On this slice,
+di Dio--Schm\"udgen \cite[Def.~27 and Prop.~29(i)--(ii)]{p5:dds}
+give
+\[
+ A_{p,R}=h^{-1}(F_z)\ \subseteq\ h^{-1}(E_z)
+ =\bigcap_{\ell\circ h\ge0,\ \ell(z)=0}\{q\in C:\ell(h(q))=0\},
+\]
+where $\ell$ is linear. Thus even the exposed-face test takes
+\emph{all} supporting equalities. Our target is one payoff row,
+not uniqueness of the representing law. A referee suggested the
+fixed-fibre perturbation argument below.
+
+\begin{theorem}[Fixed-covariance identification]\label{p5:fibre}
+At a feasible $R$, the payoff is identified if and only if
+there are $a\in\R^n$ and symmetric $G$ such that
+\begin{equation}\label{p5:span}
+ f(q)=a^\top q+\langle G,M(q)\rangle\qquad(q\in A_{p,R}).
+\end{equation}
+For identification at \emph{every} feasible matrix for this same
+prior, the necessary and sufficient condition is a single such
+representation on $C$, with $a_s=f(e_s)$. Neither test requires
+$G$ positive semidefinite. A failed test at a given matrix has
+a violating linear dependence on at most $n+d(d+1)/2+1$ atoms.
+\end{theorem}
+\begin{proof}
+Integration gives $a^\top p+\langle G,R\rangle$. Conversely consider
+any finite relation $\sum_j b_j(q^j,M(q^j))=0$ on the attainable
+atoms. Average one witnessing law per distinct atom. All listed
+atoms now have positive mass. Since $\sum_j b_j=0$ by summing
+state coordinates, both signs of a small weight perturbation along
+$b$ preserve feasibility. Identification forces $\sum_j b_j f(q^j)=0$.
+Thus assigning the payoff to each moment vector defines a linear
+functional on their span. Extend a basis to obtain \eqref{p5:span}.
+If identification fails, a basis of moment vectors and one inconsistent
+vector suffice, proving the bound.
+
+For the uniform claim put $g(q)=f(q)-\sum_s q_s f(e_s)$.
+Split a finite relation among the $M(q)$ into two nonnegative
+lists with equal matrix sums. Multiply both lists by the same
+sufficiently small positive factor. Full support permits completing
+each separately to $p$ with vertices. These contribute zero to both
+$M$ and $g$, so equal-matrix identification forces the same
+relation among the $g(q)$. Extend on the matrix span as before.
+This argument also covers $U=0$, with no matrix coordinate.
+\end{proof}
+
+\subsection{The optimal face: two distinct tests}
+
+Take $d>0$. A floor $\gamma$ means $R\succeq\gamma I_U$.
+Write $\mathcal M_*$ for the matrices meeting the largest floor
+$\lambda_*=\lambda_*(p,Z,C)$ in Theorem~\ref{p5:design} and
+$A_*=\bigcup_{R\in\mathcal M_*}A_{p,R}$. By optimal face we mean
+the face maximizing $\gamma$ in the \emph{lifted} feasible set
+of $(\nu,\gamma)$; the projection need not be a face of the
+unconstrained laws. Define
+\[
+ L=\sum_{R\in\mathcal M_*}\pVim(R-\lambda_* I_U),\quad
+ P=\operatorname{proj}_L,\quad
+ \Pi X=X-PXP .
+\]
+Thus $L^\perp$ in $U$ is the common bottom eigenspace. Every
+optimal dual $H$ has image there. All of $A_*$ is tight for its
+price, but tightness does not by itself check the prior or the
+remaining matrix inequalities.
+
+\begin{theorem}[Optimal-face identification and ambiguity]\label{p5:face}
+On $A_*$ use $\Pi X=X-PXP$ in the following tests:
+\[
+ \begin{aligned}
+ \text{floor only:}\quad & f(q)=a^\top q+\langle G,\Pi M(q)\rangle,\\
+ \text{matrix disclosed:}\quad & f(q)=a^\top q+\langle G,M(q)\rangle .
+ \end{aligned}
+\]
+Here $a,G$ are unrestricted as in Theorem~\ref{p5:fibre}.
+The first is solvable iff the entire optimal interval is a point.
+The second is solvable iff each optimal matrix separately identifies
+the payoff. If the second fails, \emph{every} relative interior
+matrix of $\mathcal M_*$ admits two optimal laws with that same
+matrix and distinct payoffs. For any specified boundary matrix use
+\eqref{p5:span} on its own attainable atoms.
+\end{theorem}
+\begin{proof}
+Every optimal slack $R-\lambda_* I_U$ is supported on $L$,
+so $\Pi R=\lambda_*\Pi I_U$. This proves sufficiency for the
+first system. Conversely take a finite dependence on
+$(q,\Pi M(q))$ over $A_*$. Mix optimal witnesses for its atoms
+with finitely many optimal laws whose slack images span $L$.
+Such a finite list exists by finite dimension. Give each law
+positive weight. The resulting slack is positive definite on $L$:
+its kernel is the intersection of the kernels. Perturb along
+the dependence in both signs. The mean is unchanged and the
+matrix change $D'$ satisfies $\Pi D'=0$, hence $D'=PD'P$.
+For sufficiently small perturbations the slack stays positive
+semidefinite, including when $L=0$. Identification now implies
+the payoff dependence, giving the first system by linear extension.
+Keeping the cross terms in $\Pi$ is essential to this perturbation:
+a nonzero cross block with zero diagonal block on $L^\perp$ would
+violate positivity.
+
+For $R^\circ\in\operatorname{relint}\mathcal M_*$ we have
+$A_{p,R^\circ}=A_*$. Indeed for any witnessing optimal matrix $R'$
+one can write $R^\circ$ as a positive mixture of $R'$ and another
+optimal matrix by extending the segment, using the witness directly
+if they coincide. Mix their laws. The second assertion follows
+from Theorem~\ref{p5:fibre}, including the converse by restriction.
+\end{proof}
+
+\paragraph{Reduction to a slack face.}
+The kernel description of Ramana--Goldman \cite{p5:rg} applied to
+the positive semidefinite cone gives the minimal face containing
+the mixture slack $\bar S$ in the proof:
+\[
+ \{S\succeq0:\ker S\supseteq\ker\bar S\}
+     =\{S\succeq0:S=PSP\},\qquad \ker\bar S=L^\perp .
+\]
+Indeed encode the floor as the moment equality
+\[
+ (p,\lambda_* I_U)=\sum_j w_j(q^j,M(q^j))
+              +\sum_i t_i(0,-v_i v_i^\top),
+ \qquad w_j,t_i\ge0,\quad \|v_i\|=1 .
+\]
+The auxiliary columns have payoff zero. Exactly the unit $v$ in
+$L$ can occur: range inclusion is necessary, and
+$\bar S-\epsilon vv^\top\succeq0$ for small $\epsilon>0$
+suffices by spectral decomposition. A representing price therefore
+requires $v^\top Gv=0$ on $L$, equivalently $PGP=0$ by polarization.
+Since $\langle G,\Pi M\rangle=\langle G-PGP,M\rangle$,
+this gives exactly the first test. This reduction concerns the
+slack cone; no spectrahedral representation of the projected
+moment set for general $C$ is presumed.
+
+For finite contacts this is a rank test after feasibility checks.
+Maximize the mass of each dual-tight atom subject to the prior
+and floor, retaining positive optima. Starting with zero span,
+maximize the trace of the slack on the orthogonal complement of
+the current span. A positive optimum enlarges it by the image of
+the witnessing slack; zero certifies completion by positivity.
+This takes at most $d$ enlargements. Append the payoff row to the
+matrix whose columns are the indicated moment vectors: equality
+of ranks is solvability. In particular, failure only of the first
+test means that publishing the covariance eliminates all ambiguity.
+
+\subsection{Which endpoints are lost?}
+
+For $\sigma\in\{-1,1\}$ let $v_\sigma(\gamma)$ maximize
+$\sigma F$ subject to the floor. Choose a supporting price
+$b_\sigma$ for the unrestricted problem:
+$b_\sigma^\top q\ge\sigma f(q)$ on $C$,
+$b_\sigma^\top p=v_\sigma(0)$. Existence follows by the
+supergradient argument in Theorem~\ref{p5:design} applied to
+$\sigma f$. Let $T_\sigma$ be its equality set. Write
+$\mathcal M(T)$ for residual matrices at $p$ using just $T$,
+possibly without all vertices.
+
+\begin{theorem}[Optimal-face contraction]\label{p5:contract}
+The interval at $0\le\gamma\le\lambda_*$ is
+$[-v_{-1}(\gamma),v_1(\gamma)]$. Its endpoint of sign $\sigma$
+moves strictly inward iff $\gamma>\rho_\sigma$, where
+\[
+ \rho_\sigma=\min_{H\succeq0,\ \tr H=1}
+        \max_{R\in\mathcal M(T_\sigma)}\langle H,R\rangle .
+\]
+The optimal interval contracts strictly iff
+$\lambda_*>\min\{\rho_{-1},\rho_1\}$. The entire frontier satisfies
+\[
+ v_\sigma(\gamma)=
+ \inf_{G\succeq0,\,a}
+ \{a^\top p-\gamma\tr G:
+     a^\top q\ge\sigma f(q)+\langle G,M(q)\rangle\ (q\in C)\}.
+\]
+The infimum is attained below $\lambda_*$. At the binding floor
+the formula holds without a multiplier attainment assumption.
+\end{theorem}
+\begin{proof}
+The endpoint laws at zero are exactly the mean-$p$ laws supported
+on $T_\sigma$, by zero expected slack. Their matrix set is nonempty
+and compact. Its largest minimum eigenvalue equals $\rho_\sigma$:
+repeat the trace-one separation in Theorem~\ref{p5:design} on
+this set, which does not require interiority or a positive value.
+Thus the restricted design uses the \emph{original} space $U$ even
+if its attainable image shrinks. It gives an endpoint witness up
+to and including the threshold. Beyond it compactness precludes
+even a limiting sequence attaining that endpoint. This proves the
+strict tests and their independence of the chosen price.
+
+For the frontier, integration gives the upper bound. If
+$\gamma<\lambda_*$, separate the compact convex set of
+$(R,\sigma F)$ from the open set
+$\{(X,y):X\succ\gamma I_U,\ y>v_\sigma(\gamma)\}$,
+placing the latter on the high side. Unbounded increments force
+a positive semidefinite matrix coefficient and a nonnegative
+scalar coefficient. The scalar cannot vanish since a strictly
+feasible matrix exists. Normalize it to one; the separating
+inequality is
+\[
+ \max_\nu\{\sigma F(\nu)+\langle G,R\rangle\}
+ \le v_\sigma(\gamma)+\gamma\tr G .
+\]
+Apply the same prior supergradient argument to the maximand to
+obtain $a$. Finally the values decrease to $v_\sigma(\lambda_*)$
+as $\gamma$ increases to $\lambda_*$, by compactness of the
+joint moment set. Each earlier certificate costs weakly less at
+$\lambda_*$; taking the limit and using weak duality proves equality.
+\end{proof}
+
+A contraction certificate can thus be a single trace-one matrix
+whose pairing is strictly below the floor on every unrestricted
+endpoint design. An ambiguity certificate instead needs a signed
+dependence on attainable atoms. These tests need not agree.
+\subsection{How much is a covariance report worth?}
+
+The rank tests decide whether ambiguity is zero. For its magnitude
+let $\mathcal O$ denote the optimal laws and let
+$\operatorname{osc}_{\mathcal O}$ be maximum minus minimum there.
+Report centers range over all symmetric matrices, without a
+rounding grid. Two laws are compatible with
+some common report of operator-norm accuracy $\delta/2$ precisely
+when their matrices differ by at most $\delta$: use the midpoint
+for sufficiency. The worst ambiguity over reports has a price
+formula that does not require strict feasibility at the floor.
+
+\begin{theorem}[Value of a matrix report; specialization of affine recovery]\label{p5:width}
+For $\delta\ge0$ put
+\[
+ W(\delta)=\max\{F(\nu)-F(\mu):\nu,\mu\in\mathcal O,\
+                 \|R_\nu-R_\mu\|_{\rm op}\le\delta\}.
+\]
+With $R_\nu=\E_\nu M$ and $\|G\|_*$ the sum of absolute
+eigenvalues, one has the attained identity
+\[
+ W(\delta)=\min_{G=G^\top}
+ \{\operatorname{osc}_{\mathcal O}(F-\langle G,R\rangle)
+      +\delta\|G\|_*\}.
+\]
+In particular $W(0)$ is the largest width at an identical optimal
+matrix. The function is nondecreasing and concave. Even an exact
+report leaves the full optimal width possible iff the sets of
+matrices attaining the two optimal payoff endpoints intersect.
+\end{theorem}
+\begin{proof}
+Apply Foucart \cite[Appendix, Prop.~13(i-b)]{p5:foucart} to the
+compact convex model and linear maps
+\[
+ \begin{aligned}
+ \mathcal K_\delta
+   &=\{(R_\nu,F(\nu)):\nu\in\mathcal O\}
+       \times\{E=E^\top:\|E\|_{\rm op}\le\delta/2\},\\
+ \Lambda(R,F,E)&=R+E,\qquad \Gamma(R,F,E)=F .
+ \end{aligned}
+\]
+On each nonempty report fibre the midpoint of the payoff interval
+minimizes maximum absolute error, at half its diameter. The
+common-report criterion thus gives global minimax error
+$W(\delta)/2$. The cited result gives an optimal affine rule.
+For slope $G$, centering its intercept $b$ yields
+\[
+ \min_b\max_{\mathcal K_\delta}|F-b-\langle G,R+E\rangle|
+ =\tfrac12\operatorname{osc}_{\mathcal O}(F-\langle G,R\rangle)
+       +\tfrac{\delta}{2}\|G\|_* .
+\]
+Indeed the independent noise adds both signs of the last term:
+diagonalize $G$ and choose the corresponding signed diagonal
+error. Doubling and minimizing proves the entire attained identity,
+including at zero error. The formula is a lower envelope of
+nondecreasing affine functions. The last equivalence follows
+from attainment in the definition: no pair short of the two
+endpoints can realize their difference.
+\end{proof}
+
+Thus an exact report removes precisely the part of the optimal
+oscillation that can be eliminated by subtracting a linear
+matrix price. For a noisy report the same price incurs a penalty.
+This is a statement about the worst compatible report, not the
+width at each realized matrix. In particular the attainment here is
+an affine recovery result, not a finite supporting price for a
+binding floor in Theorem~\ref{p5:contract}.
+
+
+\subsection{A change of bottleneck in four states}
+
+Take $Z=I$, and let $x$ denote the probability of state 2 when
+states are numbered from 1. Use $f(q)=(3q_2-2)_+$, the gain
+relative to always predicting the negative class in the test of
+Section~1. The next family gives a full frontier rather than just
+two observationally equivalent experiments. A referee supplied
+the numerical seed $u=3/5$.
+
+\begin{theorem}[Four-state frontier]\label{p5:four}
+Let $Z=I$, $f(q)=(3q_2-2)_+$, $0<u<1$, and
+$p=(u,u,1-u,1-u)/2$. Order the contacts as
+\[
+ (q_0,q_{1/3},q_{2/3},q_1,v,e_3,e_4),\quad
+ q_x=(1-x,x,0,0),\quad v=(0,0,1/2,1/2).
+\]
+Then
+\[
+ \lambda_*=\min\{4u/9,(1-u)/2\},
+ \qquad 0\le\gamma\le\lambda_*,
+\]
+\[
+ I(\gamma)=[0,\min\{u/2-3\gamma/4,u-9\gamma/4\}],
+\]
+where $I$ is the payoff interval. In the first block at
+conditional variance $0\le r_A\le2/9$ the conditional interval is
+\[
+ [\max(0,1/2-3r_A),\ \min(1/2-3r_A/2,1-9r_A/2)].
+\]
+The optimal interval is a point
+iff $u\le9/17$. Above this cutoff there is strict ambiguity even
+at a common optimal matrix. Both extremes of the nontrivial optimal
+interval occur at one matrix iff $9/17<u\le3/5$.
+For $u>3/5$, the report in Theorem~\ref{p5:width} gives
+\[
+ W(\delta)=\min\{u/4+3\delta/4,\ u/2-3(1-u)/8\}.
+\]
+
+In particular for $p=(3,3,2,2)/10$,
+\[
+ \lambda_*=1/5,\qquad I(0)=[0,3/10],\qquad I(1/5)=[0,3/20].
+\]
+The laws with weights
+\[
+ (3,0,9,0,8,0,0)/20,\qquad(0,9,0,3,8,0,0)/20
+\]
+give respectively $0$ and $3/20$ at the same optimal residual
+$R_*=\diag(J,J)/10$, where $J$ has diagonal $1$ and off-diagonal
+$-1$ in dimension two. The revealed matrices coincide as well.
+Here $a=(0,0,1/2,1/2)$ and the projector onto $e_3-e_4$
+certify optimality. Over the optimal face $R_{22}$ ranges
+from $1/10$ to $2/15$.
+\end{theorem}
+\begin{proof}
+The contact graph gives two orthogonal contrasts by
+Corollary~\ref{p5:range}. Every law splits into independent
+choices of conditional laws on the two blocks with masses $u,1-u$,
+each at conditional prior $1/2$. Write $r_A,r_B$ for the conditional
+means of $x(1-x)$ using the within-block second coordinate.
+The residual is block diagonal with blocks $u r_A J$ and
+$(1-u)r_B J$. The contrast eigenvalues are twice these scalar
+coefficients. In block B any $r_B\in[0,1/4]$ is possible by
+mixing revelation with $v$.
+
+In block A let $k$ be the conditional mass on the two interior
+points and $b$ the part at $2/3$. Then $r_A=2k/9$, and the
+conditional weights at $1$ and $0$ are respectively
+$1/2-(k+b)/3$ and $1/2-(2k-b)/3$. Hence
+\[
+ 0\le k\le1,\quad \max(0,2k-3/2)\le b\le\min(k,3/2-k).
+\]
+These bounds are sufficient and nonempty. Only vertex $e_2$ contributes to $F$. Consequently the exact conditional
+payoff range at $r_A$ is
+\[
+ [\max(0,1/2-3r_A),\ \min(1/2-3r_A/2,1-9r_A/2)].
+\]
+Multiplying by $u$ and allowing $r_A\ge\gamma/(2u)$ gives the
+displayed frontier: the lower endpoint is attained at $k=1$,
+the upper at the smallest allowed $k$. Convexity fills the interval.
+The two block caps give the stated floor. The unrestricted maximum
+requires $k=0$, so $\rho_1=0$; the minimum survives the full floor,
+so $\rho_{-1}=\lambda_*$ in Theorem~\ref{p5:contract}.
+
+If $4u/9\le(1-u)/2$, block A is forced to $k=1$ and the
+payoff vanishes. Otherwise B must pool and the least allowed
+$r_A=(1-u)/(4u)$ lies strictly between zero and $2/9$.
+At this value the bounds on $b$ differ, yielding ambiguity at
+a single matrix. The upper envelope decreases strictly, so
+both optimal endpoints share a matrix exactly when the lower
+bound there is zero, i.e., $r_A\ge1/6$. This gives the second
+cutoff. At the tie $u=9/17$ even the optimal dual supported
+on B alone leaves all of A tight, yet neither A vertex can
+occur. Using tight atoms instead of attainable atoms in
+Theorem~\ref{p5:face} would give a false ambiguity. At this tie the
+optimal matrix is unique. Its attainable atoms are precisely
+$q_{1/3},q_{2/3},v$. A single dual equality set strictly contains
+the inverse image of the minimal face; this finite moment cone is
+polyhedral, so the face itself is exposed. A policy against full
+revelation of state 2, for example, needs no extra exclusion of
+$e_2$ at the tie: the two binding budgets already rule it out.
+
+To price a noisy report when $u>3/5$, B is fixed. Put
+$r_0=(1-u)/(4u)<1/6$. The full width is $u/2-3(1-u)/8$.
+At any feasible $r_A$, the conditional payoff plus $3r_A/2$
+is between $1/4$ and $1/2$ by the two envelopes above.
+Thus subtracting the price $G$ equal to $-3/4$ times the
+projector onto $e_1-e_2$ gives oscillation at most $u/4$.
+Theorem~\ref{p5:width} supplies both upper bounds, the first
+using this price and the second using zero. Conversely choose
+the upper payoff at $r_A=\max\{r_0,1/6-\delta/(2u)\}$ and
+zero at $r_A=1/6$. Their matrix distance is twice $u$ times
+the difference in these variances, at most $\delta$. Substitution
+gives the smaller bound, proving sharpness.
+
+For $u=3/5$ the two displayed laws both have $r_A=1/6$,
+$r_B=1/4$, giving the claimed blocks. A dual certificate is the
+orthogonal projector onto $e_3-e_4$ and $a=(0,0,1/2,1/2)$:
+both sides vanish on A, both equal $1/2$ at $v$, and the
+vertex slacks on B are $1/2$. The price is $1/5$.
+At $R_*$ the first four atoms are attainable and their signed
+coefficients $(1,-3,3,-1)$ annihilate the mean and matrix but
+not $f$. Mixtures of the two laws fill $I(1/5)$ there. At the
+other optimal extreme $r_A=2/9$ the matrix identifies zero.
+All contacts are implementable by Theorem~\ref{p5:cost}.
+\end{proof}
+
+In the Laplacian coordinates of Boyd \cite{p5:boyd} both laws
+give $w_{12}=w_{34}=1/10$ and all other weights zero. Thus
+even observed weights leave the testing loss in $[3/20,3/10]$.
+The public block also explains why the all-functions criterion
+of \cite{p5:aal} would give zero protection here; see
+Section~\ref{p5:priorwork} for the normalization.
+
+The distinction between the tests in Theorem~\ref{p5:face}
+is also visible with the payoff $q_2(1-q_2)$ at $u=3/5$.
+This is an entry of $M$ and is therefore identified at every
+matrix. It varies from $1/10$ to $2/15$ over optimal matrices.
+Thus publishing the matrix can matter even with the same game,
+reading and optimal floor.
+
+\paragraph{A decision before the signal.}
+The board first selects a floor-maximizing equilibrium, with no
+announced tie-break. Before the signal is drawn, a second user
+can buy a substitute with known loss $c$ or rely on the public
+experiment. After observing the signal the user takes the Bayes
+action. For a worst-case assessment the auditor must maximize
+$u/2-F$ over compatible selections, not choose a favorable
+equilibrium. With only the optimal floor this maximum is $u/2$.
+With the specific optimal report $X=2ur_A$ (the A eigenvalue),
+the lower conditional envelope instead gives
+\[
+ \sup_{\nu\in\mathcal O:\,2ur_A=X}(u/2-F(\nu))
+       =\min\{u/2,3X/2\}.
+\]
+For $u=4/5$, B binds. At $X=1/10$ the worst loss is $3/20$;
+at $X=4u/9$ it is $2/5$. A user with $c=1/5$ buys the substitute
+on the floor alone, relies on the experiment after the first
+report, and buys after the second. Neither the maximum width
+$W(0)$ nor a favorable tie-break answers that decision.
+
+\subsection{A binding cross term and the cost of a weaker guarantee}
+
+A referee supplied the following noncommuting construction, rank
+control and boundary-price argument. To give the cross term a
+decision interpretation, consider squared-error prediction of the
+sum of the two attributes. The auditor evaluates the Bayes loss
+of this forecast before seeing the signal.
+
+\begin{proposition}[Noncommuting readings and boundary prices]\label{p5:cross}
+Take $p=(1,1,1,1)/4$, the four vertices and just the midpoints
+of $12,34,13,24$ as contacts. Let
+\[
+ Z=\begin{pmatrix}0&2&-2&0\\1&0&0&-1\end{pmatrix},
+ \qquad f(q)=M_{12}(q),\qquad F=\E_\nu f .
+\]
+Then $\lambda_*=1/4$ and the exact feasible interval is given by
+\[
+ F^2\le (1-\gamma)(1/4-\gamma),\qquad 0\le\gamma\le1/4 .
+\]
+At the cap $F=0$. The state rows with $\Pi M=M-PMP$ have rank
+four on attainable atoms; replacing it by $(I-P)M(I-P)$ leaves
+rank three and falsely predicts ambiguity. No finite affine dual
+upper price in Theorem~\ref{p5:contract} touches the frontier at
+$\gamma=1/4$.
+
+For prediction of the sum, the worst loss compatible with the
+floor is
+\[
+ 5/4+2\sqrt{(1-\gamma)(1/4-\gamma)} .
+\]
+A specific report $R$ identifies the loss as
+$\tr R+2R_{12}$. With unrestricted posterior support the optimal
+floor is $1/2$ and optimal losses fill $[1,5/2]$.
+\end{proposition}
+\begin{proof}
+At a midpoint of $ij$, $M=(z_i-z_j)(z_i-z_j)^\top/4$.
+In the stated order these matrices are $D_-,D_-,D_+,D_+$ with
+\[
+ D_\pm=\begin{pmatrix}1&\pm1/2\\ \pm1/2&1/4\end{pmatrix},
+ \qquad (D_-D_+-D_+D_-)_{12}=3/4 .
+\]
+They span both reading directions through their images. The
+vertices contribute zero. With total midpoint mass $s$,
+\[
+ R=\begin{pmatrix}s&F\\F&s/4\end{pmatrix},
+ \quad s/4\ge\gamma,\quad
+ F^2\le(s-\gamma)(s/4-\gamma)\le(1-\gamma)(1/4-\gamma).
+\]
+The inequalities follow from the diagonal and determinant tests
+and $s\le1$. Conversely, use the two perfect matchings, each
+uniform on its pair of midpoints. Each has mean $p$; putting
+share $1/2+F$ on the plus matching realizes any indicated $F$
+at $s=1$ and passes both tests. These are equilibrium selections
+by Theorems~\ref{p5:cost} and~\ref{p5:residual}.
+
+At the cap $s=1$ and $F=0$. Both matchings receive equal shares: the mean equations
+at $s=1$ equate the two masses within each matching. Thus all
+four midpoints and no vertices occur. The slack is
+$\diag(3/4,0)$, so $L=\operatorname{span}(e_1)$ in reading
+coordinates. The state rows on the midpoints have one independent
+column relation $(1,1,-1,-1)$ (the first three columns are
+independent). The compressed row $M_{22}=1/4$ preserves it;
+the row $f=(-1,-1,1,1)/2$ pairs to $-2$ and breaks it.
+The latter is retained by $\Pi$, giving both ranks and the
+identification claim.
+
+Write $b(\gamma)=\sqrt{(1-\gamma)(1/4-\gamma)}$. A finite
+upper price touching at the cap would require
+\[
+ \tr G\ \ge\ \frac{b(\gamma)-b(1/4)}{1/4-\gamma}
+       =\sqrt{\frac{1-\gamma}{1/4-\gamma}}\ \longrightarrow\ \infty .
+\]
+Indeed $b'(\gamma)=-(5/4-2\gamma)/(2b(\gamma))\to-\infty$.
+This is failure of attainment, not a duality gap.
+
+The forecast has conditional variance $(1,1)M(1,1)^\top$.
+Its expectation $5s/4+2F$ is maximized at $s=1,F=b(\gamma)$.
+Without the contact restriction, pooling gives the upper bound
+$ZK(p)Z^\top=\diag(2,1/2)$ in semidefinite order. At the new
+cap the second diagonal is forced to $1/2$, hence the cross term
+vanishes, and $1/2\le R_{11}\le2$. Mix pooling with the law
+placing weights $1/4,1/4,1/2$ at $e_2,e_3,(e_1+e_4)/2$,
+whose residual is $\diag(0,1/2)$. This attains every indicated
+first diagonal and proves the loss interval.
+\end{proof}
+
+In particular, relaxing the equilibrium cap by $\epsilon$ raises
+the worst forecast loss by $2\sqrt{\epsilon(3/4+\epsilon)}$.
+A finite per-unit allowance for forecast damage cannot cover all
+small relaxations. The board can attain the cap nonetheless;
+its trace-one design price in Theorem~\ref{p5:design} is the
+second-coordinate projector with state prices $\one/4$.
 
 \section{How much incompatibility survives a noisy flag?}\label{p5:context}
 
-We now specialize the state to a bit. In this section $n\ge3$
-counts edges, not states. The variables $x_1,\ldots,x_n$ take
-values in $\{-1,1\}$, with $x_{n+1}=x_1$. At edge $i$ we observe
+Let $B$ be an event in the state space, such as state 2 in
+Theorem~\ref{p5:four}. Use the equilibrium signal as a common
+flag. After play, sample a local pair conditionally on the bit
+alone. The game receiver sees only the signal; the later observer
+sees a triple. This extension does not change the equilibrium
+conditions. We assume no quantum implementation; for background
+see \cite{p5:bud}. Write $m\ge3$ for the edge count, keeping
+$n$ for the state count. The variables $x_1,\ldots,x_m$ take
+values in $\{-1,1\}$, with $x_{m+1}=x_1$. At edge $i$ we observe
 the pair $(x_i,x_{i+1})$, possibly together with a common flag.
 An edge sign $\sigma_i$ prescribes $x_i x_{i+1}=\sigma_i$.
 A complete word has product of edge signs $+1$.
@@ -466,66 +1089,103 @@ so the sum could not exceed $\alpha(C_5)=2$. A positive edge
 allows adjacent ones, so this bound need not apply after mixing
 sectors. For fair pairs we use the following quantitative formula.
 
-\begin{theorem}[Imported: Dzhafarov et al., 2020; Cervantes, 2022]\label{p5:cyclic}
-For fair binary cycles \cite{p5:dkc,p5:cervantes},
-$\pVCF=(S-n+2)_+/2$.
+\begin{theorem}[Imported: Dzhafarov et al., 2020; Cervantes, 2023]\label{p5:cyclic}
+For fair binary cycles with consistent marginals
+\cite{p5:dkc,p5:err,p5:cervantes},
+$\mathrm{CNT}_2=(S-m+2)_+/4$ and $\pVCF=(S-m+2)_+/2$.
+The signed square with visibility $0\le v\le1$ gives $(2v-1)_+$,
+hence $0,\sqrt2-1,1$ at $v=1/2,1/\sqrt2,1$.
 \end{theorem}
 
 Here $S=\max_{\prod s_i=-1}\sum_i s_i r_i$ for edge
-correlations $r_i$, $s_i=\pm1$ and $n\ge3$. Theorem~\ref{p5:cyclic} uses
+correlations $r_i$, $s_i=\pm1$ and $m\ge3$. Theorem~\ref{p5:cyclic} uses
 the consistently connected case of the cyclic formula and
-the normalization $\pVCF=2\,\mathrm{CNT}_2$. For example
-$r_i=v s_i$ on the square with $\prod s_i=-1$, $0\le v\le1$,
-gives $(2v-1)_+$, hence $0,\sqrt2-1,1$ at $v=1/2,1/\sqrt2,1$.
+the normalization in (43), (62) of \cite{p5:dkc}, with the
+2021 erratum \cite{p5:err}, and Theorem~1 of \cite{p5:cervantes}
+(2022 preprint version; 2023 journal publication). In detail, for
+$0/1$ variables $D_i$ put $x_i=2D_i-1$, $p_i=\Pr(D_i=1)$
+and $p_{ij}=\Pr(D_i=D_j=1)$. Then
+\[
+ \E x_i x_j=4p_{ij}-2p_i-2p_j+1,\qquad
+ |\Delta r_{ij}|=4|\Delta p_{ij}|
+ \quad\text{at fixed marginals}.
+\]
+Thus the probability-coordinate distance is a quarter of the
+correlation distance; $\pVCF=2\,\mathrm{CNT}_2$. For fair pairs
+the four entries are $(1+ab r_{ij})/4$, $a,b=\pm1$, so TV is
+$|\Delta r_{ij}|/2$. One may symmetrize any repair by a fair
+global sign flip without increasing cost. The signed square uses
+$r_i=v s_i$ with $\prod s_i=-1$. For signed amplitudes
+$-1\le v\le1$ use $(2|v|-1)_+$: reversing all four signs
+preserves their odd parity.
 
 \subsection{Observation through a common channel}
 
 Let a hidden bit $B$ have probability $t$ of one. At $B=0$
 use all positive signs; at $B=1$ negate precisely a fixed odd
-number $h$ of the $n$ edges. In either case sample uniformly
+number $h$ of the $m$ edges. In either case sample uniformly
 among solutions in the measured context. Include the same
 finite-valued flag $Y$ in every context, conditionally independent
 of the local sample given $B$, with laws $K_0,K_1$. The observer
 sees $Y$ and the local pair only. Write $\pi_y=\Pr(Y=y)$ and
 $T_y=\Pr(B=1\mid Y=y)$ on positive cells. Set $\tau=1-1/h$.
-For repair, minimize over joint laws of $(Y,x_1,\ldots,x_n)$
+For repair, minimize over joint laws of $(Y,x_1,\ldots,x_m)$
 with the prescribed $Y$ marginal. The cost is the maximum
 over edges of TV between the two laws of the observed triple.
 
 \begin{theorem}[Noisy flag and simultaneous repair]\label{p5:flag}
-The fraction and the minimum repair cost are respectively
+Let $1\le h\le m$ be odd; $m$ may be even. In the common
+conditionally independent channel model the cell deficit at $x$
+is $(hx-h+1)_+$. The fraction and the minimum repair cost are
+respectively
 \begin{equation}\label{p5:flagformula}
  \Phi_K(t)=h\E(T_Y-\tau)_+
       =\sum_y[tK_1(y)-(h-1)(1-t)K_0(y)]_+,
- \qquad \Phi_K(t)/n .
+ \qquad \Phi_K(t)/m .
 \end{equation}
-In particular $\Phi_K$ is continuous, convex and nondecreasing.
+For fixed $K$, $\Phi_K$ is continuous, convex and nondecreasing;
+for $h=1$ it equals $t$. The complementary Bayes risk is
+$t-\Phi_K(t)=\E\min\{T_Y,(h-1)(1-T_Y)\}$.
 \end{theorem}
 \begin{proof}
 Fix a positive flag cell, and put $x=T_y$. Relative to the odd
 target the failure probabilities $q_i$ are $1-x$ on changed
 edges and zero elsewhere. When $x\ge1/2$ the odd signing itself
-maximizes the cyclic sum, which is $n-2h(1-x)$. When $x<1/2$
+maximizes the cyclic sum, which is $m-2h(1-x)$. When $x<1/2$
 all correlations are positive, so one negates a smallest one,
-giving $n-2hx-2(1-2x)$. For $h\ge3$ the latter is at most
-$n-2$; for $h=1$ it gives fraction $x$. Thus in both regimes
+giving $m-2hx-2(1-2x)$. For $h\ge3$ the latter is at most
+$m-2$; for $h=1$ it gives fraction $x$. Thus in both regimes
 Theorem~\ref{p5:cyclic} gives $c_y=(1-\sum_i q_i)_+$.
 A global assignment contains exactly one flag. The packing
 problems therefore separate by $y$ with budgets $\pi_y$,
 giving \eqref{p5:flagformula} by Bayes' rule. Each positive-part
 term is an increasing or constant affine function clipped at
-zero.
+zero. Subtract the cell hinge from $x$ for the risk identity.
+
+Here is also a direct packing certificate. Every word fails
+at least one target edge, so its packable total is at most
+$\min(1,\sum_i q_i)$. When $\sum_i q_i\le1$, place mass $q_i$
+on single-failure parity vectors failing at $i$, splitting
+equally between their two sign lifts. Each edge has the required
+failure mass and no excess success mass. Otherwise $h>1$;
+give weight $x/(h-1)$ to each vector correcting just one of the
+$h$ changed edges of the target, and the remaining
+$1-hx/(h-1)$ to the all-positive parity vector. These are
+nonnegative weights on consistent vectors. Each changed edge
+is negative with probability $x$; fair lifts give the tables.
 
 For a repair write $d_{iy}$ for conditional edge TV.
 Any complete word fails an odd number of the odd target's
-constraints, so $\sum_i d_{iy}\ge c_y$. Since the marginal of
+constraints. The new failure rates sum to at least one,
+and each rate changes by at most that edge's TV. Hence
+$\sum_i d_{iy}\ge c_y$. Since the marginal of
 $Y$ is fixed, edge TV is $\sum_y\pi_y d_{iy}$. Averaging over
 edges yields the stated lower bound. For $c_y>0$ prescribe
-exactly one failure, at edge $i$ with probability $q_i+c_y/n$.
+exactly one failure, at edge $i$ with probability $q_i+c_y/m$.
 These numbers sum to one. Choose a fair starting value and
 propagate the resulting consistent signs. Equal splitting
 between the two words of each edge parity gives
-$d_{iy}=c_y/n$ on every edge. For $c_y=0$ the conditional
+$d_{iy}=c_y/m$ on every edge. For $c_y=0$ the conditional
 tables already extend. Mixing the repairs attains the bound.
 \end{proof}
 
@@ -547,59 +1207,6 @@ $\E[(T_Y-T')^2]$. The changes need not be strict together:
 pooling different posteriors on the same side of $\tau$ preserves
 the fraction but increases the variance.
 
-\subsection{Dependence on the gate}
-
-Let $U,V$ be events of probabilities $a,d$ and let the sector
-pass precisely when $B=\one_{U\cap V\cap E}=1$, where $E$ is
-a third event of probability $m$. The experiment uses only this bit;
-there is no additional observable copy of $U,V,E$.
-Set $L=\max(0,a+d-1)$ and $H=\min(a,d)$.
-
-\begin{theorem}[Conditional coupling interval]\label{p5:box}
-Suppose $\ell\le\Pr(E\mid U,V)\le u$ on every positive
-indicator cell, with $0\le\ell\le m\le u\le1$. Draw uniformly
-as in Theorem~\ref{p5:flag}. All and only the following
-fractions occur:
-\[
- [\Phi_K(t_-),\Phi_K(t_+)],\qquad
- \begin{aligned}
- t_-&=\max\{\ell L,m-u(1-L)\},\\
- t_+&=\min\{uH,m-\ell(1-H)\}.
- \end{aligned}
-\]
-For a public pass flag and $E$ independent of the pair $(U,V)$
-this reduces to $[mL,m\min(a,d)]$.
-\end{theorem}
-\begin{proof}
-Write $x=\Pr(U\cap V)$. The four cell masses are
-$x,a-x,d-x,1-a-d+x$, so $L\le x\le H$. The accepted mass
-$t$ uses budget inside the first cell, the rest of $m$ outside:
-\[
-       \ell x\le t\le ux,\qquad
-       \ell(1-x)\le m-t\le u(1-x).
-\]
-These conditions suffice. Give the first cell rate $t/x$
-and every other cell rate $(m-t)/(1-x)$, omitting empty parts.
-The feasible set in $(x,t)$ is convex and contains $(x,mx)$
-for each allowed $x$. Both endpoint functions of $x$ are
-nondecreasing, so projection gives exactly $[t_-,t_+]$.
-Continuity and monotonicity in Theorem~\ref{p5:flag} give
-the image including both endpoints. Taking $\ell=u=m$
-gives independence.
-\end{proof}
-
-\paragraph{Coupled counterexample.}
-Keep $a=d=m=1/2$ and let $U=V=E$ be the same fair event.
-This preserves all three marginals and the uniform conditional
-tables. The public fraction is $1/2>1/4$, beyond the independent
-upper endpoint in Theorem~\ref{p5:box}. Even with $E$
-independent of the pair, $a=d=1/2$ leaves worst absolute error $m/4$
-for a prediction using the three marginals and no joint data.
-For a fixed noisy channel the analogous minimax error is half
-the width $\Phi_K(t_+)-\Phi_K(t_-)$. Indeed, one of the two
-endpoints is at least that far from any prediction, and the
-midpoint attains this bound.
-
 \subsection{Exact envelopes under equilibrium contact restrictions}
 
 Fix a bit prior $0<t<1$ and vary the common flag channel.
@@ -615,8 +1222,11 @@ the game sees the flag alone. The local tables are drawn
 subsequently, with the observer seeing the flag and measured
 pair; they are not additional signals in the game. Identify
 simultaneous contacts with their bit probabilities, so that
-$\{0,1\}\subseteq C\subseteq[0,1]$. One may fix any realization
-of $t$ in Theorem~\ref{p5:box} before making this comparison.
+$\{0,1\}\subseteq C\subseteq[0,1]$. For weights $w_x$, the
+channel has entries $w_x x/t$ and $w_x(1-x)/(1-t)$ in states
+one and zero. The bound $t(1-t)$ is universal, not necessarily
+attainable. For compact $C$ let $a\le t\le b$ be the closest
+bracketing contacts, using $a=b=t$ when possible.
 
 Without a support constraint, pricing a positive part at fixed
 moments is the classical stop-loss problem
@@ -632,8 +1242,13 @@ Thus $d_h$ is the drop in the public fraction per unit of
 residual variance when some vertex mass is replaced by a
 contact at $x$. The two sides meet at $\tau=1-1/h$.
 
-\begin{theorem}[Contact test for identifying the fraction]\label{p5:price}
-Let $h\ge3$ be odd.
+\begin{corollary}[Binary contact classification]\label{p5:price}
+Let $h\ge3$ be odd and $C$ compact. The feasible domain is
+\[
+ 0\le r\le r_{\max}=t(1-t)-(t-a)(b-t).
+\]
+At $r_{\max}$ the law is unique. The interior drop is
+$d_h(x)=\min\{1/(1-x),(h-1)/x\}$.
 At $r=0$ the only value is $t$. For $r>0$ the precise range is
 \begin{equation}\label{p5:budget}
  \left\{t-r\E_\eta d_h(X):
@@ -647,8 +1262,16 @@ requires at most three flag values. For each fixed interior
 prior, the fraction is determined at \emph{every} feasible $r$
 iff $C^\circ$ has at most one member or consists of two points
 $x<\tau<y$ with $y=(h-1)(1-x)$.
-\end{theorem}
+\end{corollary}
 \begin{proof}
+On $C$, $(X-a)(X-b)\ge0$. Taking expectations gives the
+stated upper endpoint, with equality only on the unique bracket
+law of mean $t$ (use $\delta_t$ when $a=b$). Mixing it with the
+revealing law fills the domain. Thus at the optimal scalar floor,
+whenever the residual space is nonzero, the attainable atoms in
+Theorem~\ref{p5:face} support just that law. With only vertices
+the unique law is revealing and $r_{\max}=0$.
+
 For any joint flag let $\nu$ be the law of its posterior.
 Theorem~\ref{p5:residual} specifies all such laws, subject
 only to the mean and contacts. If $r=0$ only vertices occur.
@@ -662,7 +1285,7 @@ slacks for vertex masses at one and zero. The masses sum to
 one and the mean is $t$. The definition of $d_h$ and
 \eqref{p5:flagformula} now give \eqref{p5:budget}. The same
 calculation determines the exact range of the repair cost by
-division by $n$.
+division by $m$ (the edge count).
 
 To prove compactness work before tilting, since $C^\circ$ need
 not be closed. Intersect the convex hull of
@@ -678,15 +1301,13 @@ at most two. In either case three constituents suffice, and
 the corresponding posterior values themselves may label the
 flag.
 
-A constant $d_h$ on the interior contacts gives identification
-by \eqref{p5:budget}. Conversely take any two interior contacts
-$x,y$. Both point masses are feasible tilted laws at the
-\emph{same} positive $r$ whenever
-\[
- r\le\min\{t(1-x),t(1-y),(1-t)x,(1-t)y\}.
-\]
-So identification forces equality of their $d_h$ values.
-The left branch increases strictly to $h$ and the right
+Apply the every-matrix clause of Theorem~\ref{p5:fibre}.
+Vertex interpolation for the hinge is $x$ and $M(x)=x(1-x)$,
+so its condition is exactly constancy of $d_h$ on $C^\circ$.
+For two unequal drops at $x,y$, the tilted point masses are
+both feasible for any positive
+$r\le\min\{t(1-x),t(1-y),(1-t)x,(1-t)y\}$, proving strict
+ambiguity there. The left branch increases strictly to $h$ and the right
 decreases strictly from $h$. A two-point level set therefore
 straddles $\tau$ with precisely the displayed relation.
 This also proves failure of identification at every sufficiently
@@ -700,7 +1321,7 @@ $x_-,x_+$ binds, the exact ambiguity width is
 \[
                   r\bigl(d_h(x_+)-d_h(x_-)\bigr).
 \]
-After that, the endpoint test in Theorem~\ref{p5:price} is
+After that, the endpoint test in Corollary~\ref{p5:price} is
 still finite: for every triple of distinct contacts $x_i$ solve
 \[
  \sum_i w_i(1,x_i,x_i(1-x_i))=(1,t,r).
@@ -710,32 +1331,246 @@ Keep nonnegative solutions and take the extreme values of
 $\sum_i w_i h(x_i-\tau)_+$, also testing singles and pairs.
 No search over arbitrary signal alphabets is needed.
 
-At $h=3$, $C=\{0,1/3,2/3,1\}$, $t=1/2$ and $r=1/6$ the
-fractions range from zero to $1/4$. The lower law has masses
-$1/4,3/4$ on $0,2/3$, the upper $3/4,1/4$ on $1/3,1$.
-These two equilibria have identical residual and revealed
-matrices, not just the ranges in Theorem~\ref{p5:joint}.
-For $C=\{0,3/5,4/5,1\}$,
-both drops equal $5/2$, so the fraction is $t-5r/2$ at every
-feasible pair, in particular $1/12$ at the same $(t,r)$.
+\begin{proposition}[Two reports on a bit]\label{p5:bits}
+At $h=3$, $t=1/2$, $r=1/6$, on $C=\{0,1/3,2/3,1\}$ the interval
+is $[0,1/4]$ with weights $(1/4,0,3/4,0)$ and $(0,3/4,0,1/4)$.
+Here $r_{\max}=2/9$. On $C=\{0,3/5,4/5,1\}$ it is $\{1/12\}$,
+attained by $(2/9,25/36,0,1/12)$. Both drops are $5/2$, giving
+$t-5r/2$ at all feasible moments; here $r_{\max}=1/5$ at $t=1/2$.
+\end{proposition}
+\begin{proof}
+The listed laws have mean $1/2$ and second moment $1/3$.
+On the first set the drops at the two interior points are
+$3/2,3$, so the two values exhaust the extremes of
+\eqref{p5:budget}. On the second they coincide. Substitution
+of the bracketing contacts gives the maxima in
+Corollary~\ref{p5:price}.
+\end{proof}
 
-Theorem~\ref{p5:cost} implements both sets by continuous payoffs.
-Both contact graphs consist of a single edge. What determines
-identification in Theorem~\ref{p5:price} is the location of the
-contacts on that edge, information the graph does not record.
+Both sets in Proposition~\ref{p5:bits} have the same contact
+graph. The first is precisely block A of Theorem~\ref{p5:four}.
+There the other block keeps the optimal design from requiring
+maximal variance in A. This is why ambiguity that vanishes at
+the binary optimum can persist at the multistate optimum.
+By Theorem~\ref{p5:flag} the entire four-state frontier also
+prices contextual fraction for three changed signs, and division
+by the edge count gives the repair frontier.
+
+\section{Upstream uncertainty about the prior}\label{p5:upstream}
+
+When eligibility requires three events, calibrate the prior before
+using Corollary~\ref{p5:price}. Let $B=\one_{U\cap V\cap E}$,
+with event probabilities $a,d,m$ respectively ($m$ is now a gate
+rate). Only the bit enters the experiment. Set $L=(a+d-1)_+$
+and $H=\min(a,d)$.
+
+\begin{corollary}[Prior calibration]\label{p5:box}
+Suppose $\ell\le\Pr(E\mid U,V)\le u$ on positive indicator
+cells, $0\le\ell\le m\le u\le1$. The feasible priors $t=\Pr(B=1)$
+fill $[t_-,t_+]$, with
+\[
+ \begin{aligned}
+ t_-&=\max\{\ell L,m-u(1-L)\},\\
+ t_+&=\min\{uH,m-\ell(1-H)\}.
+ \end{aligned}
+\]
+For a fixed channel the fractions fill $[\Phi_K(t_-),\Phi_K(t_+)]$.
+For a public pass flag, independence of $E$ from the pair
+($\ell=u=m$) gives $[mL,mH]$. At $a=d=m=1/2$, relaxing the
+conditional box to $[0,1]$ permits $U=V=E$ and $1/2>1/4$.
+\end{corollary}
+\begin{proof}
+The four cell masses $x,a-x,d-x,1-a-d+x$ allow $L\le x\le H$.
+Precisely $\ell x\le t\le ux$ and
+$\ell(1-x)\le m-t\le u(1-x)$ are needed: assign rates $t/x$
+inside and $(m-t)/(1-x)$ outside the intersection, omitting
+empty parts. This convex region contains $(x,mx)$ and both
+section endpoints increase weakly with $x$. Project and apply
+continuity and monotonicity in Theorem~\ref{p5:flag}.
+\end{proof}
+
+The midpoint minimizes worst absolute error at half the width.
+Thus with independence and $a=d=1/2$ the minimax absolute error
+for the public pass flag is $m/4$. For equilibrium re-selection
+at reported $r$, instead take the union of the slices in
+Corollary~\ref{p5:price} over $t\in[t_-,t_+]\cap(0,1)$ with
+$r\le r_{\max}(t)$. On a gap $(a',b')$ in the contacts the cap
+is affine, $(1-a'-b')t+a'b'$, by expansion; equality leaves
+only the bracket law. A fixed external channel need not remain
+an equilibrium across these priors.
+
+\section{Relation to earlier results}\label{p5:priorwork}
+
+\paragraph{What the design criterion already measures.}
+For a connected contact graph on $n\ge2$ states let the rows of $Z$
+be a full prior-orthonormal basis of centered functions:
+$Zp=0$, $Z\diag(p)Z^\top=I_{n-1}$. Write $S_0$ for the state
+and $Y$ for the public signal. Now $U=\R^{n-1}$, and
+Asoodeh--Alajaji--Linder \cite[eqs.~(6)--(7)]{p5:aal} give
+\[
+ \lambda_{\min}(R_Z)
+ =\min_{\Var(g(S_0))=1}\E\Var(g(S_0)\mid Y)
+ =1-\rho_{\max}^2(S_0,Y).
+\]
+Indeed centered unit-variance functions are exactly unit
+combinations of the rows, and the maximal explained variance is
+squared maximal correlation. In Theorem~\ref{p5:four} the block
+is public, so protection over \emph{all} functions is zero.
+Even within $U$, standardizing the two unit contrasts by their
+prior standard deviations changes the caps to
+$(4u/9)/(u/2)=8/9$ and $((1-u)/2)/((1-u)/2)=1$. A then
+always binds and the hinge is zero. The cutoffs concern the
+specified units of protection.
+
+For $Z=I$ and a connected graph, write $b_{st}=e_s-e_t$. Then
+\[
+ \begin{aligned}
+ \mathcal W_p&=\{(\E_\nu q_s q_t)_{s<t}:\E_\nu q=p,\
+                        \supp\nu\subseteq C\},\\
+ -\lambda_*&=\min_{w\in\mathcal W_p}
+      -\lambda_2\Big(\sum_{s<t}w_{st}b_{st}b_{st}^\top\Big).
+ \end{aligned}
+\]
+Here $\lambda_2$ is the second smallest eigenvalue, counting
+multiplicity. The compact convex moment image $\mathcal W_p$
+is a legitimate closed convex weight set in Boyd
+\cite[problem~(2)]{p5:boyd}. State budgets do not distinguish
+this optimization. What it discards is the interval
+$\{\E_\nu f:\nu\text{ induces }w\}$ over feasible decompositions.
+The two laws at $u=3/5$ have exactly the same weights but give
+different testing losses, even though their graph is disconnected
+and the design then uses the two within-block contrasts.
+
+\paragraph{From design to identification.}
+Section~\ref{p5:identification} uses three reductions:
+$h^{-1}(F_z)$ for possible atoms \cite{p5:dds}, $PGP=0$ for
+pricing slack columns \cite{p5:rg}, and recovery of $F$ from
+$R+E$ \cite{p5:foucart}. Theorem~\ref{p5:width} specializes
+the last result; the equilibrium restriction determines its model
+and Theorem~\ref{p5:four} evaluates the price. For comparison,
+Harman--Filov\'a--Rosa \cite[\S2]{p5:hfr} study maximal support
+and selection among designs with a common optimal information
+matrix. Here optimal matrices can vary. We need a test on their
+union of attainable atoms as well as a test within each report.
+Proposition~\ref{p5:cross} shows why a diagonal test misses an
+economically relevant restriction. The comparisons below use
+the cited manuscript numbering where indicated.
+
+\begin{center}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.43\linewidth}
+                   >{\raggedright\arraybackslash}p{.51\linewidth}@{}}
+\toprule
+Benchmark & Use and distinction here\\ \midrule
+Kamenica--Gentzkow (2011), Prop.~1 and proof \cite{p5:kg};
+Gentzkow--Kamenica (2017), manuscript Props.~1--2 \cite{p5:gk}.
+& Bayes plausibility implements a law; rich competition adds
+support restrictions. We import this reduction, then optimize
+over equilibrium outcomes, not over unilateral deviations.\\[4pt]
+Gentzkow--Kamenica (2016) \cite{p5:gkmeans};
+Kleiner--Moldovanu--Strack (2021) \cite{p5:kms}.
+& Scalar posterior means obey convex order; majorization gives
+extreme points. Neither scalar summary specifies the co-support
+spaces in Theorem~\ref{p5:joint}.\\[4pt]
+Dworczak--Martini (2019), Thms.~1 and 5, \S8 \cite{p5:dm}.
+& Price verification covers scalar means and, in \S8, full
+beliefs. A belief price is distinct from selecting a worst
+direction mixture $H$.\\[4pt]
+Kolotilin (2018) \cite{p5:kol}; Dworczak--Kolotilin (2024),
+dual attainment \cite{p5:dk}.
+& The former treats private receiver types and single crossing by
+linear programming. The latter's prior supergradient and slackness
+are the closer comparison: after matrix separation we use scalar
+concavification on allowed contacts.\\[4pt]
+Doval--Skreta, Cor.~3.1 \cite{p5:ds}; Babichenko,
+Talgam-Cohen and Zabarnyi, \S3, Prop.~3.2 and Thm.~3.3
+\cite{p5:btz}.
+& States plus scalar constraints, or just states with ex post
+restrictions, bound support for an optimal expected payoff.
+This explains the three-atom scale for a bit and one moment.
+Retaining all directions is different: Theorem~\ref{p5:cost}
+forces every spoke and every leaf.\\[4pt]
+Doval--Smolin, Thm.~3 \cite{p5:smolin}.
+& Their reputation welfare representation uses a completely
+positive $D=\E qq^\top$, $D\one=p$. Here normalized factors
+must lie in $C$. Our image bound is not a general bound on
+completely positive rank.\\[4pt]
+Dette--Grigoriev, Thm.~2.1 and Rem.~2.1 \cite{p5:dg}.
+& Bottom-eigenspace mixtures and equality at support points
+are standard in $E$-design. Theorem~\ref{p5:design} combines
+them with prior prices; tightness alone can overstate support.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{center}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.43\linewidth}
+                   >{\raggedright\arraybackslash}p{.51\linewidth}@{}}
+\toprule
+Benchmark & Use and distinction here\\ \midrule
+Kaas--Goovaerts (1986) \cite{p5:stop}; Reid--Williamson
+\cite{p5:rw}; Guntuboyina, Saha and Schiebinger,
+Thm.~2.1 \cite{p5:gss}.
+& Moment bounds price stop-loss payoffs; the complementary
+hinge is a binary Bayes risk. Divergence optimization admits
+an $m+2$ alphabet reduction for $m$ upper bounds (with
+finiteness qualifications for lower bounds). These benchmarks
+do not prescribe the holes in $C$ in Corollary~\ref{p5:price}.\\[4pt]
+Amaral--Terra Cunha, \S VII.A, (76)--(82) \cite{p5:atc};
+cyclic formulas \cite{p5:dkc,p5:err,p5:cervantes}.
+& For excess $D$ on a violated facet their normalized max
+distance is $D/m^2$ on $m$ edges, raw correlation distance
+$D/m$. Fair-pair TV halves the latter. The extra step in
+Theorem~\ref{p5:flag} is a word construction equalizing all
+edge errors across a shared fixed-marginal flag.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The prior by itself cannot enforce the support obstruction: if
+$C$ is the simplex, $\delta_p$ attains the maximal residual image for
+every reading simultaneously. Nor does the prior fix which directions bind or the
+classification of testing losses. The common restriction throughout
+is on posterior atoms. Once imposed, it affects both attainable
+covariances and which representations of a given covariance can
+be told apart by a decision problem.
+
+\paragraph{Scope of verification.}
+The arguments are analytic. The equilibrium characterization,
+finite experiment comparison, convex separation facts and general
+cyclic formula are stated as imports. The recovery argument
+also invokes the cited affine optimality theorem. The rational
+examples are reproducible finite checks, not formal proofs or
+evidence of priority.
 % === END_BODY ===
 \begin{thebibliography}{99}
 % === BEGIN_BIB ===
-\bibitem{p5:ab} S. Abramsky and A. Brandenburger,
-The sheaf-theoretic structure of non-locality and contextuality,
-\emph{New J. Phys.} \textbf{13} (2011), 113036. \arx{1102.0264}.
 \bibitem{p5:cf} S. Abramsky, R. S. Barbosa and S. Mansfield,
 The contextual fraction as a measure of contextuality,
 \emph{Phys. Rev. Lett.} \textbf{119} (2017), 050504.
 \arx{1705.07918}.
+\bibitem{p5:ab} S. Abramsky and A. Brandenburger,
+The sheaf-theoretic structure of non-locality and contextuality,
+\emph{New J. Phys.} \textbf{13} (2011), 113036. \arx{1102.0264}.
+\bibitem{p5:atc} B. Amaral and M. Terra Cunha,
+On geometrical aspects of the graph approach to contextuality,
+\emph{Philos. Trans. Roy. Soc. A} \textbf{382} (2024), 20230008.
+\arx{1709.04812}, \S VII.A.
+\bibitem{p5:aal} S. Asoodeh, F. Alajaji and T. Linder,
+Privacy-aware MMSE estimation, \emph{Proc. IEEE Int. Symp. Inform.
+Theory} (2016), 1989--1993. \arx{1601.07417}.
+\bibitem{p5:btz} Y. Babichenko, I. Talgam-Cohen and K. Zabarnyi,
+Bayesian persuasion under ex ante and ex post constraints,
+\emph{Proc. AAAI Conf. Artif. Intell.} \textbf{35} (2021),
+5127--5134. \arx{2012.03272}, \S3.
 \bibitem{p5:blackwell} D. Blackwell,
 Equivalent comparisons of experiments, \emph{Ann. Math. Statist.}
 \textbf{24} (1953), 265--272.
+\bibitem{p5:boyd} S. Boyd,
+\href{https://stanford.edu/~boyd/papers/pdf/cvx_opt_graph_lapl_eigs.pdf}
+{Convex optimization of graph Laplacian eigenvalues},
+\emph{Proc. International Congress of Mathematicians} 3 (2006), 1311--1319.
 \bibitem{p5:bud} C. Budroni, A. Cabello, O. G\"uhne, M. Kleinmann
 and J.-{\AA}. Larsson, Kochen--Specker contextuality,
 \emph{Rev. Mod. Phys.} \textbf{94} (2022), 045007.
@@ -749,6 +1584,19 @@ theories, \emph{Phys. Rev. Lett.} \textbf{23} (1969), 880--884.
 \bibitem{p5:dg} H. Dette and Y. Grigoriev, $E$-optimal designs
 for second-order response surface models,
 \emph{Ann. Statist.} \textbf{42} (2014), 1635--1656.
+\bibitem{p5:dds} P. J. di Dio and K. Schm\"udgen,
+The multidimensional truncated moment problem: The moment cone,
+\emph{J. Math. Anal. Appl.} \textbf{511} (2022), 126066.
+\arx{1809.00584}.
+\bibitem{p5:ds} L. Doval and V. Skreta,
+Constrained information design, \emph{Math. Oper. Res.}
+\textbf{49} (2024), 78--106. \arx{1811.03588}.
+\bibitem{p5:smolin} L. Doval and A. Smolin,
+Persuasion and welfare, \emph{J. Polit. Econ.}
+\textbf{132} (2024), 2451--2487. \arx{2109.03061}.
+\bibitem{p5:dk} P. Dworczak and A. Kolotilin,
+The persuasion duality, \emph{Theor. Econ.} \textbf{19} (2024), 1701--1755.
+\href{https://doi.org/10.3982/TE5900}{doi:10.3982/TE5900}.
 \bibitem{p5:dm} P. Dworczak and G. Martini,
 The simple economics of optimal persuasion,
 \emph{J. Polit. Econ.} \textbf{127} (2019), 1993--2048.
@@ -756,9 +1604,19 @@ The simple economics of optimal persuasion,
 Contextuality and noncontextuality measures and generalized Bell
 inequalities for cyclic systems,
 \emph{Phys. Rev. A} \textbf{101} (2020), 042119. \arx{1907.03328}.
+\bibitem{p5:err} E. N. Dzhafarov, J. V. Kujala and V. H. Cervantes,
+Erratum to \cite{p5:dkc}, \emph{Phys. Rev. A} \textbf{103}
+(2021), \href{https://doi.org/10.1103/PhysRevA.103.059901}{059901}.
 \bibitem{p5:finepaper} A. Fine, Hidden variables, joint probability,
 and the Bell inequalities, \emph{Phys. Rev. Lett.}
 \textbf{48} (1982), 291--295.
+\bibitem{p5:foucart} S. Foucart,
+\href{https://foucart.github.io/publi/OR_Multivalued_v5.pdf}
+{Optimal prediction of multivalued functions from point samples},
+author manuscript, Appendix, Prop.~13(i-b). Published as
+\href{https://doi.org/10.1016/j.jco.2025.101981}
+{Optimal prediction of vector-valued functions from point samples},
+\emph{J. Complexity} \textbf{92} (2026), 101981.
 \bibitem{p5:gkmeans} M. Gentzkow and E. Kamenica,
 A Rothschild--Stiglitz approach to Bayesian persuasion,
 \emph{Amer. Econ. Rev.} \textbf{106} (2016), 597--601.
@@ -766,6 +1624,13 @@ A Rothschild--Stiglitz approach to Bayesian persuasion,
 Bayesian persuasion with multiple senders and rich signal spaces,
 \emph{Games Econom. Behav.} \textbf{104} (2017), 411--429.
 \href{https://doi.org/10.1016/j.geb.2017.05.004}{Published article}; March 2016 manuscript, Proposition~2, p.~15.
+\bibitem{p5:gss} A. Guntuboyina, S. Saha and G. Schiebinger,
+Sharp inequalities for $f$-divergences, \emph{IEEE Trans. Inform. Theory}
+\textbf{60} (2014), 104--121. \arx{1302.0336}.
+\bibitem{p5:hfr} R. Harman, L. Filov\'a and S. Rosa,
+The polytope of optimal approximate designs: Extending the selection
+of informative experiments, \emph{Statist. Comput.} \textbf{34}
+(2024), 211. \arx{2307.03922}.
 \bibitem{p5:stop} R. Kaas and M. J. Goovaerts,
 Extremal values of stop-loss premiums under moment constraints,
 \emph{Insurance Math. Econom.} \textbf{5} (1986), 279--283.
@@ -775,6 +1640,16 @@ Bayesian persuasion, \emph{Amer. Econ. Rev.}
 \bibitem{p5:kms} A. Kleiner, B. Moldovanu and P. Strack,
 Extreme points and majorization: Economic applications,
 \emph{Econometrica} \textbf{89} (2021), 1557--1593.
+\bibitem{p5:kol} A. Kolotilin, Optimal information disclosure:
+A linear programming approach, \emph{Theor. Econ.} \textbf{13}
+(2018), 607--635. \href{https://doi.org/10.3982/TE1805}{doi:10.3982/TE1805}.
+\bibitem{p5:rg} M. V. Ramana and A. J. Goldman,
+\href{https://doi.org/10.1007/BF01100204}
+{Some geometric results in semidefinite programming},
+\emph{J. Global Optim.} \textbf{7} (1995), 33--50.
+\bibitem{p5:rw} M. D. Reid and R. C. Williamson,
+Information, divergence and risk for binary experiments,
+\emph{J. Mach. Learn. Res.} \textbf{12} (2011), 731--817.
 \bibitem{p5:rock} R. T. Rockafellar, \emph{Convex Analysis},
 Princeton University Press, 1970.
 % === END_BIB ===

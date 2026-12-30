@@ -1,0 +1,1035 @@
+{
+  "env": {
+    "platform": "macOS-15.7.3-arm64-arm-64bit-Mach-O",
+    "torch": "2.16.0",
+    "transformers": "5.27.1",
+    "threads": 1,
+    "model": "88c142557820ccad55bb59756bfcfcf891de9cc6202816bd346445188a0ed342",
+    "train": "e83889baabc497075506f91975be5fac0d45c5290b6b20582c8cd1e853d0c9f7",
+    "test": "5f1bea067869d04849c0f975a2b29c4ff47d867f484f5010ea5e861eab246d91",
+    "trace_sha": "e5f6de361e52bb175e7152273c33cfe0ef24f0a3cf34540bde8de95de1a73396"
+  },
+  "validation": "204929b7ff9d6184953f867dedb860e40aa69c078fc1e54b3baaa8fb28511c4c",
+  "rows": [
+    {
+      "method": "Naive4",
+      "layer": 0,
+      "n": 512,
+      "kept": 512,
+      "total": 81664,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 0.0002186253852914898,
+      "energy": 0.0001830686549202475,
+      "relative": 1.0928065732249919,
+      "max_logit": 59.13339940484275,
+      "lost_mass": 9.268379714504655e-17
+    },
+    {
+      "method": "KIVI4",
+      "layer": 0,
+      "n": 512,
+      "kept": 512,
+      "total": 93184,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 1.5745137739887452e-06,
+      "energy": 0.0001830686549202475,
+      "relative": 0.09273981747586764,
+      "max_logit": 2.4677946891931697,
+      "lost_mass": 9.268379714504655e-17
+    },
+    {
+      "method": "Geom4",
+      "layer": 0,
+      "n": 512,
+      "kept": 512,
+      "total": 93184,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 2.51075277100649e-06,
+      "energy": 0.0001830686549202475,
+      "relative": 0.11711026940132169,
+      "max_logit": 2.3401366324342234,
+      "lost_mass": 9.268379714504655e-17
+    },
+    {
+      "method": "Geom+evict",
+      "layer": 0,
+      "n": 512,
+      "kept": 448,
+      "total": 90112,
+      "policy_bytes": 7168,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 2.556781455069302e-06,
+      "energy": 0.0001830686549202475,
+      "relative": 0.11817886332238854,
+      "max_logit": 2.369238342482788,
+      "lost_mass": 0.00673347545492007
+    },
+    {
+      "method": "Geom@Naive",
+      "layer": 0,
+      "n": 512,
+      "kept": 384,
+      "total": 78848,
+      "policy_bytes": 6144,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 3.1710694025390414e-06,
+      "energy": 0.0001830686549202475,
+      "relative": 0.13161211803294998,
+      "max_logit": 2.5986976357352205,
+      "lost_mass": 0.02914079229126348
+    },
+    {
+      "method": "Naive4",
+      "layer": 0,
+      "n": 2048,
+      "kept": 2048,
+      "total": 290560,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 0.00017864639506810935,
+      "energy": 0.00018905742358483676,
+      "relative": 0.9720760897602341,
+      "max_logit": 114.63918092731546,
+      "lost_mass": 9.813578521240223e-17
+    },
+    {
+      "method": "KIVI4",
+      "layer": 0,
+      "n": 2048,
+      "kept": 2048,
+      "total": 338944,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 1.4160326757597512e-06,
+      "energy": 0.00018905742358483676,
+      "relative": 0.08654455913699988,
+      "max_logit": 3.1831618875723677,
+      "lost_mass": 9.813578521240223e-17
+    },
+    {
+      "method": "Geom4",
+      "layer": 0,
+      "n": 2048,
+      "kept": 2048,
+      "total": 338944,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 7.651666667664227e-07,
+      "energy": 0.00018905742358483676,
+      "relative": 0.06361816726421796,
+      "max_logit": 2.7785558433135122,
+      "lost_mass": 9.813578521240223e-17
+    },
+    {
+      "method": "Geom+evict",
+      "layer": 0,
+      "n": 2048,
+      "kept": 1856,
+      "total": 337920,
+      "policy_bytes": 29696,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 7.843121797237024e-07,
+      "energy": 0.00018905742358483676,
+      "relative": 0.06440915655585595,
+      "max_logit": 2.9392171845825317,
+      "lost_mass": 0.0014273980039478534
+    },
+    {
+      "method": "Geom@Naive",
+      "layer": 0,
+      "n": 2048,
+      "kept": 1568,
+      "total": 287232,
+      "policy_bytes": 25088,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 9.542969541706239e-07,
+      "energy": 0.00018905742358483676,
+      "relative": 0.07104686208281503,
+      "max_logit": 2.9160307806813535,
+      "lost_mass": 0.00756023925264332
+    },
+    {
+      "method": "Naive4",
+      "layer": 0,
+      "n": 4096,
+      "kept": 4096,
+      "total": 569088,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 0.00029240068003106326,
+      "energy": 0.00018995884696242898,
+      "relative": 1.2406789869763777,
+      "max_logit": 107.76163611655466,
+      "lost_mass": 1.0259650272205688e-16
+    },
+    {
+      "method": "KIVI4",
+      "layer": 0,
+      "n": 4096,
+      "kept": 4096,
+      "total": 666624,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 2.237775507522606e-06,
+      "energy": 0.00018995884696242898,
+      "relative": 0.10853717052761225,
+      "max_logit": 3.0783751166529925,
+      "lost_mass": 1.0259650272205688e-16
+    },
+    {
+      "method": "Geom4",
+      "layer": 0,
+      "n": 4096,
+      "kept": 4096,
+      "total": 666624,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 1.650246555808679e-06,
+      "energy": 0.00018995884696242898,
+      "relative": 0.09320616842837894,
+      "max_logit": 2.751568621321553,
+      "lost_mass": 1.0259650272205688e-16
+    },
+    {
+      "method": "Geom+evict",
+      "layer": 0,
+      "n": 4096,
+      "kept": 3712,
+      "total": 664576,
+      "policy_bytes": 59392,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 1.5834703351107763e-06,
+      "energy": 0.00018995884696242898,
+      "relative": 0.09130093044624296,
+      "max_logit": 2.9350980999852823,
+      "lost_mass": 0.0005783430712608782
+    },
+    {
+      "method": "Geom@Naive",
+      "layer": 0,
+      "n": 4096,
+      "kept": 3168,
+      "total": 568832,
+      "policy_bytes": 50688,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 3.095557691661232e-06,
+      "energy": 0.00018995884696242898,
+      "relative": 0.12765554637859713,
+      "max_logit": 2.964325289653601,
+      "lost_mass": 0.006646436202806304
+    },
+    {
+      "method": "Naive4",
+      "layer": 0,
+      "n": 8192,
+      "kept": 8192,
+      "total": 1126144,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 0.0003363955657723831,
+      "energy": 0.000172722896029355,
+      "relative": 1.3955653425740222,
+      "max_logit": 137.88435137287775,
+      "lost_mass": 1.7297671231883018e-16
+    },
+    {
+      "method": "KIVI4",
+      "layer": 0,
+      "n": 8192,
+      "kept": 8192,
+      "total": 1321984,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 2.543198422351495e-06,
+      "energy": 0.000172722896029355,
+      "relative": 0.12134312272220538,
+      "max_logit": 2.9442611067158566,
+      "lost_mass": 1.7297671231883018e-16
+    },
+    {
+      "method": "Geom4",
+      "layer": 0,
+      "n": 8192,
+      "kept": 8192,
+      "total": 1321984,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 1.5274575675407896e-06,
+      "energy": 0.000172722896029355,
+      "relative": 0.0940393506568206,
+      "max_logit": 2.853426222190393,
+      "lost_mass": 1.7297671231883018e-16
+    },
+    {
+      "method": "Geom+evict",
+      "layer": 0,
+      "n": 8192,
+      "kept": 7424,
+      "total": 1317888,
+      "policy_bytes": 118784,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 1.500799714690299e-06,
+      "energy": 0.000172722896029355,
+      "relative": 0.09321513087285385,
+      "max_logit": 3.000163940826397,
+      "lost_mass": 0.0002964211049979638
+    },
+    {
+      "method": "Geom@Naive",
+      "layer": 0,
+      "n": 8192,
+      "kept": 6304,
+      "total": 1120768,
+      "policy_bytes": 100864,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 1.5312607296526505e-06,
+      "energy": 0.000172722896029355,
+      "relative": 0.09415635048604523,
+      "max_logit": 2.9350189744179715,
+      "lost_mass": 0.002012186753348574
+    },
+    {
+      "method": "Naive4",
+      "layer": 11,
+      "n": 512,
+      "kept": 512,
+      "total": 81664,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 0.005189501876004318,
+      "energy": 0.08572859663599629,
+      "relative": 0.24603674875411824,
+      "max_logit": 5.8725477793440675,
+      "lost_mass": 1.9329775875170137e-16
+    },
+    {
+      "method": "KIVI4",
+      "layer": 11,
+      "n": 512,
+      "kept": 512,
+      "total": 93184,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 0.0011843341457850828,
+      "energy": 0.08572859663599629,
+      "relative": 0.11753690973696812,
+      "max_logit": 2.058642248486784,
+      "lost_mass": 1.9329775875170137e-16
+    },
+    {
+      "method": "Geom4",
+      "layer": 11,
+      "n": 512,
+      "kept": 512,
+      "total": 93184,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 0.00030022125433495645,
+      "energy": 0.08572859663599629,
+      "relative": 0.0591776698137344,
+      "max_logit": 2.1268395637751567,
+      "lost_mass": 1.9329775875170137e-16
+    },
+    {
+      "method": "Geom+evict",
+      "layer": 11,
+      "n": 512,
+      "kept": 448,
+      "total": 90112,
+      "policy_bytes": 7168,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 0.0004756086478776629,
+      "energy": 0.08572859663599629,
+      "relative": 0.0744838323853731,
+      "max_logit": 2.08375516617442,
+      "lost_mass": 0.003414467049477556
+    },
+    {
+      "method": "Geom@Naive",
+      "layer": 11,
+      "n": 512,
+      "kept": 384,
+      "total": 78848,
+      "policy_bytes": 6144,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 0.0031931757715909065,
+      "energy": 0.08572859663599629,
+      "relative": 0.19299610997329814,
+      "max_logit": 1.8051803264993467,
+      "lost_mass": 0.016632100776482524
+    },
+    {
+      "method": "Naive4",
+      "layer": 11,
+      "n": 2048,
+      "kept": 2048,
+      "total": 290560,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 0.003843273124295707,
+      "energy": 0.05568141753738703,
+      "relative": 0.2627214201027144,
+      "max_logit": 6.252514603073756,
+      "lost_mass": 3.474403304742119e-16
+    },
+    {
+      "method": "KIVI4",
+      "layer": 11,
+      "n": 2048,
+      "kept": 2048,
+      "total": 338944,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 0.000618892251821013,
+      "energy": 0.05568141753738703,
+      "relative": 0.10542712933037644,
+      "max_logit": 2.5630354388906476,
+      "lost_mass": 3.474403304742119e-16
+    },
+    {
+      "method": "Geom4",
+      "layer": 11,
+      "n": 2048,
+      "kept": 2048,
+      "total": 338944,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 0.0003523826466905458,
+      "energy": 0.05568141753738703,
+      "relative": 0.07955218545546211,
+      "max_logit": 2.2377310473507848,
+      "lost_mass": 3.474403304742119e-16
+    },
+    {
+      "method": "Geom+evict",
+      "layer": 11,
+      "n": 2048,
+      "kept": 1856,
+      "total": 337920,
+      "policy_bytes": 29696,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 0.0002798132522080426,
+      "energy": 0.05568141753738703,
+      "relative": 0.07088902417593743,
+      "max_logit": 2.2848942214035617,
+      "lost_mass": 0.0010771842492370714
+    },
+    {
+      "method": "Geom@Naive",
+      "layer": 11,
+      "n": 2048,
+      "kept": 1568,
+      "total": 287232,
+      "policy_bytes": 25088,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 0.0011302322824878086,
+      "energy": 0.05568141753738703,
+      "relative": 0.14247173475959982,
+      "max_logit": 2.187290280813123,
+      "lost_mass": 0.0053577220022456755
+    },
+    {
+      "method": "Naive4",
+      "layer": 11,
+      "n": 4096,
+      "kept": 4096,
+      "total": 569088,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 0.011630460737313414,
+      "energy": 0.1486403960970537,
+      "relative": 0.27972419505480134,
+      "max_logit": 8.659932815254276,
+      "lost_mass": 3.127458609546758e-16
+    },
+    {
+      "method": "KIVI4",
+      "layer": 11,
+      "n": 4096,
+      "kept": 4096,
+      "total": 666624,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 0.0009526409714706354,
+      "energy": 0.1486403960970537,
+      "relative": 0.08005642658471944,
+      "max_logit": 2.95997982187248,
+      "lost_mass": 3.127458609546758e-16
+    },
+    {
+      "method": "Geom4",
+      "layer": 11,
+      "n": 4096,
+      "kept": 4096,
+      "total": 666624,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 0.0009080160961482413,
+      "energy": 0.1486403960970537,
+      "relative": 0.0781588834580955,
+      "max_logit": 2.632553213190249,
+      "lost_mass": 3.127458609546758e-16
+    },
+    {
+      "method": "Geom+evict",
+      "layer": 11,
+      "n": 4096,
+      "kept": 3712,
+      "total": 664576,
+      "policy_bytes": 59392,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 0.0011203342450992945,
+      "energy": 0.1486403960970537,
+      "relative": 0.08681712076057269,
+      "max_logit": 2.860920041679581,
+      "lost_mass": 0.00011167552557897873
+    },
+    {
+      "method": "Geom@Naive",
+      "layer": 11,
+      "n": 4096,
+      "kept": 3168,
+      "total": 568832,
+      "policy_bytes": 50688,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 0.0007283701604812962,
+      "energy": 0.1486403960970537,
+      "relative": 0.07000154828365548,
+      "max_logit": 2.632553213190249,
+      "lost_mass": 0.0004901576007356244
+    },
+    {
+      "method": "Naive4",
+      "layer": 11,
+      "n": 8192,
+      "kept": 8192,
+      "total": 1126144,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 0.008851785191502362,
+      "energy": 0.12808632007569698,
+      "relative": 0.262883942230106,
+      "max_logit": 8.280568879428358,
+      "lost_mass": 3.072938728873201e-16
+    },
+    {
+      "method": "KIVI4",
+      "layer": 11,
+      "n": 8192,
+      "kept": 8192,
+      "total": 1321984,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 0.001134931373595513,
+      "energy": 0.12808632007569698,
+      "relative": 0.09413116345102093,
+      "max_logit": 2.7494566068400488,
+      "lost_mass": 3.072938728873201e-16
+    },
+    {
+      "method": "Geom4",
+      "layer": 11,
+      "n": 8192,
+      "kept": 8192,
+      "total": 1321984,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 0.0005395408659297759,
+      "energy": 0.12808632007569698,
+      "relative": 0.06490240617816512,
+      "max_logit": 2.4874315337792297,
+      "lost_mass": 3.072938728873201e-16
+    },
+    {
+      "method": "Geom+evict",
+      "layer": 11,
+      "n": 8192,
+      "kept": 7424,
+      "total": 1317888,
+      "policy_bytes": 118784,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 0.0005455504443203621,
+      "energy": 0.12808632007569698,
+      "relative": 0.06526285711190849,
+      "max_logit": 2.3942738245113855,
+      "lost_mass": 6.428365563528892e-05
+    },
+    {
+      "method": "Geom@Naive",
+      "layer": 11,
+      "n": 8192,
+      "kept": 6304,
+      "total": 1120768,
+      "policy_bytes": 100864,
+      "value": [
+        "balance",
+        "balance"
+      ],
+      "mse": 0.0005528818547317155,
+      "energy": 0.12808632007569698,
+      "relative": 0.06569991295510505,
+      "max_logit": 2.6343292306826456,
+      "lost_mass": 0.0002898793025600577
+    },
+    {
+      "method": "Naive4",
+      "layer": 23,
+      "n": 512,
+      "kept": 512,
+      "total": 81664,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "hadamard"
+      ],
+      "mse": 0.015630511616342168,
+      "energy": 0.41373529064156017,
+      "relative": 0.1943682450250142,
+      "max_logit": 7.52142731806587,
+      "lost_mass": 1.3778660752044354e-16
+    },
+    {
+      "method": "KIVI4",
+      "layer": 23,
+      "n": 512,
+      "kept": 512,
+      "total": 93184,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "hadamard"
+      ],
+      "mse": 0.001689214303941641,
+      "energy": 0.41373529064156017,
+      "relative": 0.06389709173367783,
+      "max_logit": 1.429699050790811,
+      "lost_mass": 1.3778660752044354e-16
+    },
+    {
+      "method": "Geom4",
+      "layer": 23,
+      "n": 512,
+      "kept": 512,
+      "total": 93184,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "hadamard"
+      ],
+      "mse": 0.0014687214633953896,
+      "energy": 0.41373529064156017,
+      "relative": 0.059581089078676853,
+      "max_logit": 1.6224187695492187,
+      "lost_mass": 1.3778660752044354e-16
+    },
+    {
+      "method": "Geom+evict",
+      "layer": 23,
+      "n": 512,
+      "kept": 448,
+      "total": 90112,
+      "policy_bytes": 7168,
+      "value": [
+        "balance",
+        "hadamard"
+      ],
+      "mse": 0.0014314513650611899,
+      "energy": 0.41373529064156017,
+      "relative": 0.05882027019449108,
+      "max_logit": 1.5787178263942012,
+      "lost_mass": 0.007841081304964364
+    },
+    {
+      "method": "Geom@Naive",
+      "layer": 23,
+      "n": 512,
+      "kept": 384,
+      "total": 78848,
+      "policy_bytes": 6144,
+      "value": [
+        "balance",
+        "hadamard"
+      ],
+      "mse": 0.002003970751882,
+      "energy": 0.41373529064156017,
+      "relative": 0.06959602027409612,
+      "max_logit": 1.5350042854008734,
+      "lost_mass": 0.028123516184500746
+    },
+    {
+      "method": "Naive4",
+      "layer": 23,
+      "n": 2048,
+      "kept": 2048,
+      "total": 290560,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "hadamard"
+      ],
+      "mse": 0.011992054103511248,
+      "energy": 0.34672193583918054,
+      "relative": 0.18597566924789144,
+      "max_logit": 8.154807982123812,
+      "lost_mass": 1.918108529151498e-16
+    },
+    {
+      "method": "KIVI4",
+      "layer": 23,
+      "n": 2048,
+      "kept": 2048,
+      "total": 338944,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "hadamard"
+      ],
+      "mse": 0.0009847111976296283,
+      "energy": 0.34672193583918054,
+      "relative": 0.05329221592698251,
+      "max_logit": 1.6703986672014963,
+      "lost_mass": 1.918108529151498e-16
+    },
+    {
+      "method": "Geom4",
+      "layer": 23,
+      "n": 2048,
+      "kept": 2048,
+      "total": 338944,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "hadamard"
+      ],
+      "mse": 0.0009054627196756266,
+      "energy": 0.34672193583918054,
+      "relative": 0.05110279189900097,
+      "max_logit": 1.952006534879465,
+      "lost_mass": 1.918108529151498e-16
+    },
+    {
+      "method": "Geom+evict",
+      "layer": 23,
+      "n": 2048,
+      "kept": 1856,
+      "total": 337920,
+      "policy_bytes": 29696,
+      "value": [
+        "balance",
+        "hadamard"
+      ],
+      "mse": 0.0012060472698759504,
+      "energy": 0.34672193583918054,
+      "relative": 0.05897819887406384,
+      "max_logit": 1.780637738558224,
+      "lost_mass": 0.0062094104691284525
+    },
+    {
+      "method": "Geom@Naive",
+      "layer": 23,
+      "n": 2048,
+      "kept": 1568,
+      "total": 287232,
+      "policy_bytes": 25088,
+      "value": [
+        "balance",
+        "hadamard"
+      ],
+      "mse": 0.0013906577364105207,
+      "energy": 0.34672193583918054,
+      "relative": 0.06333145542649309,
+      "max_logit": 1.7752338660585298,
+      "lost_mass": 0.028938077740543418
+    },
+    {
+      "method": "Naive4",
+      "layer": 23,
+      "n": 4096,
+      "kept": 4096,
+      "total": 569088,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "hadamard"
+      ],
+      "mse": 0.016492329010587056,
+      "energy": 0.4700659850487431,
+      "relative": 0.18731026664833164,
+      "max_logit": 7.875581700669935,
+      "lost_mass": 2.7210376808893346e-16
+    },
+    {
+      "method": "KIVI4",
+      "layer": 23,
+      "n": 4096,
+      "kept": 4096,
+      "total": 666624,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "hadamard"
+      ],
+      "mse": 0.003618733173170247,
+      "energy": 0.4700659850487431,
+      "relative": 0.08774025007448262,
+      "max_logit": 1.9999790463260219,
+      "lost_mass": 2.7210376808893346e-16
+    },
+    {
+      "method": "Geom4",
+      "layer": 23,
+      "n": 4096,
+      "kept": 4096,
+      "total": 666624,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "hadamard"
+      ],
+      "mse": 0.00161840134929013,
+      "energy": 0.4700659850487431,
+      "relative": 0.05867643275858016,
+      "max_logit": 2.0053028784471376,
+      "lost_mass": 2.7210376808893346e-16
+    },
+    {
+      "method": "Geom+evict",
+      "layer": 23,
+      "n": 4096,
+      "kept": 3712,
+      "total": 664576,
+      "policy_bytes": 59392,
+      "value": [
+        "balance",
+        "hadamard"
+      ],
+      "mse": 0.0020188380914967796,
+      "energy": 0.4700659850487431,
+      "relative": 0.06553470250264971,
+      "max_logit": 1.9673750236367322,
+      "lost_mass": 0.0031118598201267385
+    },
+    {
+      "method": "Geom@Naive",
+      "layer": 23,
+      "n": 4096,
+      "kept": 3168,
+      "total": 568832,
+      "policy_bytes": 50688,
+      "value": [
+        "balance",
+        "hadamard"
+      ],
+      "mse": 0.004405779402195278,
+      "energy": 0.4700659850487431,
+      "relative": 0.09681261726786859,
+      "max_logit": 1.7416514897398132,
+      "lost_mass": 0.016213922791265475
+    },
+    {
+      "method": "Naive4",
+      "layer": 23,
+      "n": 8192,
+      "kept": 8192,
+      "total": 1126144,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "hadamard"
+      ],
+      "mse": 0.02206330575573619,
+      "energy": 0.48925942333502037,
+      "relative": 0.2123565652320844,
+      "max_logit": 10.035407273816599,
+      "lost_mass": 1.581076539533147e-16
+    },
+    {
+      "method": "KIVI4",
+      "layer": 23,
+      "n": 8192,
+      "kept": 8192,
+      "total": 1321984,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "hadamard"
+      ],
+      "mse": 0.0020872669165168203,
+      "energy": 0.48925942333502037,
+      "relative": 0.06531597215472042,
+      "max_logit": 2.15474927675857,
+      "lost_mass": 1.581076539533147e-16
+    },
+    {
+      "method": "Geom4",
+      "layer": 23,
+      "n": 8192,
+      "kept": 8192,
+      "total": 1321984,
+      "policy_bytes": 0,
+      "value": [
+        "balance",
+        "hadamard"
+      ],
+      "mse": 0.003448229757635707,
+      "energy": 0.48925942333502037,
+      "relative": 0.08395150732219551,
+      "max_logit": 1.800854422139011,
+      "lost_mass": 1.581076539533147e-16
+    },
+    {
+      "method": "Geom+evict",
+      "layer": 23,
+      "n": 8192,
+      "kept": 7424,
+      "total": 1317888,
+      "policy_bytes": 118784,
+      "value": [
+        "balance",
+        "hadamard"
+      ],
+      "mse": 0.002396410340292872,
+      "energy": 0.48925942333502037,
+      "relative": 0.06998597106602746,
+      "max_logit": 1.9007782387019199,
+      "lost_mass": 0.0006881583929230119
+    },
+    {
+      "method": "Geom@Naive",
+      "layer": 23,
+      "n": 8192,
+      "kept": 6304,
+      "total": 1120768,
+      "policy_bytes": 100864,
+      "value": [
+        "balance",
+        "hadamard"
+      ],
+      "mse": 0.003850337918344046,
+      "energy": 0.48925942333502037,
+      "relative": 0.08871147976071353,
+      "max_logit": 1.8306296358870782,
+      "lost_mass": 0.004017604727175597
+    }
+  ]
+}

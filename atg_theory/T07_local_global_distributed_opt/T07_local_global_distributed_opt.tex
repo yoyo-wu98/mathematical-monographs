@@ -1,0 +1,1659 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+\documentclass[11pt]{article}
+\usepackage[letterpaper,textwidth=6.56in,textheight=9.42in,centering]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\usepackage{url}
+\newtheorem{theorem}{Theorem}
+\newtheorem*{bridge}{Theorem 2b}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\pos}[1]{(#1)_+}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\cC}{\mathcal C}
+\newcommand{\cR}{\mathcal R}
+\newcommand{\cP}{\mathcal P}
+\newcommand{\simplex}{\mathcal S}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\arx}[1]{arXiv:#1}
+\newcommand{\byline}{Shuang (Yoyo) Wu\\[2pt]\small Bank of China}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\begin{document}
+\begin{center}
+{\LARGE\bfseries Heterogeneous Byzantine Frontiers,\\[3pt]
+Finite-Memory Error Feedback, and Exact\\[3pt]
+Aggregation Tradeoffs in Distributed Optimization\par}
+\vspace{12pt}
+{\large\byline\par}
+\end{center}
+
+\begin{abstract}
+How much of a gradient can be recovered when honest workers have
+different accuracy guarantees and some identities cannot be trusted?
+For unknown smooth objectives on the line, we give the exact limiting
+squared-gradient risk under ordered, honest-mean-scaled report errors.
+A mixture of trimmed means attains the same radius as an exhaustive
+compatibility decoder. Two fixed quadratic worlds match it at every
+query. Individual smoothness preserves breakdown but can delay
+the floor. For identical channels with purely relative dispersion
+and finite radius we identify the exact onset gap. In a second experiment we separate
+statistical error from information lost in transmission: for a common
+lattice model we compute finite-horizon minimax risk from integer
+carries at deterministic precision, with or without final residues.
+Here a known gradient chart reduces stationarity to estimation.
+The same reduction makes disjoint-block communication a coding
+problem; on trees we match an interactive converse by a single
+progressive description per source.
+\end{abstract}
+
+\section{What does the receiver know?}
+
+\paragraph{Main result: an unknown landscape.}
+Even with unlimited queries, a solver may never learn which workers
+are honest. Suppose their derivative dispersion is at most
+$\tau+\beta|g|$ about their mean $g$, and their report errors are at
+most $a_i+\rho_i|g|$. For $f<M/2$ corruptions among $M$ workers, the
+critical quantity in Theorem~\ref{thm:byz} is a radius on the worst
+$M-2f$ channels, the minimum overlap size between honest sets. For constant
+channels and $\beta=1/2$, raising $\rho$ from zero to $1/2$ moves the
+critical fraction from $4/9$ to $1/3$. With ordered heterogeneous
+channels, changing the weights of a polynomial-time decoder can
+strictly lower the floor. The matching converse needs agreement
+at \emph{all} queries, not just ambiguity at the initial point.
+Proposition~\ref{localgap} shows how individual smoothness changes
+the required gap. Only this experiment has an unknown landscape;
+its hard instances are convex.
+
+\paragraph{Controlled comparisons: a known chart.}
+For the other experiments we can remove search entirely.
+Our loss is the squared norm of the gradient at the returned point.
+Define a known potential
+by $\phi(0)=0$ and
+\[
+ H(x)=\phi'(x)=
+ \begin{cases}x& x\le 1,\\ 2-x&1<x<2,\\ x-2&x\ge 2.\end{cases}
+ \qquad
+ J(y)=\begin{cases}y&y\le 1,\\ y+2&y>1.\end{cases}
+\]
+Then $H$ is 1-Lipschitz, $H(J(y))=y$, and $\phi$ has negative
+curvature on $(1,2)$. For a vector, act coordinatewise. In the family
+\begin{equation}
+ F_\theta(x)=\sum_j\phi(x_j)-\ip{\theta}{x},\qquad
+ \norm{\nabla F_\theta(x)}^2=\norm{H(x)-\theta}^2,                 \label{chart}
+\end{equation}
+any estimate can be converted to a point, and conversely. The functions
+are coercive. This reduction isolates communication and statistical
+difficulty without charging for searching an unknown landscape.
+The last result dispenses with the known potential and treats arbitrary
+smooth functions on the line.
+
+\paragraph{What is being optimized.}
+Use $\inf_{\rm rule}\sup_{\rm instance}\E[\text{loss}]$, including
+allowed private or public coins. In Theorem 2b only the decoder
+may randomize; common precision is a deterministic design. A constant objective
+refutes any strictly positive \emph{pointwise} lower bound from channel
+parameters alone. The rows below separate the information sets. In particular a moment envelope is not a finite message alphabet.
+
+\begin{center}\small
+\begin{tabular}{@{}p{1.02in}p{2.21in}p{2.47in}@{}}
+\toprule
+\raggedright Experiment & \raggedright Information or restriction & \raggedright Sharp quantity\tabularnewline
+\midrule
+\raggedright Moment & \raggedright Fixed array of perturbed gradients; arbitrary postprocessing
+ & \raggedright Finite-horizon stationarity risk, including the optimal active set\tabularnewline
+\raggedright Accumulator & \raggedright Integer output; finite, deterministic, time-homogeneous memory
+ & \raggedright State count for bounded cumulative discrepancy on every stream\tabularnewline
+\raggedright Joint (2b) & \raggedright Dyadic array, fixed precision; decode modular carries
+ & \raggedright Exact statistical risk plus a state-dependent ambiguity radius\tabularnewline
+\raggedright Network & \raggedright Local parameter blocks; interactive binary links of fixed lengths
+ & \raggedright Large-block minimax risk on trees; common block demands on graphs\tabularnewline
+\raggedright Corruption & \raggedright Scalar smooth losses; unknown fixed honest set and interval reports
+ & \raggedright Limiting minimax risk at fixed initial gap and the breakdown boundary\tabularnewline
+\bottomrule
+\end{tabular}
+\end{center}
+
+Theorem~\ref{thm:m} prices statistical uncertainty before transmission.
+Theorem~\ref{thm:ef} prices tracking on arbitrary streams. Neither
+implies a decision-theoretic memory bound: an unrestricted integer
+could encode a whole dyadic sample. Theorem 2b fixes the carry
+interface and solves the two problems together. The tree model
+instead charges every transmitted bit. Neither bit nor state budgets
+are implicit in the Byzantine model.
+
+\paragraph{Arithmetic motivation.}
+In the December 2026 work of Alp\"oge and collaborators
+\cite{alp}, and OpenAI \cite{atg,adelic}, placed tensors, shared
+indices and comparisons across places play distinct roles. We use
+Eto's comparison \cite{eto} for the relation between the preorders on
+integral tensors. In the two-error formulation one controls a relative
+Euclidean error and a separate error divisible by a power of two.
+For two points, the wire cost is distance times log cardinality;
+for a planar shared index the corresponding geometric quantity uses
+half the convex hull perimeter. We use the wire normalization and
+give a cut integral for it. We neither identify a network protocol
+with a tensor restriction nor invoke an adelic comparison theorem.
+
+Indeed $\abs{2^{-b}}_\infty=2^{-b}$ but
+$\abs{2^{-b}}_2=2^b$. The real squared cell error $2^{-2b}/4$
+is not a small $2$-adic norm. The product formula for a nonzero
+rational $r$ is $\abs r_\infty\prod_{p\ {\rm prime}}\abs r_p=1$.
+It will give a genuine state count in Section~\ref{sec:ef}.
+In the other experiments we derive products from quadratic duality
+and volume.
+
+\paragraph{Distributed optimization.}
+QSGD \cite{qsgd} trades communication for variance by randomized
+quantization. Sparsified SGD with memory \cite{stich} and EF-SGD
+\cite{ef} use accumulated compression error. EF21 \cite{ef21}
+tracks gradients via compressed differences; MARINA \cite{marina}
+uses randomized refresh and compressed differences. We do not equate
+these recursions. Woodworth et al.\ \cite{local,wood} study local versus
+minibatch SGD and intermittent communication. Arjevani et al.\
+\cite{arj} establish the stochastic non-convex oracle barrier for
+general smooth objectives; He et al.\ \cite{he} give lower bounds
+under unbiased and contractive compression. Our known-tilt and
+direct-sum instances have different oracle restrictions. In particular
+a rate proportional to inverse sample size here cannot improve the
+general stochastic oracle complexity.
+
+\newpage
+\subsection{Closest comparisons by result}
+
+The table below and its counterpart in Section 5 separate direct
+reductions from new proof obligations. Each guarantee refers to the loss in its row.
+
+\begin{center}\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{1.12in}p{2.17in}p{2.52in}@{}}
+\toprule
+\raggedright Baseline & \raggedright Information, uncertainty and loss & \raggedright Direct implication and remaining step\tabularnewline
+\midrule
+\raggedright T1: Donoho \cite{donoho} & \raggedright Gaussian linear observations on a convex class; scalar functional,
+squared error. & \raggedright Affine risk is within $5/4$ of minimax. Whitening gives a bound here;
+our factor-one proof uses a larger law class.\tabularnewline[4pt]
+\raggedright Semenikhin \cite{semi} & \raggedright Linear observation, unbounded nonrandom parameters and covariance
+uncertainty; quadratic identification. & \raggedright Linear minimaxity has precedent. Here a bounded deterministic
+support set enters separately; our witness realizes $G=K$.\tabularnewline[4pt]
+\raggedright Nishiyama \cite{nish} & \raggedright Two scalar laws of prescribed moments; triangular discrimination. & \raggedright Binary equality gives the fraction $D/t$ below. Lifting to the
+full array while preserving the posterior is the step in \eqref{bayes}.\tabularnewline
+\midrule
+\raggedright T2: phase counters, $\Sigma\Delta$
+\cite{dds,sd} & \raggedright Modulo update or bounded error state for quantized samples;
+period or reconstruction error. & \raggedright Constant-input periods and telescoping are standard. A sink
+component gives the all-stream lower bound $|\Gamma|$ even for
+coupled inputs.\tabularnewline[4pt]
+\raggedright EF21 \cite{ef21} & \raggedright Compressed changes to an estimate; contractive compressor,
+smooth objective. & \raggedright $O(1/T)$ stationarity under its assumptions. Our $p\ge q$ boundary
+concerns a different recursion and bounded discrepancy, not EF21.\tabularnewline[4pt]
+\raggedright T2b: first-order $\Sigma\Delta$ \cite[Sec.~2]{sd}; T2 here
+ & \raggedright Bounded state controls bandlimited reconstruction in \cite{sd};
+T2 prices stream discrepancy. Here: deterministic common $p$, varying
+bounded-spread means, integer noise with covariance bound.
+ & \raggedright We price squared loss from the full carry array, final states
+hidden or disclosed. Integer translation, midpoint correction and
+simultaneous endpoints on one transcript with a diffuse integer
+location give equality.\tabularnewline
+\midrule
+\raggedright T3: multirate multicast \cite{kar} & \raggedright Layered sessions on given routes; link loads and receiver utility. & \raggedright Downstream maximum for layers is direct. We force that load on
+trees for arbitrary interactive slots and attain it uniformly on balls.\tabularnewline[4pt]
+\raggedright Order restriction \cite{barlow,rwd,jmz} & \raggedright Weighted observations on a partial order; mean-consistent losses. & \raggedright Clipped fitted levels follow by substitution. The operational
+equality $\lim\cR_n(C)=L(C)$ also needs a code and a converse.\tabularnewline
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{A sharp moment experiment}
+
+Index the $N$ available replies by $i$ (possibly worker--time pairs).
+Before queries, an array $X$ is drawn. Querying unused index $i$
+at $x$ reveals $H(x)-X_i$. The rules may choose the order and
+points, store all history and stop early. There is no side channel to
+raw gradients. Assume
+\[
+ X_i=\theta+b_i+\xi_i\in\R^d,\quad
+ \E\xi_i=0,\quad
+ G_{ij}=\E\ip{\xi_i}{\xi_j},\quad G\preceq K,\qquad K\succ0 .
+\]
+The biases are deterministic. For every unit vector $v$ the vector
+$(\ip{v}{b_i})_i$ belongs to a given compact convex centrally symmetric
+set $\cC\subset\R^N$ centered at zero. Write
+$h(w)=\max_{b\in\cC}w^\top b$. In the box case
+$\cC=\prod_i[-a_i,a_i]$, this says $\norm{b_i}\le a_i$.
+The supremum allows every law satisfying these conditions separately
+at each $\theta\in\R^d$. Uncorrelated entries need not be independent
+or martingale differences.
+
+\begin{theorem}[Moment minimax and its product form]\label{thm:m}
+The minimax loss for \eqref{chart}, even for arbitrary randomized
+transcript rules, equals
+\begin{equation}
+ R=\min_{\one^\top w=1}\{w^\top Kw+h(w)^2\}
+   =\sup_{t>0}\frac{t^2}{1+\dist_{K^{-1}}(t\one,\cC)^2}.
+                                                               \label{risk}
+\end{equation}
+Here $\norm{x}_{K^{-1}}^2=x^\top K^{-1}x$. The unique minimizing
+weight vector yields the optimal point $J(\sum_i w_iX_i)$.
+
+For $K=\diag(s_i)$ and box radii $a_i\ge0$ not all zero, let $t_*$
+be the unique positive solution of the first equation below. Then
+\begin{equation}
+ \sum_i a_i\pos{t_*-a_i}/s_i=1,\qquad
+ w_i=\frac{\pos{t_*-a_i}/s_i}{\sum_j\pos{t_*-a_j}/s_j}.          \label{weights}
+\end{equation}
+Put $u_0(t)=1$, $u_i(t)=\pos{t-a_i}^2/s_i$ for $i>0$.
+With $\simplex(u)$ the probability simplex supported on positive
+entries of $u$, every rule has worst-case loss at least
+\begin{equation}
+ t^2\min_{\pi\in\simplex(u(t))}
+        \prod_{i:\pi_i>0}\left(\frac{\pi_i}{u_i(t)}\right)^{\pi_i}
+ \qquad (t>0).                                                   \label{product}
+\end{equation}
+Equality holds at $t_*$ for the optimal rule, with
+$\pi_i=u_i/\sum_j u_j$. For zero radii throughout, inverse-variance
+weights are optimal and the supremum is the limit at infinity.
+\end{theorem}
+
+\begin{proof}
+The entire array simulates any adaptive transcript and can be read at
+zero. The linear estimate has worst squared bias at most $h(w)^2$
+by taking a unit projection in its error direction. Its centered
+second moment is at most $w^\top Kw$. The objective is coercive
+and strictly convex. Let $w$ minimize it and put $A=h(w)$,
+$V=w^\top Kw$, $R_0=V+A^2$. The supporting-face condition gives a
+$b\in\cC$ with
+\begin{equation}
+ w^\top b=A,\qquad Kw+A b=R_0\one .                              \label{kkt}
+\end{equation}
+Indeed the multiplier is found by taking the inner product with
+$w$. For any $t>0$ and $z\in\cC$,
+\[
+ t=w^\top z+w^\top(t\one-z)\le A+\sqrt V\norm{t\one-z}_{K^{-1}}
+ \le\sqrt{R_0}\sqrt{1+\norm{t\one-z}_{K^{-1}}^2}.
+\]
+If $A>0$, set $t=R_0/A$ and $c=t\one-b=Kw/A$. Both
+inequalities are equalities at $z=b$. If $A=0$, \eqref{kkt} gives
+$V=(\one^\top K^{-1}\one)^{-1}$; boundedness of $\cC$ gives the
+same dual value at infinity.
+
+It remains to exclude nonlinear improvements. Work on one fixed
+coordinate line, using zeros elsewhere. For $A>0$, let
+$D=w^\top c=V/A=t-A$ and $m=\sqrt{tD}$. Take a uniform sign $S$,
+parameter $\theta=St$ on this line, and a scalar $U$ taking values
+$\pm m$ with
+\[
+ \Pr(U=Sm\mid S)=(1+m/t)/2.
+\]
+Thus $\E[U\mid S]=SD$, $\operatorname{Var}(U\mid S)=AD$,
+and $\E[St\mid U]=U$. Independently choose a centered vector $Y$
+of covariance $K$ and set
+\begin{equation}
+ Z=(I-cw^\top/D)Y,\qquad X=cU/D+Z.                                \label{bayes}
+\end{equation}
+The conditional mean $Sc$ corresponds to bias $-Sb$. Since
+$Kw=Ac$, the covariance of $Z$ is $K-Acc^\top/D$. Adding the
+conditional covariance of $cU/D$ restores $K$ exactly. Moreover,
+$w^\top X=U$ and the remaining observation $Z$ is independent of
+$(S,U)$. The posterior mean is therefore $U$ and the Bayes risk is
+$t^2-m^2=tA=R_0$. Any algorithm has worst-case risk at least this
+large. For $A=0$ take zero bias, Gaussian noise of covariance $K$
+and a scalar centered Gaussian prior of variance $B$. Its posterior
+variance is $(B^{-1}+\one^\top K^{-1}\one)^{-1}$; let $B$ grow.
+
+In the box case the squared distance in \eqref{risk} is
+$\sum_{i>0}u_i(t)$. Differentiating the quotient gives the sign of
+$1-\sum_i a_i\pos{t-a_i}/s_i$. The sum increases strictly after the
+first positive radius and tends to infinity. At the maximum, the
+metric projection has entries $\min(t_*,a_i)$; \eqref{kkt} yields
+\eqref{weights}. Finally the logarithm of the product in
+\eqref{product} is the relative entropy from $\pi$ to the normalized
+$u$ minus $\log\sum_i u_i$. This proves the formula, including the
+direction of the inner optimization.
+\end{proof}
+
+\paragraph{What does saturation buy?}
+For the upper envelope alone there is a shorter proof. Given $t$,
+take a closest $b$ in \eqref{risk}, set $c=t\one-b$,
+$d_0^2=c^\top K^{-1}c$ and $e=(1+d_0^2)^{-1}$.
+Erase to zero with probability $e$; otherwise reveal $Sc/(1-e)$.
+This has mean $Sc$ conditional on $S$, covariance
+$cc^\top/d_0^2\preceq K$ and Bayes loss $et^2$ (always erase if
+$d_0=0$). Independent centered noise with covariance equal to
+the slack (all of $K$ if $d_0=0$) restores equality and cannot
+reduce Bayes loss. Taking the supremum thus works even for exact
+Gram constraints. What \eqref{bayes} adds is the explicit two-point
+posterior statistic. For densities $p_+,p_-$ relative to a common dominating measure,
+the reduction in binary risk divided by $t^2$ is
+$\E[\E(S\mid X)^2]=\tfrac12\int(p_+-p_-)^2/(p_++p_-)$
+on their combined support. For $U$ this is $D/t$, the scalar
+moment equality of \cite[Theorem 2, (30)--(33)]{nish}.
+The independent projected term restores covariance without improving
+discrimination. The skewness of $U-SD$ reverses with the sign;
+a fixed location family is not presumed.
+
+\paragraph{Independent workers.}
+For diagonal $K$, let $R_{\rm ind}$ require independent innovations
+even across entries. Then
+\[
+                 4R/5\ \le\ R_{\rm ind}\ \le\ R .
+\]
+Indeed restrict to one coordinate, independent Gaussian errors with
+variances $s_i$, and the segment $(\theta,b_{\rm true})=(vt,-vb)$,
+$|v|\le1$, from the preceding projection. Whiten and project onto
+$K^{-1/2}c$; perpendicular noise is ancillary. Linear shrinkage in
+the one-dimensional normal problem has minimax affine risk
+$\min_k\{k^2+t^2(1-kd_0/t)^2\}=t^2/(1+d_0^2)$ by symmetry
+(also at zero signal). Apply the Gaussian $5/4$ comparison
+\cite{donoho} on this compact segment and take the supremum over
+$t$. The affine rule proves the upper bound. At $A=0$ the diffuse
+Gaussian argument already gives equality. For equal box radii $a$,
+observe a diffuse Gaussian location in independent Gaussian noise;
+take the target to be that location minus a hidden fair bias $\pm a$
+independent of both.
+The posterior variance adds $a^2$ to the Gaussian posterior variance,
+so equality holds here too. These arguments do not assert equality
+for general unequal radii.
+
+\subsection{A schedule, an implementation model and two pitfalls}
+
+For $M$ workers and $T$ rounds, repeat worker $v$'s parameters
+$(a_v,s_v)$ on the diagonal. Symmetry divides each optimal worker
+weight $w_v$ equally over time. Compute \eqref{weights} once with
+$s_v/T$. At step $j=1,\ldots,T$ use
+\[
+ y_j=y_{j-1}-\frac{1}{j}\sum_v w_v\bigl(H(x_{j-1})-X_{vj}\bigr),
+ \qquad x_j=J(y_j),\quad y_0=H(x_0).
+\]
+Induction gives the sample average in the $y$ coordinate, so this
+schedule is horizon-optimal. It need not be ordinary gradient descent
+in $x$. For identity $H$ it is. For fixed affine combinations, the
+same sharp box risk holds if the noises must be independent: aligned
+bias and independent centered variables attain the upper bound.
+The lower law \eqref{bayes} for general rules uses dependence; we
+make no such claim for the independent nonlinear game.
+
+A channel calibration helps interpret the parameters. Let the real
+noise have centered energy $\sigma_v^2$, and an unbiased sparsifier
+have conditional error energy at most $\omega_v\norm g^2$ on its
+input $g$. If $\E\norm g^2\le B_v^2$, orthogonality gives the budget
+$s_v=\sigma_v^2+\omega_v B_v^2$ for these two stages. Uniform selection
+of $k$ out of $d$ entries, rescaled by $d/k$, gives
+$\omega_v=d/k-1$ by summing inclusion probabilities. Deterministic
+top-$k$ instead loses at most $(1-k/d)\norm g^2$ in squared norm;
+it need not be centered. For a fixed shared exponent $e_v$, a
+non-overloading nearest grid of step $\Delta_v=2^{e_v-b_v}$ has
+error norm at most $\sqrt d\,\Delta_v/2$. A fixed offset of this
+size fits the bias model. Random quantization with a nonconstant
+error needs its centered part included in $K$, with any correlations.
+These are sufficient calibrations, not a proof that a prescribed
+compressor realizes the least-favorable law.
+
+\begin{center}\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Rule for $a=(1/4,1/2,2)$, $s=(1/4,1/2,1)$ & Weights & Worst risk\\
+\midrule
+Uniform & $(1,1,1)/3$ & $149/144$\\
+Inverse variance & $(4,2,1)/7$ & $23/49$\\
+Threshold $t_*=7/8$ & $(10,3,0)/13$ & $7/26$\\
+Denominator at most four & $(3,1,0)/4$ & $69/256$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Here a positive geometric weighting cannot be optimal: the third
+worker receives exactly zero. Conversely, equal radii and equal
+variances give uniform weights even with nonzero bias and noise.
+For a correlated example, $K$ with rows $(1,2),(2,5)$ and both radii
+$1/4$ gives $(25,-7)/18$ by \eqref{kkt}. Restricting signs silently
+changes that problem.
+
+For uniform weights, $M$ errors equal to the same unit vector have
+squared aggregate norm one. Adding only diagonal weighted energies
+gives $1/M$. For independent centered unit-energy errors, squaring
+the sum of weighted root energies gives one instead of $1/M$.
+At a cell corner in $d$ dimensions the squared error is
+$d\Delta^2/4$, a factor $d$ above a scalar bound. All three factors
+occur already with rational data. These examples explain why an
+additive noise-plus-bits expression can err in either direction.
+
+\section{How much state does error feedback need?}\label{sec:ef}
+
+We now change the interface. Place $v$ supplies increments on a
+specified lattice. A device receives a symbol $a$ from an alphabet
+$\mathcal A\ne\emptyset$, and must transmit an integer vector approximating
+$g(a)\in\R^d$ in units of the output grid. It has a fixed initial
+state and a deterministic transition and output for each state and
+symbol. All memory, including any clock, counts. Integer output range
+is unrestricted. Require bounded cumulative discrepancy:
+\begin{equation}
+ \sup_{T,a_1,\ldots,a_T}
+ \left\|\sum_{j=1}^T(g(a_j)-m_j)\right\|_\infty<\infty .
+                                                               \label{tracking}
+\end{equation}
+This gives $O(1/T)$ pathwise average error, hence also in expected
+norm of the average error. It is incomparable with one-step
+unbiasedness. Exact residue tracking of $1/4$ emits zero first;
+independent Bernoulli rounding with mean $1/4$ allows arbitrarily
+long all-zero prefixes.
+
+\begin{theorem}[State cost and the fixed-point transition]\label{thm:ef}
+Let $\Gamma$ be the subgroup of $\R^d/\Z^d$ generated by all
+$g(a)\bmod\Z^d$. If $\Gamma$ is finite, the minimum state count for
+\eqref{tracking} is exactly $\abs\Gamma$. If it is infinite no finite
+device works. For rational scalar increments with a common denominator,
+the state count is the local product
+\begin{equation}
+ \abs\Gamma=\prod_{p\ {\rm prime}}\max\{1,\sup_a\abs{g(a)}_p\}.
+                                                               \label{states}
+\end{equation}
+
+Here $|0|_p=0$, $|u/v|_p=p^{v_p(v)-v_p(u)}$ for nonzero integers
+$u,v$, with $v_p$ the prime exponent. In scalar output units let the
+input lattice be $2^{-q}\Z$, $q\in\Z_{\ge1}$.
+Set $Q_h(x)=h\lfloor x/h+1/2\rfloor$ and use the residual recursion
+\begin{equation}
+ m_j=Q_1(r_{j-1}+g_j),\quad
+ r_j=Q_{2^{-p}}(r_{j-1}+g_j-m_j),\qquad r_0=0 .                  \label{ef}
+\end{equation}
+With sufficient range to hold both endpoints $\pm1/2$ and an exact
+temporary sum, \eqref{tracking} holds on all streams if and only if
+$p\ge q$ ($p$ a nonnegative integer). At $p=q$ the reachable
+states number exactly $2^q$. If the stored buffer instead saturates
+at $\pm(1/2-2^{-q})$, even $p=q$ admits a silent nonzero stream.
+\end{theorem}
+
+\begin{proof}
+In the reachable transition graph take a terminal strongly connected
+component and fix a vertex $o$ in it. Any directed closed walk in
+this component has zero total discrepancy; otherwise its repeated
+traversal violates \eqref{tracking}. Label a vertex by the residue of
+the sum of inputs on any path from $o$. Two paths have the same label
+after appending the same path back to $o$, since integer outputs vanish
+modulo $\Z^d$. The finite label set contains zero and is closed under
+addition of every generator. Translation is injective, hence bijective
+on this set, so the set contains the whole subgroup. This argument
+also excludes infinite $\Gamma$.
+
+Conversely, store the representative in $[-1/2,1/2)^d$ of the running
+residue, starting at zero. Subtract the new representative from the
+old one plus $g(a)$ to form the output. This is integral, and the
+discrepancy is exactly the final representative. In one dimension
+with rational increments of bounded denominator, the order is the least common multiple of the reduced denominators:
+each reduced fraction generates the subgroup of its denominator,
+and the group generated by these cyclic subgroups has that order.
+Prime factorization, equivalently the finite-place denominator part
+of the rational product formula, gives \eqref{states}.
+
+In \eqref{ef}, translation by a grid point commutes with $Q_{2^{-p}}$,
+including ties. Hence, before any saturation,
+\begin{equation}
+ \sum_{j\le T}m_j=\sum_{j\le T}Q_{2^{-p}}(g_j)-r_T,\qquad
+ \abs{r_T}\le1/2 .                                               \label{balance}
+\end{equation}
+The nearest-integer error lies in $[-1/2,1/2)$ and rounding it to
+the finer binary grid proves the bound (also for $p=0$). If $p\ge q$,
+all residuals are exact and the half-open interval suffices. The
+constant increment $k2^{-q}$ visits a cycle of length
+$2^q/\gcd(k,2^q)$, so $k=1$ visits every state. If $p<q$, the stream
+$g_j=-2^{-q}$ rounds to zero even at the negative half tie, and
+neither the state nor the output changes. With the smaller saturation
+range, the same stream reaches the negative endpoint and repeats:
+the temporary sum there is $-1/2$ and the integer message is still
+zero. This last failure loses range, not fractional bits.
+\end{proof}
+
+Integrality of $q$ matters. Replacing $2^q$ by 3 and using $p=2$
+would round $1/3$ to $1/4$; at multiples of 12 the discrepancy is
+$T/12$ by \eqref{balance}.
+
+\subsection{The denominator of the statistical optimum}
+
+In a pooled scalar implementation let $g=\sum_v w_vk_v2^{-q}$ with
+arbitrary integers $k_v$, $\sum_v w_v=1$, and rational weights
+$w_v=n_v/L$ in common lowest terms. The accessible increments generate
+the cyclic group of order $2^qL$: $\gcd_v n_v=1$ since their sum is
+$L$ and no common factor remains. Irrational weights give an infinite
+group. Thus a budget of $S$ states restricts the set of exactly
+trackable simplex weights to
+\[
+ \bigcup_{1\le L\le\lfloor S/2^q\rfloor}
+ \{n/L:\ n\in\Z_{\ge0}^M,\ \one^\top n=L\}.
+\]
+Minimizing the \emph{pre-transmission} risk of Theorem~\ref{thm:m}
+over this finite set is an exact design rule when both specifications
+are imposed. It does not charge a finite-time residue as statistical
+noise. For the table, the optimum requires $13\cdot2^q$ states.
+With $4\cdot2^q$ states enumeration of the nonnegative triples with
+sums one through four gives the last row. The risk penalty is
+$69/256-7/26=1/3328$. Rounding a nominal word length to the nearest
+dyadic grid can therefore discard a feasible improvement.
+
+For vector output the individual denominators need not multiply.
+Modulo eight, the columns $(1,1)$ and $(1,3)$ generate the pairs of
+equal parity: subtracting columns gives $(0,2)$, and multiples of
+$(1,1)$ choose the first entry. There are 32 states, not 64. This
+also explains why a period bound from a single constant stream may
+miss a factor: no individual element here has order above eight.
+
+\subsection{Silent stationarity and the role of stochasticity}
+
+At $x_0=0$ in \eqref{chart} with scalar $\theta=1/16$, take independent
+additive errors $\pm1/32$ with equal probabilities. As long as $x=0$,
+the stochastic increments are $-1/32$ and $-3/32$. For $p=2$ both
+are strictly in the dead zone of the residual. Every number of workers
+running \eqref{ef} separately sends only zeros. Any update of the form
+$x_{j+1}=x_j-\eta_j\sum_v w_{vj}m_{vj}$ therefore has squared gradient
+$1/256$ forever. For $p=5$, on the same frozen input stream, the mean
+transmission differs from the empirical mean by at most $1/(2T)$.
+This comparison is pathwise; successful tracking alone does not prove
+last-iterate convergence.
+
+Changing the scale of the input can change $q$ while keeping the
+worker count and even the condition number of a quadratic fixed.
+There is a second obstruction to a universal precision threshold
+based only on compressor quality. A nearest unit grid has no global
+strict relative contraction near zero. Conversely, with the identity
+compressor even a missing residual is harmless. A truly unbiased
+compressor has zero conditional bias before feedback; signal noise
+need not disappear after it. Theorem~\ref{thm:ef} concerns the
+classical residual form associated with early one-bit schemes
+\cite{seide,ef}. The EF21 estimator update \cite{ef21} has a different
+state variable. Applying \eqref{balance} to that update without a
+separate derivation would be invalid.
+
+\subsection{A common lattice experiment: the price of a hidden carry}
+
+We now charge for the actual receiver error. Fix $M,T\ge1$ and
+$N=MT$, $\Delta=2^{-q}$ with integral $q\ge1$. A worker observes
+$g_{ij}=\mu_{ij}+Z_{ij}$ at time $j$, with unknown deterministic
+$\mu_{ij}\in\Delta\Z$. Bars mean averages over the array. Assume
+\[
+ |\mu_{ij}-\bar\mu|\le 1,\qquad \theta=\bar\mu+d,\quad |d|\le a,
+ \qquad Z\in\Z^N,\quad \E Z=0,\quad
+ \operatorname{Cov}Z\preceq\sigma^2 I_N
+\]
+for $a\ge0,\ \sigma>0$. The noises can be dependent. Integer noise
+makes their fractional parts known (zero), but their magnitudes
+are unrestricted. In Theorem~\ref{thm:m} this is a subfamily with
+bias set $\{b:|\bar b|\le a,\ |b_i-\bar b|\le1\}$.
+Symmetry gives uniform weights and pre-channel value
+$R_0=a^2+V$, $V=\sigma^2/N$. We prove that the lattice restriction
+itself costs nothing in this comparison.
+
+\paragraph{Protocol.}
+Charge $S\ge1$ states \emph{per worker}. Choose a common integer
+$p$ with $0\le p\le q,\ 2^p\le S$, and write $H_p=2^{-p}$.
+First round each input to $u_{ij}=Q_{H_p}(g_{ij})$, then run exact
+centered modular feedback on $u$:
+\[
+ m_{ij}=Q_1(u_{ij}+r_{i,j-1}),\qquad
+ r_{ij}=u_{ij}+r_{i,j-1}-m_{ij},\quad r_{i0}=0 .
+\]
+This pre-rounding convention differs from \eqref{ef} at coarse
+precision; it uses exactly $2^p$ states, with no duplicate endpoint.
+Only the entire array of integer carries is visible. The decoder
+may randomize and use any function of it, returning $J(\widehat\theta)$.
+Fix $p$ deterministically, independently of all coins, before the
+instance $P=(\mu,d,\mathcal L(Z))$ is chosen. No lottery over
+precisions or other encoders is allowed.
+
+\begin{bridge}[Carry risk at deterministic precision]
+Let $p_*=\min(q,\lfloor\log_2 S\rfloor)$ and set
+\[
+ b_p=(H_p-\Delta)/2,\quad c_p=(1-H_p)/2,\quad
+ E_p=b_p+c_p/T.
+\]
+The exact minimax squared-gradient loss from messages alone is
+\begin{equation}
+ \mathcal V_T(S)=\min_{0\le p\le p_*}\inf_{D_p}\sup_P
+ \E_P[(D_p(m)-\theta)^2]=V+(a+E_{p_*})^2 ,                              \label{joint}
+\end{equation}
+where $D_p$ ranges over randomized decoders. At fixed $p$ the
+inner minimax value is $V+(a+E_p)^2$.
+Revealing all final residues removes precisely $c_p/T$ from the
+radius. For $S\ge|\Gamma|=2^q$ the messages-only excess over $R_0$
+is $a(1-\Delta)/T+(1-\Delta)^2/(4T^2)$.
+For $S<2^q$ it is at least $2ab_{p_*}+b_{p_*}^2$,
+a positive constant at fixed $q,S$ even when $a=0$.
+\end{bridge}
+
+\begin{proof}
+Write $e=g-u$ and $r_T=M^{-1}\sum_i r_{iT}$. Without pre-rounding
+error the raw message mean has loss
+\[
+ (\bar m-\theta)^2=(\bar g-\theta)^2
+       -2(\bar g-\theta)r_T/T+r_T^2/T^2 .
+\]
+In general replace $r_T/T$ by $A_T=\bar e+r_T/T$ throughout.
+By integer translation, both errors are deterministic given $\mu$.
+Thus the risk of $\bar m+\kappa$ is exactly
+\[
+ \operatorname{Var}(\bar Z)+d^2+2d(A_T-\kappa)+(A_T-\kappa)^2 .
+\]
+In particular there is no justification for dropping the cross term.
+The possible rounding errors lie in $[-H_p/2,H_p/2-\Delta]$
+if $p<q$, otherwise $\{0\}$. The terminal residues lie in
+$[-1/2,1/2-H_p]$ if $p>0$, otherwise $\{0\}$.
+Take $\kappa$ to be the sum of the first interval's midpoint and
+the second midpoint divided by $T$. Then
+$|A_T-\kappa|\le E_p$ and $\operatorname{Var}(\bar Z)\le V$.
+With residues disclosed use $\bar m+r_T/T$ plus just the first
+midpoint. The asymmetry of the tie convention matters even at full
+precision.
+
+For the reverse inequality, use a common integer noise $W$ of mean
+zero, finite support and variance $V$ (mix zero with symmetric
+integers of sufficiently large magnitude). Its array covariance
+$V\one\one^\top$ obeys the matrix bound. Choose independently a
+uniform integer location $n$ on $[-K,K]$ and a fair endpoint sign.
+Write $e_-,e_+$ for the lower and upper endpoints of the
+rounding interval, and $r_-,r_+$ for those of the residue interval. In every row put
+\[
+ \mu_{ij}=n+e_\pm+\mathbf1_{\{j=T\}}r_\pm,\qquad d=\pm a .
+\]
+These are lattice points, the deviations from their average are at
+most $1/2$, and ties round as specified. Every message equals
+$n+W$. The final states, when different, are hidden. The target is $n+\kappa\pm(a+E_p)$. Hence posterior
+variance adds $(a+E_p)^2$ to the posterior variance of $n$ given
+$n+W$. Off the bounded edge strips of the location prior the latter
+variance is $V$, and the probability of these strips tends to zero
+as $K\to\infty$. This proves the lower bound for arbitrary decoders.
+For disclosed residues set both last residues to zero. At $p=q$
+this latter experiment even has identical full observations across
+signs, proving the pre-channel assertion. Finally $E_p$ is
+nonincreasing in $p$ (constant at $T=1$), proving \eqref{joint}.
+\end{proof}
+
+For example at $q=3$, $M=2$, $T=4$, $a=1/8$ and $\sigma=1$,
+$V=1/8$. Four states give $E_2=5/32$; eight give $E_3=7/64$.
+Revealing the residue in the latter case gives $R_0=9/64$. The two messages-only losses are $209/1024$ and
+$737/4096$, respectively.
+This transition uses the \emph{same} statistical class at every budget.
+For $T=1$ the initial rounding loss and terminal uncertainty offset
+one another exactly.
+
+\paragraph{Why the interface matters.}
+An unrestricted one-state encoder could send $2^qg_{ij}$ losslessly.
+Even a public draw of $p$ against an instance fixed independently
+of that draw changes the game: the endpoint prior depends on $p$.
+For $M=T=1,q=3,S=2,a=0$, choose $p=0,1$ equally and add
+$-1/16,-5/16$, respectively, to the carry. At residues $j/8$,
+$j=0,\ldots,7$, the coin-averaged squared errors without noise,
+in units of $1/256$, are $13,29,37,37,29,13,5,5$ by direct rounding.
+Integer noise translates either estimate, adding at most $V$.
+The resulting upper bound $V+37/256$ beats the deterministic
+$V+49/256$; we do not identify the lottery minimax value.
+
+\section{Interactive communication for disjoint blocks}
+
+Let a connected undirected graph on $M\ge2$ vertices have positive
+edge lengths $\ell_e$. Sending one bit in either direction costs
+$\ell_e$; lengths can include a fixed price per unit bandwidth.
+Protocols may interact and randomize, but the sequence of directed
+bit slots is fixed independently of inputs and coins. No information
+is encoded in timing, stopping or silence. Write $b_{ij}$ for slots
+from $i$ to $j$ divided by block dimension $n$, and $C$ for their
+sum weighted by edge lengths. The actual bit-distance is $nC$.
+
+Vertex $s$ knows $\theta_s$ in a Euclidean ball of radius
+$\sqrt{n v_s}$, $v_s>0$. The parameter $\theta$ concatenates these
+blocks. This is a sum reduction of vectors with disjoint support:
+worker $s$ contributes the padded block, and everyone seeks a point
+for \eqref{chart}. Equivalently the local objective is the common
+potential minus $M$ times the local linear term; the global objective
+is their average. A node can recover its own block without communication.
+At receiver $j$ let $\widehat\theta_{sj}=H(x^{(j)})_s$ and give
+the ordered pair $s\ne j$ a positive importance $\lambda_{sj}$.
+The criterion is
+\[
+ \cR_n(C)=\inf_{\text{cost}\le nC}\sup_\theta
+ \sum_{s\ne j}\frac{\lambda_{sj}}{n}\E\norm{\widehat\theta_{sj}-\theta_s}^2 .
+\]
+For unit importances and exact own blocks this is the sum of terminal
+squared-gradient risks divided by $n$. No shared randomness between
+the parameters is assumed; the supremum is over their Cartesian product.
+
+\paragraph{From wire length to cuts.}
+For locations $p_i$ in a plane, a unit direction $u$ and threshold
+$t$, let $A(u,t)=\{i:\ip{u}{p_i}\le t\}$. For undirected traffic
+$B_e=b_{ij}+b_{ji}$ and Euclidean lengths, Fubini gives
+\begin{equation}
+ C=\frac{\pi}{2}\E_u\int_\R\sum_{e\in\partial A(u,t)}B_e\,dt ,
+                                                               \label{width}
+\end{equation}
+where $u$ is uniform on the circle. Each segment contributes the
+length of its projected interval and $\E|\cos\varphi|=2/\pi$.
+The same integral for an index touching several sites counts the
+projection range, yielding the planar half-perimeter normalization
+by Cauchy's perimeter formula. A protocol pays for its actual wires,
+not once for a hypothetical shared index. On a tree one can instead
+sum the single-edge cuts exactly. This is the geometric connection to
+placed tensors; the information bound below is a separate argument.
+
+\subsection{A converse for interactive protocols}
+
+For the converse only, draw blocks independently and uniformly in their
+balls. Denote the resulting mean squared errors divided by $n$ by
+$D_{sj}$. For $s\ne j$, $D_{sj}>0$: conditional on the receiver's
+own input and all coins, a finite string gives finitely many
+reconstructions while the independent source has a density.
+Let $V_n$ be the unit ball volume and put
+\[
+ \gamma_n=\frac{nV_n^{2/n}}{2\pi e},\qquad
+ r_{sj}=\tfrac12\bigl[\log_2(\gamma_n v_s/D_{sj})\bigr]_+ .
+\]
+Stirling's formula gives $\gamma_n\to1$. All logarithms used for
+description lengths are binary.
+
+\begin{lemma}[Best reconstruction behind a cut]
+For every nonempty proper subset $A$,
+\begin{equation}
+ \sum_{i\notin A,j\in A} b_{ij}\ \ge\
+             \sum_{s\notin A}\max_{j\in A}r_{sj}.                 \label{cut}
+\end{equation}
+In particular, with $D_s(A)=\min_{j\in A}D_{sj}$,
+\[
+ \prod_{s\notin A}\min\{1,D_s(A)/(\gamma_n v_s)\}
+ \ \ge\ 4^{-\sum_{i\notin A,j\in A}b_{ij}} .
+\]
+\end{lemma}
+
+\begin{proof}
+Pool the initial data in $A$ and all coins as side information.
+The incoming bits suffice to simulate every internal state and every
+outgoing message in order. For each outside source choose a best
+receiver in $A$ under the above prior, discarding sources with zero
+rate. The chosen estimates are jointly reproducible, even if they
+come from different receivers. The mutual information between the
+retained blocks and the pooled view is at most the number of incoming
+bits, by independence of the side information and the entropy bound
+for binary strings. Their prior differential entropy is the sum of
+$\log_2(V_n(nv_s)^{n/2})$. Conditional entropy is at most the sum
+of the entropies of the estimation errors by translation and
+subadditivity, hence at most $\sum_s(n/2)\log_2(2\pi e D_s(A))$
+by Gaussian maximal entropy and the trace bound. Subtract and divide
+by $n$. This is the usual cut-set argument \cite{xu}, with a different
+decoder allowed for each summand.
+\end{proof}
+
+\begin{corollary}[A placed mean-width converse]
+For Euclidean wire lengths in the plane, let $P_s(b)$ consist of
+the location of $s$ and the locations of all $j\ne s$ with
+$r_{sj}\ge b$. Let $w(P)$ be half the perimeter of the convex hull,
+with a segment charged its length and a singleton zero. Then
+\begin{equation}
+ C\ \ge\ \sum_s\int_0^\infty w(P_s(b))\,db .                     \label{layer}
+\end{equation}
+On a collinear path in spatial order the right side is exactly
+the tree cut charge obtained by taking downstream maxima.
+\end{corollary}
+
+\begin{proof}
+Add \eqref{cut} for a half-plane and its complement. For each $s$
+the contribution is the largest $r_{sj}$ across the line from $s$,
+or zero for an empty set. Write that maximum as the integral over
+$b>0$ of the indicator that the line separates two points of
+$P_s(b)$. Integrate over lines with the normalization in
+\eqref{width}. For each direction the separating thresholds form an
+interval whose length is the projected range. The mean projected
+range times $\pi/2$ gives $w$, proving \eqref{layer}. On a line the
+convex hull joins the extreme demanded sites and $s$. Its length is
+the sum of precisely the path edges with at least one downstream
+demand at that level. Integrating each edge indicator proves the
+last assertion.
+\end{proof}
+
+As a normalization check, place sources at $(0,0),(3,0),(0,4)$.
+Give all remote pairs rate one except that the endpoints of the
+length-three side require rate two from each other. The first layer
+charges three half-perimeters of six. The second charges two lengths
+of three. The bound is 24, not the sum of all ordered pair distances
+times their rates. This is a converse, not a routing construction:
+separate branch demands can force additional bit-distance.
+
+\subsection{The tree frontier}
+
+Root a copy of the tree at each $s$. Use one index $i=(s,j)$ per
+nonroot vertex in that copy, and put $c_i=\ell_e$ for the edge
+entering $j$, $a_i=\lambda_{sj}v_s$. Let $\cP$ consist of nonnegative
+rates $z_i$ that are nonincreasing away from the root on every path
+within each copy. No comparison is imposed between branches.
+Write $W=\sum_i c_i$ and let $p$ be the weighted least-squares
+projection
+\begin{equation}
+ p=\arg\min_{y\in\cP}\sum_i c_i(y_i-a_i/c_i)^2 .                 \label{projection}
+\end{equation}
+All $p_i$ are positive since clipping from below at $\min_i a_i/c_i$
+cannot increase the objective.
+
+\begin{theorem}[Placed bit-distance frontier]
+On a tree, define
+\[
+ L(C)=\min_{z\in\cP,\ \sum_i c_i z_i\le C}\sum_i a_i4^{-z_i}.
+\]
+For every $n$, $\cR_n(C)\ge\gamma_n L(C)$ and
+$\lim_{n\to\infty}\cR_n(C)=L(C)$. For $C>0$ the unique rates are
+\begin{equation}
+ z_i^*=[\log_4(p_i/\nu)]_+,\quad
+ \sum_i c_i z_i^*=C,\qquad
+ L(C)=\sum_i c_i\min\{p_i,\nu\}.                                \label{level}
+\end{equation}
+The product inequality
+\begin{equation}
+ \cR_n(C)\ \ge\ \gamma_n W\,4^{-C/W}\prod_i p_i^{c_i/W}          \label{gm}
+\end{equation}
+is asymptotically tight for $C>0$ when $\nu\le\min_i p_i$. At every positive
+budget a uniform rate per source per traversed edge is strictly
+suboptimal if and only if the projected ratios are not all equal.
+Here uniform is compared within the rate program, at the same cost.
+
+On any connected graph, suppose instead every receiver must reconstruct
+each remote block $s$ with normalized worst-case expected error at
+most $d_s>0$. The limiting minimum normalized bit-distance is
+\begin{equation}
+ \operatorname{MST}(\ell)\sum_s\tfrac12[\log_2(v_s/d_s)]_+,       \label{mst}
+\end{equation}
+where $\operatorname{MST}(\ell)$ is the minimum spanning tree length.
+\end{theorem}
+
+\begin{proof}
+For the edge into $j$ in copy $s$, take $z_{sj}$ to be the maximum
+of $r_{sk}$ over the subtree beginning at $j$. For a given physical
+edge in a given direction, all sources on the sending side use
+the same receiving component in this definition. Thus \eqref{cut}
+charges their sum once to this directed edge. Summing gives
+$\sum c_i z_i\le C$. Since $z_{sj}\ge r_{sj}$,
+$D_{sj}\ge\gamma_n v_s4^{-z_{sj}}$. Average risk bounds worst-case
+risk from below. This proves the first assertion without limiting
+the number of rounds.
+
+Here is a covering argument for the reverse inequality. For any
+fixed $0<\delta<1$, the Euclidean unit ball admits a cover by
+balls of radius $\delta$ with log cardinality at most
+$n\log_2(1/\delta)+o(n)$. To see the exponent directly, fix
+$0<\eta<\delta/4$ and set $\delta'=\delta-2\eta$. Use radial shells
+spaced by at most $\eta$, covering the innermost ball of radius
+$\delta'$ by zero. On a shell of radius $r>\delta'$ choose random
+centers of norm $\sqrt{r^2-(\delta')^2}$ with uniform directions.
+The probability of covering a fixed shell point at radius $\delta'$
+is a cap probability with sine $\delta'/r$. It is at least
+$(\delta')^n/\operatorname{poly}(n)$: integrate the density
+proportional to $(1-u^2)^{(n-3)/2}$ from
+$\sqrt{1-(\delta')^2}$ to that value plus $1/n$ for large $n$.
+A shell net at distance $\eta$ has at most $(1+2/\eta)^n$ points
+by disjoint small balls. The union bound over the net costs only a
+polynomial factor in the number of centers. Radial and net errors
+cost at most $2\eta$ together. Take the upper limit in $n$, then
+let $\eta$ decrease to zero. This is the standard ball covering
+exponent; compare \cite{covering,uncertainty}.
+
+For each source, sort the finitely many distinct requested rates.
+Cover the source ball at the first positive rate, then the residual
+ball at the next rate increment, and so on. An increment $b$ costs
+$nb+o(n)$ bits and reduces the guaranteed radius by $2^{-b}$.
+Using fixed-length indices yields a single progressively refinable
+description, in the spirit of \cite{equitz}. Forward the required
+prefix on each edge. Monotonicity guarantees that the parent has
+it. The root encodes once, and no re-quantization of an already
+quantized estimate is necessary. Use $J$ at each receiver. Shrink
+all positive rates by a fixed factor $1-\epsilon$ to absorb overhead,
+then let $\epsilon$ go to zero. For $C=0$ use zero estimates for
+remote blocks. This proves the limiting equality.
+
+To identify the classical allocation step, put $x_i=a_i/c_i$ and
+$y_i=\nu4^{z_i}$. The Lagrangian at multiplier $\nu\ln4$, divided
+by $\nu$, is up to constants
+$\sum_i c_i(x_i/y_i-1-\ln(x_i/y_i))$ with the same order and
+$y_i\ge\nu$. This is the Bregman loss generated by $-\ln$.
+Thus the projection step is a specialization of order-restricted
+mean fitting \cite{barlow,rwd,jmz}, not a general new projection
+principle. Here is a direct proof. Let $d_i=a_i-c_i p_i$. Projection onto a cone
+gives $\sum_i d_i y_i\le0$ for all $y\in\cP$ and $\sum_i d_i p_i=0$.
+In fact the sum of $d_i$ on every equal-value level of $p$ vanishes:
+perturb the whole level slightly in either direction, preserving order.
+In particular $\sum_i d_i=0$. Taking $y_i=1-4^{-z_i}$ shows
+\begin{equation}
+ \sum_i a_i4^{-z_i}\ \ge\ \sum_i c_i p_i4^{-z_i}.                 \label{polar}
+\end{equation}
+Equality holds for rates constant on each level of $p$.
+Dropping the order constraints on the right and introducing a single
+budget multiplier gives \eqref{level} by differentiation. The cost
+is continuous strictly decreasing in $\nu$ from infinity to zero on
+$(0,\max p_i]$. The proposed rates respect the order and attain
+equality in \eqref{polar}. Strict convexity gives uniqueness.
+Weighted arithmetic--geometric mean on the right gives \eqref{gm};
+all factors $p_i4^{-z_i}$ coincide when no level is clipped.
+For $C>0$, constant rates solve \eqref{level} precisely for constant
+$p$, proving the strict comparison.
+
+Finally, for $t\ge0$ partition the graph into the $k(t)$ components
+formed by edges of length at most $t$. Apply \eqref{cut} to each
+component when $k(t)>1$. Each source is outside $k(t)-1$ components.
+Every bit counted crosses one receiving component, on an edge longer
+than $t$. Therefore
+\[
+ \sum_{e:\ell_e>t} B_e \ge
+ (k(t)-1)\sum_s\tfrac12[\log_2(\gamma_n v_s/d_s)]_+ .
+\]
+Integrate in $t$. The left side integrates to $C$; the integral of
+$k(t)-1$ is the minimum spanning tree length, by Kruskal's algorithm.
+Broadcast the single required description of each source along a
+minimum spanning tree, rooted separately at that source. The same
+covering exponent proves achievability of \eqref{mst}.
+\end{proof}
+
+\subsection{What a hierarchy can and cannot save}
+
+Consider the path $0$--$1$--$2$ with lengths $1,4$, unit importances,
+and $v=(1,1,5/8)$. Order the recipients of each source by listing
+$(1,2)$ for source zero, $(0,2)$ for source one, and $(1,0)$ for
+source two. The projection \eqref{projection} is shown below:
+\begin{center}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+Source & Costs & Raw ratios & Projected ratios & Rates at $C=17$\\
+\midrule
+0 & $(1,4)$ & $(1,1/4)$ & $(1,1/4)$ & $(2,1)$\\
+1 & $(1,4)$ & $(1,1/4)$ & $(1,1/4)$ & $(2,1)$\\
+2 & $(4,1)$ & $(5/32,5/8)$ & $(1/4,1/4)$ & $(1,1)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The last path must pool: the cheap second edge cannot regenerate
+information lost on the expensive first edge. At $\nu=1/16$ we
+obtain $L(17)=15/16$, strictly below the uniform value
+$(21/4)4^{-17/15}\simeq1.0910$. In fact symmetric intervals of
+half-width $\sqrt{v_s}$ and nested bisection attain the displayed
+upper bound even at $n=1$; we assert the matching converse only
+as $n$ grows. There are 1,297 feasible nonnegative integer
+allocations at cost at most 17. At budget 3 their minimum is $57/16$;
+omitting just the last order constraint gives the spurious $105/32$
+by allowing the last pair $(0,1)$.
+
+All-reduce specifies an output, whereas a ring or tree describes a
+transport choice. Under common block targets a weighted ring costs
+its total length minus its largest edge, times the rate sum. Unit
+rings, tori, cliques and trees all have spanning length $M-1$.
+Their latencies can differ; there is no latency term here. For a
+dense sum of overlapping coordinates the decoder need not reconstruct
+each summand, so \eqref{cut} with a sum of block rates need not apply.
+For unequal demands on graphs with cycles \eqref{cut} remains valid;
+we do not assume separate shortest paths are jointly optimal.
+
+\section{Byzantine workers and precision-dependent breakdown}
+
+The preceding lower bounds exploited a least-favorable law or an
+information bottleneck. Here the obstruction is a pair of objective
+functions giving \emph{identical reports at every query}. We use the
+unknown honest-set convention. Take integer $0\le f<M$. There are $M$ identified workers and
+a fixed honest set $I$ of size $h=M-f$, unknown to the algorithm.
+The other $f$ can send arbitrary reports. At any common scalar query
+$x$, worker $i\in I$ has true derivative $g_i(x)$ and sends $y_i$
+satisfying
+\begin{align}
+ g(x)&=F'(x)=h^{-1}\sum_{i\in I}g_i(x),&
+ \left(h^{-1}\sum_{i\in I}(g_i(x)-g(x))^2\right)^{1/2}
+       &\le \tau+\beta|g(x)|,                                  \label{het}\\
+ |y_i-g_i(x)|&\le a_i+\rho_i|g(x)| .                            \label{caps}
+\end{align}
+Here $\tau,\beta,\rho_i\ge0$ and $a_i>0$ are known, and the pairs
+$(a_i,\rho_i)$ are simultaneously ordered from largest to smallest.
+The envelope concerns the true honest \emph{mean} gradient scale.
+It could describe a shared block scale with an absolute resolution
+limit. It is a constraint on the errors, not an assumption that a
+worker knows the honest mean. The adversary may choose any point in
+the allowed interval. A fixed nearest-grid map is more restrictive.
+In particular an exponent selected from the largest untrusted
+report need not certify this condition. We work in $d=1$; sorting
+by intercept alone does not suffice for crossed pairs. For instance,
+with $M=3,f=1,\tau=\beta=0$, pairs $(1/2,0),(1/4,3/4)$ and
+$(1/8,0)$, the second identity alone can support overlap up to
+$t=1$, twice the first identity's radius.
+
+Assume $F$ is bounded below, has $L$-Lipschitz derivative, $L>0$,
+and $F(0)-\inf F\le D$ with $0\le D<\infty$. Algorithms may adapt their queries and
+return any point after $T\ge1$ rounds. Write $V_T(D)$ for the minimax
+expected squared gradient in this class. We call a specification
+broken down if there is no finite asymptotic guarantee independent
+of $D$. Merely remaining at zero always guarantees $2LD$, so it is
+important to state which parameter may grow.
+
+\paragraph{Relation to earlier robustness bounds.}
+Karimireddy, He and Jaggi \cite{karim} study histories and coupled
+attacks in stochastic learning. Allouah et al.\ \cite{mixing} give
+the robustness coefficient obstruction $f/(M-2f)$; their work on
+gradient dissimilarity \cite{break} identifies the breakdown fraction
+$1/(2+B^2)$ for a root-sum-of-squares heterogeneity model. Our
+standard-deviation envelope \eqref{het} is linear in $|g|$; the
+two conventions differ when both terms are positive. We recover the
+same unquantized slope threshold. The new calculation below keeps
+the intercept and slope of each channel, optimizes over the common
+honest workers and matches the resulting descent bound by a single
+pair of fixed smooth instances. We do not claim the unquantized
+breakdown effect as new. For example in the formal zero-report-error limit
+the scalar overlap equation with $k=\sqrt{f/(M-2f)}$ gives
+$t^2=k^2G^2/(1-k^2B^2)$ for the root-sum-square envelope versus
+$t^2=k^2\tau^2/(1-k\beta)^2$ here, when the denominators have
+positive slope margins. This compares the two equations, not
+the constants stated in \cite{break}.
+
+\begin{center}\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{1.12in}p{2.17in}p{2.52in}@{}}
+\toprule
+\raggedright T4 baseline & \raggedright Reports, uncertainty and loss & \raggedright Constant or guarantee vs.\ our target\tabularnewline
+\midrule
+\raggedright Allouah et al.\ \cite{mixing,break} & \raggedright Unknown honest set; vector aggregation or smooth learning with
+RMS bound $\sqrt{G^2+B^2|g|^2}$. & \raggedright Obstruction $f/(M-2f)$ and critical fraction $1/(2+B^2)$ precede us.
+The latter agrees at zero relative error for $\beta=B$, not the
+mixed floor.\tabularnewline[4pt]
+\raggedright Karimireddy et al.\ \cite{karim}; Gaucher et al.\ \cite{inexact} & \raggedright Stochastic histories and coupled attacks; separately, reduction to
+inexact gradients. & \raggedright Robust clipping with momentum and inexact descent give upper-bound
+methods. Descent below is direct once $B(w),U(w)$ are known; their
+joint sharpness is a separate question.\tabularnewline[4pt]
+\raggedright Byz-VR-MARINA \cite{byzvr} & \raggedright Refreshes and unbiased compression of stochastic differences,
+robust aggregation. & \raggedright Nonconvex and PL convergence bounds depend on the compressor's
+second-moment parameter; no such centering in \eqref{caps}.\tabularnewline[4pt]
+\raggedright signSGD \cite{sign} & \raggedright Majority of signs; Theorem 2 treats blind multiplicative attacks
+and noisy signs. & \raggedright Gradient norm guarantee for fraction below $1/2$ under its noise
+and attack hypotheses; neither real intervals nor arbitrary imitation.\tabularnewline[4pt]
+\raggedright BROADCAST \cite{broadcast} & \raggedright Variance reduction, unbiased difference compression and approximate
+geometric median. & \raggedright Theorem 4 controls squared distance in strongly convex learning;
+our loss is stationarity, with no prescribed compressor.\tabularnewline[4pt]
+\raggedright This paper & \raggedright Scalar, adversarial interval selection; comonotone caps,
+linear RMS envelope. & \raggedright Equality at $\min(2LD,R_*^2)$ in the limit: weighted trimming above,
+one all-query pair below. Equality in the slope test is breakdown.\tabularnewline
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{The exact scalar frontier}
+
+For $2f<M$ write $m=M-2f$. Only the largest $m$ pairs enter the
+following program. For $w$ on the simplex of $m$ weights (nonnegative entries
+summing to one), define
+\begin{align}
+ K(w)&=\sqrt{h\|w\|_2^2-1},&
+ B(w)&=\sum_{i=1}^m w_i a_i+\tau K(w),\qquad
+ U(w)=\sum_{i=1}^m w_i\rho_i+\beta K(w).
+\end{align}
+Put
+\begin{equation}
+ R_*=\inf_{w:\,U(w)<1}\frac{B(w)}{1-U(w)} .                     \label{robust}
+\end{equation}
+An empty infimum means infinity. Set $R_*=\infty$ also for $2f\ge M$
+with $f<M$. All radii here are in gradient units, not squared units.
+
+\begin{theorem}[Sharp limiting stationarity and breakdown]\label{thm:byz}
+Under \eqref{het}--\eqref{caps},
+\begin{equation}
+ \lim_{T\to\infty}V_T(D)=\min\{2LD,R_*^2\}.
+\end{equation}
+The right side is a lower bound at every horizon. If $R_*=\infty$,
+returning zero guarantees $V_T(D)\le2LD$ at every horizon.
+Otherwise let $w$ minimize \eqref{robust} and $u=U(w)$. Choose in
+advance between returning zero and using either decoder below with
+step $1/L$ and a uniformly sampled query point. This guarantees
+\[
+ V_T(D)\le \min\left\{2LD,\ R_*^2+\frac{2LD}{T(1-u)}\right\}.
+\]
+In particular for identical $(a,\rho)$, $0\le\rho<1$, the
+non-breakdown condition and the radius within it are exactly
+\begin{equation}
+ \frac fM<\frac{1}{2+(\beta/(1-\rho))^2},\qquad
+ R_*=\frac{a+\tau\sqrt{f/(M-2f)}}{1-\rho-\beta\sqrt{f/(M-2f)}} .
+                                                               \label{hom}
+\end{equation}
+\end{theorem}
+
+\begin{proof}[Proof of the upper bound]
+A finite optimum is attained since $B(w)\ge\min_i a_i>0$ and the
+simplex is compact. For given messages, consider every possible
+honest set and derivative vector satisfying the constraints at this
+point. Denote the compatible means by $\mathcal G$. It contains
+the true $g$. Any two compatible sets share at least $m$ workers.
+Choose $m$ of them in the specified order. The $j$th largest
+selected pair is bounded in both entries by the $j$th global pair.
+
+For either explanation, pad $w$ by zeros to a vector $\widetilde w$
+on its $h$ honest workers, assigning the nonzero weights to the same
+selected workers in both explanations. The weighted common report
+$y$ then satisfies
+\[
+ |y-g|\le\sum_{i=1}^m w_i(a_i+\rho_i|g|)
+ +\|\widetilde w-\one/h\|_2\sqrt h\,(\tau+\beta|g|)
+ =B(w)+U(w)|g|.
+\]
+The centering in this estimate uses the honest empirical mean, not a
+population mean. Consequently the intervals
+\[
+ [g-B(w)-u|g|,\ g+B(w)+u|g|],\qquad g\in\mathcal G,
+\]
+intersect pairwise. They have a common point: the supremum of left
+endpoints does not exceed the infimum of right endpoints, and one
+finite interval bounds the intersection. Take the midpoint $z$.
+The selected workers were a device for the proof; the algorithm does
+not have to identify them. For an explicit implementation enumerate
+the honest subsets and split into $g\ge0$ and $g\le0$. On each branch
+the constraints are linear and second-order cone constraints. Optimize
+the two endpoints separately. This procedure can be exponential in
+$M$. Proposition~\ref{trim} removes this search.
+
+For the true mean,
+\[
+ (z-g)^2\le((1-u)R_*+u|g|)^2\le(1-u)R_*^2+u g^2.
+\]
+Smoothness gives $2L(F(x)-F(x-z/L))\ge g^2-(z-g)^2$.
+Sum from zero and divide by $T(1-u)$. The option of returning zero
+uses the same descent inequality with the exact gradient in the
+analysis. For constant pairs, uniform weights minimize $K(w)$ at
+$\sqrt{f/m}$, minimizing both $B$ and $U$. Solving $U<1$ gives
+\eqref{hom}.
+\end{proof}
+
+\begin{proposition}[Weighted suffix trimming]\label{trim}
+For $2f<M$ one can take $w_1\le\cdots\le w_m$ in \eqref{robust}.
+For any such weights the following decoder has exact worst absolute
+error at a fixed mean $g$ in the pointwise model:
+\[
+ \sup |z-g|=B(w)+U(w)|g|.
+\]
+Set $w_0=0$, $n_k=m-k+1$, $\alpha_k=n_k(w_k-w_{k-1})$.
+For each suffix of \emph{identities} $k,\ldots,M$, discard its
+$f$ lowest and $f$ highest \emph{reports}, and average the remaining
+$n_k$ to obtain $z_k$. Return $z=\sum_{k=1}^m\alpha_k z_k$.
+Given the weights this uses $O(M^2\log M)$ comparisons and arithmetic
+or $O(M\log M)$ for uniform weights.
+\end{proposition}
+
+\begin{proof}
+Swapping an inversion cannot increase either channel dot product
+and preserves $K$. The $\alpha_k$ are nonnegative and telescope to
+one. Each retained order statistic is bracketed by the corresponding
+entries of the lowest and highest $n_k$ honest reports in the suffix:
+at most $f$ entries are corrupt. Thus either bound on $z$ is a
+mixture of honest subset averages. For its padded coefficient vector
+$v$ on $I$, two uniform subset vectors of sizes $n_k,n_l$ have
+inner product at most $1/\max(n_k,n_l)$. The nested reference sets
+$\{k,\ldots,m\}$ attain all these bounds simultaneously, and their
+mixture has entries $\sum_{k\le j}\alpha_k/n_k=w_j$ on $1,\ldots,m$,
+zero elsewhere. Hence $\|v\|\le\|w\|$. On each suffix the reference
+set has the largest sum of either cap coefficient by comonotonicity.
+Applying the preceding centered Cauchy estimate to each bracket
+gives the claimed upper bound.
+
+For equality take the first $h$ workers honest. Let their deviations
+be a nonnegative multiple of $(w,0_f)-\one/h$ saturating the RMS
+budget, or zero if this direction vanishes. On $1,\ldots,m$ take
+positive endpoint errors; on the remaining $f$ honest identities take
+negative endpoints. The latter reports are no larger than any of
+the former. Put all corrupt reports above all honest ones. Every
+suffix retains exactly its reference set, giving equality. This
+is pointwise sharpness; it does not by itself prove a lower bound
+against other algorithms.
+\end{proof}
+
+Thus uniform trimming has radius $B(\one/m)/(1-U(\one/m))$
+when its slope is below one, and agrees with \eqref{hom} on
+identical channels. Optimized suffix trimming attains $R_*$.
+For fixed trial radius $t$, the test
+$\min_w\{B(w)+tU(w)\}\le t$ is one convex cone program since
+$K(w)=\sqrt h\|(w,0_f)-\one/h\|$. Strict positivity of $B$ enforces
+$U<1$ on acceptance. Bisection to a prescribed tolerance after
+bracketing is an offline option; exact real weights are assumed
+for the exact constant.
+
+\begin{lemma}[Implementing a common overlap]
+For $2f<M$ and $t>0$, the inequality $t\le R_*$ is equivalent to
+the existence of $h$ numbers $\delta_i$ satisfying
+\begin{equation}
+ \sum_i\delta_i=0,\qquad \|\delta\|_2\le\sqrt h\,(\tau+\beta t),
+ \qquad 0\le t+\delta_i\le a_i+\rho_i t\quad(1\le i\le m).
+                                                               \label{delta}
+\end{equation}
+One may require $t+\delta_i\ge0$ also for $i>m$.
+\end{lemma}
+
+\begin{proof}
+First omit the lower bounds. The set of first $m$ coordinates of
+$t\one+\delta$ under the first two constraints is compact convex.
+It intersects the downward orthant with upper corner
+$(a_i+\rho_i t)_{i\le m}$ exactly when for every nonnegative
+unit-sum $w$ its minimum linear functional is at most the functional
+of the corner. This is strict separation if disjoint; a separating
+normal must be nonnegative because the orthant extends downward.
+The minimum equals $t-(\tau+\beta t)K(w)$ by projection of the
+zero-padded weights onto $\one^\perp$. The test is therefore
+$t(1-U(w))\le B(w)$ for every $w$, exactly $t\le R_*$.
+If a coordinate of $t\one+\delta$ is negative, raise it to zero
+by transferring mass from positive coordinates. There is enough
+mass since the total is $ht$. The upper caps remain satisfied
+and the sum of squares can only decrease, as can the centered sum
+of squares. This restores all lower bounds.
+\end{proof}
+
+\begin{proof}[Proof of the lower bound in Theorem~\ref{thm:byz}]
+Take $0<t\le\min\{\sqrt{2LD},R_*\}$. The case of a zero bound is
+immediate. Use two honest sets with the first $m$ workers common
+and two disjoint exclusive groups of size $f$. Let $s=\pm1$ index
+the worlds, and write $g_s(x)=Lx+st$. Their average objectives are
+quadratics with initial gap $t^2/(2L)$. For each world assign its
+$h$ workers, common first, the fixed affine derivatives
+\begin{equation}
+ g_{is}(x)=g_s(x)+\delta_i\,\frac{s\tau+\beta g_s(x)}{\tau+\beta t}.
+                                                               \label{pair}
+\end{equation}
+Use zero correction if the denominator vanishes; then \eqref{delta}
+forces $\delta=0$. These are derivatives of fixed local functions,
+average to $g_s$, and obey \eqref{het} at every $x$. Their slopes
+are nonnegative by $\delta_i\ge-t$. The two derivatives at a common
+worker differ by $2(t+\delta_i)$. By \eqref{delta} this is at most
+\[
+ 2a_i+2\rho_i t\le 2a_i+\rho_i(|g_+(x)|+|g_-(x)|).
+\]
+Thus at every query the two allowed report intervals overlap. Choose
+a common message in that overlap. On each exclusive group the
+Byzantine workers in the other world imitate the honest messages.
+When $2f\ge M$ instead take disjoint honest sets, with all local
+derivatives in each equal to its own $g_s$; the same imitation works.
+
+The entire transcript, including for adaptive queries, is identical
+under a coupling using the same algorithmic coins. At any returned
+point $x$ the mean of the two squared derivatives is $L^2x^2+t^2$.
+Taking expectations, then the larger risk and the largest allowed
+$t$, proves the lower bound. This argument uses a convex subclass
+of the smooth non-convex problem class.
+\end{proof}
+
+\subsection{Breakdown, individual smoothness and the choice of scale}
+
+\paragraph{An equivalent cap-sum test.}
+For $2f<M$ set $c_i=\rho_i$ on the common $m$ identities and
+$c_i=\infty$ on the $f$ exclusive ones. Breakdown is equivalent to
+\[
+ \sum_{i=1}^h c_i\ge h,\qquad
+ \sum_{i=1}^h\min(c_i,\lambda)=h,\qquad
+ \sum_{i=1}^h(\min(c_i,\lambda)-1)^2\le h\beta^2
+\]
+for some finite $\lambda\ge0$. Indeed, $\min_w U(w)\ge1$ iff
+\eqref{delta} holds for arbitrarily large $t$. Divide the feasible
+$t\one+\delta$ by $t$ and take a convergent subsequence (nonnegative
+entries with sum $h$). Conversely multiply any such feasible limit
+profile by $t$ to obtain feasibility at all scales. The least
+dispersion profile under those caps and sum is the clipped common
+level: transferring mass from a higher entry to a smaller unsaturated
+one decreases dispersion. Continuity gives the level exactly when
+the caps can carry the mass, including equality for $f=0$.
+The cap sum alone is not sufficient without the variance test.
+
+\begin{proposition}[Individual smoothness and the onset of the floor]\label{localgap}
+Require every honest $g_i$ to be $L$-Lipschitz. Write $V_T^{\rm loc}(D)$
+for this value and $V_\infty^{\rm loc}$ for its limit (rounds can be ignored).
+Set $A=\min\{h,1+\beta\sqrt{h-1}\}$, or $A=1$ for $2f\ge M$. Then
+\[
+ \min\{2LD/A,R_*^2\}\le V_T^{\rm loc}(D)\le V_T(D).
+\]
+Thus breakdown is unchanged; for finite $R_*$ the limiting floor
+$R_*^2$ holds at least for $2LD\ge A R_*^2$.
+
+For identical channels, $\tau=0$, $0<f<M/2$ and finite $R_*$,
+put $C=1+\beta\sqrt{m/f}$. One can use $C$ in place of $A$, and
+\begin{equation}
+ V_\infty^{\rm loc}(D)=R_*^2\quad\Longleftrightarrow\quad
+ 2LD\ge C R_*^2 .                                             \label{onset}
+\end{equation}
+In particular the uniform factor $A$ cannot be reduced in this family
+when $f=1$. No general small-gap equality is asserted.
+\end{proposition}
+
+\begin{proof}
+Mean smoothness follows by averaging, proving the upper comparison. In \eqref{pair} write
+$b=\tau+\beta t$ and $\eta_i=1+\beta\delta_i/b$ (all ones if $b=0$).
+Since $\delta_i\ge-t$ these multipliers are nonnegative and sum to $h$.
+Centering gives $\delta_i^2\le(h-1)(hb^2-\delta_i^2)$ by Cauchy,
+so $1\le A_t=\max_i\eta_i\le\min(h,1+\beta\sqrt{h-1})$.
+Replace $L$ throughout the pair by $L/A_t$. Local slopes now lie in
+$[0,L]$, the same RMS argument applies, common differences are unchanged,
+and the paired loss is $(Lx/A_t)^2+t^2$. The gap is $A_t t^2/(2L)$.
+For disjoint sets use the separate construction with $A_t=1$. Taking $t=\min(\sqrt{2LD/A},R_*)$
+proves the bound (zero is trivial). Any particular witness at finite
+$R_*$ suffices already at $2LD\ge A_{R_*}R_*^2$. As $D$ grows the
+lower bound diverges exactly in breakdown, by Theorem~\ref{thm:byz}.
+
+Under the extra hypotheses in \eqref{onset}, let $k=\sqrt{f/m}$.
+By \eqref{hom}, $\rho+\beta k<1$. For any $0<t\le R_*$ take
+$\delta_i=-\beta kt$ on the common set and $\beta t/k$ elsewhere.
+These sum to zero, have RMS $\beta t$, satisfy
+$0<(1-\beta k)t\le a+\rho t$ on common identities and give $A_t=C$.
+This proves sufficiency. For $f=1$, $\beta<\sqrt m$ gives $C=A$.
+
+For necessity put $d(x)=F(x)-\inf F$. Let $G$ average any $f$ honest
+derivatives. Centering its weights as in the decoder proof gives
+$|G-g|\le\beta\sqrt{m/f}|g|$, hence $|G|\le C|g|$. In fact
+\[
+ |G(x)|^2\le 2LCd(x).
+\]
+Indeed for $b_0=|G(x)|>0$, move distance $s<b_0/L$ against the sign
+of $g(x)$. Individual smoothness keeps $|G|\ge b_0-Ls$, so the
+continuous $g$ keeps its sign and magnitude at least $(b_0-Ls)/C$.
+Integrate to $b_0/L$. This uses no lower bound on local losses.
+
+Trim $f$ reports at each end and divide the retained \emph{sum} by
+$h$, calling the result $z$. Either bracketing honest sum omits
+$f$ derivatives and incurs at most $m(a+\rho|g|)$ report error.
+Thus with $u=m\rho/h<1$ and $d=d(x)$,
+\[
+ |z-g|\le u|g|+(1-u)e(d),\qquad
+ e(d)=\frac{ma+f\sqrt{2LCd}}{h-m\rho}.
+\]
+For $D>0$, $e^2$ is concave with slope $c=(e^2)'(D)>0$ at $D$.
+Starting at zero, step by $-z_j/L$ at query $j=0,\ldots,T-1$.
+Convexity of the square, smooth descent and the tangent bound give,
+with $d_j=d(x_j)$ and $B=2L/(1-u)$,
+\[
+ g_j^2\le e(D)^2+(B+c)(d_j-D)-B(d_{j+1}-D).
+\]
+Return a query with probabilities proportional to $r^j$,
+$r=B/(B+c)$, drawn privately after the run. Intermediate gaps cancel.
+Since $d_0\le D$ and $d_T\ge0$, the excess over $e(D)^2$ is at most
+$BD r^{T-1}/\sum_{j=0}^{T-1}r^j$, tending to zero. No invariance
+of the initial sublevel set is needed. Now
+$ma+f C R_*=(h-m\rho)R_*$ by \eqref{hom}, so $e(D)<R_*$ strictly
+below the claimed threshold. At $D=0$ return zero.
+\end{proof}
+
+\paragraph{Why the factor $\beta$ cannot be dropped.}
+Take $L=f=1$, $\tau=\rho=0$, $m=n^2$, $1<\beta<n$ and
+$a=1-\beta/n$. Then $R_*=1$, but at $D=(1+n)/2$ the limiting
+individual risk is strictly below one by \eqref{onset}, whereas mean smoothness
+alone gives one. Thus even the putative lower bound
+$\min\{2LD/(1+\sqrt{h-1}),R_*^2\}$ fails. For $(n,\beta)=(16,15)$
+and $(8,63/8)$ the true onset gaps are $241/2$ and $32$.
+
+Here are finite-horizon certificates at those smaller gaps. Write $S$
+for the sum after trimming one report at each end. While $d\le D$, in the first case $|g|\le
+\sqrt{17}<5$ and the omitted derivative is at most $\sqrt{4097}<65$
+in magnitude. Thus $|S/m-g|\le1/16+70/256<3/8$.
+In the second case the omitted magnitude is at most $24$, so
+$|S/h-g|\le(1+24)/65=5/13$. Use the indicated estimate and error
+bound $b'=3/8,5/13$, respectively. Stop if the estimate has magnitude at most $1/2$;
+otherwise step against its sign by $s=1/2-b'$. The sign is correct
+and $|g|>s$, so the decrease is at least $s^2/2$, preserving $d\le D$.
+Starting at zero this guarantees loss at most $(1/2+b')^2$ within
+$1+\lfloor2D/s^2\rfloor$ queries: $49/64$ in $1089$ and $529/676$
+in $677$, respectively.
+
+\paragraph{If distortion scales with the local derivative.}
+Replace \eqref{caps} by $|y_i-g_i|\le a+\rho|g_i|$ for identical
+channels, $0\le\rho<1$, $2f<M$. Here are two bounds, not an
+identification of this different game. Write $k=\sqrt{f/m}$ and
+$s=\tau+\beta|g|$. On any $m$ honest workers the mean shifts by
+at most $ks$, and the RMS deviation from $g$ is at most
+$\sqrt{h/m}\,s$. Thus their mean absolute derivative is at most
+$|g|+\sqrt{h/m}\,s$. The ordinary trim brackets give a valid
+intercept and slope
+\[
+ B'=a+(k+\rho\sqrt{h/m})\tau,\qquad
+ U'=\rho+(k+\rho\sqrt{h/m})\beta .
+\]
+In particular $U'<1$ suffices for radius $B'/(1-U')$,
+with an extra $\rho\beta$ interaction. Conversely apply the
+absolute-only pair with common cap $a/(1-\rho)$. For a common
+derivative difference $d_i\le2a/(1-\rho)$, the two new radii sum
+to at least $2a+\rho d_i\ge d_i$. Hence the limiting radius at
+large gaps is at least $(a/(1-\rho)+k\tau)/(1-k\beta)$ if
+$k\beta<1$, with breakdown if $k\beta\ge1$. At $\rho\ge1$
+all honest reports may be zero. Neither bound licenses transferring
+the exact mean-scaled shift to a worker-local compressor.
+
+\subsection{Sharp examples and a lattice qualification}
+
+Take $M=6$, $a=1/4$, $\tau=\beta=\rho=1/2$. At $f=1$ we have
+$m=4$, $K=1/2$, $B=1/2$, $U=3/4$ and $R_*=2$. At $t=2$ a
+certificate for \eqref{delta} is
+\[
+ \delta=(-3/4,-3/4,-3/4,-3/4,3).
+\]
+At $f=2$ we reach equality in the breakdown test. The vector
+$(-t/2,-t/2,t/2,t/2)$ works for every $t>0$. If $\rho$ is removed
+while $a$ remains, the critical fraction changes from $1/3$ back to
+$4/9$ and $f=2$ is feasible. A positive absolute half-cell alone
+does not shift this threshold. Even at $\rho=\beta=0$, squaring the
+radius gives the interaction $2a\tau\sqrt{f/(M-2f)}$ in addition
+to the separate squared errors. Dropping it is not conservative.
+
+For unequal absolute radii take $M=4$, $f=1$,
+$a=(1/2,1/4,1/8,1/16)$, all $\rho_i=1/4$, $\tau^2=1/24$ and
+$\beta=0$. The primal witness $\delta=(0,-1/4,1/4)$ at $t=2/3$
+and the dual weights $(1/3,2/3)$ certify equality in
+\eqref{robust}. The two largest caps, rather than the average
+precision of all four workers, control the answer.
+
+\paragraph{Both intercepts and slopes unequal.}
+Keep $M=4,f=1$ and the same $\delta,w$, but set
+\[
+ a=\rho=(1/2,3/8,1/4,1/8),\qquad
+ \tau=\beta=1/(4\sqrt6),\quad t=1 .
+\]
+Now $K^2=2/3$, $w^\top a=w^\top\rho=5/12$, and
+$\tau K=\beta K=1/12$. Thus $B=U=1/2$. The common values
+$(1,3/4)$ meet both caps, and the variance $1/24=(\tau+\beta)^2$
+meets the prescribed scale. This proves $R_*=1$. The optimum is
+unique: $B+U$ is strictly convex on this simplex because the padded
+centered vectors have a common nonzero last coordinate.
+Uniform trimming gives $B=U=7/16+1/(8\sqrt3)$ and radius
+$B/(1-B)\simeq1.03944$. The optimal decoder mixes the trimmed
+average on all four and the median on the last three with
+coefficients $2/3,1/3$. It needs no estimate of the honest set.
+
+If messages must also lie on grids $\Delta_i\Z$, an interval is
+not in general a grid cell. The upper guarantee still holds for
+admissible messages. A lower guarantee follows
+by reducing every intercept by the common amount
+$\max_i\Delta_i/2$ provided all reduced intercepts remain positive.
+Use the previous construction and round its selected messages to the
+nearest grid. The increase in error fits the reserved margin. Thus
+the slope criterion persists for sufficiently fine grids in this
+adversarial choice model. It would be incorrect to equate this with
+a fixed deterministic rounding map or an overflowing finite alphabet.
+
+\section{Checks, scope and open questions}
+
+\paragraph{Finite checks.}
+The accompanying Python verifier regenerates
+the JSON certificate with \verb|--write| and compares its
+canonical bytes with \verb|--check|. Both use only the Python standard
+library. Use \verb|--cert PATH| to override lookup.
+An adjacent certificate wins even in a directory named \texttt{code}.
+Otherwise a structured tree can use its existing evidence copy;
+ambiguous writes require an explicit path. The optional \verb|--check-numeric| also
+requires NumPy and mpmath. It uses 65 decimal digits for scalar
+identities with tolerance $10^{-50}$ and separate double precision
+simulations. It does not require machine-specific binary data.
+The source digest detects changes relative to an intact certificate;
+regeneration by the same edited script is not authentication.
+
+\begin{center}\small
+\begin{tabular}{@{}p{1.02in}p{2.54in}p{2.15in}@{}}
+\toprule
+\raggedright Test & \raggedright Independent calculation & \raggedright Failure it can detect\tabularnewline
+\midrule
+\raggedright Moments & \raggedright Signed grid, 128 active-set cases and projected conditional covariance
+ & \raggedright Missing cutoff, treating the projection noise as independent entries\tabularnewline
+\raggedright Storage & \raggedright Short machines, overflow, grouped carry fibers and lotteries
+ & \raggedright Wrong tie convention, dropped denominator or endpoint\tabularnewline
+\raggedright Network & \raggedright Tagged relay packets, budgets 3 and 17, minimum trees
+ & \raggedright Wrong monotonicity, double counting a cut or pooling the wrong path\tabularnewline
+\raggedright Corruption & \raggedright Affine pairs, rescaled slopes, gap policies and suffix trims
+ & \raggedright Invalid curvature cap or a dropped relative term\tabularnewline
+\bottomrule
+\end{tabular}
+\end{center}
+
+The numerical check draws $131072$ three-worker samples from
+\eqref{bayes} and, separately, from an independent aligned-bias law
+that compares all three aggregation rules. These are synthetic checks
+of specified distributions, not measured communication or evidence
+of generalization to training workloads. The small tree search does
+not establish a high-dimensional covering theorem. Likewise, finite
+transcript comparisons cannot replace the all-query identity in
+\eqref{pair}.
+
+\paragraph{What transfers.}
+The common issue is simultaneous compatibility: a posterior with a full
+Gram constraint, two endpoints on one carry transcript, many best
+receivers behind a cut, or fixed honest worlds agreeing at every query.
+The entropy identity in \eqref{product}, subgroup arithmetic, ball-covering
+exponent and method of indistinguishable honest sets are standard.
+None requires a new number-theoretic comparison principle.
+
+Three extensions would change the problem substantially. Independent
+conditional innovations may prevent the posterior construction.
+General overlapping sums may cost less than the direct-sum network
+frontier. In dimensions above one, pairwise intersection of balls
+no longer guarantees a common point: three unit disks centered at the
+vertices of an equilateral triangle of side two meet pairwise but
+have empty total intersection. The scalar interval argument therefore
+does not supply a dimension-free breakdown theorem. Coordinatewise
+trimming can be applied under separate coordinatewise hypotheses,
+but summing those bounds does not establish a sharp Euclidean result. These are limits
+of the reductions, not small-order terms in the displayed constants.
+
+\begin{thebibliography}{99}
+\small\raggedright
+\setlength{\itemsep}{2pt}
+\bibitem{alp} L. Alp\"oge, Anonymous and Claude.
+December 2026 Lean release. Readable edition and verification files
+by A. V. Sutherland, \url{https://math.mit.edu/~drew/alpoge-anon-claude/}.
+
+\bibitem{atg} OpenAI. Arithmetic tensor geometry.
+Preprint, 11 December 2026. OpenAI math repository,
+\url{https://github.com/openai/math/tree/main/preprints}.
+
+\bibitem{adelic} OpenAI. Simultaneous adelic comparison and arithmetic
+tensor geometry. Preprint, 14 December 2026. OpenAI math repository,
+preprints collection.
+
+\bibitem{eto} T. Eto. The integers we thought we knew: arithmetic tensor
+geometry through the proofs of Alp\"oge and OpenAI.
+\arx{2612.39031}, 2026.
+
+\bibitem{qsgd} D. Alistarh, D. Grubic, J. Li, R. Tomioka and M. Vojnovi\'c.
+QSGD: communication-efficient SGD via gradient quantization and encoding.
+NeurIPS, 2017.
+
+\bibitem{stich} S. U. Stich, J.-B. Cordonnier and M. Jaggi.
+Sparsified SGD with memory. NeurIPS, 2018.
+
+\bibitem{ef} S. P. Karimireddy, Q. Rebjock, S. U. Stich and M. Jaggi.
+Error feedback fixes SignSGD and other gradient compression schemes.
+ICML, PMLR 97:3252--3261, 2019.
+
+\bibitem{ef21} P. Richt\'arik, I. Sokolov and I. Fatkhullin.
+EF21: a new, simpler, theoretically better, and practically faster
+error feedback. NeurIPS, 2021.
+
+\bibitem{marina} E. Gorbunov, K. P. Burlachenko, Z. Li and P. Richt\'arik.
+MARINA: faster non-convex distributed learning with compression.
+ICML, PMLR 139, 2021.
+
+\bibitem{local} B. Woodworth et al. Is local SGD better than
+minibatch SGD? ICML, PMLR 119:10334--10343, 2020.
+
+\bibitem{wood} B. Woodworth, B. Bullins, O. Shamir and N. Srebro.
+The min-max complexity of distributed stochastic convex optimization
+with intermittent communication. COLT, PMLR 134:4386--4437, 2021.
+
+\bibitem{arj} Y. Arjevani, Y. Carmon, J. C. Duchi, D. J. Foster,
+N. Srebro and B. Woodworth. Lower bounds for non-convex stochastic
+optimization. \arx{1912.02365}, 2019.
+
+\bibitem{he} Y. He, X. Huang, Y. Chen, W. Yin and K. Yuan.
+Lower bounds and accelerated algorithms in distributed stochastic
+optimization with communication compression. \arx{2305.07612}, 2023.
+
+\bibitem{donoho} D. L. Donoho. Statistical estimation and optimal
+recovery. Annals of Statistics 22:238--270, 1994.
+
+\bibitem{semi} K. V. Semenikhin. The optimality of linear estimation
+algorithms in minimax identification. Automation and Remote Control
+65:493--503, 2004.
+
+\bibitem{seide} F. Seide, H. Fu, J. Droppo, G. Li and D. Yu.
+1-bit stochastic gradient descent and its application to data-parallel
+distributed training of speech DNNs. Interspeech, 2014.
+
+\bibitem{xu} A. Xu and M. Raginsky. Information-theoretic lower bounds
+for distributed function computation. \arx{1509.00514}, 2015.
+
+\bibitem{covering} I. Dumer, M. S. Pinsker and V. V. Prelov.
+On coverings of ellipsoids in Euclidean spaces. IEEE Transactions
+on Information Theory 50:2348--2356, 2004.
+
+\bibitem{uncertainty} M. Safaryan, E. Shulgin and P. Richt\'arik.
+Uncertainty principle for communication compression in distributed
+and federated learning and the search for an optimal compressor.
+\arx{2002.08958}, 2020.
+
+\bibitem{equitz} W. H. R. Equitz and T. M. Cover. Successive refinement
+of information. IEEE Transactions on Information Theory 37:269--275, 1991.
+
+\bibitem{karim} S. P. Karimireddy, L. He and M. Jaggi.
+Learning from history for Byzantine robust optimization.
+ICML, PMLR 139, 2021.
+
+\bibitem{mixing} Y. Allouah et al. Fixing by mixing: a recipe for
+optimal Byzantine ML under heterogeneity. AISTATS, PMLR 206, 2023.
+
+\bibitem{break} Y. Allouah, R. Guerraoui, N. Gupta, R. Pinot and G. Rizk.
+Robust distributed learning: tight error bounds and breakdown point
+under data heterogeneity. NeurIPS, 2023.
+\bibitem{nish} T. Nishiyama. On relations between tight bounds for
+symmetric $f$-divergences and binary divergences. \arx{2210.09571}, 2022.
+
+\bibitem{dds} Analog Devices. A Technical Tutorial on Digital Signal
+Synthesis. 1999, Sections 1 and 4.
+
+\bibitem{sd} I. Daubechies and R. DeVore. Approximating a bandlimited
+function using very coarsely quantized data: a family of stable
+sigma-delta modulators of arbitrary order. Annals of Mathematics
+158:679--710, 2003.
+
+\bibitem{kar} K. Kar, S. Sarkar and L. Tassiulas. A scalable low-overhead
+rate control algorithm for multirate multicast sessions. IEEE JSAC
+20(8), 2002.
+
+\bibitem{barlow} R. E. Barlow, D. J. Bartholomew, J. M. Bremner and
+H. D. Brunk. Statistical Inference Under Order Restrictions. Wiley, 1972.
+
+\bibitem{rwd} T. Robertson, F. T. Wright and R. L. Dykstra.
+Order Restricted Statistical Inference. Wiley, 1988.
+
+\bibitem{jmz} A. I. Jordan, A. M\"uhlemann and J. F. Ziegel.
+Optimal solutions to the isotonic regression problem. \arx{1904.04761}.
+
+\bibitem{inexact} R. Gaucher, A. Dieuleveut and H. Hendrikx.
+From inexact gradients to Byzantine robustness: acceleration and
+optimization under similarity. \arx{2602.03329v1}, 2026.
+
+\bibitem{byzvr} E. Gorbunov et al. Variance reduction is an antidote
+to Byzantine workers: better rates, weaker assumptions and communication
+compression as a cherry on the top. ICLR, 2023. \arx{2206.00529}.
+
+\bibitem{sign} J. Bernstein et al. signSGD with majority vote is
+communication efficient and fault tolerant. ICLR, 2019. \arx{1810.05291}.
+
+\bibitem{broadcast} H. Zhu and Q. Ling. BROADCAST: reducing both stochastic
+and compression noise to robustify communication-efficient federated
+learning. \arx{2104.06685v2}, 2022.
+\end{thebibliography}
+\end{document}

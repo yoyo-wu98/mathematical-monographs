@@ -1,0 +1,1621 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1.15in,top=1.05in,bottom=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,array}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\rn}{\mathop{\rm RN}\nolimits}
+\newcommand{\diag}{\mathop{\rm diag}\nolimits}
+\newcommand{\pol}{\mathop{\rm polar}\nolimits}
+\newcommand{\tr}{^{\mathsf T}}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\fl}{\mathop{\rm fl}\nolimits}
+\newcommand{\cost}{\mathop{\rm cost}\nolimits}
+\newcommand{\floor}[1]{\left\lfloor#1\right\rfloor}
+\newcommand{\ceil}[1]{\left\lceil#1\right\rceil}
+\newcommand{\dist}{\mathop{\rm dist}\nolimits}
+\newcommand{\cH}{\mathcal H}
+\newcommand{\cF}{\mathcal F}
+\newcommand{\cC}{\mathcal C}
+\raggedbottom
+\setlength{\emergencystretch}{1.4em}
+\setlength{\parindent}{1.3em}
+\title{\Large\bfseries Finite-Precision Polar Iteration:\\
+Observation Thresholds, Rounded Cycles and Exact Replay\\[4pt]
+\large With Sharp Error Bounds for Second-Kind Chebyshev Filters}
+\author{Shuang (Yoyo) Wu\\Bank of China}
+\date{}
+\begin{document}
+\maketitle
+\vspace{-1.7em}
+\begin{abstract}
+How much polar error comes from storing the matrix, and how much
+from the iteration? On a family of five-by-five matrices we compute
+the exact minimax error after entrywise rounding and observation
+of low residue bits.
+We then exhibit a four-band trap for a fixed quintic, yet a single
+two-cycle for all 16,256 positive BF16 starts at most one in a
+specified scalar graph. On a non-diagonal block from one observation
+fiber we minimize the cost of up to six steps subject to both a
+spectral error tolerance and exact replay of every scaled Gram
+operation. A third residue bit makes error $1/64$ attainable
+but reduces the maximum shift from 59 to 56 for our decoder
+at tolerance $1/8$. The replay
+test uses the true finite maximum and subnormal divisibility.
+For second-kind filters we distinguish a sharp alignment threshold
+under independent stage balls from the error of an actual rounded
+recurrence, with matching input witnesses at the spectral edge.
+The optima are conditional on the observations, graphs and costs
+specified here.
+\end{abstract}
+
+\section{What limits the accuracy of a polar iteration?}
+
+Let $A$ be nonsingular, $\norm A_2=1$, with polar decomposition $A=UH$,
+$U\tr U=I$, $H$ positive definite. We use the spectral norm unless
+specified. The relative forward error in $U$ equals the absolute error.
+The scalar example $A=1$ already distinguishes two popular programs.
+The cubic Newton--Schulz map fixes it exactly; the polynomial
+\[
+ Q(x)=3.4445x-4.7750x^3+2.0315x^5
+\]
+sends it to $0.701$ over the reals. Lack of convergence of the latter
+to one cannot, by itself, diagnose a shortage of bits. Conversely,
+linear solves with zero internal error cannot recover a direction that
+was lost when the input was stored.
+
+Our main example follows one hidden rotation from observation to
+stopping. With two extra bits its sign is still unknown. With three
+it is known, but the newly visible entries change the low bits of
+products. Even a schedule that meets the error target can then fail
+to reproduce a required scaled trace. Section~6.2 gives the joint
+calculation. The filter problem in Section~4 is a complementary test
+of which errors are actually attainable.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\hline
+Question & Admissible variation & Sharp test or witness\\\hline
+Input (Thm.~1) & Real estimates on a fiber & Opposite rotations\\
+Orbit (Prop.~1) & Fixed graph vs.\ real map & Four bands; BF16 pair\\
+Filter (Thm.~2) & Independent stage balls & Interior and face contacts\\
+Cast (Prop.~2) & Literal scalar recurrence & Edge midpoint\\
+Range (Thm.~3) & Compatible integer scales & Subnormals; partial top\\
+Cost (Thm.~4) & Finite action words & Reversals; mixed frontier\\
+Joint (Prop.~3) & Shared shift and decoder & Dense Gram, two signs\\\hline
+\end{tabular}
+\end{center}
+The input width, the residual budget and the working width of a graph are different parameters. In particular the
+backward radius below measures reconstruction inside a given family.
+
+\subsection{Proposition-level comparison with prior work}
+
+The following comparisons identify the result being specialized and
+the additional assertion proved here. They are not priority claims.
+\begin{center}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.27\linewidth}
+>{\raggedright\arraybackslash}p{.31\linewidth}
+>{\raggedright\arraybackslash}p{.36\linewidth}@{}}
+\hline
+Source & Baseline & Distinction here\\\hline
+Higham \cite{high86,high08}, Li \cite{li}
+ & Nonsingular inputs: polar error is bounded by the perturbation divided by a singular-value scale
+ & Thm.~1 gives a simultaneous extremal collision and arc center at fixed condition number.\\[4pt]
+Nakatsukasa--Bai--Gygi \cite{nbg}, Nakatsukasa--Higham \cite{nh}
+ & QDWH and implementation-dependent backward stability
+ & Thm.~4 prices unweighted scalar Halley; no QR or pivoting theorem.\\[4pt]
+Zolotarev via Nakatsukasa--Freund \cite{nf}
+ & Optimal rational sign approximation
+ & Prop.~1 traps a fixed polynomial; no lower bound on rational methods.\\[4pt]
+Banks et al.\ \cite{bgks}, Shah \cite{shah}
+ & Finite precision sign and diagonalization algorithms
+ & Thm.~1 precedes any algorithm; Prop.~3 fixes dimension, graph and loss.\\[4pt]
+Chen--Chow (2014) \cite{cc}
+ & Scaling the cubic equalizes its two endpoint values
+ & Sec.~3.1 balances signed errors by output scaling; Prop.~1 traps a fixed quintic.\\[4pt]
+Jordan (Muon) \cite{muon}; Amsel et al.\ (Polar Express) \cite{pe}
+ & Short runs; varying minimax polynomials
+ & Sec.~3.3 counts exact basins; Sec.~6.2 separates step five from the tail.\\[4pt]
+Barrio \cite{barrio}, Mezzarobba \cite{mez}, Smoktunowicz et al.\ \cite{smok}
+ & Local errors give an absolute bound at the peak; first-kind mixed stability
+ & Thm.~2 saves a bit over separate extrema in Sec.~4.2; Prop.~2 gives input witnesses at and beyond the edge.\\[4pt]
+Higham--Mary (2019) \cite{hm}
+ & Probabilistic rounding bounds
+ & Thm.~2 maximizes over balls; no probability or independence law for rounding.\\[4pt]
+Anderson \cite{anderson}; Higham--Pranesh--Zounon \cite{hpz}
+ & Scaling to avoid range failures in BLAS or half conversion
+ & Thm.~3 characterizes equality to a whole rounded trace, including subnormals.\\[4pt]
+Alp\"oge et al.\ and OpenAI (Dec.\ 2026) \cite{alp,atg,eto}
+ & Arithmetic tensor comparisons
+ & Thm.~1 transmits a residue; Thm.~3 tests individual values. No tensor reduction.\\\hline
+\end{tabular}
+\end{center}
+
+Higham's \emph{Functions of Matrices} \cite{high08} provides the
+classical setting; QDWH and the later Zolotarev algorithms postdate
+it. The SVD identifies the polar factor with the upper-right block
+of the sign of the Hermitian dilation. This identity does not fix
+a rounded evaluation graph. Similarly, Shampoo \cite{shampoo}
+motivates the Gram and inverse-root primitives in Section~5 without
+specifying the cost of a stable factorization. Positive definite
+transport is classical \cite{bw}.
+
+\subsection{Arithmetic and the two channels}
+
+Write $p\ge1$ for the \emph{stored} fraction width; the precision including
+the implicit bit is $p+1$. At one the upward spacing is $u=2^{-p}$,
+and the usual normal-range unit roundoff is $u/2$. We use round to
+nearest with ties to even, denoted by $R$ or $\rn_p$, with gradual
+underflow and trapping on a rounded result beyond the last finite
+number. Inputs, coefficients and every indicated operation are rounded;
+no fusion is implicit. The following are the lattices used throughout.
+\begin{center}
+\small
+\begin{tabular}{lrrrl}
+\hline
+Format & $p$ & $e_{\min}$ & $e_{\max}$ & interpretation\\
+\hline
+FP64 &52&$-1022$&1023& binary64\\
+FP32 &23&$-126$&127& binary32\\
+TF32 &10&$-126$&127& scalar proxy\\
+FP16 &10&$-14$&15& binary16\\
+BF16 &7&$-126$&127& bfloat16\\
+FP8 E4M3FN &3&$-6$&8& maximum 448\\
+FP8 E5M2 &2&$-14$&15& maximum 57344\\
+\hline
+\end{tabular}
+\end{center}
+The FP8 conventions follow the finite grids in \cite{fp8}.
+We identify signed zeros and do not emulate exceptional payloads,
+tensor-core accumulation, flush-to-zero, or a library GEMM. In
+particular TF32 here means rounding after each scalar instruction.
+
+For a dyadic $x\ne0$, let $h(x)=\floor{\log_2|x|}$ and write
+$x=2^{v_2(x)}d$ with $d$ an odd integer. Set $v_2(0)=+\infty$.
+For example $h(3/4)=-1$ but $v_2(3/4)=-2$. A block scale is a chosen
+integer, generally neither number. Divisibility and exponent range will play different roles.
+
+The arithmetic comparisons of Alp\"oge and collaborators \cite{alp}
+and OpenAI \cite{atg}, compared on integral tensors by Eto \cite{eto},
+motivate keeping separate Archimedean and congruence information.
+In particular, an error decomposed into a small real part and a highly
+divisible part need not itself be highly divisible. We use a finite
+observation analogue, not a tensor-power restriction theorem.
+On the grid $2^{-b}\Z$, compare ambiguity sets by inclusion: two
+candidates are indistinguishable if they give the same rounded
+observations and their difference belongs to $2^{q-b}\Z$. One can
+interpret this as an observation preorder: experiment $E$ refines $F$
+if every $E$-fiber is contained in an $F$-fiber. Reflexivity and
+transitivity are immediate. A residue is \emph{extra information},
+not a free byproduct of storing a float. In Section~5 the same
+divisibility test instead detects loss of bits under a change of
+scale, without transmitting a residue.
+
+\section{Polar input: a sharp two-channel transition}
+
+\subsection{A family with a hidden rotation}
+
+Fix integers $b\ge r\ge1$, $q\ge0$ and $p\ge1$. Put $t=2^{-r}$,
+$y=j2^{-b}$, $|y|\le t$. Use the orthogonal basis of $\R^4$ consisting
+of the normalized sums of the two coordinate pairs $(1,2),(3,4)$,
+then their normalized differences, in that order. Write $B$ for
+the matrix of basis columns and put
+\[
+ P=\begin{pmatrix}0&1\\1&0\end{pmatrix},\quad
+ D_y=\begin{pmatrix}t&-y\\y&t\end{pmatrix},\qquad
+ A_y=B\diag(P,D_y)B\tr\oplus[t].
+\]
+The final scalar keeps the condition number fixed:
+$D_y\tr D_y=(t^2+y^2)I$, so $\kappa=1/t$ independently of $y$.
+Only the two off-diagonal two-by-two rectangles vary; they contain
+$(1+y)/2$ and $(1-y)/2$ in known positions. The observation is
+\[
+ E_{p,q}(y)=(R(A_y),\,j\bmod 2^q).
+\]
+Assume a normal grid on $[1/4,1]$ including the usual adjacent
+spacings. Constants of the family are known, so exact storage of
+the remaining entries is unnecessary.
+
+For an observation fiber $\cC$, an estimator may return any real
+matrix $V$. Define its forward loss by $\norm{V-\pol(A_y)}$.
+For a structured backward loss the estimator returns a real parameter
+$z\in[-t,t]$ and hence $\pol(A_z)$; charge $\norm{A_z-A_y}$.
+We allow off-grid reconstructions. In each problem take the infimum
+over estimators of the maximum over inputs.
+
+\begin{theorem}[Exact input radii]
+Let $\Delta=2^{-p-1}$ and define
+\[
+ d=\begin{cases}
+ 0,&p\ge b-1\ \text{or}\ p+q\ge b\ \text{or}\ q>b-r+1,\\
+ \min(t,\Delta/2),&\text{otherwise}.
+ \end{cases}
+\]
+The structured backward and unrestricted forward minimax radii are
+respectively
+\[
+                 d,\qquad \frac{d}{\sqrt{t^2+d^2}} .
+\]
+Thus for $0<\eps<1$ the minimum input width for the latter criterion
+is precisely the least positive integer $p$ satisfying one of the
+three zero-radius tests or
+\[
+                  \min(t,2^{-p-2})
+                \le t\eps/\sqrt{1-\eps^2}.
+\]
+Here the minimum refers to the fixed lattice family with $q$ charged separately. It applies to arbitrary subsequent
+computation, including exact rational iteration, as a lower bound.
+\end{theorem}
+
+\begin{proof}
+Rescale the two varying observations by two. Below one the grid has
+spacing $\Delta$ and above it spacing $2\Delta$. For $y\ge0$ the
+observation of $1-y$ restricts $y$ to an interval of length at most
+$\Delta$; at $1/2$ this also holds on the allowed side. For $y\le0$
+interchange the observations. If a fiber contains both signs, each
+of the rounded values must be one by monotonicity. Thus this fiber is
+contained in $[-\Delta/2,\Delta/2]$. Both endpoints round to one
+in both observations, since one is even at the lower midpoint.
+
+If $p\ge b-1$, the grid step $2^{-b}$ is at least $\Delta$.
+In the equality case the finer observation is exact on either
+half and the central interval contains only zero on this grid.
+If $p+q\ge b$, distinct candidates with the same residue are separated
+by $2^{q-b}>\Delta$. If $q>b-r+1$ that separation exceeds $2t$.
+Each condition therefore implies injectivity.
+
+Otherwise $d=\min(t,\Delta/2)$ is on the grid. The distance $2d$ is
+a power of two at least $2^{q-b}$, so $\pm d$ have the same residue.
+They round identically and attain the diameter bound $2d$. Since
+$\norm{A_z-A_y}=|z-y|$, midpoints give the backward formula.
+
+On the rotating block the polar factor is rotation through
+$\alpha(y)=\arctan(y/t)$. Its derivative $t/(t^2+y^2)$ is even and
+decreasing for positive $y$. Among intervals of length at most $2d$
+the largest angular span is $2\arctan(d/t)$, attained centrally.
+For any fiber with extreme angles $\alpha_0\pm\omega$, the midpoint
+of the two endpoint rotations is $\cos\omega$ times the rotation
+through $\alpha_0$. At offset $s$, $|s|\le\omega\le\pi/4$, the squared
+distance to that midpoint is
+$1+\cos^2\omega-2\cos\omega\cos s\le\sin^2\omega$.
+Keep the other blocks fixed. The triangle inequality on the two
+endpoints gives the matching lower bound for any matrix output.
+Inverting the forward formula proves the width test.
+\end{proof}
+
+\subsection{Consequences for stability}
+
+The optimal forward center need not be orthogonal. Rounding an answer
+to an orthogonal factor or charging output storage would define another
+problem. For example the rotation at the angular midpoint gives
+error $2\sin(\omega/2)$ while preserving orthogonality. In the
+noninjective, unsaturated regime the forward radius is
+$\kappa u/\sqrt{16+(\kappa u)^2}$, yet the structured backward
+radius is only $u/4$. At $\kappa u=4$ the former reaches $1/\sqrt2$.
+At fixed $b$ both radii drop to zero upon exact decoding. With
+$r=p-1$, $b=p+3$ and $p\ge2$, the 33 inputs have the same worst
+radius $1/\sqrt{65}$ with zero, one or two residue bits. The third
+bit resolves every ambiguity. A continuous error estimate that
+subtracts one fraction bit for every residue bit misses this effect.
+
+This exponent of one in $\kappa$ is consistent with classical
+perturbation analysis \cite{li}. For square nonsingular $A=UH$ and
+$A+E=VK$, put $Z=U\tr V-I$. Direct subtraction gives
+\[
+ HZ+ZK=U\tr E-E\tr V.
+\]
+Integration of $e^{-sH}(U\tr E-E\tr V)e^{-sK}$ over $s\ge0$
+solves the equation and bounds $\norm Z$ by
+$2\norm E/(\sigma_{\min}(A)+\sigma_{\min}(A+E))$.
+For normal input rounding $\norm E\le (u/2)\norm A_F$; with fixed
+dimension and $\kappa u$ small this is an $O(\kappa u)$ forward
+bound for the exact polar factor of the stored input. It is not a
+backward error bound for an arbitrary solve.
+
+For contrast, let $A=\diag(1,2^{-r})$ with the small entry representable.
+Its polar factor is exactly $I$; a sign-aware diagonal solver needs no
+extra bits. Even the cubic step
+$R(xR(3/2-R(R(x^2)/2)))$ reaches one from $1/2$ in three steps
+on E4M3FN, while on FP32 it eventually stays one spacing below one.
+The variable-precision experiment in Section~6 gives further reversals.
+Consequently no positive lower bound on actual forward error applies
+to every matrix of a given $\kappa$ and every polynomial evaluation.
+
+\section{Polar dynamics: convergence versus recurrence}
+
+\subsection{What polynomial growth does and does not measure}
+
+In exact arithmetic an odd update $xg(x^2)$ acts on each singular
+coordinate via $Xg(X\tr X)$, by inserting the singular value
+decomposition. Negative outputs are signed coordinates in those
+original bases. Let $F$ be a composition of odd maps, continuous
+on $[0,t]$ and differentiable on $(0,t)$ for $t>0$. If
+$|F(t)-1|\le\eps<1$, then $F(0)=0$ and the mean value theorem gives
+\[
+             \sup_{0<s<t}|F'(s)|\ge (1-\eps)/t .
+\]
+This sensitivity concerns \emph{absolute} input disturbances somewhere
+on an interval. It holds also for smooth odd rational maps vanishing
+at zero. It says nothing about attaining a disturbance at the most
+sensitive point. Relative perturbations of a small diagonal entry are
+smaller in absolute value by that same entry's magnitude.
+
+For the cubic $N(x)=x(3-x^2)/2$ and unweighted Halley
+$H_3(x)=x(3+x^2)/(1+3x^2)$ the identities
+\[
+ 1-N(x)=(1-x)^2(2+x)/2,\qquad
+ \frac{1-H_3(x)}{1+H_3(x)}=\left(\frac{1-x}{1+x}\right)^3
+\]
+explain their local orders. For $0<x<1$ and $0<\eps<1$, the second identity gives
+the exact first real-arithmetic hitting time for $1-x_k\le\eps$:
+\[
+ \max\left(0,\ceil{\log_3\left(
+ \frac{\log((2-\eps)/\eps)}{\log((1+x)/(1-x))}\right)}\right).
+\]
+Dynamic weights, factorizations and scale estimates change the program.
+In particular, an exact inverse inside a rounded Newton step does not
+make the rest of the step exact. Our reciprocal Newton control uses
+only $R(R(x+R(1/x))/2)$ after the input cast. It never forms $x^2$:
+on E4M3FN, 32 maps to 16 although its square traps.
+
+Here is a control for the distinction between fixed and minimax
+polynomials. For $0<\ell<1$ put $g(x)=x(1+\ell+\ell^2-x^2)$ and
+$s=\sqrt{(1+\ell+\ell^2)/3}$. Then $g(\ell)=g(1)$, and $s$ is its
+interior maximum. The odd cubic $2g/(g(s)+g(1))$ minimizes maximum
+error against one on $[\ell,1]$: the errors alternate at $\ell,s,1$,
+and any strict improvement would give a difference of odd cubics
+with two distinct positive zeros, impossible after division by $x$.
+In fact $g$ is proportional to $N(\alpha x)$ for
+$\alpha=\sqrt{3/(1+\ell+\ell^2)}$, the endpoint-balancing scaling
+in Chen and Chow \cite{cc}; the output normalization above balances
+signed errors. At $\ell=2/11$ its error is $100/243$. The verifier rounds this
+example as a separate graph. A higher-degree minimax sequence such
+as Polar Express requires its own intervals, coefficients and
+evaluation graph; the input obstruction of Theorem~1 still applies.
+
+\subsection{An attracting real cycle and a robust trapping region}
+
+We use the exact decimal coefficients $(a,b,c)$ of $Q$ and distinguish
+two scalar evaluation graphs. In the split graph each assignment below
+includes exactly the indicated roundings, with $\bar a=R(a)$ and
+similarly for $b,c$:
+\begin{equation}
+ z=R(x^2),\quad B=R(R(\bar b z)+R(\bar c R(z^2))),\quad
+ Q_R(x)=R(R(\bar a x)+R(Bx)).
+ \tag{1}
+\end{equation}
+The nested graph uses
+$R(xR(\bar a+R(zR(\bar b+R(\bar c z)))))$.
+These implement the same polynomial over the reals. We take the
+quintic from Jordan's Muon \cite{muon}; its finite-step objective
+allows nonunit singular values, unlike convergence to a polar factor.
+Polar Express \cite{pe} changes polynomials between stages. Equation (1)
+models a scalar version of the split update, not the cast order of
+all Muon implementations.
+
+\begin{proposition}[A trap before and after rounding]
+Start at $x_0=1/2$ and allow $x_{i+1}=Q(x_i)+e_i$ with arbitrary
+$|e_i|\le 2^{-16}$. From step 11 onward the orbit visits the following
+closed intervals in cyclic order, starting with $I_0$:
+\[
+\begin{array}{c|cc|c}
+  &\text{left}&\text{right}&\sup |Q'|\ \text{bounded by}\\\hline
+ I_0&.681&.683&1.03\\
+ I_1&1.133&1.1355&1.87\\
+ I_2&.750&.756&1.43\\
+ I_3&1.042&1.052&.14
+\end{array}
+\]
+For exact arithmetic the orbit converges by phases to a cycle of
+least period four. For (1) with $p\ge23$ and normal range covering
+the operations, all errors $|x_i-1|$ for $i\ge11$ are at least $.042$
+and infinitely many are at least $.317$.
+\end{proposition}
+
+\begin{proof}
+Here are rational interval details to make the small margins
+checkable. For an interval $J=[l,h]$, enclose $Q'$ by evaluating
+$a+3bv+5cv^2$ at $l^2,h^2$ and at $-3b/(10c)$ if inside.
+Let $D$ be the maximum absolute bound. If the derivative has constant
+strict sign, take the ordered endpoint images. Otherwise take the
+extreme values on the 16 equal-subinterval midpoints and enlarge
+by $D(h-l)/32$ on either side. Add the error allowance and round
+outward to multiples of $10^{-9}$. Denote this enclosure by $L(J)$.
+Starting from the singleton $1/2$, the integer endpoints in units
+of $10^{-9}$ are:
+\begin{center}
+\small
+\begin{tabular}{rrr@{\qquad}rrr}
+\hline
+$i$&left&right&$i$&left&right\\\hline
+1&1188844116&1188874634& 7&685330383&685647810\\
+2&896127827&896264823& 8&1130401875&1130763774\\
+3&824248218&824485394& 9&746034745&746691264\\
+4&937685248&938095120&10&1055597353&1056536063\\
+5&765157660&765719707&11&682072096&682198826\\
+6&1028481929&1029333966&&&\\\hline
+\end{tabular}
+\end{center}
+The enclosure at step 11 is inside $I_0$. Applying the same rule to
+the four bands gives enclosures contained respectively in
+\[
+ [1.13314,1.13522],\ [ .75060,.75521],\
+ [1.04251,1.05103],\ [.68177,.68240].
+\]
+These lie strictly inside the next bands. The four derivative
+bounds have product less than $.39$. Thus $Q^4$ contracts $I_0$ into
+itself; the intervening bands are disjoint.
+
+For (1) put $\mu=2^{-p-1}$. Expand the rounded expression into its
+three monomials, attaching a factor $1+\delta$ at every rounding,
+$|\delta|\le\mu$. A reused $z$ occurs twice in $z^2$; the longest
+product has eight factors including the coefficient. Counting
+multiplicity avoids any independence assumption. On $[1/2,6/5]$,
+which contains all intervals used above,
+\[
+ |Q_R(x)-Q(x)|\le ((1+\mu)^8-1)
+ \left(|a|(6/5)+|b|(6/5)^3+|c|(6/5)^5\right)
+ <200\mu<2^{-16}.
+\]
+The band bounds now follow by induction. No contraction is asserted
+for the discontinuous rounded map.
+\end{proof}
+
+\subsection{Exact floors for a fixed graph}
+
+A deterministic finite lattice map either traps or revisits a state.
+For a nontrapping start let $i$ be the index of first cycle entry and
+$L$ the least period. The best subsequential and uniform tail errors are
+\[
+ e_-=\min_{i\le j<i+L}|x_j-1|,\qquad
+ e_+=\max_{i\le j<i+L}|x_j-1|.
+\]
+These equal the liminf and limsup, by periodicity. The best single
+stopping error includes the transient as well. The following are exact
+values for (1) from $1/2$; the hexadecimal words are finite encodings
+in traversal order. They are witnesses, not frequency estimates.
+\begin{center}
+\small
+\begin{tabular}{lrrll}
+\hline
+Format&$i$&$L$&$e_-$&$e_+$\\\hline
+BF16 &8&2&$7/64$&$5/16$\\
+FP16 &11&4&$59/1024$&$161/512$\\
+FP32 &27&4&$393483/8388608$&$1334127/4194304$\\
+E4M3FN&0&4&0&$1/2$\\
+E5M2&0&6&0&$9/4$\\\hline
+\end{tabular}
+
+\medskip
+\begin{tabular}{ll}
+BF16&\texttt{3f30 3f8e}\\
+FP16&\texttt{397c 3c85 39f8 3c3b}\\
+FP32&\texttt{3f2e9244 3f912faf 3f40bf20 3f86010b}
+\end{tabular}
+\end{center}
+For BF16 the cycle is $11/16,71/64$. The coefficient encodings
+are \texttt{405c c099 4002}. The orbit actually hits one during the
+transient at step seven; its best stopping error is zero. At step
+five it is still $29/32$. Nested evaluation from
+the same start has period eight and $e_-=1/64$. This rules out an
+accuracy floor specified only by the coefficients and $p$.
+
+For reproducibility, the exhaustive check scans positive encodings
+in increasing order from one through the encoding of the number one.
+At each unseen state it follows (1), recording state indices until
+it reaches a classified tail or repeats a state. It labels the path
+by the resulting cycle, then counts the start once. Every transition
+is rational arithmetic followed by integer quotient and midpoint
+comparison. This covers all 16,256 BF16 starts, including subnormals;
+all reach the displayed pair. FP16 has five cycles on 15,360 starts.
+The basin sizes, grouped by period, are $19$ (one), $705$ (two),
+and $12420,1279,937$ (four). FP32 is a single-start check, not an
+exhaustion. The real trap explains why increasing precision does not
+repair this fixed iteration; it does not predict the BF16 period.
+Figure~1 summarizes the distinction. We track signed coordinates
+without taking absolute values. For example, the E5M2 split cycle
+is $1/2,5/4,-1,-1/2,-5/4,1$, so its worst error is $9/4$.
+
+\begin{figure}[ht]
+\centering\small
+\begin{tabular}{rl}
+Real, padded & $1/2\ \xrightarrow{11}\ I_0\to I_1\to I_2\to I_3\to I_0\to\cdots$\\[4pt]
+BF16, split & $1/2\ \xrightarrow{5}\ 29/32\ \xrightarrow{2}\ 1
+                   \to 11/16\rightleftarrows 71/64$\\[4pt]
+BF16, nested & $1/2\ \xrightarrow{10}\ \text{eight states},\quad e_-=1/64$
+\end{tabular}
+\caption{From the same start. Above arrows, numbers count updates.
+Band containment tolerates perturbations; only the unperturbed real
+orbit is claimed to converge by phase.}
+\end{figure}
+
+\section{Second-kind filters at and beyond the bulk edge}
+
+\subsection{Coordinates, weights and the meaning of alignment}
+
+For $\gamma>0$, map the Marchenko--Pastur interval to $[-1,1]$ by
+\[
+ \lambda=1+\gamma+2\sqrt\gamma\,x,\qquad
+ X=\frac{GG\tr/\nu^2-(1+\gamma)I}{2\sqrt\gamma}.
+\]
+Here $\nu>0$ is the data scale. For $U_{-1}=0$, $U_0=1$ and
+$U_{k+1}=2xU_k-U_{k-1}$, the filter is $U_K(X)G$.
+This is one second-kind coefficient in a Clenshaw expansion. In the
+singular vector bases the input weights are singular values, not ones.
+Such diagonal weights satisfy
+$g_i^2=\nu^2(1+\gamma+2\sqrt\gamma\,x_i)$, including at the spike.
+In the abstract diagonal recurrence below we also allow a prescribed
+vector $g$ independent of $X$. We label these tests separately; a
+single larger bulk weight or equal weights at distinct arguments
+cannot be interpreted as singular values of this same $G$.
+In particular, writing $\lambda_\pm=(1\pm\sqrt\gamma)^2$, the
+continuous Marchenko--Pastur density \cite{mp} gives
+\[
+ \lambda\,d\mu_\gamma(\lambda)=
+ \frac{\sqrt{(\lambda_+-\lambda)(\lambda-\lambda_-)}}{2\pi\gamma}
+ \,d\lambda=\frac2\pi\sqrt{1-x^2}\,dx .
+\]
+An atom at zero disappears. With $x=\cos\phi$,
+$U_j(x)=\sin((j+1)\phi)/\sin\phi$ by the recurrence. Sine
+orthogonality therefore gives bulk mean square one for $U_K$ under
+the weighted law. This identity is exact also under the $N$-node
+quadrature $x_l=\cos(l\pi/(N+1))$, weights
+$2\sin^2(l\pi/(N+1))/(N+1)$, $1\le l\le N$, for $K<N$,
+by the finite sine sum. No exchange of a growing degree with a
+random-matrix limit is used.
+
+Vectorize the output in an orthonormal matrix basis, so Euclidean
+length equals Frobenius norm. Left multiplication by $X$ repeats
+eigenvalues along columns. Select a spike coordinate at
+$z=\cosh\theta>1$ with positive input weight $g_*$; call all remaining
+coordinates the complement. For the bulk bounds we require their
+eigenvalues $x_i$ to lie in $[-1,1]$. This holds on the diagonal
+singular-coordinate subspace with one exterior mode. In a full
+matrix error model, extra coordinates in the spike row also have
+eigenvalue $z$ and must be included in the complement with that value.
+The general threshold below allows this.
+
+Write the exact output as $(s,b)$, with $s=g_*U_K(z)>0$,
+$b_i=g_i U_K(x_i)$. Alignment means signed cosine with the selected
+unit coordinate, not overlap with an unknown population vector.
+For $0<\beta<1$, set $a=\sqrt{\beta^{-2}-1}$. A cosine strictly
+above $\beta$ is equivalent to $\norm b_2<a s$. We count zero
+output as failure. If $m=\norm b_2^2$ is the bulk energy and $g_*=1$, a fixed
+cosine in $(0,1)$ requires $U_K(z)$ of order $\sqrt m$. The exact formula
+\[
+ U_K(z)=\sinh((K+1)\theta)/\sinh\theta
+\]
+gives $K=(\log m)/(2\theta)+O_\theta(1)$ for fixed $\theta$ as $m\to\infty$.
+For shrinking $\theta$ the relevant inverse is instead
+$\theta^{-1}\operatorname{arsinh}(c\sqrt m\sinh\theta)-1$
+for target amplitude $c\sqrt m$, before integer rounding.
+
+\subsection{Exact adversarial amplification}
+
+Take $K\ge1$. Use reverse recurrence with exact $B_{K+1}=0$,
+$B_K=g$, and allow independent additive residuals $e_j$:
+\[
+ B_j=2XB_{j+1}-B_{j+2}+e_j,\qquad j=K-1,\ldots,0 .
+\]
+Here $X$ denotes the diagonalized operator on coordinates. Substitution
+or induction gives
+\begin{equation}
+ B_0=U_K(X)g+\sum_{j=0}^{K-1} U_j(X)e_j .
+ \tag{2}
+\end{equation}
+General Clenshaw coefficients add prescribed terms at each stage
+and do not change the error transfer in (2). Perturbed initial data
+can be included as another $e_K$. For a scalar mode $x$ with
+$|e_j|\le r_j$, the exact worst error is
+$\sum_j r_j|U_j(x)|$, by choosing signs. Thus for $r_j=r$ the sharp
+uniform bulk bound is $rK(K+1)/2$, attained at one. At a fixed
+interior point it is at most $rK/\sqrt{1-x^2}$. On the exterior
+it is exactly $r\sum_{j<K}\sinh((j+1)\theta)/\sinh\theta$.
+These independent scalar maxima need not be simultaneously possible
+under a joint energy budget.
+
+\begin{theorem}[Exact joint alignment radius]
+Suppose $\norm{e_j}_2\le \eta d_j$ with fixed $d_j\ge0$, $d_0>0$,
+and a nonempty complement. Suppose $\norm b_2<a s$. Define
+\[
+ \begin{split}
+ D(v)&=\sum_{j=0}^{K-1}d_j
+ \sqrt{a^2U_j(z)^2+\sum_i v_i U_j(x_i)^2},\\
+ \eta_*&=\min_{\substack{v_i\ge0\\ \sum_i v_i=1}}
+ \frac{a s-\sum_i |b_i|\sqrt{v_i}}{D(v)} .
+ \end{split}
+\]
+Every allowed output has cosine strictly above $\beta$ if and only
+if $\eta<\eta_*$. For a residual contract $\eta=2^{-p}$ the exact
+minimum positive width is
+\[
+       p_*=\max(1,\floor{\log_2(1/\eta_*)}+1).
+\]
+If the original strict inequality fails there is no such width.
+\end{theorem}
+
+\begin{proof}
+Write the perturbed output as $(s',b')$. Its signed cone violation
+$\norm{b'}_2-a s'$ is the maximum of
+$w\tr b'-a s'$ over unit $w$. Maximizing jointly over $w$ and
+the compact stage balls, use (2). For fixed $w$ each residual is
+paired with the vector
+\[
+                (-a U_j(z), (w_i U_j(x_i))_i).
+\]
+Its norm times $\eta d_j$ is the support value, attained by a parallel
+residual. This vector is nonzero because $z>1$. The signs of $w_i$
+may be aligned with $b_i$ without changing the support terms.
+Writing $v_i=w_i^2$, the largest violation becomes
+\[
+ \max_v\left\{\sum_i |b_i|\sqrt{v_i}-a s+\eta D(v)\right\}.
+\]
+The denominator is positive. Compactness gives attainment, including
+failure at equality. Solving the strict inequality proves both claims.
+\end{proof}
+
+For a proposed $\eta$ the last maximization has a concave objective
+on a simplex. A feasible point certifies failure if its violation is
+nonnegative. A supporting tangent at a positive point gives an upper
+bound by maximizing the affine tangent at the vertices. In particular
+this formulation does not require sampling error directions.
+
+\paragraph{Abstract diagonal controls.}
+Here $g$ is free. With a single bulk coordinate $x=1$, $K=12$,
+$z=5/4$, $g_*=a=1$, $g_1=d_j=32$, the margin is $20665685/4096$
+and the denominator lies between $174838.69$ and $174838.70$.
+Integer square-root bounds certify $p_*=6$; the preceding width fails.
+
+Take instead $x_1=0,x_2=1,z=5/4$ with unit inputs, $a=d_j=1$.
+Write $v=v_1$, $v_2=1-v$, $N=s-|b_1|\sqrt v-|b_2|\sqrt{1-v}$.
+The two cases below use $b_i=g_iU_K(x_i)$ throughout.
+\begin{center}
+\small
+\begin{tabular}{cclll}
+$K$&$(b_1,b_2,s)$&$v^*$&$\eta_*$&contact\\\hline
+4 & $(1,5,341/16)$ & $.015687071553$ & $.738103626181$ & interior\\
+5 & $(0,6,1365/32)$ & $0$ & $.834868324824$ & face
+\end{tabular}
+\end{center}
+At four, $N>0$, $N''>0$, $D>0$, $D''\le0$ in the interior.
+Thus $N'D-ND'$ increases strictly between opposite infinite limits.
+At five, $U_5(0)=0$: $N$ increases strictly while every term of
+$D$ is nonincreasing since $U_j(0)^2\le(j+1)^2$. There is no
+interior minimum. Both radii give $p_*=1$.
+
+Here are details for certifying the displayed decimals. For candidate
+lower and upper radii $L,H$ separated by $10^{-24}$, test the
+violation $\eta D-N$. At $L$, majorize each radical $\sqrt{A+Bv}$
+by $(A+Bv+r^2)/(2r)$ with $r>0$ a rational approximation at a
+near optimizer (omit zero coefficients). Both endpoint values of
+the resulting line are negative. At $H$ downward-rounded radicals
+at one feasible point give positive violation. For degree four,
+enclose the derivative of $\eta D-N$ at both ends of a proposed
+$10^{-24}$ bracket for $v$, using $L\le\eta\le H$. Its signs are
+positive then negative, sufficient by strict concavity. All radical
+bounds use integer square roots at scale $10^{64}$. The certificate
+records the rational brackets. A separate 100-digit check constructs
+the extremizing residuals, checks every stage norm, then runs the
+original recurrence backwards from $g$ and tests cone equality to
+$10^{-90}$ before serialization.
+
+\paragraph{What is lost by separating extrema?}
+A sufficient test replaces $\min_v N(v)/D(v)$ by
+$\eta_{\rm sep}=(\min_v N(v))/(\max_v D(v))\le\eta_*$.
+Here $\min N=s-\sqrt{b_1^2+b_2^2}$ by Cauchy--Schwarz and
+$\max D=D(0)$ at both degrees. At five both extrema occur at
+zero, so the test is exact. At four $N$ is minimized at $1/26$,
+whereas $D$ decreases strictly. Thus
+$\eta_{\rm sep}=(341/16-\sqrt{26})/D(0)\simeq .736459$.
+Scaling all three input weights by $339/500$ with $a=d_j=1$
+scales both radii by that factor: only $N$ changes. The verifier
+bounds the scaled radii by rational intervals, giving
+\[
+       \eta_{\rm sep}\simeq .499319 < 1/2 < .500434 \simeq \eta_* .
+\]
+The separate test certifies two bits but not one; Theorem~2
+certifies one bit under the same stage budgets.
+
+\subsection{A near-edge law and its limits}
+
+Suppose now that all complementary modes are in the bulk, and that
+$d_j=d_0=d$ for every stage. Let $M=a s-\norm b_2>0$,
+$S=\sum_{j<K}U_j(z)$. Since $|U_j(x)|\le j+1\le U_j(z)$ in
+the bulk (use the geometric sum for the sine quotient), Theorem~2
+gives
+\begin{equation}
+ \frac{M}{d\sqrt{1+a^2}\,S}\le\eta_*\le \frac{M}{daS}.
+ \tag{3}
+\end{equation}
+The right bound uses a maximizer of $\sum |b_i|\sqrt{v_i}$.
+A finite geometric sum yields
+\[
+ \frac{S}{U_K(z)}
+ =\frac{\sinh(K\theta/2)}
+ {2\sinh(\theta/2)\cosh((K+1)\theta/2)}.
+\]
+For $0<\theta\le1$ this is of order $\min(K,1/\theta)$:
+if $K\theta\le1$, use bounded ratios $\sinh x/x$ on $[0,1]$;
+otherwise the quotient of the numerator and the cosh factor is
+bounded above and below by positive constants. For fixed $a>0$,
+$K\theta\to\infty$ and $0<\theta\le1$, Theorem~2 gives the sharper equivalent
+\[
+                   \eta_*=(1+o(1))M/(daS).
+\]
+Indeed, uniformly in $v$, the excess of $D(v)$ over $daS$ is at most
+$dK(K+1)/2$. Its relative size tends to zero since
+$S$ grows at least as a constant times $\exp(K\theta)/\theta^2$
+in this regime. The margin may vary with $K$.
+
+For fixed $a>0$, $0<\theta\le1$, take $g_*=1$, $d=\sqrt m>0$
+and suppose $M/U_K(z)$ is bounded above and away from zero.
+By (3) and the sum estimate, $1/\eta_*$ is then of order
+$\sqrt m\min(K,1/\theta)$. Theorem~2 gives
+\[
+ p_*=\max\{1,\tfrac12\log_2 m+\log_2\min(K,1/\theta)\}+O(1).
+\]
+The floor at one matters: for a single bulk mode $x_1=1$ with
+$g_1=2^{-K}/(K+1)$, $a=1$ and $z=5/4$, we have $m=4^{-K}$
+and $M/U_K(z)\to1$. Then $\eta_*$ grows like $2^K$ and
+$p_*=1$ eventually.
+The BBP transition \cite{bbp} concerns the random spectral edge;
+low-degree random approximation thresholds such as \cite{zhang}
+concern a different experiment. An aspect ratio alone supplies
+neither a realized spectral gap nor a lower bound on the margin.
+For instance, in a diagonal two-mode observation with entries
+$1$ and $1+2^{-p-1}$, both entries round to one. Interchanging the
+entries interchanges the desired spike. No deterministic algorithm
+on that observation can have cosine strictly above $1/\sqrt2$ with
+both orthogonal targets. This is a data obstruction before filtering.
+
+\subsection{Connecting residuals to arithmetic}
+
+Equation (2) is also a way to audit an actual execution, in the
+tradition of Clenshaw rounding analyses \cite{barrio}. For a fixed
+stored diagonal $x$ and two successive computed states $v,w$, form
+$R(R(2xv)-w)$, with the inner expression rounded once. With no
+range exceptions and normal results, its residual relative to
+$2xv-w$ has magnitude at most
+\[
+         \mu\big((2+\mu)|2xv|+|w|\big),\qquad \mu=u/2.
+\]
+This follows by expanding both relative errors. Taking vector norms
+gives admissible stage radii from the computed states. For a dense
+matrix product one must bound the product residual separately, or
+compute $e_j$ in higher precision. If $X$ is itself rounded to
+$\widehat X$, include $2(\widehat X-X)B_{j+1}$ as well. These
+radii usually vary with stage and precision. Theorem~2 then gives
+a sufficient test using the resulting balls; attainable deterministic
+rounding directions need not fill those balls.
+
+\subsection{A sharp edge order for an actual rounded recurrence}
+
+The first-kind recurrence has a mixed stability analysis
+\cite{smok}. Here we study the second kind and use absolute error
+at the bulk peak to avoid division by zeros.
+The ball model need not be tight for round-to-nearest. We can,
+however, obtain matching orders for a scalar graph with an input
+cast. This also separates sensitivity of the argument from the
+effect of a fixed absolute injection at every stage.
+
+\begin{proposition}[Positive majorant and input witnesses]
+Let $y=R(x)$ and compute $\widehat U_{-1}=0,\widehat U_0=1$,
+$\widehat U_j=R(R(2y\widehat U_{j-1})-\widehat U_{j-2})$.
+Assume normal-range relative error bounds for the two operations,
+with exact zero allowed. Define
+\[
+ w=\max(1,|x|),\quad h=w+|x-y|+
+          \tfrac{\mu}{2}((4+2\mu)|y|+1),\qquad
+ D_K(w)=U_K'(w)/U_K(w).
+\]
+Then
+\[
+ \frac{|\widehat U_K-U_K(x)|}{U_K(w)}
+ \le \frac{U_K(h)}{U_K(w)}-1
+ \le \exp((h-w)D_K(w))-1 .
+\]
+In the bulk this gives $O(\mu K^2)$ error relative to the peak
+$K+1$ when $|x-y|\le\mu$ and $\mu K^2\le1$.
+For $\mu K^2\le1$ this order is attained at $x=1-\mu/2$
+if $K+1\le 2^{p+1}$ and the required integers fit in range.
+Outside, for a representable $1\le z_0<2$ the two arguments
+$z_0,z_0+\mu/2$ force any method seeing just the cast to have
+worst relative error at least
+\[
+       \frac{(\mu/2)D_K(z_0)}{2+(\mu/2)D_K(z_0)}
+\]
+on that pair. The lower and upper orders agree on that pair for
+$\mu D_K(z_0)\le1$ under the normal-range assumptions on the two
+operations, without the bulk witness's integer-exactness condition.
+\end{proposition}
+
+\begin{proof}
+Use (2) forward in degree. If the earlier states are bounded by
+$U_i(h)$, the local perturbation at degree $j$ relative to the
+recurrence with argument $x$ is at most
+$2(h-w)U_{j-1}(h)$, by the two-rounding inequality and
+$U_{j-2}(h)\le U_{j-1}(h)$. Since $|U_i(x)|\le U_i(w)$, the resulting
+error is bounded by
+\[
+ 2(h-w)\sum_{j=1}^K U_{K-j}(w)U_{j-1}(h)=U_K(h)-U_K(w).
+\]
+The equality is (2) applied to the difference of two exact
+recurrences. It also closes the induction on the state bounds.
+The sine formula places all $K$ roots $\xi_i$ in $(-1,1)$, so
+$D_K(w)=\sum_i(w-\xi_i)^{-1}$ is decreasing. Integration gives
+the exponential bound. Differentiating the recurrence at one gives
+$D_K(1)=K(K+2)/3$ by induction. For $w=\cosh\theta>1$,
+\[
+ D_K(w)=\frac{(K+1)\coth((K+1)\theta)-\coth\theta}{\sinh\theta}.
+\]
+Thus a fixed exterior point has linear, rather than quadratic,
+sensitivity in $K$.
+
+At $x=1-\mu/2$ the midpoint casts to one, and the integer
+recurrence returns exactly $K+1$ under the stated conditions.
+With $\delta=\mu/2$, if $\mu K^2\le1$ we have
+$\delta D_K(1)\le1/2$. Each $\delta/(1-\xi_i)$ is then at most
+$1/2$, so
+\[
+ 1-\frac{U_K(1-\delta)}{K+1}
+ =1-\prod_i(1-\delta/(1-\xi_i))
+ \ge 1-\exp(-\delta D_K(1))\ge \delta D_K(1)/2 .
+\]
+For the exterior pair both inputs cast to $z_0$. The ratio of
+their exact responses is a product of $1+\delta/(z_0-\xi_i)$,
+hence at least $1+\delta D_K(z_0)$. A common answer for two
+positive values $A<B$ has maximum relative error at least
+$(B-A)/(A+B)$ by the triangle inequality. Finally $h-w=O(\mu)$
+on the pair and $D_K$ decreases, proving the order comparison.
+\end{proof}
+
+\paragraph{Comparison at the endpoint.}
+The absolute order $\mu K^3$ itself is familiar. For the single
+term $U_K(1)$, Mezzarobba \cite[Sec.~9]{mez} gives a leading
+bound $(K+1)(K+2)(K+3)\mu/6$ in a local rounding model and
+compares the leading large-$K$ coefficient $1/6$ with $4/3$
+from the more general Barrio bound \cite[Thm.~6]{barrio}.
+We make no improvement claim for these constants. At exactly one
+our specified binary graph can have zero error. Just half a downward
+spacing away the same graph incurs at least
+$(K+1)\mu K(K+2)/12$ under the hypotheses above. The argument
+cast, the exterior pair and the finite-$\mu$ majorant are essential
+to this comparison; the first-kind mixed result \cite{smok} has a
+different target.
+
+For independent scalar evaluations with exact final multiplication
+by $g_i$, let $E_i=|g_i|(U_K(h_i)-U_K(w_i))$ from this proposition.
+Then $\norm b_2+\norm{E_{\rm bulk}}_2<a(s-E_*)$ suffices for
+alignment, by the triangle inequality. A rounded final product needs
+its own error term. Unlike the exact norm-ball threshold this test
+has no necessity claim.
+
+\subsection{Range comparison with the monomial}
+
+As a range control take $\gamma=1$, $x=5/4$, so the unshifted
+eigenvalue is $9/2$. In each power run store the argument $y=R(x)$
+once and form $w=R(yv)$. Relative to $xv$ the residual is
+$(w-yv)+(y-x)v$. On E5M2, $9/2$ casts to 4; the first four local
+arithmetic errors vanish, while the input terms are
+$-1/2,-2,-8,-32$. At a test operand $v=5$ off this trajectory,
+$R((9/2)v)=24$ but $R(4v)=20$. Starting from one, the fifth
+update uses $v=256$ and both products round to 1024.
+At degree eight the exact values are
+\[
+       (9/2)^8=43046721/256,\qquad U_8(5/4)=87381/256.
+\]
+FP16 repeated multiplication traps, whereas the three-term filter
+returns $1365/4$. E4M3FN also traps on the power and returns 320 on
+the filter. Here the exact amplitude ratio grows exponentially in
+$K$, since $U_K(5/4)=(2^{K+1}-2^{-K-1})/(3/2)$.
+The required \emph{binade index} grows linearly, not exponentially.
+On the shifted variable, $(5/4)^K$ grows more slowly than $U_K(5/4)$;
+at degree 16 the FP16 power remains finite but the filter traps.
+At $x=1$ the monomial stays exactly one forever whereas $U_K(1)=K+1$.
+These comparisons concern range, not matched statistical accuracy.
+They exclude a universal exponential advantage in mantissa width.
+
+\section{When block exponents preserve an entire trace}
+
+Anderson \cite{anderson} studies safe BLAS scaling. Higham, Pranesh
+and Zounon \cite{hpz} equilibrate and scale for conversion to half
+precision in linear solves. Higham and Mary \cite{hm} analyze
+probabilistic error growth, a different issue from range.
+The question here is narrower than avoiding a zero or infinity.
+Can a specified block scaling reproduce, after decoding, \emph{every}
+rounded value of the same graph with unlimited exponent range?
+A normal-only check can reject valid traces by many powers of two.
+
+\subsection{A replay criterion}
+
+Let $R_\infty$ round with the same $p$ but unlimited exponents.
+Consider a fixed scalar straight-line graph with rounded input loads
+and operations $+,-,\times,/,\sqrt{\phantom a}$, defined throughout
+the reference execution. Let $y_i$ be its rounded reference values,
+including inputs and constants. A scale vector $s\in\Z^k$ assigns
+a power $h_i(s)$ to each node, here an integer affine form on
+admissible $s$. The intended stored value is $2^{-h_i(s)}y_i$.
+An input load scales the exact input before rounding. At an addition
+or subtraction the incoming powers must both equal the outgoing
+power; at products add powers, at quotients subtract them, and at
+roots halve an even input power. Explicit exact alignments and
+output conversions, if used, must have their own range checks. No
+data-dependent branch is allowed to change the graph.
+
+\begin{theorem}[Dyadic replay polyhedron]
+Let $F_{\max}$ be the largest finite number in the target lattice.
+Assume the gap-free binary grid below that maximum, with gradual
+underflow as in Section~1.2. A truncated last binade is allowed.
+A compatible scaling replays every reference node exactly if and only
+if, for every $y_i\ne0$,
+\begin{equation}
+ \ceil{\log_2(|y_i|/F_{\max})}\ \le\ h_i(s)\
+              \le\ v_2(y_i)-e_{\min}+p .
+ \tag{4}
+\end{equation}
+For a complete top binade the left bound is $h(y_i)-e_{\max}$.
+For a single shift with $h_i(s)=d_i s$, $d_i>0$, take the maximum
+of the lower bounds divided by $d_i$ and rounded up and the minimum
+of the upper bounds divided by $d_i$ and rounded down. All and only
+integers in this interval work. Zero-weight nodes must fit separately.
+\end{theorem}
+
+\begin{proof}
+Unlimited rounding commutes with binary scaling: adjacent candidates,
+their midpoints and the even choice scale together. We use the
+gap-free assumption here: there are no missing normal codes below
+$F_{\max}$ and all subnormal multiples of the minimum quantum occur.
+A nonzero
+unlimited-grid number $w$ belongs to the finite lattice precisely
+when $|w|\le F_{\max}$ and $w$ is a multiple of $2^{e_{\min}-p}$.
+Above the smallest normal the latter is automatic; below it this is
+exactly the subnormal grid. Applying this to $w=2^{-h_i(s)}y_i$
+gives (4), proving necessity.
+
+For sufficiency, suppose earlier nodes have the desired encodings.
+By compatibility the exact next result is the reference pre-rounding
+value multiplied by $2^{-h_i(s)}$. Its unlimited nearest choice is
+the desired encoding and is available by (4). Restricting the lattice
+cannot produce a closer point. In case of a tie, if the other
+unlimited neighbor is also available, spacing and parity agree
+on the common adjacent pair: normal powers of two have even
+significand since $p\ge1$, and below the smallest normal the
+finite spacing is too coarse for both neighbors to survive.
+Otherwise the desired point is the
+unique closer finite choice. At zero the exact reference pre-rounding
+value must be zero. The same argument covers inputs and initiates
+induction. Intersecting integer intervals gives the last assertion.
+\end{proof}
+
+Thus the extra rounding cost relative to the unlimited-exponent
+\emph{same graph} is exactly zero ulps on the feasible set.
+The criterion is a posteriori if only a trace is known. Bounds on
+binades and trailing bits can instead give conservative design
+constraints. Replacing $v_2(y_i)$ by $h(y_i)-p$ in the upper bound
+recovers the normal-only sufficient test. Subnormal replay need not
+avoid a hardware underflow flag for an inexact tiny operation.
+
+For E4M3FN the last value is 448, not 480. A load of 464 ties to
+448; 465 rounds to 480 on the unlimited grid and traps unscaled.
+A reference load of 480 has shifts $[1,14]$; loading 30 and 16
+with common shift $s$ and multiplying with shift $2s$ gives $[1,7]$.
+Both would incorrectly admit zero by just comparing binade indices.
+The verifier uses $-\floor{\log_2(F_{\max}/|y_i|)}$ with exact
+rationals. Its interval helper handles nonnegative integral slopes
+only, testing constants separately; all-zero traces impose no bound.
+
+\subsection{Gram contractions: a scalar cliff and a block obstruction}
+
+For $C=W\tr\diag(f)W$ write $W=2^s\widetilde W$ and
+$f=2^l\widetilde f$. A graph that multiplies two entries of $W$ first
+has weights $s,s,2s,2s+l$ through the weighted product and then
+$2s+l$ for its reduction. A different parenthesization needs its own
+intermediate inequalities. Keeping the output as a scale and a block
+is part of this representation. An ordinary output must additionally
+fit with scale zero.
+
+For $W=2^k$ a finite power of two, an ordinary square is exactly
+representable if and only if
+\[
+                 e_{\min}-p\le 2k\le e_{\max}.
+\]
+Indeed these are exactly the extreme representable powers. With
+$W=2^{k+1}(1/2)$ the mantissa square is $1/4$ for every input
+power; an external integer $2k+2$ stores the scale. This strictly
+expands the input domain up to the full power range, assuming
+$1/4$ is normal. For a real scalar whose rounded significand is
+normalized to $[1/2,1)$, its square likewise has no range problem
+on the listed formats. The exponent still has to be stored. There
+is no such general conclusion from one matrix norm.
+
+For example in FP64, $W=2^{520}$ gives a raw overflow, but
+$W=2^{-520}$ gives the \emph{exact nonzero subnormal} $2^{-1040}$.
+Either weighted result with $f=1/W$ is just $W$ in real arithmetic.
+For a single block $W=\diag(2^{520},2^{-D})$ consider the graph
+loading and squaring the two entries. From (4) its common shifts
+are exactly
+\[
+                9\le s\le 537-D,\qquad D\in\{520,540\}.
+\]
+In fact the large square requires $1040-2s\le1023$ and the small
+one requires $-2D-2s\ge-1074$; the loads are then safe. For $D=520$
+there are nine good shifts. Norm normalization chooses $s=521$ and
+loses the small square. For $D=540$ there is no common shift, even
+though both input entries are ordinary normals. Independent column
+scales repair this diagonal example. Dense off-diagonal terms would
+also require compatible reduction scales.
+
+Even perfect scaling cannot ensure one ulp of error relative to the
+\emph{exact} Gram result. Take columns $(1,1,1)\tr$ and
+$(1,\mu,-1)\tr$, $\mu=2^{-p-1}$, with unit weights. The sequential
+off-diagonal sum rounds $1+\mu$ to one, then subtracts one. The
+absolute error $\mu$ is $2^p$ spacings at the true answer, provided
+that spacing is normal or available. All seven lattices have that
+spacing here. Scaling that preserves the trace preserves this error.
+
+\subsection{Coupled roots, triangular solves and transport}
+
+For positive definite $A$ choose an even power $2s$ so that
+$A=2^{2s}\widetilde A$. Then $A^{1/2}=2^s\widetilde A^{1/2}$
+and $A^{-1/2}=2^{-s}\widetilde A^{-1/2}$. An even exponent may leave
+the normalized norm in $[1/4,1)$ instead of $[1/2,1)$.
+Consider the coupled Denman--Beavers step \cite{db,high97}
+\[
+        (Y,Z)\longmapsto ((Y+Z^{-1})/2,\ (Z+Y^{-1})/2)
+\]
+or the coupled update
+\[
+ (Y,Z)\longmapsto (YF(ZY),F(ZY)Z),\qquad
+ F(V)=\tfrac12(3I-V)\quad\hbox{or}\quad
+ (3I+V)(I+3V)^{-1}.
+\]
+The latter two are the coupled Newton--Schulz and Halley forms.
+On commuting positive scalar modes initialized with
+$(\widetilde A,I)$, $Y/Z$ is invariant; the positive square root
+of $ZY$ follows $N$ or $H_3$ where the multiplier is positive.
+For $0<x\le1$, both maps increase $x$ toward one by the identities
+in Section~3. This scalar proof does not justify a matrix stability
+claim for noncommuting perturbations.
+
+Give $Y,Z$ powers $s,-s$, respectively. Products $ZY$ and rational
+factors have power zero, inverses reverse powers, and the additions
+match. Thus finite replay follows from (4) on the actual factorization
+and solve, not just the formula containing an inverse. The reference
+initialization is $(2^s\widetilde A,2^{-s}I)$; rescaling a run
+started at $(A,I)$ would not preserve this trajectory. In Cholesky
+for $A$, each factor entry has power $s$: the diagonal subtraction
+has power $2s$, then a root halves it; the off-diagonal numerator
+has power $2s$ and division by a diagonal removes $s$. In
+$LX+XL\tr=C$ with coefficient power $l$ and right-hand power $c$,
+the unknown has power $c-l$. Each substitution in a triangular
+solve has matching powers. Neither pivot positivity nor conditioning
+is implied by these identities.
+
+For positive definite $A,B$, the unique positive definite solution
+of $TAT=B$ is
+\[
+ T(A,B)=A^{-1/2}(A^{1/2}BA^{1/2})^{1/2}A^{-1/2}.
+\]
+Indeed, squaring $A^{1/2}TA^{1/2}$ gives the middle argument and
+the positive root is unique. With input powers $2s,2l$, the inner
+argument has power $2s+2l$ and the transport has power $l-s$.
+This proves the scaling rule without a commutativity assumption.
+For a small control take $A=\diag(1,1/4)$ and
+\[
+ T=\begin{pmatrix}1&1/2\\1/2&1\end{pmatrix},\qquad
+ B=TAT=\begin{pmatrix}17/16&5/8\\5/8&1/2\end{pmatrix}.
+\]
+These inputs do not commute. The certificate checks the middle
+square and the reconstructed transport with rounded products.
+The FP8 products round $17/16$ to one; equality of rounded
+reconstructions alone would miss this input error.
+
+\section{Bit costs: a frontier rather than one crossover}
+
+Let an action consist of an operation graph, a precision, a specified
+cast on entry and an exit rule. Fix a finite menu and a step budget
+$J$. The entire state must include any precision tags, stored scales,
+history-dependent stopping data or workspace that can affect the
+future. An action that traps has no outgoing transition. Let the
+cost be a nonnegative vector $c$; for examples below it counts
+polynomial and rational work separately. A point dominates another
+if it is no larger in every component and strictly smaller in one.
+
+We use the standard dominance principle for additive costs.
+The examples below show what the rounded graphs contribute:
+reversals at fixed price and a shift constraint that changes
+the cheapest feasible word.
+
+\begin{theorem}[Finite schedule frontier]
+At a fixed stage and state keep only nondominated prefix costs, with
+one witnessing word per cost. Extend each retained label by each
+feasible action, adding its cost, and collect successful exits at
+all stages up to $J$. The nondominated exit labels are exactly the
+attainable Pareto frontier. With two components $(n,h)$ and a price
+$\rho>0$, the optimal cost is the lower envelope of $n+\rho h$
+over the frontier. If no exit is feasible, the frontier is empty,
+the optimum is $+\infty$ and no label attains it.
+For two fixed policies with finite first-hit times $T_N,T_H$ and
+respective stage costs $c_N,\rho c_H>0$, $H$ is strictly cheaper
+exactly when
+\[
+              \rho < \frac{T_N c_N}{T_H c_H}
+\]
+for positive hitting times. Even with equal base costs and on
+diagonal inputs of increasing condition number, the winning policy
+need not change only once.
+\end{theorem}
+
+\begin{proof}
+All continuations of a given state at a given stage are available
+to every prefix reaching it. The suffix cost is the same for each.
+A discarded prefix therefore cannot be necessary to attain a
+nondominated exit cost. Induct on the stage, then take the union of
+exits and prune once more. If an exit exists, the finite exit set
+has a minimizer for every positive linear price, and no dominated
+point can minimize it. This gives the envelope and the comparison.
+It remains to show the repeated changes, for which we give an
+exact finite computation.
+
+Use $A=\diag(1,2^{-r})$, $\eps=1/128$ and BF16 throughout.
+The top entry stays one. On the other entry let $z=R(x^2)$ and use
+\[
+ N_R=R(xR(3/2-R(z/2))),\qquad
+ H_R=R\left(\frac{R(xR(3+z))}{R(1+R(3z))}\right).
+\]
+Stop after the first step with $|1-x|\le\eps$. Here is the complete
+comparison through $r=6$ with $\rho=9/4$ and $c_N=c_H=1$:
+\begin{center}
+\begin{tabular}{c|rrrrrr}
+$r$&1&2&3&4&5&6\\\hline
+$T_N$&4&6&7&9&11&12\\
+$T_H$&2&3&3&4&5&5\\
+$4T_N-9T_H$&$-2$&$-3$&1&0&$-1$&3
+\end{tabular}
+\end{center}
+For clarity, each table entry is reproducible by the following
+integer procedure. Start the set of visited dyadics empty. While
+$x$ is unseen, insert it, perform the indicated step and return the
+set size upon success. Repetition without success returns infinity.
+For each nonzero exact rational result $w$ use spacing
+$D=2^{\max(-126,\floor{\log_2|w|})-7}$, divide $|w|$ by $D$ and
+round the quotient to the nearer integer, choosing even on equality;
+restore sign and multiply by $D$. None of these six runs traps.
+The signs at $r=2,3,5,6$ alternate strictly, which suffices.
+\end{proof}
+
+\paragraph{Unrounded control.}
+The same experiment over the reals gives
+$T_N=(4,6,8,9,11,13)$, $T_H=(2,3,3,4,5,5)$ and differences
+$(-2,-3,5,0,-1,7)$. Both maps are increasing on $[0,1]$
+(the derivatives are $3(1-x^2)/2$ and $3(1-x^2)^2/(1+3x^2)^2$).
+Propagate both endpoints outwards on the $2^{-160}$ grid;
+the upper endpoint is below $127/128$ at each earlier step and
+the lower endpoint reaches it at each reported time. Integer
+stopping alone therefore explains the alternation. BF16 changes
+two counts, not the order of the strict winners.
+
+\subsection{A mixed example and what it costs}
+
+For a worked model suppress a common $\operatorname{MM}(n)$ factor,
+take $M(p)=(p+1)^2$ and allow an E4M3FN or BF16 cast before each
+$N_R$ or $H_R$ step. Charge $(M(p),0)$ or $(0,M(p))$, respectively.
+This is an explicit arithmetic proxy: the ratio of solve to multiply
+cost is a parameter. Conversions are free in this example. An actual
+bit model must also price accumulation, exponent arithmetic, solves,
+range testing and data movement if relevant.
+
+At $r=3$, with the same target and $J=10$, the entire frontier is
+\begin{center}
+\begin{tabular}{rrl}
+\hline
+$n$&$h$&witness (subscript is format)\\\hline
+0&48&$H_4^3$\\
+32&32&$H_4 N_4^2 H_4$\\
+64&16&$H_4 N_4^4$\\
+160&0&$N_4^6 N_B$\\\hline
+\end{tabular}
+\end{center}
+Words run from left to right, $4$ denotes E4M3FN and $B$ denotes
+BF16. At $\rho=2$ the first three tie, and at $\rho=6$ the last two
+tie. Between these prices the third wins; outside them the first
+or last wins. Thus a nondominated policy need not be uniquely optimal
+for any price. The verifier cross-checks the pruning algorithm by
+full word enumeration for $J=5$ at three inputs; the ten-step
+calculation uses pruning.
+
+\begin{figure}[ht]
+\centering\small
+\setlength{\unitlength}{1pt}
+\begin{picture}(260,92)(-22,-12)
+\put(0,0){\vector(1,0){215}}
+\put(0,0){\vector(0,1){76}}
+\put(220,-2){$n$}
+\put(-12,71){$h$}
+\put(0,60){\line(2,-1){80}}
+\put(80,20){\line(6,-1){120}}
+\put(0,60){\circle*{4}}
+\put(40,40){\circle*{4}}
+\put(80,20){\circle*{4}}
+\put(200,0){\circle*{4}}
+\put(6,60){$(0,48)$}
+\put(45,41){$(32,32)$}
+\put(85,23){$(64,16)$}
+\put(159,12){$(160,0)$}
+\end{picture}
+\caption{Mixed frontier at $r=3$. Segments indicate price ties;
+only dots are attainable frontier points. The middle dot on the
+first segment has no interval of strict optimality.}
+\end{figure}
+
+Even without changing graphs, first success need not be monotone
+in precision. At $r=3$ with binary32 exponent limits, varying
+$p=1,\ldots,6$ gives $T_N=\infty,6,\infty,7,\infty,7$.
+The minimum successful width here is two; demanding success at
+all higher widths is a different specification. Under a fixed
+deterministic autonomous policy, a repeated complete state without
+success proves that policy will never succeed. For a menu one must
+instead rule out every reachable alternative within the budget.
+For example, from $1/8$ six $N_4$ steps reach $15/16$, a fixed
+point of $N_4$ outside tolerance. One $N_B$ step there gives
+$255/256$, within tolerance. This finite search cannot decide
+the infinite real-precision limit.
+The fixed quintic trap is an example where an analytic obstruction
+persists along an unbounded precision tail.
+
+\subsection{A hidden rotation through a dense Gram graph}
+
+Here we use the \emph{same} inputs and spectral loss for observation,
+replay and price. Extra information can reduce the arithmetic cost
+yet shrink the range of shifts. We specify a decoder since an
+unrestricted estimator could simply return the center of Theorem~1.
+
+\paragraph{Observations and output class.}
+Fix $(p,r,b)=(7,6,10)$, $t=1/64$, $d=1/512$, and consider the
+pair $y=\pm d$. With $q=2$ this is a full fiber of Theorem~1:
+both varying entries round to $1/2$ and $j=\pm2$ agree modulo four.
+With $q=3$ they separate. Use $\widehat y=0$ in the first case
+and $\widehat y=y$ in the second. Let $W$ be the orthogonal
+matrix $X(1,1,1)$ defined by
+\[
+ X(a,u,v)=\tfrac12
+ \begin{pmatrix}
+ a&a&v&u\\
+ a&a&-v&-u\\
+ a&-a&u&-v\\
+ a&-a&-u&v
+ \end{pmatrix}
+ =W\diag\left(aI_2,\begin{pmatrix}x&-w\\w&x\end{pmatrix}\right),
+\]
+where $x=(u+v)/2$ and $w=(v-u)/2$. Indeed multiplying the leading block of $A_y$ on the left by
+$W\diag(P,I_2)B\tr$ and on the right by $B$ gives
+$X(1,t-y,t+y)$. Initialize the graph with $X(1,t-\widehat y,t+\widehat y)$,
+not a rounded change of basis. These are exact BF16 entries synthesized
+from the observation and known family. Return only a graph iterate
+in this basis, with fifth polar entry one. Undoing the orthogonal
+maps is part of the mathematical interpretation, not a floating-point
+kernel. Charge spectral distance to the \emph{original} polar factor.
+For the positive sign it equals
+\[
+ \max\left\{|a-1|,\sqrt{1+x^2+w^2-2(8x+w)/\sqrt{65}}\right\}. \tag{5}
+\]
+For the negative sign replace $w$ in the linear term by $-w$.
+Swapping $u,v$ commutes with the graph below. Thus when $q=3$
+the same word works for either decoded sign; when $q=2$, $w=0$
+throughout and (5) already measures both errors.
+
+\paragraph{Arithmetic contract.}
+Write $X$ for the stored block and $G$ for its rounded Gram matrix.
+For every entry of $G$, round all four products of column entries,
+round the sums of pairs $(1,2)$ and $(3,4)$, then round their sum.
+In this subgraph alone, load $2^{-s}X$, using the same integer
+$0\le s\le63$ at all stages. Require replay of \emph{all} nodes
+relative to the unlimited-exponent graph at zero shift; decode
+$G$ by $2^{2s}$ exactly before further use. This constraint models
+a required block interface, not optimization over arbitrary inexact
+scalings. The other operations are unscaled BF16.
+
+The off-diagonal dots cancel exactly at zero shift. Products
+involving the first two and last two columns cancel within pairs;
+for columns 1 and 2, or 3 and 4, the two pair sums are opposites.
+The two diagonal values within each group coincide. Hence the
+remaining matrix products and diagonal solves act on each entry
+$e$ in a column with the corresponding $z=G_{ii}$. Use the formulas
+for $N_R,H_R$ in Theorem~4 or $Q_R$ in (1), replacing the explicit
+$x$ by $e$ but using this $z$ instead of $R(e^2)$. For example the
+last two columns share the same Gram value even when $u\ne v$.
+Oddness preserves the displayed pattern. This is a dense four-term
+reduction with a structured diagonal result, not general SVD calculus
+in rounded arithmetic.
+
+\paragraph{Budget.}
+Allow at most six updates, with costs $(4,0),(0,4),(8,0)$ for
+$N,H,Q$ respectively; use $n+\rho h$ as in Theorem~4. These
+fixed-width BitOps units give a second polynomial product a
+premium; they are specified prices, not instruction counts.
+One possible storage charge is $\lambda(32+q+6+256)$ for
+$\lambda\ge0$: two BF16 observations, the residue, a six-bit shift
+(the doubled power is derived), and the sixteen-word output.
+Constants, schedule selection, the common workspace, exact scale
+changes and interpretation in the original basis are unpriced.
+Keep this charge separate when comparing different $q$.
+
+\begin{proposition}[Joint spectral exit and shift frontier]
+For the above decoder and graph, the minimum arithmetic prices at
+$\rho=9/4$ for loss at most $\eps$ are as follows. Dashes indicate
+infeasibility, and letters are in execution order.
+\begin{center}
+\small
+\begin{tabular}{cccll}
+\hline
+$q$&$\eps$&shift $s$&minimum&witness\\\hline
+2&$1/8$&$0$--$58$&36&$NQNQQN$\\
+2&$1/8$&59&37&$HQNNQN$\\
+2&$1/8$&$60$--$63$&---&---\\
+2&$1/64$&all&---&---\\
+3&$1/8$&$0$--$56$&32&$NQNQQ$\\
+3&$1/64$&$0$--$56$&36&$QNQQNN$\\
+3&either&$57$--$63$&---&---\\\hline
+\end{tabular}
+\end{center}
+In particular, at tolerance $1/8$ and $s\le56$, buying the third
+bit is strictly cheaper with the stated storage charge exactly
+when $\lambda<4$.
+\end{proposition}
+
+\begin{proof}
+The radius $1/\sqrt{65}$ rules out $1/64$ for $q=2$ even without
+the graph. At the first Gram, the smallest valuation of a rounded
+product is $-14$ for $q=2$ and $-20$ for $q=3$: the small column
+magnitudes are respectively $1/128$ and $7/1024,9/1024$.
+All these first products are exact. Pair and final sums cannot
+lower that minimum. The upper endpoint in (4) for weight two is
+therefore $\floor{(133-14)/2}=59$ or $\floor{(133-20)/2}=56$;
+the loads allow both endpoints. A normal-only test on the first
+$q=2$ product would stop at 56.
+
+For completeness here is the finite certificate of optimality.
+For each prefix retain $(a,u,v)$, costs and the running minimum
+$S$ of the upper shift endpoints, initially 63. Every unscaled Gram
+node here is normal or zero, so its lower bound is nonpositive.
+At each prefix evaluate all 16 dots and update $S$ by taking the
+minimum of $\floor{(v_2(y_i)+133)/d_i}$ over nonzero loads
+($d_i=1$), products and sums ($d_i=2$). Extend by each letter
+and test (5) exactly. Since $\eps<1$, we have
+$1+x^2+w^2-\eps^2>0$. Thus, checking the sign before squaring,
+we require $|a-1|\le\eps$ and
+\[
+ m=2(8x+w)\ge0,\qquad
+ 65(1+x^2+w^2-\eps^2)^2\le m^2 .
+\]
+Stop at first success or depth six. This visits at most
+$1+3+\cdots+3^6=1093$ prefixes per case, including the empty
+word. By Theorem~3 all shifts through $S$ and only those shifts
+replay this prefix. No continuation can improve both the price
+and the available shifts after success. By Theorem~4 one may discard
+exits dominated in $(n,h,-S)$. The complete remaining lists follow;
+each column is a triple $(n,h,S)$.
+\begin{center}
+\small
+\begin{tabular}{ccc}
+\hline
+$(2,1/8)$&$(3,1/8)$&$(3,1/64)$\\\hline
+$(0,20,59)$&$(0,20,56)$&$(0,20,56)$\\
+$(8,16,59)$&$(4,16,56)$&$(8,16,56)$\\
+$(12,12,59)$&$(8,12,56)$&$(12,12,56)$\\
+$(20,8,59)$&$(16,8,56)$&$(20,8,56)$\\
+$(28,4,59)$&$(24,4,56)$&$(28,4,56)$\\
+$(36,0,58)$&$(32,0,56)$&$(36,0,56)$\\\hline
+\end{tabular}
+\end{center}
+The arithmetic optimum changes even when the initial Gram fits.
+With two bits, the first $N$ of $NQNQQN$ gives $u=v=3/128$.
+The next Gram includes $(3/256)^2=9\cdot2^{-16}$, so its upper
+endpoint is only $\floor{(133-16)/2}=58$. The competing word
+$HQNNQN$ keeps every required valuation high enough for 59.
+The verifier also recomputes each surviving word's scaled dots
+directly at $S$ and $S+1$, including the cancelled products.
+Minimizing the stated price gives the table.
+\end{proof}
+
+\paragraph{Transient versus tail on the same block.}
+For $q=2$ and $s=0$, the two column groups evolve as the scalar
+split graph from 1 and $1/64$: each square is divided by four
+and then doubled twice. The verifier checks this equality against
+every dense update to the first repeat, not by assuming equivariance.
+In BF16 the fifth state has $(a,x)=(11/16,55/64)$, so (5) gives
+$5/16$. From step 11 both coordinates alternate together between
+$11/16$ and $71/64$; even at the latter state (5) exceeds $1/8$.
+On changing only the working graph to FP16 the fifth state is
+$(45/64,465/512)$, with entry 10 and period four. The BF16 pair
+is not an FP16 cycle claim. The construction relies on exact
+cancellations, a prescribed decoder and paired reduction; a different
+accumulator or basis can change the result.
+
+\section{Reproducibility and limitations}
+
+The accompanying verifier uses exact rational operations and rounds
+only at named nodes. For square root, it finds the lower integer
+candidate using an integer square root after scaling, then compares
+the radicand with the squared midpoint. It checks all positive
+adjacent FP8 midpoints, sign round trips, subnormal ties, the last
+finite numbers and overflow traps. SymPy checks algebraic identities;
+100-decimal-digit calculations independently check angles, transfer
+sums, quadrature, cone contact and scalar root and Halley identities.
+Decimal summaries are rounded for serialization. The interval trap,
+encoding enumeration and integer comparisons do not depend on
+decimal tolerances.
+
+The archive contains \texttt{paper.tex}, \texttt{paper.pdf},
+\texttt{verify\_t10.py} and \texttt{t10\_certificate.json}.
+Use Python 3.10 or later with SymPy and mpmath (tested with
+3.13.5, 1.14.0 and 1.3.0 respectively). After extraction, run
+\texttt{python verify\_t10.py --check} before any regeneration;
+\texttt{--check-numeric} recomputes only the numerical object.
+The full check binds the verifier and ASCII source, normalizing
+only the balanced author argument, even across lines. Trailing
+tokens remain bound. The parser assumes one literal author field
+at line start with standard escaping and comments. It is not a
+TeX interpreter. The PDF is a reading copy outside this binding.
+The \texttt{--write} mode replaces the certificate. These modes
+share code and are not independent validations. Hashes detect
+changes relative to a trusted copy, not replacement of all files.
+
+The input experiment is structured, not a minimax theorem over
+all dense matrices. The two-channel minimax criterion and the
+trace divisibility test are finite constructions; no asymptotic
+tensor comparison is claimed. A dense solver would require its own
+factorization, precision and residual model. A probabilistic edge
+theorem would additionally need a growing-degree spectral law and
+control of spike overlap and input error. The cost frontier establishes
+an obstruction to a single crossover even before measuring hardware.
+These distinctions are essential if precision recommendations are to
+be falsifiable.
+
+\clearpage
+\begin{thebibliography}{99}
+\small
+\setlength{\itemsep}{2pt}
+\setlength{\parsep}{0pt}
+\bibitem{alp}
+L. Alp\"oge, Anonymous, and Claude,
+\emph{project-zeros}, Lean sources, December 2026.
+Archive maintained by A. V. Sutherland,
+\texttt{math.mit.edu/\string~drew/alpoge-anon-claude/}.
+For the preorder comparison see \cite{eto}.
+
+\bibitem{pe}
+N. Amsel, D. Persson, C. Musco, and R. Gower,
+The Polar Express: Optimal matrix sign methods and their application
+to the Muon algorithm, arXiv:2505.16932, 2025.
+
+\bibitem{anderson}
+E. Anderson, Algorithm 978: Safe scaling in the Level 1 BLAS,
+\emph{ACM Trans. Math. Software}, 44(1), 12:1--12:28 (2017), DOI: 10.1145/3061665.
+
+\bibitem{bbp}
+J. Baik, G. Ben Arous, and S. P\'ech\'e, Phase transition of the
+largest eigenvalue for nonnull complex sample covariance matrices,
+\emph{Ann. Probab.}, 33 (2005), 1643--1697.
+
+\bibitem{bgks}
+J. Banks, J. Garza-Vargas, A. Kulkarni, and N. Srivastava,
+Pseudospectral shattering, the sign function, and diagonalization
+in nearly matrix multiplication time, \emph{Found. Comput. Math.},
+23 (2023), 1959--2047. Published online 2022.
+
+\bibitem{barrio}
+R. Barrio, Rounding error bounds for the Clenshaw and Forsythe
+algorithms for the evaluation of orthogonal polynomial series,
+\emph{J. Comput. Appl. Math.}, 138 (2002), 185--204.
+
+\bibitem{bw}
+R. Bhatia, T. Jain, and Y. Lim, On the Bures--Wasserstein distance
+between positive definite matrices, \emph{Expo. Math.},
+37 (2019), 165--191.
+
+\bibitem{cc}
+J. Chen and E. Chow, A stable scaling of Newton--Schulz for
+improving the sign function computation of a Hermitian matrix,
+Argonne preprint ANL/MCS-P5059-0114, 2014.
+
+\bibitem{db}
+E. D. Denman and A. N. Beavers, Jr., The matrix sign function
+and computations in systems, \emph{Appl. Math. Comput.},
+2 (1976), 63--94.
+
+\bibitem{eto}
+T. Eto, The integers we thought we knew: Arithmetic tensor geometry
+through the proofs of Alp\"oge and OpenAI, arXiv:2612.39031, 2026,
+Section 4.
+
+\bibitem{shampoo}
+V. Gupta, T. Koren, and Y. Singer, Shampoo: Preconditioned stochastic
+tensor optimization, \emph{Proc. ICML}, PMLR 80 (2018), 1842--1850.
+
+\bibitem{high86}
+N. J. Higham, Computing the polar decomposition---with applications,
+\emph{SIAM J. Sci. Stat. Comput.}, 7 (1986), 1160--1174.
+
+\bibitem{high97}
+N. J. Higham, Stable iterations for the matrix square root,
+\emph{Numer. Algorithms}, 15 (1997), 227--242.
+
+\bibitem{high08}
+N. J. Higham, \emph{Functions of Matrices: Theory and Computation},
+SIAM, Philadelphia, 2008.
+
+\bibitem{hm}
+N. J. Higham and T. Mary, A new approach to probabilistic rounding
+error analysis, \emph{SIAM J. Sci. Comput.}, 41(5) (2019),
+A2815--A2835. DOI: 10.1137/18M1226312.
+
+\bibitem{hpz}
+N. J. Higham, S. Pranesh, and M. Zounon, Squeezing a matrix into
+half precision, with an application to solving linear systems,
+\emph{SIAM J. Sci. Comput.}, 41(4) (2019), A2536--A2551.
+DOI: 10.1137/18M1229511.
+
+\bibitem{muon}
+K. Jordan, Muon: An optimizer for hidden layers in neural networks,
+December 8, 2024, \texttt{kellerjordan.github.io/posts/muon/}.
+
+\bibitem{li}
+R.-C. Li, New perturbation bounds for the unitary polar factor,
+\emph{SIAM J. Matrix Anal. Appl.}, 16 (1995), 327--332.
+
+\bibitem{mp}
+V. A. Marchenko and L. A. Pastur, Distribution of eigenvalues for
+some sets of random matrices, \emph{Math. USSR-Sb.}, 1 (1967), 457--483.
+
+\bibitem{mez}
+M. Mezzarobba, Rounding error analysis of linear recurrences using
+generating series, \emph{Electron. Trans. Numer. Anal.}, 58 (2023),
+196--227. DOI: 10.1553/etna\_vol58s196.
+
+\bibitem{fp8}
+P. Micikevicius et al., FP8 formats for deep learning,
+arXiv:2209.05433, 2022.
+
+\bibitem{nbg}
+Y. Nakatsukasa, Z. Bai, and F. Gygi, Optimizing Halley's iteration
+for computing the matrix polar decomposition,
+\emph{SIAM J. Matrix Anal. Appl.}, 31 (2010), 2700--2720.
+
+\bibitem{nf}
+Y. Nakatsukasa and R. W. Freund, Computing fundamental matrix
+decompositions accurately via the matrix sign function in two
+iterations: The power of Zolotarev's functions,
+\emph{SIAM Rev.}, 58 (2016), 461--493.
+
+\bibitem{nh}
+Y. Nakatsukasa and N. J. Higham, Backward stability of iterations
+for computing the polar decomposition,
+\emph{SIAM J. Matrix Anal. Appl.}, 33 (2012), 460--479.
+
+\bibitem{atg}
+OpenAI, \emph{Arithmetic tensor geometry}, OpenAI Math Release
+preprint, December 11, 2026 edition, \texttt{github.com/openai/math},
+preprints directory.
+
+\bibitem{shah}
+R. Shah, Fast Hermitian diagonalization with nearly optimal
+precision, arXiv:2408.09880, 2024.
+
+\bibitem{smok}
+Alicja Smoktunowicz, Agata Smoktunowicz, and E. Pawelec,
+The three-term recursion for Chebyshev polynomials is mixed
+forward-backward stable, \emph{Numer. Algorithms}, 69 (2015), 785--794.
+
+\bibitem{zhang}
+Y. Zhang, Eigenvalue and eigenvector approximation for random
+matrices using low-degree polynomials, arXiv:2609.28781, 2026.
+\end{thebibliography}
+\end{document}

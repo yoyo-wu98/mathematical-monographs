@@ -1,0 +1,1279 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1.05in,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs}
+\usepackage{lmodern}
+\newcommand{\byline}{Shuang (Yoyo) Wu\\Bank of China}
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\CV}{\operatorname{CVaR}}
+\newcommand{\sect}[1]{\clearpage\section{#1}}
+\newcommand{\key}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\proofend}{\hfill$\square$}
+\pagestyle{myheadings}
+\markright{\small Placed quotes and execution risk}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{3em}
+\raggedbottom
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\LARGE\bfseries When a Complete Hedge Does Not Fill:\\[3pt]
+Finite-State Placement, Tariff Uncertainty\\[3pt]
+and Inventory Risk on Displayed Books\par}
+\bigskip
+{\large\byline\par}
+\end{center}
+\begin{abstract}
+A profitable portfolio at posted prices can lose money when one
+of its legs disappears. We separate two tests: a rational certificate
+of guaranteed cash under reservation, and a simulation of orders
+without reservation. For competing clusters with uncertain charges,
+we reduce worst regret against a fully informed optimizer to two
+tariff endpoints per cluster. Sorted complete hedges match the
+linear program on all 48 union books. We characterize when mixtures
+of binary covers suffice. On a separate 96-book cycle grid they
+fall short in 21 cases, all odd cycles. Adding the half-cycle
+direction closes every gap. Midpoint lookup ties geometric billing.
+
+On simpler books the placement program is redundant. In 1,024
+synthetic episodes a prefix-trained distribution of joint removals
+earns 22.59440 against 22.19585 for the allowance-based joint rule,
+with smaller drawdown. Instant delivery reverses the cash ranking.
+We then freeze both policies and change the generator. With persistent
+withdrawals, a delayed exit and finite reverse depth, both lose money.
+Holding residuals to settlement breaks the old drawdown bound.
+Reserving for that failure changes which markets can be entered.
+These are computational experiments under specified contracts,
+not estimates of market profitability.
+\end{abstract}
+
+\key{Reading the comparisons}
+The primary execution contrast is net cash, joint minus empirical
+prefix, at matched limits. Higher ratios, lower drawdown and higher
+volume answer different questions. Placement is evaluated separately
+on worst-state cash, never added to the execution totals. All results
+are offline. No account, trading interface or price forecast is used.
+
+\sect{What can be certified before sending a leg?}
+Suppose three outcomes form a partition. The three asks sum to 0.97,
+but after one leg fills another book disappears. The logical identity
+that the three payoffs sum to one remains true. The trader no longer
+owns that payoff. Replacing this missing leg with its last displayed
+price would build the conclusion into the accounting.
+
+We separate three questions. First, if the displayed size were reserved,
+would any portfolio make strictly positive cash in every admissible
+state? Second, given an execution contract and a specified risk budget,
+how much of the package should be requested? Third, if completion is
+random, which costs must be recovered by the units that actually
+complete? The answers have different quantifiers. We call only the
+first a sure gain, and only conditional on the reservation.
+
+\key{Prior work and scope}
+Kroer and coauthors [2] project combinatorial market prices onto a
+marginal polytope using a conditional-gradient method and an integer
+oracle. Here the decision maker takes quotes, pays for depth, and can
+decline to trade. The implementation enumerates small state spaces;
+it does not implement a large-market separation oracle. The
+mean-width normalization follows the flat diagonal law in [1].
+We adopt it as a transparent tariff and test its consequences. No
+identity between market prices and arithmetic tensor invariants is
+required.
+
+Settlement latency can limit arbitrage even without a displayed
+spread constraint [3]. We model pre-funded venues and submission delays.
+Ledger finality, counterparty default and differences between collateral
+currencies are separate risks. State prices inside bid--ask spreads and
+superhedging are classical [5]. Here strict gain in every state is
+tested with finite capacity rents, without requiring full support.
+Complete sets and cross-market relations are studied empirically
+in [6,7]. We do not claim discovery of those trades.
+
+\key{What is compared}
+Unlike the market and limit order allocation in [8], our taker can
+decline the whole package. Box duality, marginal depth optimization
+and finite-scenario scoring are baselines. We ask when even the best
+mixture of equal-subset covers fails, how much a misspecified tariff costs
+under identical billing, and when residual inventory reverses the
+conclusion. The tensor here is a price array; it supplies no additional
+predictive signal.
+
+\sect{Placed quotes, settlement and the metric}
+Let $P\in\R_{\geq0}^{M\times K}$ be a nonnegative order-two tensor.
+Its first factor indexes venue and observation zone; its second indexes
+claims. Keep a mask for missing entries. Replicate the tensor by side
+and by depth level. A tradable column $j$ selects site $u_j$, claim
+$k_j$, sign $s_j\in\{1,-1\}$ (buy, sell), raw price $p_j$ and
+incremental capacity $b_j>0$. The timestamp belongs to the quote,
+not to the terminal event. All cash is converted to a common numeraire.
+
+For a finite set $\Omega$, let $H_{\omega k}$ be terminal cash.
+A partition has $H=I$ at unit payout. For $A\Rightarrow B$, retain
+only rows $(0,0),(0,1),(1,1)$. Multiple implications intersect their
+row restrictions. The marginal polytope is
+\[
+ {\cal M}=\{H^\top\pi:\pi\geq0,\ {\bf1}^\top\pi=1\}.
+\]
+A venue offering a different resolution rule needs its own column.
+Two tokens with the same name need not be duplicates.
+
+\key{A reference graph}
+For a declared reference size $q_0>0$, let each link have a positive
+symmetric cash charge per lot, for example
+\[
+ c_{uv}=a_{uv}\sqrt{\tau_{uv}}+F_{uv}
+       +\phi^{\rm route}_{uv}(q_0)/q_0+
+          \eta_{uv}(\Delta_u+\Delta_v).
+\]
+The terms represent a time reserve, funding or transfer fees, impact
+on a separate routing facility and an optional tick reserve. Use the
+shortest-path closure $d$. Link direction can instead be conservatively
+symmetrized by taking the worse direction; this changes the model.
+The last term is zero when ticket rounding is charged directly and no
+extra grid applies. Do not charge the same impact twice.
+
+The code computes $d$ by min-plus relaxation through each intermediate
+site. Positivity and connectivity make this a metric. Relative timezone
+does not by itself imply latency. In the experiment, quote age and
+arrival jitter enter separately. The graph is fixed at decision time;
+changing the reference size while solving the LP would change its
+objective.
+
+\sect{Sharing cost and the marginal execution floor}
+For a cluster $S$ of at most three sites, embed the metric distances
+as points $x_u$ in a Euclidean plane, allowing collinearity. Define
+\[
+ W(S)=\sqrt{2\pi}\,\E\max_{u\in S}\langle Z,x_u\rangle,
+ \qquad Z\sim N(0,I_2).
+\]
+Translation adds a centered linear form and hence costs nothing.
+For a singleton $W=0$; for two points $W=d_{12}$. For three,
+symmetry turns the expected maximum into half the expected range.
+The sum of the three absolute pair differences of three real numbers
+is twice their range. Since
+$\E|\langle Z,x_i-x_j\rangle|=\sqrt{2/\pi}\,d_{ij}$, we obtain
+\[
+ W(\{1,2,3\})=(d_{12}+d_{23}+d_{31})/2 .
+\]
+This also proves the formula for a degenerate triangle. On a unit
+equilateral triangle the shared charge is $3/2$, below a two-edge
+tree of cost 2 and above any one edge. It is the normalized width
+in [1, Thm.\ 4.2]. An arbitrary larger graph need not admit an
+isometric Euclidean embedding. We enumerate clusters, not a fictional
+Euclidean realization of the whole graph.
+
+\key{Contract}
+Fix one active cluster. Every filled gross lot pays $W(S)$, in
+addition to the local ticket. This linear tariff is a modeling choice.
+The outgoing cash for one column including fees is
+\[
+ r_j=-s_j\Delta_j\lfloor -s_jp_j/\Delta_j\rfloor,\qquad
+ C_j=(s_j+\rho_j)r_j+f_j+W(S).
+\]
+Here $r_j$ is rounded upward for buys and downward for sells;
+$|\rho_j|<1$ preserves priority costs only for a fixed rate and fixed
+per-lot fee within that ticket. A maker rebate can be a negative
+$f_j$ if its fill is secured. A real resting order is contingent.
+Both decimal and dyadic rational grids work. In particular a tick of
+0.01 in dollars is one cent, not 0.01 cent.
+
+With $x_j$ lots, the exact friction relative to raw prices is
+$\sum_j x_j(C_j-s_jp_j)$. If the reference is the first level,
+add the deeper raw-price increments. Nondecreasing costs in actual priority order give
+a convex depth function. Sorting cannot repair a violation.
+
+\sect{Theorem 1: dual prices and strict sure gain}
+Fix the cluster and finite capacities. Let
+$G_{\omega j}=s_jH_{\omega k_j}-C_j$. Assume simultaneous delivery,
+divisible lots, funded short positions and no extra coupling of
+capacities. A strict sure gain means $\min_\omega (Gx)_\omega>0$.
+A nonnegative payoff positive in only one state is a different test.
+
+\key{Theorem 1}
+The best guaranteed gain equals
+\begin{align*}
+ V_S&=\max_{0\leq x\leq b}\min_\omega (Gx)_\omega\\
+    &=\min_{\mu\in{\cal M}}\sum_j b_j[s_j\mu_{k_j}-C_j]_+ .
+\end{align*}
+Thus $V_S>0$ if and only if no coherent marginal vector lies in all
+the all-in half-spaces $s_j\mu_{k_j}\leq C_j$. Equivalently some
+feasible $x$ satisfies the strict geometric cost inequality
+\[
+ \min_{\mu\in{\cal M}}\sum_j x_js_j(\mu_{k_j}-p_j)
+ >
+ W(S)\|x\|_1+\sum_j x_j\{s_j(r_j-p_j)+\rho_jr_j+f_j\}.
+\]
+The right side is the exact floor for this $x$, not a universal
+scalar adjustment to the tensor.
+
+\key{Proof}
+Introduce a free lower payoff $t$ and constraints $t{\bf1}\leq Gx$.
+For state multipliers $\pi\geq0$ and capacity rents $y\geq0$ the
+Lagrangian on $x\geq0$ is
+\[
+ t(1-{\bf1}^\top\pi)+x^\top(G^\top\pi-y)+b^\top y.
+\]
+Its supremum is finite precisely for unit mass and $y\geq G^\top\pi$.
+The primal admits zero and has a finite maximum by compactness of
+the box. Linear programming duality gives equality; eliminating $y$
+gives the displayed hinge formula. The minimum is attained, and
+positive capacities make every zero hinge necessary at value zero.
+Substituting the costs proves the strict inequality. \proofend
+
+For a choice of one cluster, take $\max_S V_S$. No gain requires
+a witness for every cluster, possibly different witnesses. Sharing
+a common inventory across simultaneous clusters would require a
+different primal.
+
+\sect{Certificates, three-way separation and cycles}
+\key{The polar interpretation}
+At value zero a state law lies in the nonpositive polar of the cone
+generated by the gain columns: $\pi^\top G\leq0$. It separates that
+cone from the strictly positive orthant. Conversely a strictly positive
+conic combination can be scaled into any box with positive capacities.
+This last scaling argument fails for indivisible lots and fixed entry
+charges. Capacity-zero columns can simply be removed.
+
+The implementation starts the simplex at $x=t=0$ using $t\geq0$,
+which leaves the optimum unchanged. The resulting state multipliers
+can sum to more than one at zero value. Dividing by their sum preserves
+the polar inequalities on positive-capacity columns. For positive
+value, complementary slackness gives unit sum. Pivot ties use the
+smallest variable index. Each return checks feasibility and equality
+of primal minimum, tableau objective and capacity-weighted rents
+using rational arithmetic. For identical settlement and monotone all-in
+costs, exchanging a deeper unit for an earlier one weakly improves all
+rows. Otherwise the theorem covers independent columns only. At asks
+100, 101 with rates 2\%, 0 and payout 101.5, skipping the first earns
+0.5; the best priority prefix earns zero.
+
+\key{Strict advantage}
+Offer only three mutually exclusive, exhaustive buy claims. Let
+their all-in unit costs $a_i$ be positive, capacities $b_i>0$ and
+payout $D$. The guaranteed gain is $D\min_i x_i-\sum a_ix_i$.
+Reducing all holdings to the smallest one can only help. Therefore
+\[
+ V=\min_i b_i\,[D-\textstyle\sum_i a_i]_+ .
+\]
+Every two-leg subset misses a possible state and has value zero,
+even at a lower placement tariff if its costs remain positive.
+With $D=100$, prices 30, fee 1, tick 1, equilateral side 1 and
+capacity 2 each, $a_i=32.5$ and $V=5$. The strict gap disappears
+at total cost 100. Other available short legs could invalidate a
+claim of pairwise dominance. Zero tariff gives 14: coverage, not
+width, creates the gap.
+
+\key{Conversion semantics}
+For directed net bid rates $a,b,c$, cyclic inputs are $(1,a,ab)$.
+A fully covered cycle earns $abc-1$. With finite descending ladders,
+advance the first input by $\min(u,v/a,w/(ab))$ for residual depths
+$u,v,w$, clipping at the cap. Each change weakly lowers the product,
+so stop at the first nonpositive edge. At rates $2,3,0.17$ and
+third depth 3, the first half lot earns 0.01. A next bid of 0.16
+ends the cycle. This test assumes pre-funding and fractional conversion.
+
+\sect{Theorem 2: exact size on a finite ladder}
+Consider one complete, equal-lot package with guaranteed redemption
+$D$. Let $Q$ be the minimum of inventory allowance and displayed
+depths, and $0=z_0<\cdots<z_m=Q$ the union of cumulative depth
+breakpoints clipped to $Q$. On each interval let $a_h$ be the sum
+of signed all-in marginal outflows. The sequence is nondecreasing.
+Write
+\[
+ L_h(q)=[\min(q,z_h)-z_{h-1}]_+,\qquad
+ B(q)=\sum_{h=1}^m(D-a_h)L_h(q).
+\]
+The asynchronous contract charges a common nonnegative random loss
+$X$ per package unit after submission, e.g.\ a weighted sum of adverse
+leg moves at different arrival times. For this result, depth is
+secured, the loss scales linearly in size, and $X$ has finite support
+with positive masses. Let $R=\max X$.
+
+\key{Theorem 2}
+The smallest maximizer of worst-case net cash $B(q)-Rq$ is
+\[
+ q^*=\sum_{h=1}^m(z_h-z_{h-1}){\bf1}\{D-a_h>R\}.
+\]
+This also holds for integer lots at integral breakpoints. Given
+$Q\geq1$ and integral levels, write $\delta=D-\sum_j s_jp_{j,1}$
+for the raw edge at the touch. A positive robust trade exists exactly
+when
+\[
+ \delta> R+\sum_j\{s_j(r_{j,1}-p_{j,1})+\rho_jr_{j,1}+f_j+W(S)\}.
+\]
+Strictly below the hurdle every nonzero trade has negative worst-case
+cash. At equality the first interval breaks even in the worst state.
+Neither statement implies a loss in every state.
+
+\key{Proof}
+Taking the minimum over shocks subtracts $Rq$ since $q\geq0$.
+The successive slopes $D-a_h-R$ decrease weakly. Positive slopes
+occupy an initial segment, and zero slopes can be discarded under
+the smallest-size convention. The first slope determines existence;
+expanding it gives the threshold. Integral breakpoints permit the
+same choice on the grid. \proofend
+
+For one buy at 1 for two lots then 4 for one, hedged by a sale at 3
+for three lots, $D=0$ and $R=0$. Margins are $2,2,-1$. The optimum
+is two lots, profit 4; a third lot lowers profit to 3.
+
+\sect{Tail constraints and discontinuous fills}
+Let $0\leq\alpha<1$. Use upper-tail expected loss with fractional
+weight at a boundary atom [4]. For a finite law, sort $X_i$ from
+largest to smallest and take mass
+$w_i=\min(p_i,[1-\alpha-\sum_{j<i}p_j]_+)$.
+Set $T=\sum_i w_iX_i/(1-\alpha)$ and $m_X=\E X$.
+The loss is $qX-B(q)$, so translation and nonnegative scaling give
+\[
+ \CV_\alpha(qX-B(q))=qT-B(q).
+\]
+The budget $b\geq0$ constrains a convex function starting at zero.
+The feasible set is a closed initial interval. For the mean objective
+first compute $q_e$ by replacing $R$ with $m_X$ in Theorem 2.
+The constrained optimum is $\min(q_e,q_b)$, where $q_b=Q$ unless
+the risk first exceeds $b$ on a segment $h$. In the latter case,
+with $\ell=z_{h-1}$,
+\[
+ q_b=\ell+\frac{b-\ell T+B(\ell)}{T-D+a_h}.
+\]
+The denominator is positive on that crossing. Floor the upper
+endpoint for integral lots. This proves the formula, including
+the case of a flat risk segment. For margins 4, loss 6 with probability
+0.2 and zero otherwise, $\alpha=0.8$ gives tail loss $2q$ net of
+margin. Budget 5 admits two lots with mean gain 5.6.
+
+\key{What changes when size changes completion}
+With a priority queue or cancel race the net cash $Y_i(q)$ can be
+discontinuous. The exact finite alternative is to tabulate the
+scenario rows before observing the realized path. For each integer
+$q=0,\ldots,Q$ score $\min_iY_i(q)$, or score $\sum p_iY_i(q)$
+only when the sorted tail of $-Y_i(q)$ meets budget. Return the
+first maximum. This is exact by exhaustion, with $O(Qn\log n)$
+work for $n$ scenarios in the constrained case.
+
+For rows $(0,1,10,9)$ and $(0,1,-4,2)$ the robust scores are
+$(0,1,-4,2)$. Stopping at the first negative increment misses size
+three. Thus no first-crossing formula follows from finite depth and
+a latency number alone. The replay uses the secured-depth rule as
+a decision heuristic, never as a pathwise bound on partial fills.
+
+\sect{Theorem 3: the two-error boundary}
+Fix an attempted size. In outcome $i$ of probability $p_i$, let
+$H_i$ be completed lots, $C_i$ known debits and $Z_i$ an adverse
+drift loading. A cancel that arrives too late may give $H_i=0$
+and $C_i>0$. Set $s=\sigma\sqrt{\tau}$ in cash per exposed unit
+and $F$ a fixed ticket cost. Write
+\[
+ Y_i=H_i\delta-C_i-sZ_i-F.
+\]
+Here $C_i$ includes rounded tick residuals on executed legs, fees,
+placement, depth and non-drift liquidation haircuts. $Z_i$ can
+encode conditional exposure of an orphan. The law, costs and
+loadings are held fixed as $\delta$ varies. Random jitter can enter
+by scaling $Z_i$ by $\sqrt{\tau_i/\tau}$ for a positive reference
+time. This is a location-scale specification, not a deduction of
+directional loss from a volatility.
+
+\key{Theorem 3}
+Suppose $\E H>0$, all moments used below are finite and
+$\operatorname{Var}(Y)>0$. With zero cash benchmark the population
+ratio $\E Y/\sqrt{\operatorname{Var}(Y)}$ is positive exactly when
+\[
+ \delta>\delta_{\min} =
+ \frac{F+\E C(\Delta,f)+\sigma\sqrt{\tau}\,\E Z}{\E H}.
+\]
+Indeed, linearity gives $\E Y=\E H(\delta-\delta_{\min})$.
+Dividing by a strictly positive standard deviation preserves sign.
+No independence of fills and adverse moves was used. \proofend
+
+\key{Example and impossibility}
+With equally likely rows $(H,C,Z)=(2,4,1),(0,2,3)$, $s=2$ and
+$F=1$, the threshold is 8. At $\delta=8$ the two profits are
+9 and $-9$. Increasing the probability of the second row to $3/4$
+leaves grid, fee schedule and volatility unchanged, yet the threshold
+becomes 17. No exact function of those three inputs alone can serve
+both laws. A centered independent shock may instead have zero mean
+loading. Zero completed volume gives no finite recovery of positive
+debits. Zero variance makes the ratio undefined.
+
+The identity concerns a population ratio, not the expectation of
+a finite-sample ratio. If changing a quote changes queue priority,
+the inequality must be evaluated under its new law.
+
+\sect{Exchange clock and cash ledger}
+Every episode opens fresh books. A decision observes the signed
+ticket list, a tuple of bid and ask levels, the payout rows, quote
+age, tick, placement charge and remaining risk allowance. The strategy
+receives no future event, episode index or random generator. Only
+after size is fixed does the replay schedule submissions and sweeps.
+For equal timestamps the insertion counter orders events. The sweep
+on a given book is inserted before that book's order. A new event
+cannot precede the clock. Callbacks can schedule events; nested
+advancement is rejected, with the guard cleared even on exceptions.
+
+\key{Execution}
+A taker consumes the best available price first, stops at its limit,
+and cancels unfilled quantity. A displayed price occurs only once
+after grid aggregation. In a separate passive primitive, an order
+waits behind better and equal displayed quantity. Opposing flow
+first reduces that queue and then our remainder. A cancel removes
+only the remainder at its arrival. This is a single-order,
+exogenous-flow model; two passive orders cannot independently claim
+the same external queue. The benchmark uses takers only.
+
+\key{Reconciliation}
+Let $n_j$ be actual fills, $h=\min_j n_j$, $k$ the leg count,
+and $A_j$ realized signed outflow including local fees. The ledger
+uses conservative redemption $D$ for matched packages. A residual
+closes at the decision touch less a fixed loss $L$ per lot:
+\[
+ Y=hD-\sum_j(A_j+n_j W)+\sum_j(n_j-h)(s_jr_{j,1}-L).
+\]
+For an implication the extra payoff in state $(0,1)$ is assigned
+zero; the result is a lower settlement mark. Orphan liquidation
+is a stipulated external facility, not a promise of available liquidity.
+For a matched crypto pair the cash value of the common asset cancels.
+
+Report adverse loss as
+$\sum_j[A_j-A^0_j(n_j)]+L\sum_j(n_j-h)$, where $A^0$ walks the
+unperturbed ladder for the same actual volume. This quantity records
+execution deterioration and the haircut; it excludes the opportunity
+cost of unfilled trades. It is a diagnostic already reflected in
+cash and must not be subtracted again. Fees are reported separately
+for the same reason.
+
+\sect{Depth calibration and data quality}
+The inherited design reports two short public-depth summaries. Only aggregate numbers enter the distributed replay. The first
+stream contains a snapshot and subsequent changes for a BTC contract
+quoted in a stablecoin. The second is a BTC cash pair. They differ in
+venue, quote currency and observation window. Subtracting their prices
+would not identify an executable spread.
+
+\begin{center}\small
+\begin{tabular}{lrr}
+\toprule
+Diagnostic & Stream A & Stream B\\
+\midrule
+Messages selected & 3,864 & 6,050\\
+Elapsed seconds & 89.677 & 59.624\\
+Empty or crossed reconstructions & 0 & 2,155\\
+Median valid spread (ppm) & 2.195194 & 2.195720\\
+Median displayed touch quantity & 1.900 & 0.508605\\
+Median local message gap (ms) & 20.460958 & 0.011333\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The optional extractor resets both sides at a snapshot, overwrites
+price quantities on updates and deletes zero quantities. It uses
+each matching item in wire order (including later items in a batch),
+assigns zero gap to simultaneous items, uses receipt times and pools touch
+quantities, and defines spread as $2(a-b)/(a+b)$ times one million.
+For sorted observations indexed from zero, percentile $p$ selects
+$\lfloor p(n-1)\rfloor$. Invalid books are excluded from spread
+and size, not from time gaps. We did not validate exchange checksums
+or reconstruct a full sequence with loss recovery. The invalid count
+is a property of our reconstruction, not evidence of crossed matching
+engines. Stream B is excluded. Counts are inherited, not a fresh extraction.
+
+\key{Limited transfer}
+In A, quantity deciles and median are $(0.311,1.9,4.781)$ and the
+corresponding gaps in milliseconds are $(8.080209,20.460958,39.117291)$.
+We sample equally among the three anchors, mapping quantity to at
+least one rounded half-unit and timing to whole milliseconds.
+We use the rounded median spread as a two-ppm proxy grid for crypto.
+This discretization does not estimate the exchange tick. Interarrival
+time is not measured network delay. Neither the frequency of stale
+prices nor prediction-market depth was estimated from these data.
+The raw captures are not redistributed; their extraction cannot be
+independently repeated from the blind bundle. The extractor tests
+use constructed batches, not substitutes for the missing observations.
+
+\sect{Frozen generator and temporal split}
+Index episodes from zero. The four families cycle in order: common
+crypto settlement, implication, three-claim partition and stale parity.
+The public input matrix in \code{legacy.py} supplies one row of
+integer field draws per episode, in the declared label order. It
+freezes the original hash-generated inputs, not fitted outcomes.
+A decision receives neither the row nor the index. Common events
+therefore require no shared mutable random stream. For transfer
+we use the first eight big-endian bytes of SHA-256 on a separate
+domain and reduce modulo each field range. Neither mechanism
+estimates empirical transition probabilities.
+
+Cash is counted in millionths. Displayed cash and drawdowns round
+decimal ties away from zero before any binary floating conversion. A raw edge is drawn on the 51-point
+grid from $-0.010$ through $0.040$ in steps of 0.001. Crypto buys
+at 100 and sells at 100 plus the edge; the common terminal rows are
+0 and 200. Binary contracts use 0.4567 and 0.4567 plus the edge;
+implication buys the consequent and sells the antecedent. Partition
+asks are 0.3014, 0.3281 and 0.3705 minus the edge. The unit payout
+is one. These planted opportunities deliberately favor finding
+violations. There is no forecast of a real event.
+
+\begin{center}\small
+\begin{tabular}{lrrrr}
+\toprule
+Family & Tick & Fee/leg & $W$/leg & Step $d$\\
+\midrule
+Crypto & 200 & 6,000 & 400 & 1,600\\
+Implication & 1,000 or 10,000 & 2,000 & 300 & tick\\
+Partition & 1,000 or 10,000 & 2,000 & 450 & tick\\
+Stale parity & 1,000 or 10,000 & 2,000 & 900 & tick\\
+\bottomrule
+\end{tabular}
+\end{center}
+Entries are millionths. For the partition, equilateral side 300
+gives width 450. Noncrypto touch depth is one to four lots; all
+books add two lots one step worse and three lots three steps worse.
+The opposite side is one tick away. The liquidation haircut is
+$10{,}000+d$ in the same scale.
+
+Episodes 0--255 fit the risk allowances. Episodes 256--1279 form
+the untouched-by-fitting chronological suffix, 256 per family.
+This split tests simulation generalization within one generator.
+It is not prospective validation, a new exchange, or a historical
+out-of-sample market test.
+
+\sect{Policies, latency treatments and exposure limits}
+An episode opens at time zero or at the end of a two-hour quote-age
+window for stale parity. Leg $j$, starting at zero, arrives after
+$m(3+6j+J_j)$ milliseconds with $J_j$ an integer from 0 through 10.
+At a sampled message gap, a competing order consumes zero to four
+lots. For half the label space the stale second book instead loses
+seven lots seven milliseconds after the decision. The two-hour
+offset describes stale information, not a two-hour network delay.
+There is no intrawindow price history or fitted news process.
+
+\key{Policies}
+Gross pairs request four lots on any positive raw two-leg edge.
+Fee pairs require the raw edge to exceed the sum of local fixed
+fees. Both omit the partition. Joint first solves the conditional
+touch LP, rejects nonpositive guarantees and then applies Theorem 2
+along the equal-lot direction. It does not optimize arbitrary unequal
+integer portfolios. On the prefix, replay one attempted lot for every
+episode, including unattractive prices. In each family the loss
+allowance is observation 47, counted from zero, among the 64 sorted
+adverse costs. In millionths these are 0 for crypto, 0 for implication,
+3,000 for partition and 20,000 for stale parity. A sample quartile
+is not a worst-case bound. All treatments reuse these allowances.
+
+\key{Risk control}
+Each policy requests at most twelve gross leg lots in an episode.
+Every block of 32 starts a fresh peak and equity ledger with one
+cash unit of drawdown allowance. If remaining room is $U$, clip
+the package quantity at
+\[
+ \left\lfloor U/\sum_{j=1}^k(f_j+W+3d+L)\right\rfloor .
+\]
+Every submitted pair has a positive raw edge. Rounding can erase
+it, but adds less than one tick per matched leg. Each tick is at
+most $L$, and the book walk adds at most $3d$. For partitions
+the same bound holds for positive raw edge; all submitted
+controls enforce at least this condition. An unmatched leg loses at most the three-step walk,
+fee, tariff and haircut. Summing the bounds proves the block cap.
+The code checks it after each settlement. Cross-block drawdown is
+reported without resets and can exceed one. No position carries
+across episodes.
+
+\sect{Holdout ledger: what the ratios measure}
+For $n=1{,}024$ episode outcomes $Y_i$, count abstentions as zero.
+The reported Sharpe statistic is $\bar Y/s_Y$ with sample deviation
+using divisor $n-1$, a zero cash benchmark, constant reference capital
+and no annualization. It is undefined when $s_Y=0$. It is not a
+time-weighted return on varying collateral. The maximum drawdown is
+the largest running peak minus cumulative net cash, starting at zero.
+Fill fraction divides filled leg lots by requested leg lots; a partial
+hedge counts as a fill even when it earns a loss.
+
+\begin{center}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Base latency & Net cash & Sharpe & Max DD & Fill & Adverse\\
+\midrule
+Gross pairs & 0.4093 & 0.0076 & 2.0784 & 92.87\% & 10.4172\\
+Fee pairs & 4.6425 & 0.0917 & 0.8954 & 92.28\% & 9.4828\\
+Joint & 22.1959 & 0.4674 & 0.1231 & 96.11\% & 4.2370\\
+\bottomrule
+\end{tabular}
+
+\medskip
+\begin{tabular}{lrrrrrr}
+\toprule
+Policy & Attempts & Losses & Requested & Filled & Orphans & Fees\\
+\midrule
+Gross & 589 & 293 & 4,712 & 4,376 & 322 & 15.108\\
+Fee & 492 & 196 & 3,936 & 3,632 & 290 & 11.508\\
+Joint & 417 & 56 & 4,033 & 3,876 & 151 & 13.436\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The gross policy loses on 293 of its 589 submissions despite screening
+for positive raw edges. Fee filtering removes 97 submissions and
+reduces total fees by 3.600. The joint policy makes fewer attempts
+but requests more leg lots than the fee policy. Its fee bill is also
+higher. Ranking strategies by fee savings alone would miss the effects
+of matched volume and orphan losses.
+
+The block ledger contains 32 consecutive groups of 32 episodes.
+Gross, fee and joint totals are positive in 18, 23 and 32 blocks
+respectively. Joint beats both alternatives in all 32 block totals.
+These are paired descriptive counts for a single deterministic
+design, not independent replications or confidence intervals.
+The certificate preserves the block totals, including negative blocks.
+
+\sect{Where the apparent advantage comes from}
+The following decomposition uses the same runs, with block risk
+decisions made on the full sequence before grouping. An inactive
+family has zero cash and an undefined ratio. Each cell summarizes
+256 opportunities; totals need not equal sums of rounded entries.
+
+\begin{center}\small
+\begin{tabular}{lrrr}
+\toprule
+Net cash by family & Gross & Fee & Joint\\
+\midrule
+Crypto & 3.7972 & 5.8988 & 8.0268\\
+Implication & 2.6688 & 3.8172 & 9.0462\\
+Partition & 0 & 0 & 3.2421\\
+Stale parity & $-6.0567$ & $-5.0735$ & 1.8808\\
+\midrule
+Total & 0.4093 & 4.6425 & 22.1959\\
+\bottomrule
+\end{tabular}
+
+\medskip
+\begin{tabular}{lrrr}
+\toprule
+Episode Sharpe & Gross & Fee & Joint\\
+\midrule
+Crypto & 0.3578 & 0.6942 & 0.6744\\
+Implication & 0.1644 & 0.2586 & 0.6131\\
+Partition & --- & --- & 0.4154\\
+Stale parity & $-0.3536$ & $-0.3015$ & 0.1811\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\key{A reversal}
+On crypto, fee and joint both attempt 134 packages. Joint requests
+1,450 leg lots versus 1,072 for fee pairs, and has 23 orphan lots
+versus nine. Joint earns more total cash but has higher drawdown
+(0.0612 versus 0.0392) and a lower ratio. This is a direct failure
+of uniform risk-adjusted dominance.
+
+\key{Selection versus execution}
+On stale parity, fee pairs attempt 175 packages and lose on 112.
+Joint enters only 40 and loses on 16. Less exposure to the release
+shock accounts for part of the difference. Partition access contributes
+3.24205 cash units to the joint ledger. A separate no-partition rerun gives 18.9538. The empirical prefix
+earns 8.0216, 9.2195, 3.3700 and 1.9833 in row order. Joint thus
+leads by only 0.0052 on crypto and trails in all other families.
+On crypto even this small cash lead comes with a lower ratio than
+the prefix (0.6810) and a larger drawdown (prefix 0.0372).
+
+\sect{Latency stress and a failed hedge}
+We replay the same suffix at $m=0,1,4$ and with a fourth intervention
+that consumes the entire second executable ladder at the decision
+timestamp. The deletion has priority even at a tie. Each treatment
+restarts its block ledgers; the risk control may therefore change
+the number and size of submissions.
+
+\begin{center}\small
+\begin{tabular}{llrrrrr}
+\toprule
+Clock & Policy & Net & Sharpe & DD & Fill (\%) & Adverse\\
+\midrule
+Instant & Gross & 13.300 & 0.296 & 0.280 & 100.0 & 0\\
+ & Fee & 16.905 & 0.412 & 0.162 & 100.0 & 0\\
+ & Joint & 29.938 & 0.596 & 0 & 100.0 & 0\\
+\midrule
+Base & Gross & 0.409 & 0.008 & 2.078 & 92.9 & 10.417\\
+ & Fee & 4.643 & 0.092 & 0.895 & 92.3 & 9.483\\
+ & Joint & 22.196 & 0.467 & 0.123 & 96.1 & 4.237\\
+\midrule
+Fourfold & Gross & $-10.115$ & $-0.169$ & 10.131 & 90.4 & 20.584\\
+ & Fee & $-5.425$ & $-0.095$ & 5.630 & 89.8 & 18.946\\
+ & Joint & 12.056 & 0.285 & 0.293 & 91.3 & 10.975\\
+\midrule
+Deletion & Gross & $-30.682$ & $-0.780$ & 30.682 & 49.6 & 22.009\\
+ & Fee & $-29.655$ & $-0.746$ & 29.655 & 49.5 & 21.784\\
+ & Joint & $-29.069$ & $-0.664$ & 29.069 & 52.2 & 21.440\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Even at zero delay, gross pairs lose on 218 attempts and fee pairs
+on 121. Depth and grid costs remain. Joint has no instant losses,
+as expected under the secured ladder assumptions. The fourfold
+delay makes both pair policies negative in aggregate.
+
+Under deletion, joint submits 378 packages, loses on all 378 and
+fills 1,691 leg lots. All are unmatched. With $h=0$ the redemption
+term vanishes, and each residual pays at least its fee, placement
+charge and closeout haircut. A fill percentage above fifty can
+therefore accompany zero completed packages. This counterexample
+also explains why a lower bound on atomic profit cannot be used as
+a lower bound on asynchronous profit.
+
+\sect{What does the placement program add?}
+\key{A negative control}
+On all 1,280 original touch books the exact program gives minimum
+top depth times positive part of the rounded net margin. For the
+partition this follows from Section 5. For the pairs, the two common
+endpoint states already attain the worst payout: an unmatched buy
+costs positive cash and an unmatched sale receives less than maximum
+liability. Trimming to equal quantities weakly improves the minimum.
+The additional implication row does not hurt. With nonnegative
+allowances, a positive first slope is itself a one-lot LP witness.
+Direct integer search reproduces joint orders in all four
+execution treatments. Charging a scalar table gives identical
+results. No optimization premium can be attributed to that gate.
+
+\key{A strict counterexample to equal-subset screening}
+Take four states with row supports $12,13,23,4$: an entry pays 100
+on its support and zero elsewhere. Charges inclusive of all costs
+are $(40,40,40,35)$, caps $(1,1,1,2)$. Any equal-subset order covering
+all states needs the fourth claim and at least two others. Its last
+state pays 100 per unit against at least 115 of cost. Missing a state
+also fails. But $(1,1,1,2)$ earns 10 in every state. For a guaranteed
+gross payout $100z$, the first three quantities must sum to at least
+$3z/2$ by adding their three constraints, and the fourth is at least
+$z$. Thus net is at most $5z$ and $z\leq2$. This gap survives the
+removal of all graph charges.
+
+\key{Competing placements}
+In each of 48 separate books, one of $A,B,C$ pays 100. Buy $A$ and
+the union $AB$ at site 0, $B$ at 1, and identical $C$ at 2 or 3.
+Enumerate the 14 clusters with at most three of these four sites;
+the charge applies to the selected cluster even if a site goes unused.
+Book zero has prices $(19,20,40,26,24)$ and caps $(2,2,1,3,4)$ in
+order $A,B,AB,C_2,C_3$. On sites 012 the sides are 4, 5, 7. Buying
+$(2,2,1,3)$ pays $300-196-8(8)=40$. The best equal subset buys
+one $AB$ and one $C_2$ on sites 02, earning 24. A cheap quote can
+lose when it moves the entire portfolio to a more expensive cluster.
+
+\sect{Regret when the tariff is not yet known}
+For a triple with ordered distances $a\leq b\leq c$, the diameter
+$L=c$ and minimum spanning tree cost $U=a+b$ bracket $W=(L+U)/2$.
+Use coincident endpoints on a pair or singleton. There is a resource
+interpretation under an explicit fractional reservation contract:
+purchase nonnegative link capacities whose sum at every vertex is at
+least one, at cost distance per unit. On a triple half of each edge
+is feasible. The three vertex prices $(d_{ij}+d_{ik}-d_{jk})/2$ for
+distinct $i,j,k$ are nonnegative, sum to $W$ and price every edge
+exactly. Weak duality proves optimality. On a pair buy one link;
+a singleton needs none. This is a synthetic resource model, not a
+measurement of routing expenses.
+
+\key{Proposition: endpoint certificate}
+Suppose charges can vary independently within $[L_S,U_S]$ across
+clusters. Commit to one cluster and a vector before revelation; no
+recourse or randomization. Write $g_S(x,w)$ for minimum row cash
+there, $V_S(w)=\max_x g_S(x,w)$ and
+$B_S=\max(\{0\}\cup\{V_T(L_T):T\ne S\})$. Worst regret relative to
+a fully informed choice is exactly
+\[
+ \max_{w\in\{L_S,U_S\}}
+   \left\{\max(B_S,V_S(w))-g_S(x,w)\right\}.
+\]
+Indeed, all other values are nonincreasing, so their best competing
+tariffs can occur simultaneously. The selected payoff is affine in
+$w$ with slope $-\|x\|_1$. Its optimized value is a convex upper
+envelope of affine functions. Subtracting the fixed affine payoff
+leaves a convex function, bounded above by its endpoint maximum.
+Both endpoints are attainable. \proofend
+
+Minimize this regret over the box by bounding it below by each
+endpoint comparator minus each state payoff. Enumerate clusters and
+take the least result. Equivalently maximize the negative regret
+shifted by $\max_T V_T(L_T)$; a unit-cap auxiliary column implements
+nonnegative row offsets and can always be saturated. Two endpoint
+solves and one doubled-row LP per cluster suffice. This couples a
+decision to foregone alternatives. A single unit earning $3-w$ with
+$w\in[2,4]$ has regret $\max(1-x,x)$, uniquely minimized at one half;
+the midpoint with smallest-size ties takes zero. Correlated tariff
+restrictions can make the rectangular bound conservative.
+
+\sect{Placement results under matched billing}
+For book $i=0,\ldots,47$ add residues of $i$ modulo $4,3,9,13$
+to the first four prices in book zero and $7i\bmod15$ to the fifth.
+Add $i\bmod2$ to the union capacity. In edge order $01,02,12,03,13,23$
+start at $(4,5,7,8,6,5)$ and add $(0,i\bmod3,i\bmod4,i\bmod5,
+i\bmod3,i\bmod2)$ before metric closure. Both candidate triples
+012 and 013 cover the same terminal exposures. Prices and links
+vary together by design. No book was removed.
+
+\begin{center}\small
+\begin{tabular}{lrrrrrrr}
+\toprule
+Decision & Bill $W$ & Bill $L$ & Bill $U$ & Bill 7 & Regret & Miss & Loss\\
+\midrule
+Width LP &1025&1109&941&1121&128&0&0\\
+Sorted hedges &1025&1109&941&1121&128&0&0\\
+Midpoint lookup &1025&1109&941&1121&128&0&0\\
+Diameter LP &919.5&1199&640&1351&353&15&2\\
+Tree LP &991&1017&965&1003&196&5&0\\
+Constant 7 LP &570&910&230&1684&786&40&7\\
+Equal subsets at $W$ &938&938&938&858&261&10&0\\
+First minimax &1013.5&1106.5&920.5&1118.5&122.5&3&0\\
+Midpoint tie-break &1017.5&1114.5&920.5&1126.5&122.5&2&0\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Each billing column reprices fixed decisions under one common rule.
+Entries sum worst-state cash; regret sums separate worst interval
+regrets. Constant 7 is a separate counterfactual, not necessarily
+inside the interval. Miss counts strict deficits against the width
+optimizer with width billing, and loss counts negative guarantees
+there. Diameter, tree and constant change sites on 15, 5 and 40
+books respectively. Width chooses unequal positive quantities on
+10 books. Its gain over a single equal subset is 87 (10 wins, 38 ties,
+no losses); every gain disappears with composition. First ties use
+menu order and the simplex basis. Optimizing midpoint cash among
+minimum-regret decisions reduces the sacrifice from 11.5 to 7.5.
+Only books 32 and 44 reduce regret, from 12 to 10 and 14 to 10.5,
+at midpoint cash 5 and 3.5. In book 4 both $(10/9,10/9,1,19/9)$
+and $(2,2,1,3)$ on 012 attain regret 8, earning 14 and 18.
+
+\key{Timing and accuracy}
+One single-thread run took 1.033, 0.141 and 3.901 process seconds
+for rational LP, merge and HiGHS on 2,688 cluster--bill cells.
+Endpoint LP and polygon took 1.150 and 0.392 seconds for 48 books.
+Legacy LP and formula took 0.498 and 0.034 seconds for 1,280.
+Small calls include overhead; these are not throughput estimates.
+
+\sect{When ordinary hedges compose exactly}
+\key{Two supply lists}
+In the union books write quantities as $(a,b,u,c,d)$ in quote order,
+zero for unavailable columns. Guaranteed gross cash is
+\[
+ 100\min\{\min(a,b)+u,c+d\}.
+\]
+With strictly positive all-in costs trim $a,b$ to their minimum $m$.
+Trim excess coverage until $m+u=c+d$ without lowering the guarantee.
+At fixed coverage, fill the first list with union lots at $p_{AB}+w$
+and pairs at $p_A+p_B+2w$ up to their shared minimum depth, in
+increasing cost order. Fill the second list from the two $C$ quotes
+in increasing order at $p_C+w$. Exchanging any dearer lot for a
+cheaper available one proves optimality separately on both lists.
+The sum of marginal costs cannot decrease. Merge until it reaches
+100, exhausting the smaller remaining segment at each step. This
+allows fractions, never reuses a lot and charges the selected cluster
+on every leg. It requires no LP.
+
+Book zero stacks one union hedge earning 18 and two paired hedges
+earning 11 each. All three draw on the same three units of $C_2$.
+The ten gains over a single subset, indexed from zero, are
+\[
+\begin{array}{c|rrrrrrrrrr}
+i&0&4&9&15&16&24&28&30&40&45\\
+\text{gain}&16&4&2&6&6&7&8&14&10&14
+\end{array}
+\]
+The sorted control matches the rational optimum on every cluster
+under each of $W,L,U,7$, including zero values.
+
+\key{A second reduction for these capacities}
+Trimming improves cash simultaneously at both endpoints. If both
+$C$ routes occur with site 0, site 1 is missing and either route
+covers the union cap; take the cheaper. Without site 0 no hedge
+exists. Thus the nontrivial domain is the polygon
+$0\le m\le b_m,\ 0\le u\le b_u,\ m+u\le b_C$,
+where $b_m$ is paired depth. Intersect its edges with
+\[
+ (U-L)(3m+2u)=\max(B_S,V_S(L))-\max(B_S,V_S(U)).
+\]
+This is where endpoint regrets agree. On either side regret and
+midpoint cash are affine, so vertices of the pieces suffice for both
+stages, including ties. Coincident endpoints need no cut. Across
+all 48 menus the resulting minimum regret matches the general LP.
+
+\sect{A criterion for mixtures of complete covers}
+Consider a fixed menu entry with binary incidence $A$, cash payoff
+$100A$, positive all-in buy prices $p$ and finite nonnegative caps.
+Call a binary vector $d$ a cover if $Ad\ge{\bf1}$. We allow all
+covers, including individually losing and overpaying ones. Choose
+any nonnegative mixture $x=\sum_d\lambda_d d\le b$ and evaluate
+\[
+ 100\min_r(Ax)_r-p^\top x .
+\]
+Taking the minimum after pooling preserves offsets across states.
+No hedge receives a separate cluster discount. Allowing arbitrary
+incomplete masks would include every singleton and make the comparison
+vacuous. This control is stronger than mixing only exact unit sets.
+
+\key{Proposition: universal reduction}
+Write $P=\{x\ge0:Ax\ge{\bf1}\}$ and let $K$ be the cone of covers
+(or $\{0\}$ if none). The pooled problem matches unrestricted buying
+for every $p>0,b\ge0$ if and only if every vertex of $P$ lies in $K$.
+
+\key{Proof}
+If the floor $z=\min_r(Ax)_r$ is positive, $x/z\in P$.
+A pointed polyhedron is the convex hull of its vertices plus its
+recession cone, here the nonnegative orthant. Discard the recession
+part and rescale. This uses no more capacity or cost, keeps at least
+the original floor and belongs to $K$. Zero floor needs no trade.
+
+Conversely, take a vertex $v\notin K$, caps $b=v$ and positive
+prices summing to less than 100. Every positive coordinate touches
+a tight row: otherwise a small two-sided perturbation contradicts
+extremality. Thus the floor at $v$ is one. For any $0\le x\le v$
+with floor $z$, each decrease $v_j-x_j$ is bounded by $1-z$ using
+that row. Savings are strictly below $100(1-z)$ if $z<1$;
+if $z=1$ no decrease is possible. Hence $v$ uniquely maximizes
+cash. The closed cone intersected with the box cannot tie it. \proofend
+
+\key{Cycles}
+For cycle-edge buys and a separate terminal state, the unit-cover
+polyhedron factors into cycle and terminal constraints. Terminal
+vertices use one route. A zero or missing edge cuts the cycle into
+paths. Tight adjacent sums propagate zeros and ones from an anchor;
+any unanchored path of positive variables admits an alternating
+perturbation. The only remaining fractional vertex is a fully tight
+odd cycle, with every edge one half. Even cycles admit the same
+alternating perturbation. Thus adding that half-cycle with each
+terminal route suffices. With one terminal, every binary cover uses
+at least $\lceil n/2\rceil$ edges per terminal unit, excluding this
+vertex for odd $n$.
+
+\sect{A matched test on non-nested overlaps}
+We fixed the following extension locally after studying the union
+books, before evaluating this grid. It is a constructed test of the
+obstruction, not external registration or a random market sample.
+Use all $n=3,4,5,6$ and $i=0,\ldots,23$. Edge $j=0,\ldots,n-1$
+pays 100 at states $j,(j+1)\bmod n$, nowhere else. At site
+$j\bmod2$ its price and capacity are
+\[
+ \lfloor120/n\rfloor-6+2(i\bmod8)+((3j+i)\bmod5)-2,\qquad
+ 1+((i+j)\bmod3).
+\]
+One extra state pays 100 on each of two terminal quotes, zero on
+all edges. These quotes pay zero elsewhere. Sites 2 and 3 ask
+$24+(5i\bmod15)$ and $21+(7i\bmod19)$ with caps $1+(i\bmod4)$
+and $1+((i+2)\bmod4)$. In the previous link order use
+$(2,2+i\bmod3,3+i\bmod2,4+i\bmod3,2+i\bmod4,3)$ before closure.
+
+\begin{center}\small
+\begin{tabular}{crrrrcrr}
+\toprule
+$n$ & Single & Pool & LP & Augmented & W/T/L & Both zero & Opened\\
+\midrule
+3 & 5 & 5 &154.5&154.5&12/12/0&12&11\\
+4 &157&186&186&186&0/24/0&10&0\\
+5 &33&43&139.25&139.25&9/15/0&15&5\\
+6 &142&165&165&165&0/24/0&13&0\\
+\bottomrule
+\end{tabular}
+\end{center}
+Sum guaranteed cash at width over 24 books per row, maximizing over
+the same 14 clusters. Wins, ties and losses compare LP to pooled
+covers; opened means positive LP against zero pool. A cap binds in
+all 46 positive LP decisions. Of five strict gains with positive
+pool, four change selected sites (first ties). At $(n,i)=(5,0)$
+on 013 the pool buys $(1,2,3,1,2,3)$ for 28. The LP saves one
+unit on edge 2, earns 49 and ties the augmented mixture of two
+half-cycle hedges and one binary cover. The gain concerns feasible
+directions, not a unique advantage of a solver.
+
+For 1,344 clusters, single, pool, augmented and box LP took
+1.648, 1.025, 1.002 and 1.147 process seconds. Independent HiGHS
+box and pooled formulations took 1.994 and 2.497. Across both
+experiments, including free-epigraph regret and its secondary solve,
+maximum absolute value discrepancy was below $2\cdot10^{-14}$.
+Enumerating masks can cost exponential time; no scaling claim follows.
+
+\sect{A stronger fill baseline on the original suffix}
+For each family retain all 64 prefix vectors of lots removed before
+each child arrived, capped at available depth. Keep zero vectors and
+cross-leg dependence. At decision time apply each historical vector
+to the corresponding current ladders. For each permitted integer
+quantity evaluate the orphan ledger on the remaining lots, choosing
+the smallest maximizer of mean cash, including zero. No realized
+suffix removal is an input. The tail variant additionally limits
+mean loss on the worst 16 of 64 scenarios to 0.020. This is an
+empirical constraint, not a guarantee for new fills.
+
+\begin{center}\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Rule & Cash & Ratio & DD & Attempts & Matched & Orphans\\
+\midrule
+Joint or direct &22.19585&.4674&.12310&417&1732&151\\
+No partition &18.95380&.4132&.09580&326&1471&123\\
+Joint cap four &18.02645&.4995&.09580&417&1364&92\\
+Joint entry, fixed four &13.88955&.3274&.26620&417&1565&122\\
+Zero allowance &20.12760&.3819&.22725&552&2120&309\\
+Zero, cap one &5.61620&.4845&.07315&552&527&25\\
+Ignore tariff in sizing &21.82780&.4535&.13615&445&1831&157\\
+Empirical &22.59440&.5030&.08885&448&1646&122\\
+Empirical cap four &18.64650&.5296&.07395&448&1350&88\\
+Empirical tail &22.16140&.5078&.04650&446&1609&102\\
+Known design law &22.87775&.4975&.10575&440&1663&132\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+All rows pay actual charges with their own risk ledgers. Ignoring
+tariff changes 63 sizes; capping joint changes 221. Empirical wins
+18 of 32 paired blocks and loses 51 attempts. The last row assumes
+independent uniform jitter, gap, sweep and release fields, integrating
+330 combinations per leg. Expected matched quantity is the sum over
+lot indices of products of marginal fill survival probabilities;
+individual walks and orphan credits follow by linearity. This row
+knows the law, not the realized draws.
+
+Instant joint cash exceeds empirical (29.93835 versus 28.89185);
+fourfold delay reverses this (12.05590 versus 14.38605). Deletion
+loses all 420 empirical attempts. Increase realized $L$ and the
+reserve by 0.050 without refitting. Joint earns 14.40645. Repricing
+the empirical forecast too yields 18.70035 (429 attempts, 33 orphans);
+retaining its old forecast gives 16.37285 (448, 121). Requested sizes
+differ on 205 of 1,024 episodes. Only training is frozen.
+
+\sect{Transfer protocol and matched exposure}
+\key{What was frozen}
+We fixed the comparison plan locally before computing the new
+outcomes. This is not a public preregistration. The old suffix is a
+replication target, not new evidence. Both new tapes use separate
+hash domains, not continuations of that sequence. Use 16 seeds per
+generator, 128 episodes per seed in the same four-family order.
+Freeze the original four allowances and prefix distributions. The
+policies keep their original facility forecasts even when actual exit
+mechanics change. Only the specified exposure constraints change.
+
+\key{Two generators}
+Sparse draws positive raw edges with probability 0.2. Burst starts
+cold per seed and changes state with probability 0.2 before each
+episode. Hot and cold select positive edges with probabilities 0.9
+and 0.4. Conditional on this draw, edges in thousandths are uniform on
+1 through 45 or $-15$ through zero. Top depth is uniform on one
+through seven, reduced to one or two when hot. There are 415 and
+1,327 positive raw edges respectively out of 2,048, including all
+rejected opportunities in the denominators.
+
+We sample net pre-arrival cuts directly. Leg $j$ loses zero to three
+lots with trigger probability $(3+j)/10$, independently across legs.
+Stale leg two loses six more with probability one quarter. In burst,
+a common withdrawal occurs with probability 0.7 hot or 0.1 cold;
+it removes two plus zero to four additional lots on each book, plus
+two more if the raw edge reaches 0.020. Cuts saturate at available
+depth. This makes attractive prices informative about joint execution
+risk. Neither state nor future cuts are passed to the decision rule.
+
+\key{Common funding and risk limits}
+Fund every requested buy at its worst permitted ask and every sale
+at maximum terminal liability without reusing proceeds. Add local
+fees and tariff. This conservative entry collateral is distinct from
+the block loss budget. Clip by all three constraints: gross lots,
+cash funding and available drawdown. The full setting is
+$(12,1210,1)$; medium $(8,301,0.5)$; small $(4,2,0.25)$. Also vary
+funding alone to 301 and drawdown alone to 0.25. Small excludes
+crypto; medium permits one crypto package. Limits match feasible
+sets, not realized usage. The simulator counts blocked episodes as
+zeros. It does not condition on common successful fills.
+
+\sect{Paired evidence across new designs}
+The table reports total cash over all 16 seeds at fixed facility
+terms. J denotes joint (direct implementation), E the prefix control.
+Each contrast averages the 16 paired differences of 128-episode seed
+totals, not the difference of two selected trade means. The reference
+band uses $t_{.975,15}=2.1314495455597755$ times the sample SD/4 across
+seeds. It measures design sensitivity under an approximate independent
+seed interpretation, not coverage for market returns. Different
+budgets reuse the same shocks and are not independent replications.
+
+\begin{center}\small
+\begin{tabular}{llrrrrr}
+\toprule
+Tape & Limits & Fee & J & E & J wins/ties & J minus E band\\
+\midrule
+Sparse & Full   &9.091&16.751&16.917&7/0&$[-.033,.012]$\\
+ & Medium &5.684&9.986&10.082&6/1&$[-.024,.012]$\\
+ & Small  &1.901&2.918&2.931&4/3&$[-.008,.006]$\\
+ & Funding &5.692&13.294&13.462&7/1&$[-.033,.012]$\\
+ & Stop &10.673&15.776&15.892&7/0&$[-.029,.014]$\\
+\midrule
+Burst & Full &$-12.355$&7.394&10.049&1/0&$[-.234,-.098]$\\
+ & Medium &$-10.068$&1.669&4.203&1/0&$[-.229,-.088]$\\
+ & Small &$-3.091$&$-1.152$&.038&4/0&$[-.131,-.018]$\\
+ & Funding &$-14.684$&4.411&6.911&1/0&$[-.225,-.088]$\\
+ & Stop &.006&6.735&9.197&2/0&$[-.219,-.089]$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+At full limits J beats fee in cash on 16/16 seeds for each generator.
+Against E the mean difference is $-0.01039$ on sparse and $-0.16593$
+on burst. On sparse J completes 1,035 packages versus 1,026 for E,
+but drawdown is 0.0738 versus 0.0417. On burst J completes 1,549
+versus 1,461 and loses 320 of 795 attempts versus 286 of 755.
+The corresponding ratios are 0.0904 and 0.1343. Peak funded cash
+for both is 1200.0704 on burst; drawdowns are 0.68625 and 0.49680.
+
+With a common cap of four the burst cash comparison is 5.93985
+versus 8.65495. Removing the partition slightly raises J cash to
+7.42110. The empirical tail rule earns 9.63430 with drawdown 0.46070.
+Thus changing access or the downside objective can change the ranking;
+the positive comparison to fee pairs does not isolate a geometric effect.
+
+\sect{Delayed exits and failure of the old reserve}
+The original reverse touch alone lacks 36 of 151 joint residual lots
+on 16 episodes; under deletion the shortfall is 546 of 1,691 on 199.
+At episode 307 six buys face only one reverse lot. We therefore
+model an exit IOC 20 ms after the children finish. At that horizon
+the opposite touch has original depth minus zero to three withdrawals,
+floored at zero. A second queue three ticks from entry touch has
+zero to three replenished lots. A common withdrawal empties both.
+Reverse fills pay the local fee again, no new placement charge. This
+is a single delayed snapshot, not a calibrated path.
+
+In the capped case a facility takes the remainder at a loss of 0.050
+relative to signed touch. Otherwise unsold longs and uncovered shorts
+settle in one common uniformly drawn admissible state, with matched
+packages still marked at their conservative redemption. There is no
+interepisode carry. Let $r_j$ be the rounded touch. For capped exits
+replace $L$ in the reserve by $L'_j=\max(L,0.050,3\Delta_j+f_j)$
+in whole cash units. To cover terminal failure also include
+$\max_\omega s_j(r_j-H_{\omega k_j})$ in this maximum. Every
+residual exit loss is then bounded per lot, so the previous induction
+applies at settlements. The old bound no longer applies.
+
+\begin{center}\small
+\begin{tabular}{llrrrrrr}
+\toprule
+Burst & Rule & Cash & Ratio & Block DD & Matched & Closed & Left\\
+\midrule
+Capped & J &$-11.654$&$-.0984$&.884&1464&44&508\\
+ & E &$-7.385$&$-.0671$&.869&1413&35&459\\
+Old reserve & J &$-1668.379$&$-.0341$&399.874&882&25&283\\
+ & E &$-1765.655$&$-.0359$&399.874&866&25&255\\
+Full reserve & J &10.905&.0599&.666&129&3&67\\
+ & E &10.884&.0573&.666&131&5&73\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Left means lots after displayed exits. With the old reserve J spends
+839 episode ends beyond the block limit, including forced skips.
+Full reserve excludes crypto and lowers J attempts to 229. Its small
+cash lead has four seed wins, six ties and a band $[-.169,.172]$;
+terminal bets can pay off by chance. With capped exits J wins only
+one seed, band $[-.386,-.148]$. Both policies lose under that contract.
+
+\sect{Which liquidation assumptions drive the sign?}
+The original protocol retained the facility forecast when exit
+mechanics changed. We now change one assumption at a time on the
+same 2,048 burst episodes, using full limits. The prefix vectors
+and allowances never change. Only the first and last rows below
+recompute later risk room under the intervention.
+
+\begin{center}\small
+\begin{tabular}{lrr}
+\toprule
+Diagnostic & Joint & Empirical\\
+\midrule
+Capped exit, forecast loss 0.050 & $-11.65385$ & $-5.39920$\\
+Uniform states, fixed orders & 7.57182 & 7.55052\\
+Implication endpoints, fixed orders & 3.40515 & 3.38385\\
+Worst common state, updated room & $-17.92105$ & $-20.02925$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\key{Forecast change}
+Replacing the scoring loss by the actual fallback debit of 0.050
+does not predict reverse fills. Empirical now submits 675 times
+and leaves 385 orphans before reversal. It loses less than with
+the old forecast, but the sign does not recover. Joint scores do
+not use this loss; both treatments fund the same capped contract.
+
+\key{Fixed orders}
+For each corrected-reserve decision, keep its original cuts,
+reversals and subsequent quantities. First average residual cash
+over every admissible common state. Next change only implication
+to equal weights on $(0,0)$ and $(1,1)$, leaving partition states
+uniform. This removes the favorable asymmetry of uniform implication
+marks: consequent probability $2/3$ versus antecedent $1/3$.
+These are accounting diagnostics, not feasible alternative histories
+or unconditional expectations of the adaptive strategy.
+
+\key{Adaptive stress}
+Choose the worst single admissible state for all residuals together
+after each execution, without revealing it to the decision. Debit
+the resulting loss before sizing the next trade. Joint and empirical
+make 169 and 166 attempts. Both reach maximum within-block drawdown
+0.67990. The budget holds while both aggregate cash flows turn
+negative. This adversary is not an estimate of settlement frequencies.
+
+\sect{Implementation, replication and limits}
+\key{Reproduction}
+Use Python 3.10 or later. From the structured review archive run
+both commands; for a basename-only extraction drop the directory
+prefix. The optional solver check needs SciPy; replay needs only
+the standard library. Use \code{verify.py} in every review layout.
+\begin{verbatim}
+python3 -I -S -B code/verify.py --check
+python3 -I -S -B code/verify.py --check-numeric
+python3 -I -S -B code/mutation_checks.py
+python3 -I -B code/compare_lp.py
+\end{verbatim}
+Integrity mode checks the digest inventory, wheel consistency,
+identities and tests. Numeric mode is mandatory for the results:
+it recomputes the legacy ledger, new seed totals, interval decisions
+and contrasts. A certificate checks consistency, not authorship.
+The extension file records the added grid. Per-book quantities
+and per-seed cash are included to permit alternative aggregation.
+
+\key{Contracts and complexity}
+The pricing core and taker book accept rational charges, including
+percentage fees with absolute rate below one. The replay is narrower:
+integer cash, integer fixed fees, zero rates. Unsupported fee views
+raise before sizing or settlement. Expanded-lot scoring is intended
+for short ladders. For $n$ historical vectors, $k$ legs and cap $Q$,
+direct slicing costs $O(nkQ^2)$ plus $O(Qn\log n)$ for sorted tails.
+The placement engine enumerates at most $\sum_{j=1}^3\binom{M}{j}$
+clusters. Implication states can be exponential; rational simplex
+offers checkable witnesses, not a polynomial running-time guarantee.
+
+\key{What remains unidentified}
+There is no synchronized sample of equivalent contracts and
+collateral, verified sequence recovery, measured conditional exit law
+or later-venue test. A market interpretation would require all four,
+with timestamps, checksums, depth truncation, exclusion counts and
+rejected orders independently auditable. Uniform terminal states,
+the reversal queue and the funding convention can dominate the
+results. Our contribution is a testable separation of portfolio
+choice, tariff uncertainty and hedge failure on finite books. The
+evidence favors the simpler prefix baseline in several regimes;
+it supplies no general profitability claim.
+
+\bigskip
+\noindent{\large\bfseries References}\par
+\small\raggedright
+\begin{enumerate}
+\item OpenAI. \emph{Arithmetic tensor geometry}. Theorem 4.2,
+flat diagonal law, 2026.
+\item C. Kroer, M. Dudik, S. Lahaie and S. Balakrishnan.
+Arbitrage-free combinatorial market making via integer programming.
+arXiv:1606.02825.
+\item N. Hautsch, C. Scheuch and S. Voigt. Building trust takes time:
+limits to arbitrage for blockchain-based assets. arXiv:1812.00595.
+\item R. T. Rockafellar and S. Uryasev. Conditional value-at-risk for
+general loss distributions. J. Banking and Finance 26 (2002), 1443--1471.
+\item E. Jouini and H. Kallal. Martingales and arbitrage in securities
+markets with transaction costs. J. Economic Theory 66 (1995), 178--197.
+\item O. Saguillo et al. Unravelling the probabilistic forest:
+arbitrage in prediction markets. arXiv:2508.03474.
+\item H. Shi and D. Zhai. Combinatorial arbitrage in prediction
+markets. arXiv:2610.23517.
+\item R. Cont and A. Kukanov. Optimal order placement in limit order
+markets. arXiv:1210.1625.
+\end{enumerate}
+\end{document}

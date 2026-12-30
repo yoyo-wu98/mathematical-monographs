@@ -1,0 +1,22 @@
+Local extension, after prior results and before evaluating the cycle grid.
+Not externally registered. Keep design.txt as history. No filtering by outcome.
+Primary reservation contrast: best width-billed guaranteed cash over all
+1-3 site clusters, arbitrary divisible buys minus pooled binary covers.
+Count wins/ties/losses including abstentions, both-zero, positive vs zero,
+best-site changes, active caps. Compare single equal subsets too. Allow
+all covering masks including loss-making, enforce shared column caps, pay
+one common cluster charge, take minimum AFTER pooling. Independent HiGHS
+cross-check on both formulations; report process time separately.
+Grid n=3,4,5,6 and i=0,...,23 for each. n cycle states, one extra state.
+Edge j=0,...,n-1 pays 100 at j and (j+1) mod n; site j mod 2;
+price floor(120/n)-6+(i mod 8)*2+((3*j+i) mod 5)-2; cap 1+((i+j) mod 3).
+Extra-state-only 100 claim at sites 2 and 3; prices 24+(5*i mod 15)
+and 21+(7*i mod 19), caps 1+(i mod 4) and 1+((i+2) mod 4).
+Links 01,02,12,03,13,23: 2, 2+i mod 3, 3+i mod 2, 4+i mod 3,
+2+i mod 4, 3 before closure. Odd/even reported separately; no speed target.
+Existing 48: compare sorted composition against LP per cluster at W,L,U,7;
+independent polygon endpoint minimax, maximize midpoint among regret ties.
+Execution diagnostics: fixed prefix vs revised forecast, capped repricing,
+terminal re-mark with fixed orders and adverse common state with feedback.
+Use full precision t(.975,15) for descriptive paired bands, keep original
+multiplier as sensitivity. Training frozen does not imply identical orders.

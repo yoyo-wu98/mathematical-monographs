@@ -1,0 +1,1558 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1.02in,top=0.93in,bottom=0.97in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,xcolor}
+\definecolor{teal}{RGB}{0,98,100}
+\definecolor{rust}{RGB}{165,62,24}
+\definecolor{dark}{RGB}{33,47,68}
+\definecolor{tint}{RGB}{237,246,245}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\tabcolsep}{5pt}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\renewcommand{\arraystretch}{1.06}
+\raggedbottom
+\newcommand{\byline}{Shuang (Yoyo) Wu \quad / \quad Bank of China}
+\newcommand{\lead}[1]{\textbf{\color{teal}#1}\enspace}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\RR}{\mathbb R}
+\newcommand{\EE}{\mathbb E}
+\newcommand{\tr}{^{\mathsf T}}
+\newcommand{\F}{_{\mathrm F}}
+\newcommand{\id}{\mathrm{Id}}
+\newcommand{\skipc}{\textsf{SkipC}}
+\newcommand{\skipd}{\textsf{SkipD}}
+\newcommand{\page}[1]{\newpage\noindent{\color{teal}\small\sffamily\bfseries
+SKIP-CAYLEY-SSM\hfill #1}\par\vspace{3pt}{\color{teal}\hrule height .7pt}\vspace{3pt}}
+\newcounter{exhibit}
+\newcommand{\caprow}[1]{\par\refstepcounter{exhibit}{\small\lead{Table \theexhibit.}#1}\par}
+\newenvironment{grid}[1]{\par\begingroup\centering\small\begin{tabular}{@{}#1@{}}\toprule}
+{\bottomrule\end{tabular}\par\endgroup}
+\newtheorem{theorem}{Theorem}
+\newtheorem{prop}[theorem]{Proposition}
+\begin{document}
+{\color{teal}\hrule height 1.3pt}
+\vspace{8pt}
+{\LARGE\bfseries\color{dark} Skip-Cayley-SSM: When Should a Cache\\[3pt]
+Admission Freeze Recurrent Memory?\\[3pt]
+Conditional Risk and Fixed-Budget Tests\par}
+\vspace{6pt}
+{\sffamily\raisebox{0pt}[10pt][4pt]{\byline}\par}
+\vspace{6pt}
+{\color{teal}\hrule height .7pt}
+\medskip
+\begin{minipage}{\linewidth}
+\small
+\lead{Abstract.}Should a cached binding still edit recurrent memory?
+Freezing beats muting the payload in mean squared error on four paired
+probes for delta and rotated delta; individual episodes reverse the sign.
+For one final admission with spherical future writes and known delay, our
+conditional rule saves .00227 versus always freezing (mean of episode-level
+per-miss MSE differences), only .00016 beyond mean transport. Query drift
+can reverse the predicted sign. Under 1,288 persistent bytes, FP32 prefix
+hybrids lead at 16 and 24 undelayed simplex writes; lossless value indices
+give both leads to pure KV. On learned bindings the wider FP32 recurrence
+beats Freeze on answer NLL at training and double load; Freeze beats All
+and Mute at training load but loses at double load. Storing symbols and rebuilding
+Full attention fits in 994 bytes through 496 writes with unchanged logits.
+A bigram wins on long synthetic perplexity. Neither prose nor CPU timings
+establish a general hybrid advantage.
+\end{minipage}
+\section{One admission, two possible writes}
+Suppose a name and its color have just entered a permanent key--value (KV) slot.
+A later exact query for that name no longer needs the recurrent copy. Yet processing
+the pair in a delta memory does more than insert a value: it edits the response
+of the matrix to other names. Removing that edit can reduce interference, or undo
+a useful correction. A test that changes both the cache and the recurrence cannot
+tell which happened.
+
+We ask three separate questions. \emph{Routing:} with the same pinned addresses,
+does freezing help the other reads? \emph{Dynamics:} what does a norm bound protect
+when the state is continually forced? \emph{Utility:} does the rotated variant
+improve the task objective? These questions require different controls. We use
+paired address streams for routing, an unforced switching test alongside a forced
+stream for dynamics, and held-out teacher-forced predictions for utility.
+The clearest positive result concerns the first question.
+
+\medskip
+\begingroup
+\setlength{\fboxsep}{8pt}
+\colorbox{tint}{\begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}
+\small\lead{The intervention.}At a permanent admission, keep the same raw KV
+pair in both arms. In the recurrent path, choose between
+\[
+ \underbrace{S\longmapsto\alpha S Q\tr(I-\beta ee\tr)+be\tr}_{\text{write both}}
+ \qquad\text{and}\qquad
+ \underbrace{S\longmapsto S}_{\text{write cache only}} .
+\]
+The second choice removes an injection and every edit to older bindings.
+The signed error depends on both changes.
+\end{minipage}}
+\endgroup
+
+\page{POSITIONING}
+\subsection{Where this intervention sits}
+\lead{State and fast weights.}Gu and Dao's Mamba makes state-space parameters
+input-dependent; Dao and Gu's Mamba-2 exploits structured state-space duality
+\cite{mamba,ssd}. Our state is a matrix of fast weights, in the sense of
+Schlag, Irie and Schmidhuber \cite{fast}. We use SSM to describe an input-conditioned
+affine recurrence, not an implementation of either Mamba architecture. Yang et al.\
+develop gated linear attention (GLA), parallel delta updates and the combination
+of targeted erasure with global decay \cite{gla,delta,gdn}. We use these ingredients
+as controls. Zou, Ren and Liu derive a key-norm-dependent residual step from
+Kaczmarz projection \cite{kla}. Our normalized key and separate injection convention
+do not implement their adaptive coefficient.
+
+\lead{Memory allocation.}Arora et al.\ introduce multi-query associative recall
+(MQAR) and study sparse attention hybrids \cite{zoo}. Our terminal reads isolate
+storage by supplying the bindings directly. They are an MQAR-style probe, not a
+replication of learned token parsing. Bick et al.'s Ark already routes tokens
+exclusively to KV or recurrent memory and reads both \cite{ark}. Our question is
+narrower: under a hard slot budget, what does the same admission decision do to
+the errors on the complement if it also suppresses the entire transition?
+We do not claim priority for exclusive routing.
+
+\lead{Rotation.}Arjovsky et al., Helfrich et al.\ and Lezcano-Casado and
+Mart\'inez-Rubio study unitary evolution, scaled Cayley matrices and efficient
+orthogonal parametrizations \cite{unitary,scaled,cheap}.
+Li's Cayley Delta Attention couples successive keys to move old memory
+\cite{cda}. Here the second direction is a current auxiliary projection, and a
+separate eraser follows rotation in column coordinates. The evidence below
+concerns a fixed implementation and its matched ablations, not a new discovery of
+orthogonal transformations or a comparison against those papers' trained systems.
+
+\subsection{A comparison that holds storage fixed}
+\begin{grid}{llll}
+Arm & Old-state action & Exact slots/head & On admission\\ \midrule
+GLA & Diagonal decay & 0 & ---\\
+GDN & Decay and delta erasure & 0 & ---\\
+AllD / SkipD & Same delta family & 8 & Process / freeze\\
+AllC / SkipC & Delta with plane rotation & 8 & Process / freeze\\
+Asym & Unconstrained rank-one edit & 0 & Stress only\\
+\end{grid}
+The labels GLA and GDN denote controlled recurrences, not optimized releases.
+AllC versus SkipC isolates the handling of admission in the supplied-key
+experiment. SkipD versus SkipC tests adding rotation. A comparison with a
+cache-free arm changes the memory budget. After training, even paired initial
+weights need not lead to identical addresses.
+
+\page{SYSTEM DESIGN}
+\section{System architecture and PyTorch interface}
+\subsection{Write, retain and read}
+Suppress batch and head indices. The per-head state consists of
+$S_t\in\RR^{v\times d}$ and a cache of raw keys, values and validity flags.
+Let $e_t=k_t/\norm{k_t}_2$ for nonzero keys and zero otherwise. Use column
+vectors, payload $b_t\in\RR^v$, scalar decay $\alpha_t$, eraser strength
+$\beta_t$ and plane factor $Q_t$. Define
+\begin{equation}
+ E_t=I-\beta_t e_te_t\tr,\qquad A_t=E_t Q_t,\qquad
+ U_t(S)=\alpha_t S A_t\tr+b_t e_t\tr .
+ \label{eq:update}
+\end{equation}
+For admission bit $h_t$ and skip option $\sigma\in\{0,1\}$, the rule is
+\[
+ S_t=(1-\sigma h_t)U_t(S_{t-1})+\sigma h_t S_{t-1},\qquad y_t=S_tq_t .
+\]
+All reads are inclusive. SkipDelta sets $Q_t=I$; SkipCayley uses Section~3's
+plane. The low-level scan takes $b_t$ directly. In the trained block $b_t=\beta_t v_t$;
+in supplied-binding tests $b_t=v_t$. A zero key alone leaves the decay active.
+A skip sets the effective key to zero \emph{and} the decay to one.
+
+\subsection{Causal routing}
+The capacity $m$ splits into $p=m-w$ permanent pins and a FIFO of the most
+recent $w$ non-pins. The first $a=\min(2,p)$ keys form the default anchors.
+While space remains, after these anchors the coherence policy admits a pin when
+\[
+  c_t=\max_{i\le a}|\langle e_i,e_t\rangle|\ \ge\ 0.25 .
+\]
+Equivalently the novelty score $1-c_t$ must be small. This is an online
+\emph{low-surprise} test relative to fixed anchors, not a prediction-error gate.
+It preferentially protects keys liable to collide with an anchor. Capacity is
+first-come, first-served. A prefix policy takes the first $p$ tokens. A supplied
+Boolean mask overrides these rules; the caller must generate it causally.
+An over-capacity mask raises an error, including across calls.
+
+The vectorized router constructs any missing anchors from the start of the chunk.
+Early positions that could see a later anchor are unconditional pins. Subsequent
+scores only use past anchors, and a cumulative count enforces capacity. A causal
+mask excludes future and expired values from each attention read. Thus suffix
+changes cannot alter earlier outputs for valid inputs with the same mask prefix.
+
+\lead{A consequential edge case.}If $w>0$, every non-pin enters the FIFO:
+$h_t=1$ always. With skip enabled, even an evicted pair is never replayed.
+A zero initial matrix then stays zero. The measured hybrids use $w=0$.
+
+\page{STREAMING AND PANEL EXECUTION}
+\subsection{From a block configuration to a streaming layer}
+The names \texttt{SkipCayleyHybridLayer} and \texttt{SkipDeltaHybridLayer}
+denote configurations here. The exported class for both is
+\texttt{SkipCayleyHybridBlock}. For example, with an externally supplied mask:
+{\small
+\begin{verbatim}
+from skip_cayley_ssm import SkipCayleyHybridBlock
+layer = SkipCayleyHybridBlock(24, 2, 8, kind="cayley",
+                              routing="known", skip_write=True)
+y, state = layer(x, pin_mask=pins, return_state=True)
+z, state = layer.step(token, state, pin_mask=next_pin)
+\end{verbatim}
+}
+Use \texttt{kind="delta"} for SkipDelta. Inputs have shape $[B,T,Hd]$ and
+$[B,Hd]$ respectively. The pin mask has shape $[B,T]$ or $[B,H,T]$, dropping
+the time axis for a step. A caller passes both matrix and cache in
+\texttt{HybridState}, can detach the graph or reorder the batch with repeated
+beam indices, and resets with \texttt{None}. The LM also carries the previous
+token ID. The mask does not signal padding or document boundaries.
+
+\lead{Readout.}For supplied distinct addresses, \texttt{KVCache.lookup} returns
+the first valid exactly equal raw key's value, otherwise $gS_Tq$. The trained
+block instead uses a masked softmax over $\sqrt d$ times cosine similarity.
+It mixes the result with $y_t$ using a sigmoid gate, falling back to $y_t$ on
+empty context. Without a cache it scales $y_t$ by twice this gate. Headwise
+normalization, scaling by $\sqrt d$, multiplication by $\mathrm{SiLU}(u_t)$,
+output projection and a residual complete the block. Exact storage alone
+does not give exact learned retrieval.
+
+\subsection{A panel without a token loop}
+Write $A_i=I+P_i\tr R_i$ with $r$ rows in each factor, first row of $P_i$
+equal to $e_i\tr$. Use $J_i$ with first row $b_i\tr$ and remaining rows zero.
+For panel entry state $S_0$, put $d_{ij}=\prod_{\ell=j+1}^{i}\alpha_\ell$.
+Substitution in (\ref{eq:update}) yields
+\begin{align*}
+ S_i&=\alpha_i S_{i-1}+Z_i\tr P_i,\qquad Z_i=J_i+\alpha_i R_i S_{i-1}\tr,\\
+ Z_i&=J_i+d_{i0}R_i S_0\tr+\sum_{j<i}d_{ij}R_iP_j\tr Z_j .
+\end{align*}
+This unit lower triangular block system produces all innovations in one solve.
+A masked sum $S_i=d_{i0}S_0+\sum_{j\le i}d_{ij}Z_j\tr P_j$ gives reads and
+the outgoing state. Panels remain sequential; the single-token path bypasses
+the solve. Skips zero the factor rows, so even a nonzero $J_i$ contributes nothing.
+
+
+\page{DESIGN LAWS / STABILITY}
+\section{Exact design laws and their limits}
+\subsection{Conservation of the plane factor}
+Project the normalized auxiliary $u$ off the unit key $e$, repeat the projection
+for numerical stability, then normalize to get $f$. When $e=0$ or the residual
+norm is at most $32$ machine epsilons, the implementation disables the plane.
+Otherwise put $G=\omega(ef\tr-fe\tr)$ and $Q=(I-G)(I+G)^{-1}$.
+
+\begin{theorem}[Isometry and dissipation]
+In exact arithmetic, $\norm{Q_t}_2=\norm{Q_T\cdots Q_1}_2=1$ for every
+horizon, including disabled planes ($Q_t=I$). Applying one factor costs $O(d)$ per vector. For $0\le\beta_t\le2$ and $0\le\alpha_t\le1$, a processed
+homogeneous step has operator norm at most $\alpha_t$ in Frobenius geometry.
+\end{theorem}
+\begin{proof}
+A skew matrix has $x\tr(I+G)x=\norm{x}_2^2$, proving invertibility.
+On $(e,f)$ the action is
+\[
+ Q_{\parallel}=\begin{pmatrix}c&-s\\s&c\end{pmatrix},
+ \qquad c=\frac{1-\omega^2}{1+\omega^2},\qquad s=\frac{2\omega}{1+\omega^2}.
+\]
+It is identity off the plane. Since $c^2+s^2=1$, every product is orthogonal.
+Two inner products and scaled vector additions suffice. Equivalently, let
+$M=I+\omega ef\tr$, so $M^{-1}=I-\omega ef\tr$. Applying Sherman--Morrison
+to $M-\omega fe\tr$ gives
+\[
+ (I+G)^{-1}=M^{-1}+
+ \frac{\omega M^{-1}fe\tr M^{-1}}{1+\omega^2},\qquad Q=2(I+G)^{-1}-I .
+\]
+No dense inverse is required. For a nonzero key the eraser has eigenvalue
+$1-\beta_t$ on its span and one on its complement. The zero key gives identity.
+Submultiplicativity on each row proves the assertion.
+\end{proof}
+
+\lead{Actual cost.}The code uses the rational coefficients directly, with reciprocal
+coordinates for $|\omega|>1$. The eraser correction and injection have rank at most one; $Q-I$
+and $A-I$ have rank at most two. In the active plane $P$ has rows $e\tr,f\tr$;
+the rows of $R$ are $((1-\beta)c-1)e\tr-(1-\beta)s f\tr$
+and $s e\tr+(c-1)f\tr$. A dense $v$-row state therefore costs $O(vd)$ per
+token, not $O(d)$ independently of $v$.
+
+For $n$ processed steps with $\alpha_t\le\rho<1$ and $\norm{b_t}_2\le b$,
+iteration of the triangle inequality gives
+$\norm{S_T}\F\le\rho^n\norm{S_0}\F+b(1-\rho^n)/(1-\rho)$.
+Skips are identities. At unit decay, aligned repeated injections with
+$\beta=\omega=0$ can grow linearly.
+
+\page{DESIGN LAWS / INTERFERENCE}
+\subsection{Removing payloads versus removing transitions}
+Fix $M$ ordered distinct unit keys, a terminal query per key, and a cache with
+permanent hit set $H$ and ordered complement $J$. Start from zero, inject
+columns of $V=[v_1,\ldots,v_M]$ with unit multiplier and use common gain $g$.
+Condition on keys, mask and transitions. Write $F_i=\alpha_i A_i$ for the
+processed column action. The response of write $i$ to terminal query $j$ is
+\[
+ B_{ij}=e_j\tr F_M\cdots F_{i+1}e_i .
+\]
+An empty product is identity. In a full skip scan, delete indices in $H$
+from writes and products, calling the resulting $J$-by-$J$ matrix $\widetilde B$.
+Define
+\[
+ R=g\widetilde B-I_J,\quad D=g(B_{JJ}-\widetilde B),\quad
+ C=g B_{HJ},\quad W=V_JD+V_HC .
+\]
+Here $I_J$ denotes the identity of size $|J|$; subscripts select rows and
+columns in their original order. Hits contribute zero to both losses.
+
+\begin{theorem}[Signed difference and compatibility]
+For empirical mean squared vector errors $L_a,L_s$ (all and skip),
+\begin{align}
+ M(L_a-L_s)&=\norm{W}\F^2+2\langle V_JR,W\rangle_{\mathrm F}.
+ \label{eq:signed}
+\end{align}
+If $V\tr V=I$ the right side reduces to
+\begin{equation}
+ \norm{C}\F^2+\norm{D}\F^2+2\langle R,D\rangle_{\mathrm F}.
+ \label{eq:decomp}
+\end{equation}
+The same reduction holds in conditional expectation if
+$\EE[V\tr V\mid \text{keys, mask, transitions}]=I$ and $g$ is fixed.
+\end{theorem}
+\begin{proof}
+Unrolling (\ref{eq:update}) transports the injected address by the subsequent
+column actions. Its coefficient on query $j$ is exactly $B_{ij}$.
+Concatenating miss errors gives $V_JR$ for skip and $V_JR+W$ for all.
+Expand their squared norms and use the Gram hypothesis, or linearity of the
+trace in the conditional Gram matrix.
+\end{proof}
+
+\lead{Matrix compatibility.}For $g\ne0$, $D=0$ exactly when
+$B_{JJ}=\widetilde B$. Muting only hit payloads preserves decay, rotation
+and erasure, hence survivor responses. The saving under the Gram condition is
+then $\norm{C}\F^2/M$; realized cross terms can survive. Scalar cancellation
+does not imply $D=0$: in the next frame
+$\norm{D}\F^2+2\langle R,D\rangle=63g(161g-1250)/390625$ vanishes
+at $g=1250/161$ despite $D\ne0$.
+
+\page{DESIGN LAWS / FINITE FRAME}
+\subsection{An exact negative control}
+For $\alpha=1$, $Q=I$ and common $\beta$, stack keys as rows of $K$,
+put $G_K=KK\tr$ and let $U$ be its strictly upper triangular part.
+Expansion of the address product gives
+\[
+ B_{ij}=(G_K)_{ij}-\beta\sum_{\ell>i}(G_K)_{i\ell}B_{\ell j},
+ \qquad B=(I+\beta U)^{-1}G_K .
+\]
+Indeed, expand by the first later erasure chosen in the product: choosing none
+contributes the raw inner product, while choosing $\ell$ contributes a
+multiple of the full subsequent response from $\ell$. Back substitution is
+unique because the diagonal is one. The skip analogue uses $K_J$ before
+forming the Gram matrix. Selecting the miss submatrix \emph{after} the solve
+would silently keep the deleted erasers.
+
+\lead{Witness.}Use $\beta=g=1$, indicator values $V=I_3$, $H=\{2\}$ and
+\[
+ K=\begin{pmatrix}3/5&4/5\\1&0\\4/5&3/5\end{pmatrix},\qquad
+ G_K=\begin{pmatrix}1&3/5&24/25\\3/5&1&4/5\\24/25&4/5&1\end{pmatrix}.
+\]
+With $J=(1,3)$, the miss residual and the removed row are
+\[
+ R=\begin{pmatrix}-(24/25)^2&0\\24/25&0\end{pmatrix},\qquad
+ C=\begin{pmatrix}-21/125&0\end{pmatrix}.
+\]
+The first all-write residual entry equals
+$-(24/25)^2-(3/5)(-21/125)$, so $D_{11}=63/625$ and every other
+entry of $D$ vanishes. Thus the signed contributions in (\ref{eq:decomp}) are
+\[
+ \underbrace{0.028224}_{\text{removed row}}+
+ \underbrace{0.01016064}_{\text{changed transport}}-
+ \underbrace{0.18579456}_{\text{correction to old error}}=-0.14740992 .
+\]
+The totals, before averaging, are
+\[
+ 3L_a=634194/390625=1.62353664,\qquad
+ 3L_s=691776/390625=1.77094656 .
+\]
+Both a rational scan and the routed implementation give
+$L_a-L_s=-0.04913664$. The middle edit partly repairs the first diagonal
+error. Removing it sacrifices more than the interference it eliminates.
+
+\lead{Boundary.}Under the Gram condition, skipping hurts precisely when
+$2\langle R,D\rangle_{\mathrm F}<-\norm{C}\F^2-\norm{D}\F^2$.
+Orthogonal keys in this delta setting tie; at $\beta=0$ only the nonnegative
+removed-row term remains. Key-dependent routing is not a key-independent
+random mask. A result averaged over independent masks cannot simply be
+applied to the coherence heuristic. By contrast, the conditional Gram argument
+can allow selection by keys when values remain conditionally isotropic in the
+stated second-moment sense. A gain fitted on the test values would invalidate
+that conditioning.
+
+\page{DESIGN LAWS / HORIZON}
+\subsection{A contractive--orthogonal crossover criterion}
+Consider one isolated signal after $h$ processed steps. In an aligned read
+coordinate suppose the response of an ideal isometry is $1$ (the read
+compensates its rotation), while a contraction gives $r_h=\rho^h$,
+$0<\rho<1$. A desired response is $a_h=\lambda^h$, $0\le\lambda\le1$.
+This is a model of response matching, not a claim that a unit norm implies
+a unit read. Let $p_h\ge0$ be fixed weights on ages $1,\ldots,H$, with at
+least one positive weight.
+\begin{theorem}[Horizon crossover]
+With squared loss, contraction is preferable exactly when
+\[
+ \sum_{h=1}^H p_h(1-r_h)(2a_h-1-r_h)<0 .
+\]
+There is a unique threshold $\lambda_*\in(\rho,1)$ below which contraction
+wins and above which the aligned isometry wins. At one age the boundary
+is $\lambda_*=((1+\rho^h)/2)^{1/h}$.
+\end{theorem}
+\begin{proof}
+Subtract the squared errors $(r_h-a_h)^2-(1-a_h)^2$ and factor.
+The sum is continuous and strictly increasing in $\lambda$, negative at
+$\rho$ and positive at one. This proves the claims. For independent centered
+unit-variance innovations with linear readout, cross terms vanish, so the
+same weighted expression applies to their superposition after scaling each
+innovation by $\sqrt{p_h}$.
+\end{proof}
+
+\lead{What varies with horizon?}At fixed $\lambda<1$ the one-age response
+eventually falls below the midpoint, whereas a persistent target
+$\lambda=1$ favors perfect transport at every positive age. For competing
+responses $d_h,c_h$ the exact difference becomes
+$(c_h-d_h)(2a_h-d_h-c_h)$. In the actual scan these two responses for an
+isolated write $i$ are $q\tr F_{i+h}\cdots F_{i+1} e_i$ in each arm, with skipped
+actions set to identity. A fixed read can be orthogonal to a rotated address;
+the isometry may then return zero. There is no ordering by spectral norm alone.
+
+\lead{Log loss.}For a binary target probability $p$ and two candidate logits
+$d<c$, subtract $\ell(z)=\log(1+\exp z)-pz$ at these logits. The smaller
+logit wins precisely if
+\[
+ p < \frac{\log(1+\exp c)-\log(1+\exp d)}{c-d}.
+\]
+This secant is the average sigmoid on $[d,c]$. Retaining stale positive evidence
+can therefore hurt log loss, even when its magnitude is preserved perfectly.
+
+The trained models are multiclass, use nonlinear readouts, and \emph{both}
+decay. Their age responses and target coefficients are not measured.
+The criterion identifies a testable mechanism, not a causal explanation
+fitted to the perplexity ranking. In particular, we never benchmark a
+purely orthogonal, non-decaying LM.
+
+
+\page{EXPERIMENT A / SUPPLIED BINDINGS}
+\section{Empirical evaluation and ablations}
+\subsection{Paired multi-query recall}
+Each design uses the same ten seed IDs. For each seed, 32 calibration and
+64 test episodes share a generation call. The matrix is $8\times16$ in
+float32. Each episode writes 24 distinct IDs once. Frame starts with 16
+orthonormal directions and eight spherical extras; Sphere uses spherical keys
+throughout. Both have independent spherical values and use maximum inner
+product among the 24 loaded values, an oracle candidate set. Token uses
+shuffled keys from a random dictionary shared within the split pair, and
+independent uniform labels on an eight-class centered unit simplex. Zipf uses
+the same construction with 48 replacement queries weighted by rank to the
+power $-1.2$; otherwise all IDs are queried in random order.
+
+\caprow{Test queries, exact hits, mean occupied slots per episode, mean squared
+vector error and pooled top-1 percentages (all and misses). Zipf denotes
+Synthetic-Zipf-KV. Identical hit sets isolate what changed on misses.}
+\begin{grid}{llrrrrrr}
+Design & Arm & Reads & Hits & Slots & MSE & All & Miss\\ \midrule
+% begin recall
+Frame & GLA & 15360 & 0 & 0.00 & 0.454215 & 71.74 & 71.74 \\
+Frame & GDN & 15360 & 0 & 0.00 & 0.486908 & 63.16 & 63.16 \\
+Frame & AllD & 15360 & 4122 & 6.44 & 0.379160 & 70.48 & 59.65 \\
+Frame & AllC & 15360 & 4122 & 6.44 & 0.388860 & 69.31 & 58.05 \\
+Frame & SkipD & 15360 & 4122 & 6.44 & 0.219987 & 88.02 & 83.63 \\
+Frame & SkipC & 15360 & 4122 & 6.44 & 0.226982 & 87.47 & 82.88 \\
+Sphere & GLA & 15360 & 0 & 0.00 & 0.585354 & 49.71 & 49.71 \\
+Sphere & GDN & 15360 & 0 & 0.00 & 0.624782 & 48.94 & 48.94 \\
+Sphere & AllD & 15360 & 5119 & 8.00 & 0.347964 & 73.37 & 60.05 \\
+Sphere & AllC & 15360 & 5119 & 8.00 & 0.353782 & 72.82 & 59.23 \\
+Sphere & SkipD & 15360 & 5119 & 8.00 & 0.313406 & 76.35 & 64.53 \\
+Sphere & SkipC & 15360 & 5119 & 8.00 & 0.318220 & 75.84 & 63.76 \\
+Token & GLA & 15360 & 0 & 0.00 & 0.596622 & 79.37 & 79.37 \\
+Token & GDN & 15360 & 0 & 0.00 & 0.633973 & 69.03 & 69.03 \\
+Token & AllD & 15360 & 5120 & 8.00 & 0.352599 & 85.35 & 78.02 \\
+Token & AllC & 15360 & 5120 & 8.00 & 0.358050 & 84.75 & 77.12 \\
+Token & SkipD & 15360 & 5120 & 8.00 & 0.321000 & 87.55 & 81.33 \\
+Token & SkipC & 15360 & 5120 & 8.00 & 0.325783 & 87.17 & 80.75 \\
+Zipf & GLA & 30720 & 0 & 0.00 & 0.597740 & 79.49 & 79.49 \\
+Zipf & GDN & 30720 & 0 & 0.00 & 0.639116 & 68.54 & 68.54 \\
+Zipf & AllD & 30720 & 10291 & 8.00 & 0.358690 & 84.84 & 77.20 \\
+Zipf & AllC & 30720 & 10291 & 8.00 & 0.364475 & 84.11 & 76.11 \\
+Zipf & SkipD & 30720 & 10291 & 8.00 & 0.326952 & 86.88 & 80.28 \\
+Zipf & SkipC & 30720 & 10291 & 8.00 & 0.331594 & 86.38 & 79.52 \\
+% end recall
+\end{grid}
+
+Delta-family gates are $\alpha=.995,\ \beta=.75$ with $\omega=.10$ on C
+arms. GLA uses $\alpha_j=1-.025|k_j|$. All inject unit payloads. Each arm
+fits $g=\sum\langle S_Tq,v\rangle/\max(10^{-12},\sum\norm{S_Tq}_2^2)$
+on calibration misses only. Test MSE averages squared norms over all queries,
+including exact zeros for hits. The denominator is queries, not coordinates.
+
+\page{EXPERIMENT A / PAIRED EFFECTS}
+\subsection{How much comes from skipping?}
+\caprow{Paired decreases in MSE. C and D compare All minus Skip in each family.
+C misses rescales each fitted difference by $N/(N-\mathrm{hits})$. C unit
+removes calibration; C prefix uses unit gain and a known prefix. Rotation
+means SkipD minus SkipC, so negative favors omitting rotation. $W$ counts
+strictly positive pairs out of ten. There are no ties.}
+\begin{grid}{llrrrrr}
+Design & Contrast & Mean & SE & 95\% low & 95\% high & $W$\\ \midrule
+% begin effects
+Frame & C fitted & +0.161878 & +0.002929 & +0.155251 & +0.168504 & 10 \\
+Frame & C misses & +0.221361 & +0.004559 & +0.211048 & +0.231674 & 10 \\
+Frame & C unit & +0.206815 & +0.003202 & +0.199572 & +0.214057 & 10 \\
+Frame & C prefix & +0.036452 & +0.000817 & +0.034604 & +0.038301 & 10 \\
+Frame & D fitted & +0.159174 & +0.002877 & +0.152665 & +0.165683 & 10 \\
+Frame & Rotation & -0.006995 & +0.000166 & -0.007371 & -0.006619 & 0 \\
+Sphere & C fitted & +0.035562 & +0.000690 & +0.034002 & +0.037122 & 10 \\
+Sphere & C misses & +0.053338 & +0.001033 & +0.051000 & +0.055675 & 10 \\
+Sphere & C unit & +0.053802 & +0.001079 & +0.051362 & +0.056243 & 10 \\
+Sphere & C prefix & +0.023353 & +0.000840 & +0.021453 & +0.025254 & 10 \\
+Sphere & D fitted & +0.034558 & +0.000649 & +0.033090 & +0.036026 & 10 \\
+Sphere & Rotation & -0.004814 & +0.000122 & -0.005089 & -0.004540 & 0 \\
+Token & C fitted & +0.032268 & +0.001574 & +0.028707 & +0.035828 & 10 \\
+Token & C misses & +0.048401 & +0.002361 & +0.043061 & +0.053742 & 10 \\
+Token & C unit & +0.050368 & +0.002062 & +0.045703 & +0.055034 & 10 \\
+Token & C prefix & +0.022940 & +0.001460 & +0.019637 & +0.026243 & 10 \\
+Token & D fitted & +0.031600 & +0.001455 & +0.028309 & +0.034891 & 10 \\
+Token & Rotation & -0.004783 & +0.000300 & -0.005463 & -0.004104 & 0 \\
+Zipf & C fitted & +0.032882 & +0.002872 & +0.026385 & +0.039379 & 10 \\
+Zipf & C misses & +0.049196 & +0.004031 & +0.040078 & +0.058313 & 10 \\
+Zipf & C unit & +0.051851 & +0.004332 & +0.042051 & +0.061650 & 10 \\
+Zipf & C prefix & +0.023929 & +0.002166 & +0.019028 & +0.028830 & 10 \\
+Zipf & D fitted & +0.031738 & +0.002703 & +0.025623 & +0.037853 & 10 \\
+Zipf & Rotation & -0.004642 & +0.000596 & -0.005991 & -0.003293 & 0 \\
+% end effects
+\end{grid}
+
+\lead{Uncertainty.}For each row, use sample standard deviation of ten paired
+differences divided by $\sqrt{10}$, then $\bar d\pm t_{.975,9}\,\mathrm{SE}$.
+These are descriptive, unadjusted Student intervals, exact under independent
+normal paired differences within a design. The small sample does not establish
+normality. We make no simultaneous coverage or significance claim. The same
+seeds recur across designs and controls: 40/40 means four sets of ten, not
+40 independent draws from one population.
+
+\lead{What survives.}Skipping lowers miss error in every pair under the
+coherence policy. Removing calibration or replacing the policy with a supplied
+prefix leaves the sign intact for C. Conversely, every fitted comparison of
+SkipD with SkipC favors SkipD. The orthogonal factor cannot explain the
+shared gains from skipping. The archive gives all paired losses and counts;
+unrounded gains are in the raw measurements.
+
+\page{EXPERIMENT A / POLICY CONTROL}
+\subsection{What changes if the cache selects different addresses?}
+A post-run control pins the first eight writes with a known mask and replays
+the same test episodes. Fix $g=1$ to avoid an additional fit. For each policy
+we compare processing and freezing on the same admitted positions. Across
+policies, capacity stays fixed but hit sets, occupancy and the distribution
+of remaining queries may change.
+
+\caprow{Unit-gain loss by policy. The difference is prefix minus coherence;
+a positive sign favors coherence. $W$ counts seeds favoring coherence out of
+ten. This is a reused test set, not an independent confirmation.}
+\begin{grid}{llrrrrr}
+Design & Arm & Prefix & Coherence & Difference & SE & $W$\\ \midrule
+% begin policy
+Frame & AllC & 0.338783 & 0.448218 & -0.109435 & 0.002056 & 0 \\
+Frame & SkipC & 0.302331 & 0.241404 & +0.060927 & 0.005027 & 10 \\
+Sphere & AllC & 0.375158 & 0.407121 & -0.031963 & 0.001898 & 0 \\
+Sphere & SkipC & 0.351804 & 0.353318 & -0.001514 & 0.001901 & 4 \\
+Token & AllC & 0.386420 & 0.413312 & -0.026892 & 0.001239 & 0 \\
+Token & SkipC & 0.363480 & 0.362944 & +0.000536 & 0.002087 & 7 \\
+Zipf & AllC & 0.399514 & 0.422729 & -0.023216 & 0.008002 & 4 \\
+Zipf & SkipC & 0.375585 & 0.370879 & +0.004706 & 0.006931 & 6 \\
+% end policy
+\end{grid}
+
+\lead{A reversal on Frame.}The prefix consists entirely of orthogonal keys.
+It removes eight addresses from evaluation on misses, but cache membership
+does not depend on collisions. The coherence rule always takes two of those
+directions; subsequent orthogonal directions fail its threshold. Most of
+the remaining candidates for pinning are therefore drawn from the spherical
+tail. Occupancy under coherence averages only 6.44 slots. For AllC the
+policy change raises total error; for SkipC it lowers it. In this design
+a policy can be useful specifically because its choices also suppress writes.
+
+One way to read the contrast is to subtract the two policy effects. With a
+prefix, skipping reduces mean unit-gain loss by 0.036452. With coherence it
+reduces it by 0.206815. This contrast includes membership and occupancy
+effects. It does not identify a unique mechanism such as pairwise cosine
+interference. In particular, a selected write changes both the set of active
+queries and the products in Section~3.
+
+\lead{Where the heuristic fails.}On Sphere, SkipC's mean is slightly worse
+under coherence and only four pairs favor it. Token and Zipf show small
+positive means relative to their standard errors. The unambiguous sign
+pattern belongs to the AllC--SkipC comparison \emph{within} each policy.
+The policy itself does not achieve that pattern.
+
+A stronger allocation study would match realized occupancy as well as the
+maximum budget, report per-address shifts in the transport term and use
+fresh holdouts for threshold choice. The current experiment has no threshold
+sweep or learned router baseline.
+
+\page{EXPERIMENT B / FORCED STATE}
+\subsection{Distractor streams and state growth}
+Each of three seeds generates 16 streams. Start with the Token task, then
+append independent spherical distractor keys and values without resetting.
+At each checkpoint read the original 24 pairs with unit gain. Accumulation
+is float64. The asymmetric control applies
+$.995(S-.75(Sk)u\tr)+vk\tr$ with an independent unit auxiliary $u$.
+The maximum below is across streams and seeds at a checkpoint, not over
+all intervening steps.
+
+\begin{center}
+\setlength{\unitlength}{1pt}
+\begin{picture}(403,113)
+\small
+\put(34,14){\rule{284pt}{.4pt}}\put(34,14){\rule{.4pt}{94pt}}
+\multiput(31,14)(0,28){4}{\rule{3pt}{.4pt}}
+\put(1,14){\makebox(26,0)[r]{1}}\put(1,42){\makebox(26,0)[r]{$10^4$}}
+\put(1,70){\makebox(26,0)[r]{$10^8$}}\put(1,98){\makebox(26,0)[r]{$10^{12}$}}
+\put(34,4){\makebox(0,0){128}}\put(105,4){\makebox(0,0){256}}
+\put(176,4){\makebox(0,0){512}}\put(247,4){\makebox(0,0){1024}}
+\put(318,4){\makebox(0,0){2048}}
+% begin chart
+{\color{rust}\linethickness{1pt}
+\qbezier(34,25.816)(69.5,28.796)(105,31.776)
+\qbezier(105,31.776)(140.5,36.329)(176,40.882)
+\qbezier(176,40.882)(211.5,52.969)(247,65.057)
+\qbezier(247,65.057)(282.5,82.937)(318,100.817)
+\put(34,25.816){\makebox(0,0){\rule{3pt}{3pt}}}
+\put(105,31.776){\makebox(0,0){\rule{3pt}{3pt}}}
+\put(176,40.882){\makebox(0,0){\rule{3pt}{3pt}}}
+\put(247,65.057){\makebox(0,0){\rule{3pt}{3pt}}}
+\put(318,100.817){\makebox(0,0){\rule{3pt}{3pt}}}
+}
+{\color{teal}\linethickness{1pt}
+\qbezier(34,18.466)(69.5,18.440)(105,18.414)
+\qbezier(105,18.414)(140.5,18.382)(176,18.350)
+\qbezier(176,18.350)(211.5,18.333)(247,18.316)
+\qbezier(247,18.316)(282.5,18.325)(318,18.333)
+\put(34,18.466){\makebox(0,0){\rule{3pt}{3pt}}}
+\put(105,18.414){\makebox(0,0){\rule{3pt}{3pt}}}
+\put(176,18.350){\makebox(0,0){\rule{3pt}{3pt}}}
+\put(247,18.316){\makebox(0,0){\rule{3pt}{3pt}}}
+\put(318,18.333){\makebox(0,0){\rule{3pt}{3pt}}}
+}
+{\color{dark}\linethickness{1pt}
+\qbezier(34,20.829)(69.5,21.069)(105,21.308)
+\qbezier(105,21.308)(140.5,21.332)(176,21.357)
+\qbezier(176,21.357)(211.5,21.380)(247,21.403)
+\qbezier(247,21.403)(282.5,21.312)(318,21.220)
+\put(34,20.829){\makebox(0,0){\rule{3pt}{3pt}}}
+\put(105,21.308){\makebox(0,0){\rule{3pt}{3pt}}}
+\put(176,21.357){\makebox(0,0){\rule{3pt}{3pt}}}
+\put(247,21.403){\makebox(0,0){\rule{3pt}{3pt}}}
+\put(318,21.220){\makebox(0,0){\rule{3pt}{3pt}}}
+}
+% end chart
+\put(328,97){\color{rust}\makebox(0,0)[l]{Asym}}
+\put(328,30){\color{dark}\makebox(0,0)[l]{GLA}}
+\put(328,16){\color{teal}\makebox(0,0)[l]{SkipC}}
+\end{picture}
+\end{center}
+{\small\lead{Figure 1.}Maximum $\norm{S_T}\F$ against writes $T$ (both axes
+logarithmic). Lines connect sampled checkpoints only.}
+
+\caprow{Forced state and recall. At each length, 1,152 queries per arm.
+Right includes hits; all and miss columns are percentages.}
+\begin{grid}{rlrrrrrr}
+$T$ & Arm & Hits & Right & All & Miss & MSE & Max $\norm{S_T}\F$\\ \midrule
+% begin long
+128 & GLA & 0 & 339 & 29.43 & 29.43 & 4.9327 & 9.4539 \\
+128 & GDN & 0 & 131 & 11.37 & 11.37 & 1.8904 & 4.2874 \\
+128 & AllD & 384 & 473 & 41.06 & 11.59 & 1.2581 & 4.2874 \\
+128 & AllC & 384 & 481 & 41.75 & 12.63 & 1.2591 & 4.3507 \\
+128 & SkipD & 384 & 475 & 41.23 & 11.85 & 1.258 & 4.2819 \\
+128 & SkipC & 384 & 480 & 41.67 & 12.50 & 1.2589 & 4.3445 \\
+128 & Asym & 0 & 205 & 17.80 & 17.80 & 53.618 & 48.758 \\
+512 & GLA & 0 & 152 & 13.19 & 13.19 & 6.9155 & 11.246 \\
+512 & GDN & 0 & 141 & 12.24 & 12.24 & 1.8856 & 4.1051 \\
+512 & AllD & 384 & 476 & 41.32 & 11.98 & 1.2636 & 4.1051 \\
+512 & AllC & 384 & 476 & 41.32 & 11.98 & 1.2609 & 4.1827 \\
+512 & SkipD & 384 & 476 & 41.32 & 11.98 & 1.2636 & 4.1051 \\
+512 & SkipC & 384 & 476 & 41.32 & 11.98 & 1.2609 & 4.1827 \\
+512 & Asym & 0 & 152 & 13.19 & 13.19 & 4.5181e+05 & 6923.4 \\
+2048 & GLA & 0 & 128 & 11.11 & 11.11 & 7.1739 & 10.752 \\
+2048 & GDN & 0 & 161 & 13.98 & 13.98 & 1.9059 & 4.202 \\
+2048 & AllD & 384 & 485 & 42.10 & 13.15 & 1.2843 & 4.202 \\
+2048 & AllC & 384 & 484 & 42.01 & 13.02 & 1.2831 & 4.1593 \\
+2048 & SkipD & 384 & 485 & 42.10 & 13.15 & 1.2843 & 4.202 \\
+2048 & SkipC & 384 & 484 & 42.01 & 13.02 & 1.2831 & 4.1593 \\
+2048 & Asym & 0 & 150 & 13.02 & 13.02 & 1.142e+22 & 2.5261e+12 \\
+% end long
+\end{grid}
+
+\page{EXPERIMENT B / SIGNAL AND STABILITY}
+\subsection{What survives the distractors?}
+At $T=2048$, SkipC returns 484 correct labels, comprising 384 exact hits and
+100 correct misses. In particular,
+\[
+ \frac{484}{1152}=\frac{384}{1152}
+     +\frac{768}{1152}\frac{100}{768}.
+\]
+The first term requires no recurrent recall. Of the remaining queries,
+13.02\% are correct, close to the 12.5\% uniform label reference. SkipD has
+one more correct answer, and the corresponding write-all arms match both
+endpoint counts. At this checkpoint $\norm{S}_2\le\norm{S}\F<4.16$ for every SkipC stream:
+4.1593 is a maximum Frobenius norm, not a measured spectral norm. No nonfinite
+aggregate or explosive growth appears for SkipC at the sampled checkpoints.
+The maximum for SkipD is 4.2020.
+
+\subsection{A separate homogeneous switching test}
+Remove forcing, start at identity in two dimensions, and alternate the two
+coordinate keys with their perpendicular auxiliaries. To see why eigenvalues
+alone can mislead, use right multipliers
+\[
+ U=\begin{pmatrix}.9&.96\\0&.9\end{pmatrix},\quad U\tr .
+\]
+Both spectral radii are $.9$. Yet $UU\tr$ has trace $2.5416$ and determinant
+$.9^4$, giving eigenvalues $2.25$ and $.2916$. At every even $T$ the product
+has spectral norm $1.5^T$. This particular sequence exhibits amplification;
+it does not make asymmetry alone a sufficient condition for divergence.
+
+\caprow{Base-ten log operator norm of the homogeneous product. AllD coincides
+with GDN. Values are accumulated in log scale after rescaling every 32 steps.}
+\begin{grid}{rrrrrrr}
+$T$ & GLA & GDN & AllC & SkipD & SkipC & Asym\\ \midrule
+% begin stress
+128 & -5.857 & -44.389 & -36.071 & -41.614 & -33.811 & 22.540 \\
+256 & -11.714 & -88.778 & -72.234 & -86.003 & -69.974 & 45.079 \\
+512 & -23.428 & -177.555 & -144.560 & -174.781 & -142.299 & 90.159 \\
+1024 & -46.856 & -355.110 & -289.211 & -352.336 & -286.951 & 180.317 \\
+2048 & -93.711 & -710.221 & -578.515 & -707.446 & -576.255 & 360.635 \\
+% end stress
+\end{grid}
+
+Other arms here use $\alpha=.9$, $\beta=.75$, $\omega=.1$ where applicable.
+The repeated coordinate keys fill the eight pins, after which the skip arms
+process the remainder. The very negative log norms are consistent with
+contraction. They directly rule out interpreting the tested SkipC product as
+a norm-one memory. A pure plane product would instead have log norm zero.
+
+Figure~1 measures a forced matrix in Frobenius norm. This table measures an
+unforced operator in spectral norm with a different transition schedule.
+Combining the two into one stability statistic would discard the distinction
+between bounded accumulation and sensitivity to an old signal.
+
+\page{EXPERIMENT C / NEXT-TOKEN PREDICTION}
+\subsection{Synthetic causal language modeling}
+Eight facts of the form \emph{name color .} precede four-token filler clauses
+such as \emph{the sky looks calm} and eight shuffled \emph{? name color .}
+queries. Each color is drawn independently from eight choices. Current and
+previous token embeddings feed a width-24, two-head pre-norm residual block,
+then LayerNorm and an untied 25-way classifier. All arms have 5,047 trainable parameters
+and identical initialization within seed. The block sees neither an answer mask
+nor pin labels.
+
+Train at length 128 with AdamW (learning rate .004, weight decay .01,
+gradient norm clipped to one), 160 steps of eight documents, or 163,840
+targets per run. Each seed and length has 32 fresh evaluation documents.
+The first name follows the start symbol; the latter is never a target.
+Teacher forcing shifts inputs by one, resets at document boundaries and
+scores every target. Pooled perplexity is $\exp(\sum_s\mathrm{NLL}_s/
+\sum_s N_s)$, not an arithmetic mean of perplexities.
+
+\caprow{Pooled perplexity. Each row uses $96T$ targets per arm.}
+\begin{grid}{rrrrrrr}
+$T$ & GLA & GDN & AllD & AllC & SkipD & SkipC\\ \midrule
+% begin ppl
+128 & 2.0950 & 2.0776 & 2.0951 & 2.0946 & 2.1105 & 2.1127 \\
+256 & 3.1747 & 2.6197 & 2.7163 & 3.1253 & 2.4020 & 3.2163 \\
+512 & 4.2005 & 3.5951 & 3.7292 & 4.3441 & 3.1686 & 4.3843 \\
+1024 & 4.8285 & 4.3050 & 4.4763 & 5.1584 & 3.7435 & 5.1933 \\
+2048 & 5.1726 & 4.7120 & 4.8986 & 5.5928 & 4.0694 & 5.5986 \\
+% end ppl
+\end{grid}
+\caprow{Full-vocabulary correct predictions at queried colors, out of 768.}
+\begin{grid}{rrrrrrr}
+$T$ & GLA & GDN & AllD & AllC & SkipD & SkipC\\ \midrule
+% begin query
+128 & 89 & 87 & 84 & 87 & 90 & 94 \\
+256 & 79 & 89 & 85 & 92 & 93 & 88 \\
+512 & 96 & 96 & 98 & 102 & 102 & 102 \\
+1024 & 94 & 88 & 93 & 90 & 90 & 98 \\
+2048 & 104 & 101 & 102 & 103 & 107 & 99 \\
+% end query
+\end{grid}
+\caprow{Length 2,048 perplexity by seed, each using 65,536 targets.}
+\begin{grid}{rrrrrrr}
+Seed & GLA & GDN & AllD & AllC & SkipD & SkipC\\ \midrule
+% begin perseed
+17 & 6.5261 & 6.0432 & 7.1801 & 9.3426 & 5.7354 & 7.4700 \\
+41 & 3.3480 & 2.9981 & 4.9387 & 4.4787 & 3.9806 & 5.2495 \\
+83 & 6.3340 & 5.7743 & 3.3150 & 4.1810 & 2.9517 & 4.4750 \\
+% end perseed
+\end{grid}
+
+SkipD has the lowest pooled perplexity at 2,048, below both write-all arms,
+GLA and GDN. It also has the largest pooled query count (107/768, 13.93\%).
+At 2,048, SkipC scores 99/768 (12.89\%); the
+12.5\% color-only reference does not guess over the full vocabulary.
+Seed 41 favors GDN and GLA over SkipD in perplexity. At the training length
+GDN leads in pooled perplexity. Three seeds support a descriptive ranking,
+not a general superiority claim.
+
+\page{MECHANISM / HOLDING THE ADMISSION FIXED}
+\section{What buys the improvement?}
+\lead{Four interventions.}Let $P(S)=\alpha S Q\tr(I-\beta ee\tr)$.
+On an admitted token, All uses $P(S)+ve\tr$, Mute uses $P(S)$,
+Decay uses $\alpha S$, and Freeze uses $S$. Elsewhere the four
+use the same full write. Thus All to Mute tests the duplicate injection,
+Mute to Decay the plane and eraser, and Decay to Freeze the clock.
+In D there is no plane. We do not reassign a single slot.
+
+\lead{Closest prior rule.}At a retained entry Ark \cite{ark}, Eq.~6 and
+Sec.~4.4, has $(S,z)\gets(fS,fz)$: the linear numerator and mass decay,
+even though their ratio is unchanged. Decay copies that numerator action;
+Freeze also pauses the clock. Ark combines exponential and linear kernels
+under one denominator and applies a shared temporal weight. We instead
+use a hard cap, unnormalized delta state and separate readout. This is a
+matched transition ablation, not an end-to-end reproduction of Ark.
+Omitting a token from the recurrent subsequence altogether already implements
+identity if no elapsed-time update is applied.
+
+\caprow{Unit gain, original A episodes. A5 and F5 change $\beta$ from .75 to
+.50 in All and Freeze. Adj uses the previous raw key as the auxiliary
+in Freeze (first plane disabled). Last: episodes out of 640 in which
+Freeze loses to Mute. D and C refer to recurrence families.}
+\begingroup\setlength{\tabcolsep}{3pt}
+\begin{grid}{llrrrrrrrr}
+Design & & All & Mute & Decay & Freeze & A5 & F5 & Adj & Losses\\ \midrule
+% begin edits
+Frame & D & 0.4358 & 0.2926 & 0.2334 & 0.2341 & 0.3899 & 0.2179 & --- & 8 \\
+Sphere & D & 0.3995 & 0.3604 & 0.3485 & 0.3479 & 0.4062 & 0.3464 & --- & 62 \\
+Token & D & 0.4065 & 0.3676 & 0.3583 & 0.3577 & 0.4140 & 0.3561 & --- & 87 \\
+Zipf & D & 0.4155 & 0.3756 & 0.3665 & 0.3660 & 0.4230 & 0.3634 & --- & 195 \\
+Frame & C & 0.4482 & 0.3042 & 0.2407 & 0.2414 & 0.4074 & 0.2278 & 0.2419 & 9 \\
+Sphere & C & 0.4071 & 0.3662 & 0.3539 & 0.3533 & 0.4157 & 0.3527 & 0.3546 & 72 \\
+Token & C & 0.4133 & 0.3731 & 0.3635 & 0.3629 & 0.4224 & 0.3621 & 0.3642 & 87 \\
+Zipf & C & 0.4227 & 0.3811 & 0.3714 & 0.3709 & 0.4321 & 0.3694 & 0.3725 & 204 \\
+% end edits
+\end{grid}\endgroup
+
+Freezing improves over Mute on the mean in every one of the 40 pairs per
+family, both here and with separate calibration-only gains. For C on Sphere,
+Mute minus Freeze is .01289 (paired 95\% interval .01171 to .01408).
+But the benefit mostly comes before the clock is stopped. Decay even beats
+Freeze on Frame. A prefix makes Mute and Freeze identical from zero, since
+no survivors precede a pin. The earlier prefix advantage over All cannot
+demonstrate an advantage over Mute.
+
+\lead{Rotation as a negative control.}Adjacent keys alone do not implement
+Li's joint tilted update \cite{cda}. Neither that direction substitution nor
+the current auxiliary supplies a win over D in this grid. Changing erasure
+can matter more. These are sensitivities on reused data, not model selection
+on an independent benchmark. The claim concerns editing old state.
+
+\page{ALLOCATION / COVERAGE VERSUS RESOLUTION}
+\subsection{Dense FP32 pairs with prefix retention}
+A raw FP32 pair plus flag costs 97 bytes. Under 1,288 bytes use 13 pairs
+(1,261), an $8\times40$ state (1,280), or four/eight pins plus $8\times28$
+or $8\times16$ (1,284/1,288). All pins are prefixes. KV13 returns zero on
+misses, ties to label zero. H4 and H8 freeze. To widen a recurrent address
+append the first 12 or 24 features $.70710678((k\tr p_j)^2-1)$ to $4k$ and
+renormalize, with fixed Gaussian $p_j$. This changes representation; the
+comparison holds the payload ceiling, not the feature map or parameter cost.
+
+\caprow{FP32 prefix only. Seeds 611--620. Each has 32 calibration and 64 test streams
+per cell. Write $N$ spherical keys with independent eight-label values and
+$D$ such distractors. Targets are the first (E) or last (L) block. Query
+all $N$ after writing. Fit one miss gain per arm and cell on calibration
+only. First four columns after position: vector MSE; next two: MSE on
+common misses of all arms. Last: H8 own-miss accuracy (\%).}
+\begingroup\setlength{\tabcolsep}{4pt}
+\begin{grid}{rrlrrrrrrr}
+$N$ & $D$ & & D40 & H4 & H8 & KV13 & D40-m & H8-m & Acc.\\ \midrule
+% begin budget
+16 & 0 & E & 0.2600 & 0.1900 & 0.1279 & 0.1875 & 0.0672 & 0.1044 & 95.2 \\
+16 & 64 & E & 0.9652 & 0.7388 & 0.4995 & 0.1875 & 0.9583 & 0.9997 & 14.0 \\
+16 & 64 & L & 0.3155 & 0.3863 & 0.5164 & 1.0000 & 0.3155 & 0.5164 & 80.1 \\
+16 & 512 & E & 1.0004 & 0.7507 & 0.5002 & 0.1875 & 1.0001 & 1.0005 & 12.4 \\
+16 & 512 & L & 0.3163 & 0.3850 & 0.5195 & 1.0000 & 0.3163 & 0.5195 & 80.4 \\
+24 & 0 & E & 0.3835 & 0.3420 & 0.3181 & 0.4583 & 0.2105 & 0.3672 & 82.2 \\
+24 & 64 & E & 0.9709 & 0.8244 & 0.6669 & 0.4583 & 0.9617 & 1.0002 & 12.6 \\
+24 & 64 & L & 0.4188 & 0.5057 & 0.6562 & 1.0000 & 0.4188 & 0.6562 & 67.4 \\
+24 & 512 & E & 1.0002 & 0.8334 & 0.6668 & 0.4583 & 0.9999 & 1.0002 & 13.2 \\
+24 & 512 & L & 0.4266 & 0.5123 & 0.6575 & 1.0000 & 0.4266 & 0.6575 & 67.5 \\
+48 & 0 & E & 0.6234 & 0.6286 & 0.6682 & 0.7292 & 0.5249 & 0.7656 & 51.8 \\
+48 & 64 & E & 0.9814 & 0.9112 & 0.8334 & 0.7292 & 0.9769 & 1.0001 & 12.7 \\
+48 & 64 & L & 0.6413 & 0.7300 & 0.8537 & 1.0000 & 0.6413 & 0.8537 & 46.0 \\
+48 & 512 & E & 1.0001 & 0.9167 & 0.8335 & 0.7292 & 1.0001 & 1.0002 & 12.4 \\
+48 & 512 & L & 0.6438 & 0.7292 & 0.8543 & 1.0000 & 0.6438 & 0.8543 & 45.8 \\
+% end budget
+\end{grid}\endgroup
+
+Coverage is $m/N$ for E, zero for L with $D>0$; divide MSE by one minus
+coverage for own-miss MSE. Common misses exclude the first 13 positions.
+Within this FP32 prefix grid, at $(24,0)$ H8 beats D40 by .0655 [.0608,.0701] overall, yet loses on
+common misses. Here H8 wins at undelayed loads 16 and 24, not 48.
+KV13 leads for delayed early targets and D40 for late ones. These are
+observed cells, not a continuous frontier or an oracle allocation rule.
+
+\lead{Original streams.}KV13 costs 1,261 bytes in A and scores .4583 on
+the first three designs, .4663 on Zipf. In B its 13 FP64 slots would occupy
+2,509 versus 2,568 hybrid bytes. Replaying the initial bindings gives
+624 hits and 690 correct of 1,152, MSE .4583, unchanged by the suffix.
+Eight slots give 384 hits, 477 correct and .6667. Thus even a pure store
+can beat this FP64 hybrid at long delay.
+
+\page{ALLOCATION / SIMPLEX VALUES}
+\subsection{Changing the stored representation and retention}
+The previous comparison fixes format and policy. We now store the
+same observed simplex vector by its largest coordinate (one unsigned byte)
+and reconstruct it from the shared public alphabet. This is lossless on
+these eight vectors only. No target or query index enters a write.
+A slot uses $16\cdot4+1+1=66$ bytes in separate arrays including validity.
+Under 1,288 bytes, widths 28, 16 and zero admit 5, 11 and 19 slots
+(1,226, 1,238 and 1,254 bytes). The recurrent state stays FP32.
+
+\lead{Policies.}P locks the first $m$ writes; excess pairs enter delta
+or are discarded for pure KV. F keeps the last $m$ in a FIFO, feeding
+evictions in order to delta where present. Thus F hybrids defer edits until
+eviction; they do not predict which writes will survive. No flush at query
+time. In this allocation grid stores match actual FP32 addresses by equality. Misses use the
+calibrated recurrent output or zero. Dense P reproduces the preceding
+position-based MSEs on these distinct keys. The test streams, features,
+miss-only calibration split and event clock are unchanged.
+
+\caprow{Simplex MSE. Left: raw FP32 FIFO, 97 bytes/slot. Middle and
+right: indexed P and F, 66 bytes/slot. Within a group H denotes a hybrid,
+K pure KV; the number is capacity. Zero delay is counted once.}
+\begingroup\setlength{\tabcolsep}{2pt}
+\begin{grid}{rrlrrrrrrrrr}
+$N$ & $D$ & & FH4 & FH8 & FK13 & PH5 & PH11 & PK19 & FH5 & FH11 & FK19\\ \midrule
+% begin simplex
+16 & 0 & E & 0.18874 & 0.12397 & 0.18750 & 0.16209 & 0.04679 & 0.00000 & 0.15880 & 0.04672 & 0.00000 \\
+16 & 64 & E & 0.98404 & 0.99901 & 1.00000 & 0.67703 & 0.31238 & 0.00000 & 0.98342 & 0.99849 & 1.00000 \\
+16 & 64 & L & 0.23072 & 0.15617 & 0.18750 & 0.38609 & 0.51632 & 1.00000 & 0.19696 & 0.06704 & 0.00000 \\
+16 & 512 & E & 1.00029 & 1.00007 & 1.00000 & 0.68824 & 0.31260 & 0.00000 & 1.00023 & 1.00018 & 1.00000 \\
+16 & 512 & L & 0.23409 & 0.15741 & 0.18750 & 0.38498 & 0.51949 & 1.00000 & 0.19932 & 0.06725 & 0.00000 \\
+24 & 0 & E & 0.33833 & 0.31615 & 0.45833 & 0.31118 & 0.21762 & 0.20833 & 0.30698 & 0.21764 & 0.20833 \\
+24 & 64 & E & 0.98769 & 0.99920 & 1.00000 & 0.78289 & 0.54177 & 0.20833 & 0.98660 & 0.99868 & 1.00000 \\
+24 & 64 & L & 0.37230 & 0.34361 & 0.45833 & 0.50558 & 0.65609 & 1.00000 & 0.34099 & 0.24149 & 0.20833 \\
+24 & 512 & E & 1.00022 & 1.00017 & 1.00000 & 0.79178 & 0.54176 & 0.20833 & 1.00011 & 1.00012 & 1.00000 \\
+24 & 512 & L & 0.37856 & 0.34624 & 0.45833 & 0.51226 & 0.65752 & 1.00000 & 0.34711 & 0.24529 & 0.20833 \\
+48 & 0 & E & 0.62926 & 0.66872 & 0.72917 & 0.60665 & 0.60065 & 0.60417 & 0.60839 & 0.60157 & 0.60417 \\
+48 & 64 & E & 0.99350 & 0.99981 & 1.00000 & 0.89026 & 0.77085 & 0.60417 & 0.99292 & 0.99960 & 1.00000 \\
+48 & 64 & L & 0.64551 & 0.67450 & 0.72917 & 0.72996 & 0.85372 & 1.00000 & 0.62552 & 0.60761 & 0.60417 \\
+48 & 512 & E & 1.00013 & 1.00011 & 1.00000 & 0.89592 & 0.77100 & 0.60417 & 1.00011 & 1.00010 & 1.00000 \\
+48 & 512 & L & 0.64334 & 0.67384 & 0.72917 & 0.72922 & 0.85433 & 1.00000 & 0.62167 & 0.60826 & 0.60417 \\
+% end simplex
+\end{grid}\endgroup
+
+\lead{Reversals.}For indexed prefixes without delay, H11 minus KV19 gives the
+following paired MSE gaps: $+.04679$ $[.04462,.04895]$, $+.00928$ $[.00504,.01353]$
+and $-.00352$ $[-.00496,-.00207]$. Thus compact pure KV displaces both
+short-load FP32 hybrid leads; the indexed hybrid edges ahead at 48.
+Even FP32 FIFO KV13 beats D40 on late load 16 by .12804 and .12876,
+but loses the early block. FP32 FIFO H8 does better still on those late cells.
+These are fixed policies, not an oracle choosing a block after arrival.
+
+\page{ALLOCATION / CONTINUOUS VALUES}
+\subsection{What if no exact value index exists?}
+Replace every payload, including distractors, by an independent uniform
+unit vector in eight dimensions. Keep the same keys, loads, paired seeds
+and held-out split. Retain raw FP32 keys; in the Q8 variant,
+store each coordinate as $\mathrm{round}(127v_i)$ in a signed byte,
+reconstructing by division by 127. The fixed range needs no per-stream
+scale. Hit error now counts: in exact arithmetic it is at most
+$8/254^2$ in squared norm. A FIFO hybrid passes decoded evictions to
+delta; overflow of a prefix bypasses the codec.
+
+A Q8 slot uses $64+8+1=73$ bytes. With the same three widths the
+capacities are 5, 10 and 17 (1,261, 1,242 and 1,241 bytes).
+A pure Q8 store at load 16 can cover every address yet still incur
+distortion. Accuracy against a finite candidate list would hide that cost.
+
+\caprow{Continuous-value MSE. P on rows E, F on rows L; these are
+different fixed policies, not one adaptive method. Left of H5: FP32;
+H5 onward: Q8 values. D40 has no cache. Both policies on every cell,
+including the opposite block and FIFO at zero delay, are in the archive.}
+\begingroup\setlength{\tabcolsep}{3pt}
+\begin{grid}{rrlrrrrrrr}
+$N$ & $D$ & & D40 & H4 & H8 & KV13 & H5 & H10 & KV17\\ \midrule
+% begin sphere
+16 & 0 & E & 0.26247 & 0.18992 & 0.12710 & 0.18750 & 0.15986 & 0.06880 & 0.00004 \\
+16 & 64 & E & 0.96680 & 0.74045 & 0.49977 & 0.18750 & 0.67872 & 0.37515 & 0.00004 \\
+16 & 64 & L & 0.31516 & 0.23529 & 0.15588 & 0.18750 & 0.20039 & 0.09321 & 0.00004 \\
+16 & 512 & E & 1.00024 & 0.75015 & 0.50021 & 0.18750 & 0.68774 & 0.37538 & 0.00004 \\
+16 & 512 & L & 0.31793 & 0.23433 & 0.15763 & 0.18750 & 0.20106 & 0.09330 & 0.00004 \\
+24 & 0 & E & 0.38158 & 0.33764 & 0.31614 & 0.45833 & 0.30755 & 0.24666 & 0.29170 \\
+24 & 64 & E & 0.97043 & 0.82432 & 0.66638 & 0.45833 & 0.78290 & 0.58309 & 0.29170 \\
+24 & 64 & L & 0.42058 & 0.37113 & 0.34325 & 0.45833 & 0.34088 & 0.27434 & 0.29170 \\
+24 & 512 & E & 1.00016 & 0.83350 & 0.66698 & 0.45833 & 0.79180 & 0.58363 & 0.29170 \\
+24 & 512 & L & 0.43000 & 0.37943 & 0.34544 & 0.45833 & 0.34812 & 0.27653 & 0.29170 \\
+48 & 0 & E & 0.62345 & 0.62935 & 0.66910 & 0.72917 & 0.60827 & 0.62360 & 0.64585 \\
+48 & 64 & E & 0.98246 & 0.91147 & 0.83321 & 0.72917 & 0.89065 & 0.79159 & 0.64585 \\
+48 & 64 & L & 0.64318 & 0.64549 & 0.67759 & 0.72917 & 0.62577 & 0.63184 & 0.64585 \\
+48 & 512 & E & 1.00010 & 0.91673 & 0.83334 & 0.72917 & 0.89589 & 0.79168 & 0.64585 \\
+48 & 512 & L & 0.64780 & 0.64901 & 0.67670 & 0.72917 & 0.62841 & 0.63192 & 0.64585 \\
+% end sphere
+\end{grid}\endgroup
+
+\lead{No format-independent ranking.}With no delay, Q8 prefix KV17
+wins at 16. At 24 the Q8 prefix hybrid H10 beats KV17 by .04503
+$[.04143,.04864]$, reversing the indexed simplex comparison. At 48
+its difference from FP32 D40 is $+.00015$ $[-.00365,.00394]$;
+the FIFO H10 difference is $-.00052$ $[-.00594,.00489]$.
+Neither resolves a lead. Changing payload law and codec together
+does not identify a pure effect of quantization across laws.
+
+These sensitivities reuse seeds. Limits are descriptive paired Student
+intervals on ten seed means, not simultaneous or post-selection guarantees.
+We count persistent tensors, not weights, the common clock, vectorized
+prefill buffers, allocator overhead or temporary read space. No throughput
+claim follows from these supplied-binding experiments.
+
+\page{A DECISION AT ADMISSION / CONDITIONAL RISK}
+\section{Forecasting the cost of a freeze}
+The signed identity needs the future response. Can one choose the edit now?
+Consider the last permanent admission of a delta scan. Earlier pins are
+frozen. Let $S$ be the current state (Freeze) and $U$ the state after Mute.
+Accumulate two statistics over earlier misses with keys $x_j$ and targets $y_j$:
+\[
+ H=\sum_j x_jx_j\tr,\qquad T=\sum_j y_jx_j\tr .
+\]
+Repetitions count with multiplicity. Predict total squared error of Mute
+minus Freeze on these reads at unit gain. No new queries enter the risk.
+For immediate reads the answer is
+$\langle U-S,(U+S)H-2T\rangle_{\mathrm F}$ by expansion.
+This myopic rule can choose the wrong edit after just a few writes.
+
+\begin{prop}[Known delay]
+Suppose $r$ more common updates follow, each with $Q=I$, fixed
+$\alpha,\beta$, IID uniform unit keys independent of history in $\RR^d$ and finite second
+moment payloads centered conditional on all keys and the history at admission.
+No more cache actions occur. Set
+\[
+ c=1-2\beta/d+2\beta^2/[d(d+2)],\quad
+ l=1-(2\beta-\beta^2)/d,\quad H_0=(\mathrm{tr}\,H/d)I .
+\]
+The conditional expected gap at the terminal reads is
+\[
+ \left\langle U-S,(U+S)H_r-2T_r\right\rangle_{\mathrm F},\quad
+ H_r=\alpha^{2r}\{c^r(H-H_0)+l^rH_0\},\quad
+ T_r=[\alpha(1-\beta/d)]^r T .
+\]
+Choose Freeze for nonnegative gap, Mute otherwise. This minimizes
+conditional expected loss among those two choices at that admission.
+\end{prop}
+\begin{proof}
+Write $E=I-\beta kk\tr$. The common future forcing cancels in the state
+difference. Its cross term with that difference has conditional mean zero.
+For a symmetric matrix $B$, spherical symmetry gives
+$\EE[kk\tr Bkk\tr]=(2B+\mathrm{tr}(B)I)/(d(d+2))$:
+the fourth moment tensor is proportional to the sum of the three index
+pairings, with contraction $\EE\|k\|^4=1$ fixing the coefficient.
+Thus $B\mapsto\EE[EBE]$ multiplies the trace-free and isotropic components
+by $c$ and $l$, while $\EE E=(1-\beta/d)I$. Iterate by independence and
+expand the difference of the two losses.
+\end{proof}
+
+The expected sign need not be the most probable sign. Computing the rule
+takes extra $d^2+vd$ scalars for the moments, plus scratch space. The
+rank-one moment increments cost $O(d^2+vd)$ per survivor. This diagnostic
+is not included in the fixed-budget systems or presented as a free router.
+
+\page{A DECISION AT ADMISSION / OUT-OF-SAMPLE SIGNS}
+\subsection{Prediction under delay, repetition and drift}
+Draw 18 or 36 writes, including 3 or 9 pins. Pin the last write and
+choose the other pins by prefix or uniform positions fixed before the
+stream. Thus occupancy is exact and matched. Initial keys and payloads
+are independent uniform unit vectors in 16 and eight dimensions.
+In repeat, consecutive groups of up to three nonpins share a pair.
+In drift, replace each query $x$ by normalized $x+.45z$ for independent
+standard Gaussian $z$ without informing the predictor. Set $\alpha=.995$,
+$\beta=.75$. Generate the shared spherical suffix only after forecasting.
+
+\caprow{Myopic (M, seeds 611--620) and horizon-aware (H, new seeds
+901--910) trials. Each row pools $10\cdot2^3\cdot64=5120$ episodes.
+Positive: realized Mute minus Freeze above zero. Right: correct sign.
+Episode means of per-miss gaps, then rule loss minus each
+constant policy. Negative last columns favor the rule.}
+\begingroup\setlength{\tabcolsep}{3pt}
+\begin{grid}{llrrrrrrr}
+& Regime & $r$ & Positive & Right & Pred. & Actual & vs F & vs Mute\\ \midrule
+% begin risk
+M & fresh & 12 & 3451 & 3126 & -0.00433 & +0.00854 & +0.00141 & -0.00714 \\
+M & repeat & 12 & 3779 & 2110 & -0.01872 & +0.01562 & +0.01007 & -0.00555 \\
+M & drift & 12 & 2177 & 2880 & -0.00433 & -0.00470 & -0.00423 & +0.00047 \\
+H & fresh & 4 & 2871 & 3989 & +0.00237 & +0.00217 & -0.00537 & -0.00754 \\
+H & fresh & 12 & 3444 & 3742 & +0.00806 & +0.00824 & -0.00134 & -0.00958 \\
+H & fresh & 24 & 3687 & 3763 & +0.00792 & +0.00847 & -0.00023 & -0.00869 \\
+H & repeat & 4 & 2598 & 3742 & +0.00098 & +0.00086 & -0.00637 & -0.00724 \\
+H & repeat & 12 & 3787 & 3832 & +0.01611 & +0.01627 & -0.00033 & -0.01659 \\
+H & repeat & 24 & 4088 & 4074 & +0.01641 & +0.01661 & +0.00002 & -0.01658 \\
+H & drift & 4 & 1793 & 2943 & +0.00237 & -0.01046 & -0.00815 & +0.00230 \\
+H & drift & 12 & 2218 & 2732 & +0.00806 & -0.00355 & -0.00286 & +0.00068 \\
+H & drift & 24 & 2546 & 2712 & +0.00792 & +0.00025 & -0.00054 & -0.00079 \\
+% end risk
+\end{grid}\endgroup
+
+\lead{Development failure.}Immediate scores agree with direct loss on
+unchanged reads to numerical tolerance. After 12 updates the myopic
+decision loses to always freezing on both stationary regimes. We developed
+the delay correction after this observation, fixing the second-stage
+design before its separate draws. Neither stage is an external preregistration.
+
+\lead{Second stage.}Across the 30,720 stationary episode--horizon cells,
+the horizon rule changes loss by $-.00227$ [$-.00246,-.00208$] relative
+to Freeze, versus $+.00298$ for the myopic rule on the same draws. The
+change is $-.00217$ with prefix and $-.00237$ with random earlier pins.
+The mean gap to an oracle choosing after observing loss is .00266.
+Intervals use ten paired seed means; horizons reuse prefixes and suffixes.
+
+\lead{Boundary.}With repeated keys at 24 steps, always freezing gets more
+signs right and the sampled decision gain disappears. With drift at four
+steps even the mean sign reverses, and always muting is better. This rule
+requires a known remaining horizon and a demand model. It decides how to
+edit one pin, not which arriving token deserves storage.
+
+\page{A DECISION AT ADMISSION / VALUE OF INFORMATION}
+\subsection{Delay versus product variance}
+How much of the gain needs a second moment? In a post hoc control replace
+the random future product by its mean $fI$, where
+$f=[\alpha(1-\beta/d)]^r$. Use $f^2H$ and $fT$ instead of $H_r,T_r$,
+without refitting. This preserves the delay and drops product variance.
+It still requires the historical moments. The sign comparison uses the
+same score threshold and the same episode in each arm.
+
+\lead{Unobserved delay with a known law.}If the terminal horizon is
+drawn independently of the suffix with known conditional probabilities
+$\pi_r$ given history, linearity gives the same two-action rule with
+$\sum_r\pi_r H_r$ and $\sum_r\pi_r T_r$. Average gaps before choosing;
+a majority vote on signs does not minimize expected loss. Here the
+mixture gives equal probability to 4, 12 and 24, reusing the same histories
+and hiding the realized delay. This is a sensitivity, not a learned prior.
+
+\caprow{Stationary cells only, ten paired seed means. First triple:
+rule minus always Freeze, mean and descriptive 95\% limits. Second:
+exact known-delay rule minus that row. All losses are means of episode-level
+per-miss MSEs; negative favors the first named rule.}
+\begingroup\setlength{\tabcolsep}{3pt}
+\begin{grid}{lrrrrrr}
+Rule & Diff. & Low & High & Exact diff. & Low & High\\ \midrule
+% begin baselines
+Mute & +0.008769 & +0.008090 & +0.009448 & -0.011037 & -0.011629 & -0.010444 \\
+Myopic & +0.002981 & +0.002524 & +0.003438 & -0.005249 & -0.005645 & -0.004853 \\
+Mean product & -0.002105 & -0.002237 & -0.001973 & -0.000163 & -0.000247 & -0.000079 \\
+Mixture & -0.001358 & -0.001527 & -0.001188 & -0.000910 & -0.001027 & -0.000794 \\
+Exact & -0.002268 & -0.002455 & -0.002081 & +0.000000 & +0.000000 & +0.000000 \\
+% end baselines
+\end{grid}\endgroup
+
+\lead{Magnitude.}The mean-product rule accounts for most of the
+reduction. Restoring the second moment changes 2,479 of 30,720
+decisions and saves another .000163. Even the total .002268 is only
+about .214\% of Freeze loss 1.06144. The mixture saves less than knowing
+the delay. None of these comparisons treats correlated suffixes as
+independent replications.
+
+\lead{Different weighting.}The primary statistic averages within each
+episode over its $N-m$ historical misses before giving equal weight to
+each episode--horizon cell. Weighting instead by $N-m$ gives
+$-.002800$ $[-.003059,-.002541]$ versus Freeze on 645,120 read
+instances, still clustering on seed. Denser histories then count more.
+
+\lead{Cost and boundary.}For $d=16,v=8$, full moments alone take
+384 scalars (1,536 bytes FP32; 3,072 bytes in this FP64 experiment).
+This exceeds the allocation cap even before adding recurrence. Neither
+rule controls multiple admissions or input-dependent gates. Unknown
+horizon laws, endogenous stopping and demand shift require other models.
+
+\page{LANGUAGE / WHAT PERPLEXITY HIDES}
+\section{Separating prediction from binding}
+\lead{A training-only local control.}Initialize a $25\times25$ table with
+ones. Count input--target pairs on exactly the C training batches and
+normalize each row once. Its perplexities in increasing length order are
+2.3456, 1.8367, 1.6241, 1.5275 and 1.4816. It never sees the answer
+index, the test labels or an earlier test document during fitting.
+At 2,048, filler occupies 1,992 positions per document. Relative to GDN
+the apparent SkipD gain is almost entirely on this subset.
+
+\caprow{C at 2,048: perplexity, mean NLL by target class (8 answers,
+1,992 filler, 48 other), first-query log-odds shift, correct in both
+worlds out of 82 changed cases and original correct out of 768.
+E: held-out English character NLL, a different task.}
+\begingroup\setlength{\tabcolsep}{3pt}
+\begin{grid}{lrrrrrrrr}
+& PPL & Answer & Filler & Other & Shift & Both & Right & E\\ \midrule
+% begin split
+GLA & 5.1726 & 2.1000 & 1.6556 & 1.0614 & -0.0000 & 0 & 104 & 1.9909 \\
+GDN & 4.7120 & 2.1008 & 1.5606 & 1.0239 & 0.0000 & 0 & 101 & 1.9486 \\
+AllD & 4.8986 & 2.0999 & 1.6001 & 1.0407 & 0.0002 & 0 & 102 & 1.9614 \\
+AllC & 5.5928 & 2.1023 & 1.7359 & 1.0578 & -0.0028 & 1 & 103 & 1.9588 \\
+SkipD & 4.0694 & 2.0993 & 1.4091 & 1.0559 & -0.0010 & 0 & 107 & 1.9743 \\
+SkipC & 5.5986 & 2.1000 & 1.7371 & 1.0540 & -0.0009 & 0 & 99 & 1.9686 \\
+Bigram & 1.4816 & 2.0884 & 0.3638 & 1.3279 & 0.0000 & 0 & 87 & 2.2200 \\
+% end split
+\end{grid}\endgroup
+
+Swap the first queried fact's color with the next fact's color cyclically,
+leaving the remainder of the input after the facts fixed. Before any
+feedback, measure the change in log odds of new versus old answer (exclude
+unchanged colors). A model that tracks the fact should change its prediction.
+None of the six reliably does. All exceed $\log 8$ in answer loss; this
+reference knows the answer support. In cache-free C and E, positive $2\gamma$ cancels above the normalization
+floor. Discount 50 inactive mix parameters: at most 4,997 of 5,047 in C
+and 5,143 of 5,193 in E remain effective in this regime.
+
+\caprow{NLL minus SkipD, mean and unadjusted paired 95\% limits over
+three seeds. C uses answers only. E uses all scored characters.}
+\begin{grid}{lrrrrrr}
+& C & Low & High & E & Low & High\\ \midrule
+% begin paired
+GLA & 0.0007 & -0.0017 & 0.0031 & 0.0166 & -0.0045 & 0.0378 \\
+GDN & 0.0015 & -0.0111 & 0.0141 & -0.0257 & -0.0506 & -0.0008 \\
+AllD & 0.0005 & -0.0021 & 0.0031 & -0.0129 & -0.0167 & -0.0090 \\
+AllC & 0.0030 & -0.0043 & 0.0103 & -0.0155 & -0.0357 & 0.0047 \\
+SkipD & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.0000 \\
+SkipC & 0.0007 & -0.0032 & 0.0046 & -0.0057 & -0.0178 & 0.0063 \\
+Bigram & -0.0110 & -0.0327 & 0.0108 & 0.2457 & 0.2283 & 0.2631 \\
+% end paired
+\end{grid}
+
+\lead{E: continuous prose.}Use Carroll's \emph{Alice's Adventures in
+Wonderland}, Project Gutenberg no.~11. Fold to lowercase, collapse runs
+outside a--z to spaces, and retain chapter headings but not chapter numbers.
+Train on I--IX, leave X unused, test XI--XII. Reinitialize the six models
+with a 27-character vocabulary. Use C's optimizer and step count with
+uniform training windows and the same draws for add-one counts. Score 159
+disjoint 129-character windows, 128 predictions each, reset between windows
+and drop the tail. GDN leads here. One short book cannot establish transfer.
+
+\page{LEARNED BINDINGS / FIXED QUERY DENSITY}
+\subsection{D: can the models learn the binding at all?}
+Use structured events, not parsing: $N$ distinct IDs from 128 paired with
+independent uniform colors, $T-2N$ random writes from a disjoint 128-ID
+alphabet, then $N$ read-only queries in random order. No answer feedback.
+Each arm gets one setting, AdamW .012, 160 batches of 32 at $(N,T)=(16,64)$.
+Six paired seeds 307--312, 128 new streams per seed and test cell. Primary
+outcome: answer NLL. The first three tests fix density at $1/4$; the last
+holds the number of facts fixed while adding distractors.
+
+\caprow{Nats and top-1 (\%) at each $(N,T)$. FP32 cap 1,288 bytes
+except expanded Full. D40 has 10,962 nominal weights vs 4,626; unused branches do not count as capacity.}
+\begingroup\setlength{\tabcolsep}{3pt}
+\begin{grid}{lrrrrrrrr}
+ & \multicolumn{2}{c}{16,64} & \multicolumn{2}{c}{32,128} &
+ \multicolumn{2}{c}{64,256} & \multicolumn{2}{c}{16,512}\\ \midrule
+% begin dense
+Local & 2.082 & 12.5 & 2.081 & 12.8 & 2.081 & 12.6 & 2.080 & 12.7 \\
+KV13 & 0.511 & 83.8 & 1.529 & 47.8 & 2.034 & 30.2 & 0.521 & 83.5 \\
+D40 & 0.062 & 98.6 & 0.412 & 87.0 & 1.403 & 58.6 & 1.540 & 46.4 \\
+All & 0.353 & 89.2 & 0.984 & 68.2 & 1.850 & 39.0 & 1.086 & 60.5 \\
+Mute & 0.224 & 93.6 & 1.013 & 68.4 & 2.058 & 39.3 & 1.010 & 64.1 \\
+Decay & 0.140 & 96.2 & 1.044 & 67.9 & 2.160 & 38.8 & 0.905 & 67.7 \\
+Freeze & 0.138 & 96.2 & 1.043 & 67.9 & 2.159 & 38.8 & 0.904 & 67.7 \\
+Full & 0.009 & 100.0 & 0.011 & 100.0 & 0.016 & 100.0 & 0.036 & 100.0 \\
+% end dense
+\end{grid}\endgroup
+
+Learn tied unit addresses and eight-dimensional values, an ID-specific
+sigmoid write/erase gate, $\alpha=.999$ and linear output. Hybrids use
+odd zero-based positions 1 through 15, with a learned-temperature softmax
+cache weight $\mathrm{sigmoid}(12(\max_i\cos_i-.8)+b)$, learned $b$.
+All, Mute, Decay and Freeze start identically; parameters can diverge.
+KV13 uses prefix attention, Full attends every write, Local only the
+query ID. No exact equality test is supplied. Color assignments are rotated
+one position across facts, fixing distractors and query order.
+
+\caprow{First query correct in both worlds (\%; changed denominators
+676/675/673/683). Remaining columns at 128: mean log-odds shift, NLL
+outside the eight hybrid pins, then paired FP32 NLL minus Freeze
+with 95\% limits.}
+\begingroup\setlength{\tabcolsep}{2.5pt}
+\begin{grid}{lrrrrrrrrr}
+ & 64 & 128 & 256 & 512 & Shift & Rest & Diff. & Low & High\\ \midrule
+% begin swap
+Local & 0.0 & 0.0 & 0.0 & 0.0 & 0.00 & 2.080 & 1.0375 & 1.0070 & 1.0679 \\
+KV13 & 84.3 & 36.7 & 23.2 & 79.8 & 3.73 & 1.816 & 0.4861 & 0.4607 & 0.5115 \\
+D40 & 97.3 & 80.9 & 38.9 & 19.9 & 12.41 & 0.331 & -0.6315 & -0.6918 & -0.5712 \\
+All & 82.2 & 54.8 & 23.0 & 48.6 & 7.82 & 1.312 & -0.0591 & -0.0776 & -0.0406 \\
+Mute & 90.5 & 56.6 & 25.1 & 52.1 & 9.54 & 1.351 & -0.0300 & -0.0362 & -0.0238 \\
+Decay & 93.8 & 56.1 & 24.8 & 54.9 & 9.70 & 1.392 & 0.0011 & 0.0010 & 0.0012 \\
+Freeze & 93.8 & 56.0 & 24.8 & 54.9 & 9.69 & 1.391 & 0.0000 & 0.0000 & 0.0000 \\
+Full & 100.0 & 100.0 & 100.0 & 100.0 & 14.87 & 0.011 & -1.0322 & -1.0634 & -1.0011 \\
+% end swap
+\end{grid}\endgroup
+
+In FP32, D40 beats Freeze at both 64 and 128 (NLL gaps $-.0768$ and
+$-.6315$). All and Mute go from losing to winning. At 256 Local has
+lower NLL despite worse accuracy. At fixed load and long delay KV13
+beats Freeze. Doubling load also changes delay and pin coverage.
+
+\page{LEARNED BINDINGS / BOUNDED SYMBOL BANKS}
+\subsection{The same learned attention inside the cap}
+D receives ID and color directly. Append each pair to a fixed
+$496\times2$ unsigned-byte bank with a signed 16-bit count per stream.
+No sorting, filtering of nuisance writes, equality lookup or label access.
+Rebuild the occupied prefix through the frozen embedding and normalization
+layers, then use the original temperature, softmax and classifier.
+For Full the count includes every write; append rejects overflow. Expanded FP32
+Full exceeds 1,288 bytes, but this implementation uses 994 persistent bytes
+for every tested length, not arbitrary context.
+
+For six retrained Full checkpoints we matched all training losses and
+fingerprints. Both color worlds gave identical logits on all 48 batches
+(1,572,864 entries, maximum absolute difference zero), with 98,304/98,304
+correct original answers. Holding the read sets fixed also preserves both
+worlds for KV13 and all four hybrids, now at 28 and 530 bytes including
+counts and recurrent state. D40 and Local have no KV to encode.
+
+\caprow{Compact D: nats and top-1 (\%) with expanded read sets. First row:
+same Full function. Other labels identify frozen source checkpoints, not
+the new slot counts. No refitting. Columns use the original four tests.}
+\begingroup\setlength{\tabcolsep}{3pt}
+\begin{grid}{lrrrrrrrrr}
+ & Bytes & 64 & Acc. & 128 & Acc. & 256 & Acc. & 512 & Acc.\\ \midrule
+% begin expanded
+Full & 994 & 0.009 & 100.0 & 0.011 & 100.0 & 0.016 & 100.0 & 0.036 & 100.0 \\
+KV13 & 994 & 0.103 & 100.0 & 0.191 & 100.0 & 0.397 & 100.0 & 0.965 & 99.9 \\
+All & 1288 & 0.002 & 100.0 & 0.003 & 100.0 & 0.007 & 100.0 & 0.025 & 100.0 \\
+Mute & 1288 & 0.001 & 100.0 & 0.001 & 100.0 & 0.002 & 100.0 & 0.008 & 100.0 \\
+Decay & 1288 & 0.001 & 100.0 & 0.001 & 100.0 & 0.002 & 100.0 & 0.006 & 100.0 \\
+Freeze & 1288 & 0.001 & 100.0 & 0.001 & 100.0 & 0.002 & 100.0 & 0.006 & 100.0 \\
+% end expanded
+\end{grid}\endgroup
+
+For the latter five rows we use more slots: KV13
+weights now read the same bounded 496 pairs; each hybrid reads the first 387
+($512+2+2\cdot387=1288$). Beyond that prefix the bank stops accepting
+pairs. Recurrent edits still use the original eight odd positions, so
+additional cached pairs can also be recurrent writes. This changes the
+read function; it is not a test of exclusive routing. All facts precede
+nuisance writes here. These compact hybrids have lower NLLs than packed Full despite
+similar accuracy. Confidence depends on training and which distractors
+are retained. Neither effect transfers automatically to contextual keys.
+
+\caprow{Full, one stream. Expanded bytes, then median microseconds per
+block: dense write, pack, dense read, rebuild only, packed read including
+rebuild. Last three: peak new tensor bytes for those three read paths.}
+\begingroup\setlength{\tabcolsep}{3pt}
+\begin{grid}{rrrrrrrrrr}
+$T$ & Bytes & W & Pack & R & Build & P+R & R & Build & P+R\\ \midrule
+% begin resources
+64 & 4656 & 59.8 & 38.9 & 74.3 & 63.9 & 152.5 & 10240 & 7536 & 14896 \\
+128 & 9312 & 62.9 & 40.0 & 93.7 & 85.2 & 241.7 & 38912 & 15072 & 48224 \\
+256 & 18624 & 93.1 & 45.9 & 379.5 & 89.1 & 462.7 & 151552 & 30144 & 170176 \\
+512 & 48112 & 83.6 & 44.9 & 113.8 & 100.2 & 296.6 & 96256 & 77872 & 144368 \\
+% end resources
+\end{grid}\endgroup
+
+\page{SYSTEMS / INTERLEAVED TRAINED CHECKPOINTS}
+\section{What does a second memory cost?}
+\caprow{FP32, Apple M4 Pro CPU, one thread. Serial event time in ms:
+inclusive quartiles and median, then events/s. P and B are ms per event
+for single-stream parallel prefill and batch-eight parallel execution;
+last column gives batched events/s. Rates invert unrounded median times.}
+\begingroup\setlength{\tabcolsep}{3pt}
+\begin{grid}{llrrrrrrr}
+& Arm & Q1 & Step & Q3 & Rate & P & B & B rate\\ \midrule
+% begin clock
+C & GLA & 0.5348 & 0.6094 & 0.8458 & 1641 & 0.0095 & 0.0048 & 206665 \\
+C & GDN & 0.5516 & 0.6104 & 0.7198 & 1638 & 0.0132 & 0.0046 & 219721 \\
+C & AllD & 1.2097 & 1.3114 & 1.3745 & 763 & 0.0345 & 0.0119 & 83904 \\
+C & AllC & 1.4775 & 1.5796 & 1.6792 & 633 & 0.0658 & 0.0176 & 56757 \\
+C & SkipD & 1.2736 & 1.3389 & 1.4869 & 747 & 0.0533 & 0.0102 & 98218 \\
+C & SkipC & 1.5744 & 1.6689 & 1.8077 & 599 & 0.0503 & 0.0226 & 44338 \\
+D & Local & 0.0105 & 0.0115 & 0.0199 & 87100 & 0.0006 & 0.0001 & 11438657 \\
+D & KV13 & 0.1005 & 0.1363 & 0.2191 & 7335 & 0.0022 & 0.0005 & 2174866 \\
+D & D40 & 0.0859 & 0.1076 & 0.1541 & 9292 & 0.0057 & 0.0021 & 486952 \\
+D & All & 0.1616 & 0.1959 & 0.2823 & 5104 & 0.0070 & 0.0017 & 600491 \\
+D & Mute & 0.1625 & 0.2252 & 0.3545 & 4440 & 0.0064 & 0.0013 & 743578 \\
+D & Decay & 0.1614 & 0.2070 & 0.2890 & 4830 & 0.0066 & 0.0017 & 603292 \\
+D & Freeze & 0.1789 & 0.2271 & 0.3539 & 4403 & 0.0071 & 0.0018 & 563515 \\
+D & Full & 0.0835 & 0.1228 & 0.1488 & 8144 & 0.0018 & 0.0007 & 1471837 \\
+% end clock
+\end{grid}\endgroup
+
+Within each seed, shuffle all arm--mode pairs in each of two warm-ups
+and seven timed rounds. Pool 21 passes per C cell and 42 per D cell.
+Each model is the evaluated trained checkpoint, fingerprinted before and
+after timing. C uses the first 128 inputs of the same held-out 2,048-token
+documents, including embeddings and classification. D uses 96 writes and
+32 reads at the 128-event quality point. Step processes one event at a time
+from empty state. Parallel timings include all outputs, not just ingestion.
+Batch eight uses the first eight streams, step and P the first. D events
+are not LM tokens. Python dispatch is included; sampling, preparation
+and training are excluded. The host was shared, not isolated. Large spreads
+preclude fine speed rankings. No router-only times are subtracted.
+
+\lead{Persistent tensor payload.}C stores $2\cdot12^2\cdot4=1152$ bytes
+plus $2\cdot8(24\cdot4+1)=1552$ for hybrids. D stores 0/1261/1280
+for Local/KV13/D40, 1288 for hybrids, and $97(T-N)$ for dense Full.
+Counts exclude weights, event clock, previous ID, allocator and scratch.
+In FP32 at 128, D40 beats Freeze on NLL and median step time.
+
+\lead{Symbol-bank timing.}The Full block test shuffles five
+operations per seed, two warm-ups then nine rounds of ten calls each.
+Medians pool 54 round means. At 512 the packed read costs 296.6 microseconds
+[quartiles 194.1, 473.5] versus 113.8 [102.7, 221.4] dense.
+A separate trace counts new live tensor storage at operator returns,
+deduplicates aliases and includes outputs. Peaks are maxima over seeds.
+Inputs, weights, existing state, native workspaces and allocator overhead
+are excluded. This does not bound process memory.
+
+\lead{Work.}C uses $O(Hvd+Hm(d+v))$ work per token plus projections.
+A panel of length $l$ forms $l(m+l)$ attention scores and a triangular
+system of order at most $2l$ per head. Work is linear in sequence length
+at fixed panel size and widths. Masked positions still cost work.
+These are reference implementations, not fused kernels.
+
+\page{NUMERICAL LIMITS / INTERPRETATION}
+\section{What the bounds leave unresolved}
+\lead{Disappearing signals.}After the last pin, require $w=0$, no further
+admissions and identical processed affine maps in both scans. Then forcing
+cancels and $\|\Delta S_{t+n}\|_{\rm F}\le
+(\prod_{i=t+1}^{t+n}\alpha_i)\|\Delta S_t\|_{\rm F}$.
+With a rolling slot the same inputs do not suffice. For one pin plus one
+FIFO slot, $e_1,e_2,e_1$ as both keys and payloads, $\alpha=.9$,
+$\beta=\omega=0$, every step is retained. From zero the difference after
+three writes is $\mathrm{diag}(1.81,.9)$, not bounded by $.81$.
+
+\caprow{64 unforced alternating writes from identity. Base-ten log
+operator norms. Reference multiplies explicit FP64 matrices with spectral
+rescaling every step. Panels rescale at boundaries; $l=1$ is serial.}
+\begin{grid}{lrrrr}
+Action & Bits & $l$ & Reference & Computed\\ \midrule
+% begin precision
+delta & 32 & 1 & -22.19440 & -22.19440 \\
+delta & 32 & 64 & -22.19440 & -9.63296 \\
+delta & 64 & 1 & -22.19440 & -22.19440 \\
+delta & 64 & 64 & -22.19440 & -18.36283 \\
+cayley & 32 & 1 & -17.98931 & -17.98931 \\
+cayley & 32 & 64 & -17.98931 & -9.23437 \\
+cayley & 64 & 1 & -17.98931 & -17.98931 \\
+cayley & 64 & 64 & -17.98931 & -17.84249 \\
+% end precision
+\end{grid}
+
+\lead{Precision floor.}The prefix guard protects ratios, not cancellation
+between state and innovations. Treat responses smaller than machine
+epsilon times incoming and accumulated update scales as unresolved by the
+panel, not accurate relative estimates. This is a warning threshold, not
+a forward-error guarantee. For GDN at 2,048, the logged FP64 panel error
+relative to $2048\log_{10}(.45)$ is about $3.9\,10^{-5}$ log units.
+Use scaled serial products for tiny impulses. At extreme key scales the
+normalizer divides first by the maximum absolute component; assume finite
+inputs and no flushing. This protects forward normalization, not arbitrarily
+large gradients.
+
+\lead{Fixed projections.}Start a unit row along $e_1$, apply the same
+$(e_1,e_2)$ plane without forcing at ages 1, 8 and 32. Cross
+$\alpha=.9,1$, $\omega=0,.1$ and $\beta=0,.75$. Without erasure the
+co-rotating response is $\alpha^h$ but a fixed read multiplies it by
+$\cos(2h\arctan\omega)$. At age eight, unit decay and .1 rotation give
+about $-.024$ fixed versus 1 aligned. This tests the alignment assumption,
+not a learned crossover.
+
+\section{Conclusion}
+Freezing can preserve a binding or an error. Delay explains most of the
+conditional gain. The short-load FP32 prefix hybrid leads on simplex
+values disappear with compact indices; packed Full fits D. Neither
+allocation nor rotation has a general advantage here.
+
+\appendix
+
+\page{REPRODUCIBILITY}
+\section{Implementation contract and verification}
+\lead{Block details.}After normalizing the residual input, a single linear
+map emits $(q,k,v,u,\delta,z,m')$ per head. With $d$ the head width the
+block normalizes $q$ and sets
+\begin{align*}
+ \alpha&=.5+.499\,\mathrm{sigmoid}(3.5+\delta),&
+ \beta&=\mathrm{sigmoid}(z),\\
+ \omega&=.25\tanh(\sqrt d\,\mathrm{mean}(u)),&
+ \gamma&=\mathrm{sigmoid}(m').
+\end{align*}
+GLA adds $u$ to the decay logit for coordinatewise gates. Cache attention
+is blended with weight $\gamma$ when context exists. The projection to the
+residual width has no bias. Selection is discrete with no gradient through
+the admission predicate; selected tensors remain differentiable. The scan
+accepts float32 or float64 and chunks of length 1 through 64, default 32.
+It requires $\alpha\in[.5,1]$, $\beta\in[0,2]$ and finite $\omega$. Within
+a panel the lower bound on decay protects prefix ratios. Finite-precision
+agreement with the token path is checked with tolerances, not as bit equality.
+
+\lead{Randomness.}The A seeds are 17, 41, 83, 109, 127, 151, 179, 197, 223, 251.
+For the first three seeds $s$, the long probe uses $s+10000$ for the initial
+episode and $s+20000$ for distractors. The LM initializes weights with $s$,
+uses $s+30000$ for training and $s+40000+T$ for evaluation. The interleaved
+control uses $s+50000$. The recorded environment is Python 3.13.5 and
+PyTorch 2.16.0 on arm64 macOS, with one intra-op and one inter-op thread.
+One book, small widths and one training schedule per task limit transfer.
+
+\lead{Offline audit.}Run from the unpacked root:
+{\small
+\begin{verbatim}
+python -I -S -B code/verify_a05.py --check
+python -I -S -B code/verify_a05.py --check-numeric --mutations
+\end{verbatim}
+}
+These standard-library paths verify digests and row pairing, regenerate the
+numerical exhibits, independently evaluate the rational frame and test
+perturbations to the checking logic. A digest binds an artifact to this
+snapshot; it cannot establish that a training run occurred. A second path,
+\texttt{python -B code/verify\_a05.py --replay}, requires CPU PyTorch. It reruns
+the supplied generators, scans, controls and training, comparing losses and
+held-out metrics as well as parameter and state sizes. For SkipC it also tests each distractor
+panel token by token for finite states and matching endpoints. Wall-clock samples
+are only reaggregated. Different libraries or hardware may change rounding
+and eventually training outcomes.
+
+\lead{Test scope.}The accompanying tests cover dense versus panel states and
+gradients, stream continuation, suffix perturbations, empty context, duplicate
+beam indices, FIFO eviction, mask overflow, checkpoint reload and LM shifting.
+They are finite regression tests. They do not certify every gate input,
+floating-point corner case or deployment environment.
+
+\page{REFERENCES}
+\begingroup
+\small
+\begin{thebibliography}{99}
+\raggedright
+\setlength{\itemsep}{5pt}
+\bibitem{mamba} A. Gu and T. Dao.
+Mamba: Linear-time sequence modeling with selective state spaces.
+\emph{arXiv:2312.00752}, 2023.
+\bibitem{ssd} T. Dao and A. Gu.
+Transformers are SSMs: Generalized models and efficient algorithms through
+structured state space duality. \emph{ICML}, 2024. arXiv:2405.21060.
+\bibitem{fast} I. Schlag, K. Irie and J. Schmidhuber.
+Linear transformers are secretly fast weight programmers.
+\emph{ICML}, PMLR 139:9355--9366, 2021.
+\bibitem{gla} S. Yang, B. Wang, Y. Shen, R. Panda and Y. Kim.
+Gated linear attention transformers with hardware-efficient training.
+\emph{arXiv:2312.06635}, 2023.
+\bibitem{delta} S. Yang, B. Wang, Y. Zhang, Y. Shen and Y. Kim.
+Parallelizing linear transformers with the delta rule over sequence length.
+\emph{arXiv:2406.06484}, 2024.
+\bibitem{gdn} S. Yang, J. Kautz and A. Hatamizadeh.
+Gated Delta Networks: Improving Mamba2 with delta rule.
+\emph{ICLR}, 2025. arXiv:2412.06464.
+\bibitem{kla} J. Zou, R. Ren and Y. Liu.
+Kaczmarz linear attention. \emph{arXiv:2605.08587}.
+\bibitem{zoo} S. Arora, S. Eyuboglu, A. Timalsina, I. Johnson, M. Poli,
+J. Zou, A. Rudra and C. R\'e.
+Zoology: Measuring and improving recall in efficient language models.
+\emph{arXiv:2312.04927}, 2023.
+\bibitem{ark} A. Bick, A. Afzal, R. Waleffe, A. Lahoti, M. Patwary,
+M. Shoeybi, B. Catanzaro, E. P. Xing and A. Gu.
+Not every token deserves softmax. \emph{arXiv:2612.06276}.
+\bibitem{unitary} M. Arjovsky, A. Shah and Y. Bengio.
+Unitary evolution recurrent neural networks.
+\emph{ICML}, PMLR 48:1120--1128, 2016.
+\bibitem{scaled} K. Helfrich, D. Willmott and Q. Ye.
+Orthogonal recurrent neural networks with scaled Cayley transform.
+\emph{ICML}, PMLR 80:1969--1978, 2018.
+\bibitem{cheap} M. Lezcano-Casado and D. Mart\'inez-Rubio.
+Cheap orthogonal constraints in neural networks: A simple parametrization
+of the orthogonal and unitary group.
+\emph{ICML}, PMLR 97:3794--3803, 2019.
+\bibitem{cda} X. Li. Linear attention needs state rotation.
+\emph{alphaXiv AI Track}.
+\texttt{alphaxiv.org/abs/2612.linear-attention-state-rotation}.
+\end{thebibliography}
+\par\small\raggedright\lead{Corpus.}L. Carroll, \emph{Alice's Adventures in Wonderland},
+1865.\par Project Gutenberg, \texttt{www.gutenberg.org/ebooks/11}.
+\endgroup
+\end{document}

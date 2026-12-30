@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 """Reproduce the finite checks. Analytic arguments are in the TeX, not inferred from samples."""
-import os
-for key in ('OMP_NUM_THREADS','VECLIB_MAXIMUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS'):
+import os, sys
+sys.dont_write_bytecode=True
+THREADS=('OMP_NUM_THREADS','VECLIB_MAXIMUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS','NUMEXPR_NUM_THREADS')
+os.environ['CUDA_VISIBLE_DEVICES']=''
+for key in THREADS:
     os.environ[key]='1'
-import sys, json, hashlib, math
+import json, hashlib, math
 from pathlib import Path
 from fractions import Fraction as Q
 import sympy as sy
 import mpmath as mp
 
 ROOT=Path(__file__).resolve().parents[1]
-SOURCE = ROOT / 'highdim_thinshell_push.tex'
-if not SOURCE.is_file():
-    SOURCE = ROOT / 'theory/highdim_thinshell_push.tex'
-OUT = ROOT / ('anc/highdim_certificate.json' if (ROOT / 'anc').is_dir() else 'evidence/highdim_certificate.json')
+BLIND=ROOT/'blind/paper.tex'
+OUT=ROOT/'evidence/highdim_certificate.json'
 mp.mp.dps=60
 R=mp.mpf
 def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -23,6 +24,12 @@ def small(x,tag,tol='1e-40'):
     req(abs(x)<R(tol),(tag,mp.nstr(x,15)))
 def n(x): return mp.nstr(x,18)
 def rise(x,r): return math.prod(range(x,x+r))
+
+def cutoff(d):
+    return Q(1,80*d)
+
+def loss_budget(m,r,a):
+    return 2*(r+1)*m*a+m*a*a
 
 def symbolic():
     d=sy.Symbol('d',positive=True)
@@ -49,21 +56,199 @@ def symbolic():
                 w=sy.diff(v,j)-v
                 op+=sy.diff(w,i)-w
         tests.append(op-(q*q-4*l*q+4*l*l-16*q+24*l))
-    # Eliminate m at the exponentially tilted limiting law.
-    g,u,v,w,z=sy.symbols('g u v w z')
-    A1=g*(1+g)*w+g*g*z
-    tests.append((u*u-v)*A1-z*(g*(1-g)*u+g*g*(u*u-v))-g*((1+g)*(u*u-v)*w-(1-g)*u*z))
-    # Exact difference of second coefficients using truncated-normal recurrence.
-    z,w=sy.symbols('z w')
-    m=[1,w]
-    for i in range(2,5): m.append(w*z**(i-1)+(i-1)*m[i-2])
-    def C(i,j): return m[i+j]-m[i]*m[j]
-    def slope(i,j): return w*(C(i,j)-(z**i-m[i])*(z**j-m[j]))
-    def linear(i,j): return C(i+j,1)-m[i]*C(j,1)-m[j]*C(i,1)
-    tests.extend([linear(1,1)+slope(1,1),linear(1,2)-2*C(1,1)+slope(1,2),
-                  (2-linear(1,2)-2*(1-C(1,1)))*slope(1,1)+slope(1,2)*linear(1,1)])
-    for i,x in enumerate(tests): req(sy.cancel(x)==0,('symbolic',i))
+    # Face layers: polynomials valid in (d,m), not fitted to sampled dimensions.
+    m,r,x,a=sy.symbols('m r x a',positive=True)
+    k=m-1; cod=d+1-m
+    v=2/(m+1); w=4*(m+5)/rise_expr(m+1,3)
+    N=2*c
+    def avg(s1,s2):
+        return N**2*s2-2*N*(d+2+b0)*s1+(d+2)**2+(3*d+4)*b0
+    lead=4*(d+1)**2*(d+2)*cod*(cod-1)*(d*k+6*d+8*k+36)/(d*(d+3)*(d+4)*rise_expr(k+2,3))
+    t=-4*N*(N*w-(d+2+b0)*v)
+    tests.extend([avg(v,w)-d*lead,
+                  sy.diff(avg(v*(1-x)**2,w*(1-x)**4),x).subs(x,0)-t,
+                  lead.subs(m,1)-(d-1)*(d+1)**2*(d+2)*(d+6)/((d+3)*(d+4))])
+    pi=a/(a+x)
+    def L(z): return x*sy.diff(z,x)+(1-x)*z
+    tests.extend([L(pi)-pi**2+x*pi,
+                  (2*r-1)*L(pi)+L(L(pi))-(2*(r-1)*pi**2+2*pi**3-2*r*x*pi-2*x*pi**2+x*x*pi),
+                  4*a*a*N*N/(3*rise_expr(d+1,4))-4*a*a*N/(3*(d+3)*(d+4))])
+    # Exact slack after discarding the square of the sum, one coordinate
+    # at a time. Here y=x*pi <= a, 0<pi<1 and r>=1.
+    y=x*pi
+    single=(2*r-1)*L(pi)+L(L(pi))
+    slack=(2*(r-1)*pi**2+pi**3*(1-pi)+2*r*(a-y)+2*(a-y*pi)
+           +x*y+(a-y)*(a+y)+2*y*pi**2)
+    tests.append(single-L(pi)**2-pi**3+loss_budget(1,r,a)-slack)
+    # The budget envelope at m=d; its worst last term uses d>=2.
+    ad=sy.Rational(1,80)/d
+    envelope=2*(r+1)/80+1/(6400*d)
+    tests.extend([envelope-loss_budget(d,r,ad),
+                  envelope-loss_budget(m,r,ad)-(d-m)*(2*(r+1)*ad+ad**2)])
+    worst=envelope.subs(d,2)
+    facet_margin=sy.Rational(1,16)-worst.subs(r,1)
+    t=sy.Symbol('t',nonnegative=True)
+    margin=sy.Poly((r*(r-1)-worst-1).subs(r,t+2),t)
+    req(facet_margin>0 and all(c>0 for c in margin.all_coeffs()),'budget margins')
+    slope=4*ad**2*N**2/(3*rise_expr(d+1,4))/(2*d)
+    tests.append(slope-N/(9600*d**3*(d+3)*(d+4)))
+    req(sy.limit(d**3*slope,d,sy.oo)==sy.Rational(1,9600),'scaled slope')
+    # Independent beta observation via a rotational fourth moment.
+    k=sy.Symbol('k',positive=True)
+    tests.append(k*(k+2)/((d+2)*(d+4))*(d+4)/(d+2)**2-k*(k+2)/(d+2)**3)
+    f2=(105*d+9*d*(d-1))/(d*(d+2)*(d+4)*(d+6))
+    tests.append(f2-9/(d+2)**2-24*(d-1)/((d+2)**2*(d+4)*(d+6)))
+    for i,z in enumerate(tests): req(sy.cancel(z)==0,('symbolic',i))
     return len(tests)
+
+def rise_expr(x,n): return math.prod(x+i for i in range(n))
+
+def mask_checks():
+    # Enumerate the omission masks. Differentiate whole products before
+    # evaluation, independently of the separated adjoint formula.
+    rows=[]
+    for m,r in ((1,2),(2,1),(3,2),(4,1),(4,3)):
+        d=m+r-1; a=sy.Rational(cutoff(d))
+        xs=sy.symbols('z:'+str(m))
+        pts=[dict(zip(xs,[a/3]+[sy.Rational(i+1,3) for i in range(m-1)])),
+             {x:a*2 for x in xs},{x:sy.Integer(2) for x in xs}]
+        totals=[0]*len(pts)
+        for bits in product((0,1),repeat=m):
+            omitted=[x for x,t in zip(xs,bits) if t]
+            W=math.prod((a if t else x)/(a+x) for x,t in zip(xs,bits))
+            def adj(z,j):
+                return (r-j)*z+sum(x*sy.diff(z,x)+(1-x)*z for x in omitted)
+            val=adj(adj(W,1),0)
+            for j,pt in enumerate(pts): totals[j]+=val.subs(pt)
+        for j,pt in enumerate(pts):
+            z=list(pt.values()); p=[a/(a+x) for x in z]
+            u=[v*v-x*v for x,v in zip(z,p)]
+            compact=r*(r-1)+sum(2*(r-1)*v*v+2*v**3-2*r*x*v-2*x*v*v+x*x*v for x,v in zip(z,p))
+            cross=sum(u)**2-sum(t*t for t in u)
+            req(totals[j]==compact+cross,'mask identity')
+            req(cross>=-sum(v**4 for v in p)-m*a*a,'mixed square')
+            lower=r*(r-1)+sum(v**3 for v in p)-loss_budget(m,r,a)
+            req(totals[j]>=lower,'mask lower bound')
+            if r>=2: req(lower>1,'lower face')
+            else: req(lower>sy.Rational(1 if min(z)<=a else -1,16),'facet mass')
+            rows.append([m,r,j,str(totals[j])])
+    return rows
+
+def coefficients(d,r):
+    m=d+1-r; k=m-1; N=(d+1)*(d+2)
+    b=d+Q(4*(d+1)**2,(d+3)*(d+4))
+    A=Q(4*(d+1)**2*(d+2)*r*(r-1)*(d*k+6*d+8*k+36),
+        d*(d+3)*(d+4)*rise(k+2,3))
+    T=-4*N*(N*Q(4*(m+5),rise(m+1,3))-(d+2+b)*Q(2,m+1))
+    return comb(d,r)*A,comb(d,r)*Q(r,r+1)*(T/d-(m-1)*A)
+
+def layer(d,r):
+    # Retain sum(x_1,...,x_r)>=h in the standard simplex, slack in group two.
+    # Integrate each monomial on transverse slices and then the axial polynomial.
+    raw={}
+    for e in multi(d):
+        p=r+sum(e[:r]); q=d-r+sum(e[r:])
+        cap=sy.Rational(math.prod(map(fac,e)),fac(p-1)*fac(q))*sum(
+            (-1)**j*comb(q,j)*H**(p+j)/(p+j) for j in range(q+1))
+        raw[e]=sy.expand(simplex(e)-cap)
+    return raw
+
+def check_loss(observed,target,tag):
+    req(sy.cancel(observed-target)==0,(tag,observed,target))
+
+def layers(mut):
+    rows=[]
+    for d in range(2,6):
+        for r in range(1,d+1):
+            raw=layer(d,r); z=whiten(raw,d)
+            loss=sy.cancel(sy.Rational(4*(d+1)**2,(d+3)*(d+4))-z)
+            got=loss.series(H,0,r+2).removeO().expand()
+            expected=sy.S.Zero
+            if r==1: req(loss==0,'parallel simplex')
+            else:
+                a,b=map(sy.Rational,coefficients(d,r))
+                expected=H**r*(a+b*H)
+            check_loss(got,expected,'layer next')
+            if (d,r)==(4,2):
+                mut['drop_layer_jacobian']=reject(lambda:check_loss(got,expected+2*a*r*H**3/(r+1),'layer next'),'layer next')
+            rows.append(dict(d=d,r=r,raw_monomials=len(raw),loss=str(got),S_second=str(-2*got.coeff(H,2))))
+        # Single box facet: one interval [0,1-h] instead of [0,1].
+        raw={e:(1-H)**(1+e[0])/math.prod(i+1 for i in e) for e in multi(d)}
+        req(whiten(raw,d)==sy.Rational(4,5),'parallel box')
+    return rows
+
+def geometry(d):
+    a=cutoff(d); N=(d+1)*(d+2)
+    kap=4*a*a*N/(3*(d+3)*(d+4))
+    G=Q(4*(d+1)**2,(d+3)*(d+4))
+    M=(d*(d+2)+d+G)**2+d*(d+G)
+    req(80*d*a==1 and kap/(2*d)==Q(N,9600*d**3*(d+3)*(d+4)),'slope constant')
+    for m in range(1,d+1):
+        r=d+1-m
+        B=loss_budget(m,r,a)
+        req(B<=Q(2*(r+1),80)+Q(1,6400*d),'adjoint loss')
+        if r==1:
+            req(B<Q(1,16) and Q(1,8)-B>Q(1,16),'facet budget')
+            req(16*m*a<=Q(1,5) and 16*m/a+2/a**2<3/a**2,'facet core')
+        else:
+            req(r*(r-1)-B>1 and m/a<3/a**2,'lower face budget')
+            first,nxt=coefficients(d,r)
+            avg=d*first/comb(d,r)
+            req(kap<=avg<=M and avg==N*N*hface(d,m,0),'slope')
+            # Derivative of the face average from tilted q moments:
+            # q tilting reweights one coordinate by its square.
+            mean=Q(2,m+1)
+            second=mean*Q(12+2*(m-1),rise(m+2,2))
+            T=-4*N*(N*second-(2*d+2+G)*mean)
+            req(nxt==Q(comb(d,r)*r,d*(r+1))*(T-(m-1)*avg),'next face')
+    h=Q(1,4*d)
+    req((1-h**d)>(1-h) and (1-h**d)*(1-h)**(d-1)<=1,'sandwich')
+    # Determinants of truncated vertices: in barycentric coordinates the
+    # d original columns and 1 moved column give 1-h. Repeating the first
+    # limiting vertex j times gives (1-h)*h^(j-1) or zero by column subtraction.
+    if d<=5:
+        from itertools import combinations
+        I=sy.eye(d+1); E=[I[:,j] for j in range(1,d+1)]
+        cols=E+[(1-h)*I[:,0]+h*x for x in E]
+        det=max(abs(sy.Matrix.hstack(*c).det()) for c in combinations(cols,d+1))
+        req(det==1-h,'maximal simplex')
+    return str(kap)
+
+def mixed_tangent(mut):
+    # Base triangle plus a tent of height h at the midpoint, minus a
+    # vertex cap of depth sqrt(h) at the opposite vertex: t=|diff|=h.
+    # Test both the affine fit and the skeleton term; use h=z^2.
+    z=sy.Symbol('z',positive=True)
+    raw={}
+    for i,j in multi(2):
+        added=z**2*(-z**2)**j*sum(comb(i,k)*sy.Rational(1,2)**k*simplex((i-k,j+k))
+                                  for k in range(i+1))
+        removed=z**(2+i)*sum(comb(j,k)*(-z)**k*simplex((i,k)) for k in range(j+1))
+        raw[i,j]=sy.expand(simplex((i,j))+added-removed)
+    loss=sy.Rational(6,5)-whiten(raw,2)
+    slope=sy.limit(loss/z**2,z,0,dir='+')
+    check_loss(slope,sy.Rational(48,5)+sy.Rational(6,5),'tent slope')
+    fits=[]
+    for b in map(Q,['0','1/4','1/2','1']):
+        # Compare to triangle with base y=-bh and other two lines fixed.
+        # Intersection with tent has area h*(b-b^2/2) by horizontal slices.
+        # Integrate the absolute difference of the two graph heights separately.
+        x=sy.Symbol('x')
+        graph=2*(sy.integrate(b-2*x,(x,0,b/2))+sy.integrate(2*x-b,(x,b/2,sy.S.Half)))
+        h=z*z
+        actual=(sy.S.Half+(1+b*h)**2/2-2*(sy.S.Half-h/2+h*(b-b*b/2)))/h
+        ratio=sy.limit(actual,z,0,dir='+')
+        check_loss(ratio,graph+sy.S.Half,'fit')
+        if not b: mut['lose_skeleton']=reject(lambda:check_loss(ratio,graph,'skeleton'),'skeleton')
+        fits.append([str(b),str(ratio)])
+    # Core identity for U=(x-y)_+, hyperplane Hessian on the diagonal.
+    # Centering by the mean gradient leaves |x-y|/2 on independent shifted exponentials.
+    t=sy.Symbol('t',positive=True)
+    mass=sy.integrate(t*sy.exp(-t)/2,(t,0,sy.oo))
+    diag=sy.integrate(2*t*sy.exp(-2*t),(t,0,sy.oo))
+    check_loss(diag,mass,'core')
+    return dict(loss_per_h=str(slope),fits=fits,core_hinge=str(diag))
+
 
 def hface(d,m,j):
     # q=sum lambda_i^2 after tilting a uniform face with m vertices by lambda_1^j.
@@ -90,7 +275,7 @@ def wide(d):
     for label,(value,b,P,slope) in enumerate([(N-d-2,d+G,Q(1),2*N),(3*d,d+Q(4,5),Q(1,2**d*math.factorial(d)),6),
                             (c,d+B,Q(1,2),2*c)]):
         # Independent section areas in standard simplex coordinates,
-        # deficit coordinates of the box and signed transverse l1 sections.
+        # deficit coordinates of the box and oriented transverse l1 sections.
         factor=math.factorial
         area=[Q(1,factor(d-1)),Q(1,factor(d-1)),Q(2**(d-1),factor(d-1))][label]
         volume=[Q(1,factor(d)),2**d,Q(2**d,factor(d))][label]
@@ -112,13 +297,12 @@ from math import factorial as fac, comb
 from sympy.polys.matrices import DomainMatrix
 
 H=sy.Symbol('h')
-PS=('1.01','1.5','2','5','20','100')
 def multi(d):
     return [e for e in product(range(5),repeat=d) if sum(e)<=4]
 
 @lru_cache(None)
 def simplex(e):
-    # Lebesgue monomial integral on x>=0, sum(x)<=1 by iterated beta integration.
+    # Volume monomial integral on x>=0, sum(x)<=1 by iterated beta integration.
     return sy.Rational(math.prod(map(fac,e)),fac(len(e)+sum(e)))
 
 def cut_moments(d,case):
@@ -162,7 +346,7 @@ def cut_moments(d,case):
 
 def whiten(raw,d):
     # Form full covariance numerator z M2 - M1 M1^T, invert over a polynomial
-    # domain and integrate the squared centered Mahalanobis form.
+    # domain and integrate the squared centered covariance-normalized form.
     x=sy.Matrix(sy.symbols('x:'+str(d)))
     def moment(*idx): return raw[tuple(idx.count(i) for i in range(d))]
     z=moment()
@@ -198,7 +382,7 @@ def exact(d):
             predicted=H**d*(a+b*H); last=d+1
         got=loss.series(H,0,last+1).removeO()
         req(sy.expand(got-predicted)==0,('direct cut',case,d,got,predicted))
-        vals.append(dict(d=d,body=case,raw_monomials=len(raw),loss=str(got),
+        vals.append(dict(d=d,body=case,S_second=str(-2*got.expand().coeff(H,2)),raw_monomials=len(raw),loss=str(got),
                          orthants=2**d if case in ('cross','facet') else 0))
     return vals
 
@@ -225,8 +409,8 @@ def face():
     P=poly(3,x*x+y*y+(1-x-y)**2)
     # The affine part is not symmetric; integrate it over the WHOLE triangle.
     affine=2*sy.integrate(P*(-50*x+20*y-10),(x,0,1-y),(y,0,1))
-    signed=4*sy.integrate(P*(x-y),(x,y,1-y),(y,0,sy.S.Half))+affine
-    req(affine==0 and signed>0,'signed |u-v| facet')
+    shifted=4*sy.integrate(P*(x-y),(x,y,1-y),(y,0,sy.S.Half))+affine
+    req(affine==0 and shifted>0,'shifted |u-v| facet')
     # Added triangle with vertices (0,0), (1,0), (u,-h).
     raw={(i,j):simplex((i,j))+H*(-H)**j*sum(comb(i,k)*u**k*simplex((i-k,j+k))
            for k in range(i+1)) for i,j in multi(2)}
@@ -236,7 +420,7 @@ def face():
     gap=H*u/((1-u)*(1+H))
     for k in (1,2,5):
         req(sy.limit((loss/gap).subs(u,H**k),H,0,dir='+')==sy.Rational(48,5),('near affine',k))
-    return dict(edge_hinge_log=rows,signed_abs=str(signed),triangle_slope=str(slope),
+    return dict(edge_hinge_log=rows,shifted_abs=str(shifted),triangle_slope=str(slope),
                 enclosing_gap_powers=[1,2,5],gap_limit='48/5')
 
 def g_gate(err,t,old=False):
@@ -295,296 +479,12 @@ def power(d,mut):
 
 @lru_cache(None)
 def gl(order):
-    X,W=mp.gauss_quadrature(order,'legendre')
+    X,W=mp.gauss_quadrature(order)
     return list(zip(X,W))
 
 def block(order,a,b):
     for x,w in gl(order):
         yield (a+b+(b-a)*x)/2,w*(b-a)/2
-
-def nodes(g,order,end):
-    # Composite Legendre: log time up to 1, sqrt(time) thereafter.
-    grid=[]
-    bounds=(-160,-80,-40,-20,-10,-5,-2,0)
-    for l,r in zip(bounds,bounds[1:]):
-        for z,w in block(order,l,r):
-            t=mp.exp(z)
-            grid.append((t,mp.exp(g*z),w*t*mp.exp(-t)))
-    for i in range(1,end,2):
-        for x,w in block(order,i,i+2):
-            t=x*x
-            grid.append((t,t**g,2*w*x*mp.exp(-t)))
-    return grid
-
-def shape(g,L):
-    def D(q): return mp.exp(L)*mp.gammainc(q+1,L,mp.inf)
-    a=g*(D(g+1)-2*L*D(g)+L*L*D(g-1))
-    V=D(2*g)-D(g)**2
-    return a,V,V/a**2
-
-def curvature(g):
-    a,V,_=shape(g,R(0)); M=mp.gamma(1+g)
-    c=M*M-(3-g)*V/(1+g)
-    req(c>0,('switch denominator',g))
-    def ratio(t): return shape(g,t)[2]
-    for t in map(R,('.0001','1','10')):
-        req(mp.diff(ratio,t)<0<mp.diff(ratio,t,2),('R signs',g,t))
-    # Differentiate the same gamma moments by D'=D-L^q, D''=D'-q L^(q-1).
-    # Differentiate a using integration by parts; avoid subtracting divergent D terms.
-    L=mp.power(10,-mp.ceil(8/min(g,1-g)))
-    def moments(q):
-        b=mp.exp(L)*mp.gammainc(q+1,L,mp.inf)
-        return b,b-L**q,b-L**q-q*L**(q-1)
-    m,m1,m2=moments(g); z,z1,z2=moments(2*g)
-    v=z-m*m; v1=z1-2*m*m1; v2=z2-2*m1*m1-2*m*m2
-    b=shape(g,L)[0]
-    b1=b-2*g*(m-L*moments(g-1)[0])
-    b2=b1-2*g*(m-L*moments(g-1)[0])+2*g*moments(g-1)[0]
-    small(-a*a*(v1/b**2-2*v*b1/b**3)-c,('origin from positive L',g),'1e-6')
-    cur=v2/b**2-4*v1*b1/b**3-2*v*b2/b**3+6*v*b1*b1/b**4
-    ratio_limit=L**(1-g)*cur/(2*g*M/a**2)
-    small(ratio_limit-1,('weighted singular limit',g),'1e-5')
-    return a*mp.sqrt(2/g/c),mp.sqrt(2/g/c),dict(L=n(L),ratio=n(ratio_limit),C=n(c))
-
-def axis(d,g,lam,grid):
-    k=d*g
-    Z=T=T2=T3=J=J2=TJ=TJJ=P=TP=TTP=JP=JJP=R(0)
-    for t,z,w in grid:
-        v=1+lam*z/d; j=d*mp.log(v); b=w*v**d; s=z/v
-        bt=b*t; bj=b*j; bs=b*s
-        Z+=b; T+=bt; T2+=bt*t; T3+=bt*t*t; J+=bj; J2+=bj*j
-        TJ+=bj*t; TJJ+=bj*j*t
-        P+=bs; TP+=bs*t; TTP+=bs*t*t; JP+=bs*j; JJP+=bs*j*j
-    a=T/Z; D=J/Z; A=T2/Z-a*a; B=J2/Z-D*D
-    dA=(TTP-2*a*TP+(a*a-A)*P)/Z
-    dB=(JJP-2*D*JP+(D*D-B)*P+2*(JP-D*P))/Z
-    ua=T3/Z-3*a*A-a**3-2*A
-    ub=(TJJ-a*J2-2*D*(TJ-a*J))/Z
-    errors=[abs(x-y)/(1+abs(x)) for x,y in
-            [(ua,g*lam*dA),(ub,g*lam*dB),(a-1,g*lam*P/Z)]]
-    req(dA>0 and 1<A<1+k and B>0,('axis',d,g,lam))
-    small(max(errors),('independent slopes',d,g,lam),'1e-18')
-    h=D*D-B-dB/dA*(a*a-A)-2*D/(1+k)-2*k/(1+k)**2
-    return dict(H=h,A=A,B=B,dA=dA,dB=dB,raw=(Z,T,T2,J,J2),slope_error=max(errors))
-
-def split_gap(d,g,lam,L,dl):
-    """Independent tanh-sinh moments: no solver grid, prefix series or axis()."""
-    def integrate(fn,points):
-        # Share only evaluations at the same abscissa across the five columns.
-        sample=lru_cache(None)(fn)
-        return [mp.quad(lambda t:sample(t)[i],points) for i in range(5)]
-    def raw(t,j):
-        w=mp.exp(j-t)
-        return w,w*t,w*t*t,w*j,w*j*j
-    def plateau(t,x): return d*mp.log1p(x*t**g/d)
-    def variances(m):
-        z,t,tt,j,jj=m
-        return tt/z-(t/z)**2,jj/z-(j/z)**2
-
-    base=integrate(lambda t:raw(t,plateau(t,lam)),[0,1,mp.inf])
-    a,b=variances(base)
-    # t=L*x: the prefix here is already divided by L.
-    f=plateau(L,lam+dl)
-    prefix=integrate(lambda x:raw(L*x,f+d*g*mp.log(x)),[0,1])
-    if L==R('.05'):
-        tail=integrate(lambda t:raw(t,plateau(t,lam+dl)),[L,1,mp.inf])
-        A,B=variances([L*u+v for u,v in zip(prefix,tail)])
-        return (A-a)/L,d*(B-b)/L
-
-    # Tiny L reaches 1e-800. Difference the two densities only on [L,inf)
-    # and center at the old means, never subtract nearly equal variances.
-    old=integrate(lambda x:raw(L*x,plateau(L*x,lam)),[0,1])
-    def change(t):
-        z=t**g; j=d*mp.log1p(lam*z/d)
-        h=d*mp.log1p(dl*z/(d+lam*z))
-        dw=mp.exp(j-t)*mp.expm1(h)/L
-        r=mp.exp(j+h-t)*h/L
-        return dw,t*dw,t*t*dw,j*dw+r,j*j*dw+(2*j+h)*r
-    # Resolve the fractional powers near L in log time, without truncation.
-    def log_change(u):
-        t=mp.exp(u)
-        return tuple(t*w for w in change(t))
-    tail=[x+y for x,y in zip(integrate(log_change,[mp.log(L),0]),integrate(change,[1,mp.inf]))]
-    dz,dt,dtt,dj,djj=[u-v+w for u,v,w in zip(prefix,old,tail)]
-    mass=base[0]+L*dz
-    def delta(mu,var,m1,m2):
-        return (m2-2*mu*m1+(mu**2-var)*dz)/mass-L*((m1-mu*dz)/mass)**2
-    return delta(base[1]/base[0],a,dt,dtt),d*delta(base[3]/base[0],b,dj,djj)
-
-def knot(d,g,lam,grid,base,L,*,stale=False):
-    # Keep the new lambda as the compensated pair (lam,L*b). Compute exact
-    # finite differences /L with expm1, not a linearization at L=0.
-    k=d*g; z0,*r0=base['raw']; r0=[x/z0 for x in r0]
-    saved=[]
-    for t,z,w in grid:
-        v=1+lam*z/d; j=d*mp.log(v)
-        saved.append((t,z/v,w*v**d,j))
-    # Exact new prefix via the uniformly convergent exponential series.
-    coef=[R(0)]*5
-    for i in range(48):
-        c=(-L)**i/fac(i); a=1+k+i
-        for j in range(3): coef[j]+=c*L**j/(a+j)
-        coef[3]-=c*k/a**2; coef[4]+=2*c*k*k/a**3
-    def gap(b):
-        dl=L*b
-        # The whole-axis update below already shifts [0,L]. Subtract
-        # that shifted prefix in all five columns, once per trial.
-        removed=[R(0)]*5
-        for t,z,w in grid:
-            if t<1:
-                f=d*mp.log1p((lam+dl)*L**g*z/d)
-                if stale: f=d*mp.log1p(lam*L**g*z/d)  # R2 mutant only
-                mass=w*mp.exp(t*(1-L)+f)
-                for i,x in enumerate((1,L*t,(L*t)**2,f,f*f)): removed[i]+=mass*x
-        f=d*mp.log1p((lam+dl)*L**g/d)
-        u,v,w,j,jj=coef
-        added=[u,v,w,u*f+j,u*f*f+2*f*j+jj]
-        Z,T,T2,J,J2=[mp.exp(f)*x-y for x,y in zip(added,removed)]
-        for t,s,wt,j in saved:
-            dj=d*mp.log1p(dl*s/d)/L
-            dm=wt*mp.expm1(L*dj)/L
-            W=wt+L*dm
-            Z+=dm; T+=t*dm; T2+=t*t*dm
-            J+=dm*j+W*dj; J2+=dm*j*j+W*dj*(2*j+L*dj)
-        dt,dt2,dj,dj2=[(x-r*Z)/(z0+L*Z) for x,r in zip((T,T2,J,J2),r0)]
-        return dt2-dt*(2*r0[0]+L*dt),dj2-dj*(2*r0[2]+L*dj)
-    # Explicit bracket at nonnegative intercept parameters; no skipped rows.
-    b0=-gap(R(0))[0]/base['dA']
-    lo=max(-lam/L,b0-2*abs(b0)-1); hi=b0+2*abs(b0)+1
-    req(gap(lo)[0]<0<gap(hi)[0],('unbracketed knot',d,g,L,lam))
-    b=mp.findroot(lambda b:gap(b)[0],(b0,b0+R('.01')),tol=R('1e-29'))
-    da,db=gap(b)
-    req(lo<b<hi and lam+L*b>0,('infeasible match',d,g,L))
-    small(da,'solver time variance / L','1e-50')
-    split_a,split_b=split_gap(d,g,lam,L,L*b)
-    small(split_a,'split common time variance / L','1e-26')
-    small(split_a,'split match precision','1e-50')
-    small(split_b-d*db,'split log variance / L','1e-50')
-    req(n(split_b)==n(d*db),'split d_delta_B_per_L parity')
-    s=mp.sqrt(d)*(base['A']-1); a,V,r=shape(g,L)
-    u=mp.sqrt(d)*(lam+L*b)
-    fd=d*(base['B']+L*db)
-    errs=[abs(s-u*a)/(1+s),abs(fd-u*u*V-2*L/g)/(1+fd),
-          abs(fd-s*s*r-2*L/g)/(1+fd)]
-    req(max(errs)<(R('.30') if g>R('.98') else R('.05')),('chart and objective',d,g,L,errs))
-    if L<R('1e-4'):
-        derivative=-k*base['H']/((1+k)*z0)
-        req(db*derivative>0,('loss sign at matched knot',d,g,lam))
-        small((db-derivative)/derivative,('matched origin derivative',g),'0.002')
-    digits=mp.mp.dps+4  # Preserve the compensated pair for certificate replay.
-    return dict(L=n(L),plateau_lambda=mp.nstr(lam,digits),lambda_increment=mp.nstr(L*b,digits),
-                A=n(base['A']),solver_error_per_L=n(da),match_error_per_L=n(split_a),
-                d_delta_B_per_L=n(d*db),split_d_delta_B_per_L=n(split_b),
-                split_B_discrepancy=n(split_b-d*db),F=n(fd),relative_chart_errors=list(map(n,errs)))
-
-def switches(p,mut=None):
-    g=1/R(p); sstar,ustar,cur=curvature(g)
-    grids=[nodes(g,o,17) for o in (32,56)]
-    rows=[]; knots=[]; errors=[]
-    for d in (2000,8000):
-        seed=ustar/mp.sqrt(d)
-        def sign(x): return axis(d,g,x,grids[0])['H']
-        lo=seed/2; hi=seed*R('1.6')
-        req(sign(lo)<0<sign(hi),('unbracketed root',p,d))
-        root=mp.findroot(sign,(seed,seed*R('1.1')),tol=R('1e-29'))
-        req(lo<root<hi,('root bracket',p,d))
-        z=axis(d,g,root,grids[1]); coarse=axis(d,g,root,grids[0])
-        err=max(abs(a-b) for a,b in zip(coarse['raw'],z['raw']))
-        small(err,('time and log refinement',p,d),'1e-19')
-        small(z['H'],('refined H',p,d),'1e-19')
-        sums=[R(0)]*3; c=R(1)
-        for i in range(d+1):
-            a=1+i*g; w=c*mp.gamma(a)
-            sums[0]+=w; sums[1]+=a*w; sums[2]+=a*(a+1)*w
-            c*=root/d*(d-i)/(i+1)
-        rawerr=max(abs(a-b) for a,b in zip(sums,z['raw']))
-        small(rawerr,('binomial time moments',p,d),'1e-30')
-        x=(z['A']-1)/d; s=d*mp.sqrt(d)*x
-        scaled=mp.sqrt(d)*(s-sstar)
-        req(abs(scaled)<dict(zip(PS,(520,8,4,2,2,2)))[p],('switch scale',p,d))
-        errors.append(abs(s-sstar))
-        rows.append(dict(d=d,root=n(root),x_sw_numeric=n(x),s=n(s),scaled_error=n(scaled),
-                         H_refined=n(z['H']),slope_residual=n(z['slope_error']),
-                         max_raw_change=n(err),gamma_sum_error=n(rawerr)))
-        if d==8000:
-            for side in (-1,1):
-                lam=root*(1+R('.05')*side)
-                base=axis(d,g,lam,grids[1])
-                req(side*base['H']>0,'switch side')
-                for L in (mp.power(10,-mp.ceil(8/g)),R('.05')):
-                    row=knot(d,g,lam,grids[1],base,L)
-                    knots.append(dict(side=side,**row))
-                    if mut is not None and p=='100' and side==1 and L==R('.05'):
-                        mut['stale_prefix']=reject(
-                            lambda:knot(d,g,lam,grids[1],base,L,stale=True),
-                            'split common time variance / L')
-    req(errors[1]<errors[0],'switch approach')
-    # Separate finite- and large-lambda probes, with longer right tail.
-    grid=nodes(g,56,33); probes=[]
-    for lam in map(R,('2','10','1e5')):
-        t=axis(200,g,lam,grid)
-        req(t['H']>0,('remote H',p,lam))
-        probes.append([n(lam),n(t['H']),n(t['slope_error'])])
-    return dict(p=p,s_star=n(sstar),curvature=cur,roots=rows,matched_knots=knots,probes_d200=probes)
-
-def decreasing(f,l,r,x):
-    req(f(l)>x>f(r),('unbracketed rank',x))
-    for _ in range(150):
-        z=(l+r)/2
-        if f(z)>x: l=z
-        else: r=z
-    small(f(z)-x,'matched cutoff','1e-38')
-    return z
-
-@lru_cache(None)
-def coefficients(x,e):
-    def hazard(z): return mp.sqrt(2/mp.pi)*mp.exp(-z*z/2)/mp.erfc(z/mp.sqrt(2))
-    def normal(z):
-        m=hazard(z)
-        return 1+z*m-m*m
-    z=decreasing(normal,R(-12),4/mp.sqrt(x),x)
-    m=[R(1),hazard(z)]; j=(1+e)//2
-    for i in range(2,7): m.append(m[1]*z**(i-1)+(i-1)*m[i-2])
-    def C(a,b): return m[a+b]-m[a]*m[b]
-    def deriv(a,b): return m[1]*(C(a,b)-(z**a-m[a])*(z**b-m[b]))
-    def D(a,b):
-        def T(i): return C(a+b,i)-m[a]*C(b,i)-m[b]*C(a,i)
-        return T(3)/3+(j-1)*T(1)
-    req(deriv(1,1)<0,'normal derivative')
-    return -e*C(1,2),2*j+C(2,2)/4+2*C(1,3)/3-D(1,2),deriv(1,2)*D(1,1)/deriv(1,1)
-
-def rank(d,e,x,edge=False,flip=False):
-    j=(e+1)//2; a=d+j; s=mp.sqrt(d)
-    def G(q,r): return mp.gammainc(q,r,mp.inf) if e==1 else mp.gammainc(q,0,r)
-    def v(z):
-        r=d+e*s*z
-        b=e*r**a*mp.exp(-r)/G(a,r)
-        return (a+b*(1+r-a-b)-j)/d
-    z=decreasing(v,-s/2 if e==1 else -s,3*s if e==1 else s*R('.999'),x)
-    r=d+e*s*z
-    small((G(a+2,r)/G(a,r)-(G(a+1,r)/G(a,r))**2-j)/d-x,'gamma variance','1e-36')
-    y=d*mp.diff(lambda q:mp.log(G(q,r)),R(a),2)+R(j)/d
-    one,base,shift=coefficients(x,e)
-    c2=base-shift if flip else base+shift
-    approx=x+one/s+c2/d
-    residual=(y-approx)*s*d
-    if edge:
-        req(abs(d*y-2)<3/R(d) and abs(d*approx-(6-2*mp.sqrt(3)))<9/R(d)
-            and d*(approx-y)>R('.3'),('edge mismatch',d))
-    else:
-        req(abs(residual)<2,('rank residual',d,e,n(x),n(residual)))
-    return dict(d=d,e=e,x=n(x),cutoff=n(r),y=n(y),c2=n(c2),scaled=n(residual),
-                d_y=n(d*y),d_approx=n(d*approx))
-
-def ranks(mut):
-    rows=[]
-    for x in map(R,('.1','.25','.5','.75','.9')):
-        plus,minus=(sum(coefficients(x,e)[1:]) for e in (1,-1))
-        small(plus-minus-2*(1-x),'second coefficient invariant','1e-36')
-        for d in (50,200,800):
-            for e in (1,-1): rows.append(rank(d,e,x))
-    mut['cutoff_shift']=reject(lambda:rank(800,1,R('.5'),flip=True),'rank residual')
-    return rows,[rank(d,1,R(3)/d,edge=True) for d in (50,200,800,4000)]
 
 def ball(d):
     h=R(1)/(100*d); z=1-h; b=R(d-1)/2
@@ -611,7 +511,7 @@ def ball(d):
 
 def projection(d,k):
     # 1e-17 is an absolute integration tolerance for mass and second moment:
-    # split beta supports, 64 Legendre nodes per sin^2 panel, not 60-digit exactness.
+    # split beta supports and crossings, 64 quadrature nodes per sin^2 panel, not 60-digit exactness.
     a=R(k)/2; beta=R(d-k)/2; b=a+beta
     h0=mp.beta(a,1+beta); h1=mp.beta(a,beta)
     D=2+2*b; alpha=min(2,1+beta)
@@ -636,19 +536,70 @@ def projection(d,k):
     samples=[]
     for t in map(R,('.2','.55','.95','1.05','1.45','2.5')):
         q=abs(t-1)
-        # Split supports and flatten integrable square-root singularities at both ends.
-        rem=ds=dh=mass=m2=tv=R(0)
-        cuts=sorted({R(0),t,R(1),max(R(0),2-t)})
-        for l,r in zip(cuts,cuts[1:]):
-            for x,w in block(64,0,mp.pi/2):
-                y=l+(r-l)*mp.sin(x)**2; wt=w*(r-l)*mp.sin(2*x)
-                gt=density(y,t); g1=density(y,R(1)); p1=prime(y,R(1))
-                rem+=wt*abs(gt-g1-(t-1)*p1)
-                mass+=wt*gt; m2+=wt*gt*y*y
-                if beta<1 and q<R('.5'):
-                    ds+=wt*abs(prime(y,t)-p1)
-                    dh+=wt*y**(a-1)*abs(pos(t-y,-beta)-pos(1-y,-beta))
-                if t>1 and q<1: tv+=wt*abs((gt+density(y,2-t))/2-g1)/2
+        # Split at every sign change of the Taylor remainder. On the
+        # common support divide by g_1, set z=1/(1-y): the ratio is
+        # t^-b (1+(t-1)z)^beta -1+b(t-1)-beta(t-1)z. Its sole possible
+        # turning point is inserted first. Above t<1 the ratio is affine.
+        cuts={R(0),t,R(1),max(R(0),2-t)}
+        if beta!=1:
+            turn=1-(t-1)/mp.expm1(b*mp.log(t)/(beta-1))
+            if 0<turn<min(t,1): cuts.add(turn)
+        def residual(y):
+            return density(y,t)-density(y,R(1))-(t-1)*prime(y,R(1))
+        def crossings(fn,panels):
+            points=sorted(cuts)
+            for l,r in zip(points,points[1:]):
+                for j in range(panels):
+                    u=l+(r-l)*(R(j)+R('1e-30')*(j==0))/panels
+                    v=l+(r-l)*(j+1-R('1e-30')*(j+1==panels))/panels
+                    fu,fv=fn(u),fn(v)
+                    if fu==0 and j: cuts.add(u)
+                    if fu*fv>=0: continue
+                    for _ in range(112):
+                        mid=(u+v)/2
+                        if fu*fn(mid)>0: u=mid
+                        else: v=mid
+                    cuts.add((u+v)/2)
+        crossings(residual,1)
+        local=beta<1 and q<R('.5')
+        mixture=t>1 and q<1
+        if local: crossings(lambda y:prime(y,t)-prime(y,R(1)),16)
+        if mixture: crossings(lambda y:density(y,t)+density(y,2-t)-2*density(y,R(1)),16)
+        # Subdivide a long panel ending just short of a square-root
+        # singularity, without moving any root or loosening a tolerance.
+        for edge in (t,R(1)):
+            last=max(x for x in cuts if x<edge)
+            gap=edge-last
+            while 4*gap<edge:
+                gap*=4
+                cuts.add(edge-gap)
+        cuts=sorted(cuts)
+        def primitive(y):
+            def F(s):
+                return mp.betainc(a,beta+1,0,min(1,y/s),regularized=True)
+            return F(t)-F(R(1))+(t-1)*y**a*pos(1-y,beta)/h0
+        cdf=mp.fsum(abs(primitive(r)-primitive(l)) for l,r in zip(cuts,cuts[1:]))
+        def integrate(order):
+            rem=ds=dh=mass=m1=m2=tv=R(0)
+            for l,r in zip(cuts,cuts[1:]):
+                for x,w in trig_panel(order):
+                    y=l+(r-l)*x; wt=w*(r-l)
+                    gt=density(y,t); g1=density(y,R(1)); p1=prime(y,R(1))
+                    rem+=wt*abs(gt-g1-(t-1)*p1)
+                    mass+=wt*gt; m1+=wt*gt*y; m2+=wt*gt*y*y
+                    if local:
+                        ds+=wt*abs(prime(y,t)-p1)
+                        dh+=wt*y**(a-1)*abs(pos(t-y,-beta)-pos(1-y,-beta))
+                    if mixture: tv+=wt*abs((gt+density(y,2-t))/2-g1)/2
+            return rem,ds,dh,mass,m1,m2,tv
+        lo=integrate(32); hi=integrate(64)
+        rem,ds,dh,mass,m1,m2,tv=hi
+        change=max(abs(x-y) for x,y in zip(hi,lo))
+        small(change,('panel refinement',d,k,t),'1e-10')
+        small(cdf-rem,('primitive cross-check',d,k,t),'1e-16')
+        small(m1-t*k/(d+2),'scale first moment','1e-17')
+        if (d,k)==(7,3) and t==R('.95'):
+            small(rem-R('.00494214334639'),'crossing witness','1e-14')
         small(mass-1,'density mass','1e-17')
         M2=R(k)*(k+2)/((d+2)*(d+4))
         small(m2-t*t*M2,'scale moment','1e-17')
@@ -657,7 +608,9 @@ def projection(d,k):
             req(0<ds<=C*mp.sqrt(q) and 0<dh<=D1*mp.sqrt(q),('C1 D1',d,k,t))
         if t>1 and q<1:
             req(M2*q*q/2**(4+2*d)<=tv<=max(4*D,C)*q**alpha/2,('mixture TV',d,k,t))
-        samples.append([n(t),n(rem),n(ds),n(dh),n(tv)])
+        samples.append([n(t),mp.nstr(cdf,12),mp.nstr(ds,8) if local else None,
+                        mp.nstr(dh,8) if local else None,mp.nstr(tv,8) if mixture else None,
+                        n(change),n(abs(cdf-rem))])
     return dict(**row,samples=samples)
 
 def smooth():
@@ -681,94 +634,170 @@ def smooth():
     return rows
 
 
-def check_displays(tex):
-    # A TeX-only regression must not be hidden by a correct Python formula.
-    # Guard these pinned displays only, ignoring whitespace, not the whole proof.
-    flat=''.join(tex.split())
-    def section(start,stop):
-        req(start in flat and stop in flat,('missing section',start,stop))
-        return flat.split(start,1)[1].split(stop,1)[0]
-    proof=section(r'\label{cube}',r'\label{ball}')
-    statement=section(r'\label{rank}',r'\end{thm}')
-    req(r'\le16t^3/v^3=16/d^3' in proof and
-        r'\right|\le\frac{64t+16}{d^3}\le\frac{80}{d^3}' in proof,'TeX g display')
-    req(r"-D_{12}+C'_{12}D_{11}/v'" in statement,'TeX cutoff shift')
+# The pairs are fingerprints of the actual displayed mathematics. They
+# complement the algebra; the text scanner does not interpret proofs.
+PINS={
+ 'simplex':r'\frac{\kappa_d}{2d}\delta(K)\le\Delta(K)\le\frac{2M_d}{d}\delta(K)',
+ 'metric':r'B_d(D(K)-1)^d\le\delta(K)',
+ 'cutoff':r'a_d&=\frac1{80d},',
+ 'kappa':r'\kappa_d&=\frac{4a_d^2N}{3(d+3)(d+4)},',
+ 'lower slope':r'\frac{\kappa_d}{2d}=\frac{(d+1)(d+2)}{9600d^3(d+3)(d+4)}\sim\frac1{9600d^3}.',
+ 'square':r'2\sum_{i<j}l_il_j=\left(\sum_il_i\right)^2-\sum_il_i^2\ge-\sum_i\pi_i^4-ma^2',
+ 'loss':r'B&=2(r+1)ma+ma^2\le\frac{2(r+1)}{80}+\frac1{6400d}',
+ 'budget':r'B\le\frac4{80}+\frac1{12800}<\frac1{16}.',
+ 'lower face':r'r(r-1)-B\ge2-\frac6{80}-\frac1{12800}>1',
+ 'recovery':r'(16m/a+2/a^2)\mathcalE\le3a^{-2}\mathcalE',
+ 'influence':r'H_T(s)=s^2-2b_Ts+db_T',
+ 'matrix':r'x_i^2x_j^2+4\ind_{i=j}x_i^3',
+ 'energy':r'\frac{\Gamma(d+5)}{(m-1)!\,N^2}',
+ 'core':r'(x_i-a-1)\partial_iU',
+ 'adjoint':r'2(r-1)\pi_i^2+2\pi_i^3-2rx_i\pi_i-2x_i\pi_i^2+x_i^2\pi_i',
+ 'fit':r'\int_F|g_F-l_F|\ddV_F+|\mu|(\mathcalS),',
+ 'allcuts':r'\fracr{r+1}\left(\frac{T_m}{d}-(m-1)A_m\right)h',
+ 'slope':r'T_m=-4N\{N\overline{q^2}-(d+2+b_T)\barq\}',
+ 'face leading':r'4(d+1)^2(d+2)r(r-1)(dk+6d+8k+36)',
+ 'cut':r'H_K(s_0)-2(s_0-b)\Delta_{\rmcut}h',
+ 'box':r'1/(2^dd!)&3d&6d/(d+1)',
+ 'cross':r'1/2&c&2cd/(d+1)',
+ 'vertex':r'&1&d(d+2)&2d(d+2)',
+ 'facet':r'd^2+d-18+\frac{2(d^2+5d+10)}{2^d}',
+ 'center':r'-(2b+2d+4)|v|^2',
+ 'cube':r'\frac{L(v)+8t+8t^2-4t(A(t)-1)}{d}',
+ 'g bound':r'\le\frac{64t+16}{d^3}\le\frac{80}{d^3}',
+ 'ball':r'm=(d+3)/2',
+ 'cap':r'(3/5)^d\,40^{1-d}',
+ 'cone':r'\epsilon=\VZ=\frac{d+4}{(d+2)^2}',
+ 'proj':r'\alpha=\min(2,1+\beta)',
+ 'atom':r'\beta(\beta-1)\|H_2\|_1,&\beta>1,\\1,&\beta=1',
+ 'TV':r'C_{d,k}=2d^2',
+ 'smooth':r'|\Ef(Y)-\Ef(Y_B)|=M_2\epsilon/2',
+ 'bridge':r'L_k(T)-L_k(K)=\frac{M_2(d+4)}{2(d+2)^2}\Delta(K)',
+ 'observable':r'\frac{M_2(d+4)}{R^4(d+2)^2}\Delta(K)'
+}
+def check_sources():
+    import re
+    labels=['simplex','matrix','fit','allcuts','cut','cube','ball','proj','observable']
+    def guard(flat):
+        for key,token in PINS.items():
+            req(flat.count(token)==1,'display '+key)
+    text=BLIND.read_bytes().decode('ascii')
+    req(text.splitlines()[0]==r'\ifx\XeTeXversion\undefined\pdfoutput=1\fi','engine line')
+    req(text.count(r'\begin{document}')==text.count(r'\end{document}')==1,'document')
+    front=text.split(r'\title[',1)[1].split(r'\begin{document}',1)[0]
+    req(re.findall(r'^\\([A-Za-z]+)',front,re.M)==['date','subjclass','keywords'],'front matter')
+    req(re.findall(r'\\begin\{(?:thm|lem|prop|cor)\}\\label\{([^}]+)\}',text)==labels,'theorem inventory')
+    flat=''.join(text.split())
+    guard(flat)
+    changes={'cutoff':('80d','10d'),'budget':('{16}','{15}'),'kappa':('4a_d','5a_d')}
+    mutants={}
+    for key,token in PINS.items():
+        altered=re.sub(r'[0-9]',lambda m:str((int(m[0])+1)%10),token,count=1)
+        if key in changes: altered=token.replace(*changes[key],1)
+        if altered==token: altered=token.replace('+','-').replace(r'\le',r'\ge')
+        if altered==token: altered=token.replace('-', '+',1)
+        req(altered!=token,'no mutant '+key)
+        mutants[key]=reject(lambda:guard(flat.replace(token,altered)),'display '+key)
+    return labels,mutants
 
-def display_mutants():
-    tex=SOURCE.read_text(encoding='utf-8')
-    check_displays(tex)
-    bad_g=tex.replace(r'\le\frac{64t+16}{d^3}\le\frac{80}{d^3}',r'\le80t/d^3')
-    bad_rank=tex.replace(r"-D_{12}+C'_{12}",r"-D_{12}-C'_{12}")
-    return [reject(lambda:check_displays(bad_g),'TeX g display'),
-            reject(lambda:check_displays(bad_rank),'TeX cutoff shift')]
+@lru_cache(None)
+def trig_panel(order):
+    return [(mp.sin(x)**2,w*mp.sin(2*x)) for x,w in block(order,0,mp.pi/2)]
+
+def controls(mut,results):
+    # Use independent retained moments, not the theoretical expression, as oracle.
+    for row in results['cuts']:
+        d=row['d']; body=row['body']
+        if d!=3: continue
+        got=sy.sympify(row['loss'],locals={'h':H})
+        if body=='facet':
+            b=d+Q(d*d+5*d+10,(d+3)*(d+4)); c=Q((d+1)*(d+2),2)
+            # Omit the -(2b+2d+4)|v|^2 contribution in the inverse expansion.
+            bad=sy.Rational(25,112)+(2*b+2*d+4)*c/4**d
+            mut['omit_center']=reject(lambda:check_loss(got,bad*H**2,'facet center'),'facet center')
+        else:
+            i=['simplex','cube','cross'].index(body)
+            a,b=map(sy.Rational,wide(d)['vertex_loss_h_d_and_next'][i])
+            mut['reverse_next_'+body]=reject(lambda:check_loss(got,H**d*(a-b*H),'vertex next'),'vertex next')
+    # Dropping the boundary atom at beta=1 breaks C2; a linear exponent
+    # in codimension one fails the tenfold growth regression for leakage/eps.
+    d=3; b=R(d)/2
+    mut['drop_atom']=reject(lambda:small(4*(b*(b+1)+2*b*b)-4*d*d,'endpoint atom'),'endpoint atom')
+    leak=results['body_leakage']
+    mut['linear_leakage']=reject(lambda:req(R(leak[-1]['over_linear'])<=2*R(leak[0]['over_linear']),'linear leakage'),'linear leakage')
+    # F=x_1^2 in dimension 3, edge. Omitting 4 diag(x_i^3) loses curvature.
+    mut['rank_one_only']=reject(lambda:req(hface(3,2,2)==Q(2*3*4,rise(4,4)),'diagonal weight'),'diagonal weight')
+    # A linear loss in depth would have nonzero derivative in d=3.
+    v=next(row for row in results['layers'] if (row['d'],row['r'])==(3,3))
+    z=sy.sympify(v['loss'],locals={'h':H})
+    mut['linear_sandwich']=reject(lambda:req(z.coeff(H,1)>0,'vertex power'),'vertex power')
 
 def main():
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    modes=parser.add_mutually_exclusive_group()
+    modes.add_argument('--check',action='store_true',help='compare every byte in memory without writing (default)')
+    modes.add_argument('--write',action='store_true',help='replace the certificate only after all checks pass')
+    opt=parser.parse_args()
+    labels,guards=check_sources()
+    files=[BLIND,Path(__file__)]
+    bindings={str(p.resolve().relative_to(ROOT)):sha(p) for p in files}
     mut={}
-    results=dict(kind='R3 finite CPU regression; no enclosures, no effective d0, no optimizer certification',
-                 author='Shuang (Yoyo) Wu (吴双), Bank of China',
-                 source_sha256=sha(SOURCE),verifier_sha256=sha(Path(__file__)),
-                 versions=[sys.version.split()[0],sy.__version__,mp.__version__],mp_dps=mp.mp.dps,
-                 threads={k:os.environ[k] for k in ('OMP_NUM_THREADS','VECLIB_MAXIMUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS')},
-                 quadrature='Legendre panels 32 / 56 on log time [-160,0] then sqrt time [1,17] (remote [1,33]); split knots: independent tanh-sinh; L1 order 64, sin^2 panels (absolute mass and second moment tolerance 1e-17); leakage 80',
+    results=dict(kind='Affine shell: exact identities and finite CPU diagnostics, not a proof of compactness or universal bounds',
+                 sources=bindings,versions=[sys.version.split()[0],sy.__version__,mp.__version__],mp_dps=mp.mp.dps,
+                 threads={k:os.environ[k] for k in THREADS},cuda_visible_devices=os.environ['CUDA_VISIBLE_DEVICES'],
+                 statements=labels,display_mutations_rejected=guards,
+                 quadrature='Sine-squared 32/64 point quadrature panels split at support ends and sign changes; L1 also via beta primitive. No enclosures. Smooth leakage: 80 nodes.',
                  keys={'powers':'t, S, d^3 absolute g residual',
-                       'samples':'t, L1 remainder, derivative change and inverse-root change (only local beta=1/2), TV of symmetric two-scale mixture (only 1<t<2); zero placeholders elsewhere',
-                       'slope_residual':'maximum normalized IBP error in mean and both derivatives',
-                       'probes_d200':'lambda, H, slope residual',
+                       'samples':'t, L1, derivative and inverse-root changes, two-scale TV, max absolute 32/64 change, abs L1 primitive discrepancy. null = inapplicable',
                        'cap':'clipped ball epsilon, eta',
-                       'vertex_loss_h_d_and_next':'simplex, cube, cross; direct retained integration in cuts only',
-                       'matched_knots':'d=8000; lambda represented by plateau_lambda + lambda_increment; side +/-1 means 0.95 or 1.05 root; match_error_per_L is independent split Delta A/L; split_B_discrepancy is split minus solver d*Delta B/L',
-                       'edge':'x=3/d is an intentional obstruction, not an interior residual test'},
-                 tex_mutations_rejected=display_mutants(),symbolic_zero_residuals=symbolic())
-    results['rank'],results['edge']=ranks(mut)
-    results['faces']=face()
+                       'vertex_loss_h_d_and_next':'simplex, cube, cross',
+                       'masks':'m, r, probe, summed adjoint'},
+                 symbolic_zero_residuals=symbolic(),masks=mask_checks(),faces=face())
+    results['mixed_tangent']=mixed_tangent(mut)
+    results['layers']=layers(mut)
     results['cuts']=[row for d in range(2,6) for row in exact(d)]
-    print('Exact cuts, faces and matched ranks passed',flush=True)
-    results['switches']=[]
-    for p in PS:
-        results['switches'].append(switches(p,mut))
-        print('Matched roots and knots p =',p,flush=True)
-    knots=[k for s in results['switches'] for k in s['matched_knots']]
-    results['max_abs_delta_A_per_L']=n(max(abs(R(k['match_error_per_L'])) for k in knots))
-    # R2 sign-reversal witness, outside the 24-row grid.
-    g=1/R('1.01'); lam=R('0.1571910366906804106558'); grid=nodes(g,56,17)
-    witness=knot(8000,g,lam,grid,axis(8000,g,lam,grid),R('.05'))
-    small(R(witness['d_delta_B_per_L'])-R('.00106667875930'),'off-grid knot','1e-9')
-    results['off_grid_p1_01']=witness
+    print('Exact masks, nonsmooth faces, retained layer, vertex and facet moments passed',flush=True)
     results['body_leakage']=smooth()
     results['dilation']=[projection(d,k) for d in range(2,9) for k in range(1,d)]
+    samples=[s for row in results['dilation'] for s in row['samples']]
+    results['max_abs_refinement']=n(max(R(s[-2]) for s in samples))
+    results['max_abs_primitive_error']=n(max(R(s[-1]) for s in samples))
+    print('Refined dilation panels passed:',len(samples),results['max_abs_refinement'],flush=True)
     rows=[]; beta_pairs=0
     for d in range(2,201):
         for k in range(1,d):
-            # All first four moments of the independent radial and angular factors.
             for j in range(1,5):
                 angle=math.prod(Q(k+2*i,d+2*i) for i in range(j))
                 target=math.prod(Q(k+2*i,d+2+2*i) for i in range(j))
                 req(angle*Q(d,d+2*j)==target,('beta product',d,k,j))
+            # Difference of fourth moments from rotation vs cone variance.
+            delta=Q(4*(d+1)**2,(d+3)*(d+4))-Q(4,d+4)
+            gap=Q(d+4,(d+2)**2)*delta
+            M2=Q(k*(k+2),(d+2)*(d+4))
+            req(0<M2*gap==Q(k*(k+2),d*(d+2))*d*delta/(d+2)**2,'TV observation')
             beta_pairs+=1
-        rows.append(dict(**wide(d),cap=ball(d),**power(d,mut)))
-    results.update(rows=rows,extended_power=[power(d,mut) for d in (1000,10000)],mutations_rejected=mut)
+        rows.append(dict(**wide(d),kappa=geometry(d),cap=ball(d),**power(d,mut)))
+    results.update(rows=rows,extended_power=[power(d,mut) for d in (1000,10000)])
     powers=rows+results['extended_power']
+    controls(mut,results)
     counts=dict(wide_dimensions=len(rows),face_indices=sum(r['hessian_faces'] for r in rows),
-                beta_pairs=beta_pairs,cut_bodies=len(results['cuts']),
-                facet_orthants=sum(r['orthants'] for r in results['cuts'] if r['body']=='facet'),
+                beta_pairs=beta_pairs,cut_bodies=len(results['cuts']),layer_bodies=len(results['layers']),
+                parallel_boxes=4,facet_orthants=sum(r['orthants'] for r in results['cuts'] if r['body']=='facet'),
                 power_points=sum(len(r['powers']) for r in powers),
                 old_g_violations=sum(r['old_failures'] for r in powers),
-                interior_rank=len(results['rank']),edge=len(results['edge']),
-                roots=sum(len(r['roots']) for r in results['switches']),
-                knots=sum(len(r['matched_knots']) for r in results['switches']),
-                L1=sum(len(r['samples']) for r in results['dilation']),
-                leakage=len(results['body_leakage']),numeric_mutant_witnesses=len(mut),tex_mutations=len(results['tex_mutations_rejected']))
-    req(set(mut)=={'cutoff_shift','old_g_20','old_g_100','stale_prefix'} and counts['tex_mutations']==2,'mutation coverage')
-    req([counts[k] for k in ('wide_dimensions','face_indices','beta_pairs','cut_bodies','facet_orthants',
-                              'interior_rank','edge','roots','knots','L1','leakage')]==
-        [199,20099,19900,13,60,30,4,12,24,168,3],'loop coverage')
-    req(sum(R(k['L'])==R('.05') for k in knots)==12,'finite split coverage')
-    results.update(loop_counts=counts,unbracketed=0,
+                L1=len(samples),leakage=len(results['body_leakage']),numeric_mutant_witnesses=len(mut),tex_mutations=len(guards))
+    req(list(counts.values())==[199,20099,19900,13,14,4,60,3613,1245,168,3,12,36],('loop coverage',counts))
+    results.update(loop_counts=counts,mutations_rejected=mut,
                    max_scaled_power_error=n(max(R(r['scaled_power_error']) for r in powers)),status='PASS')
-    req(sha(SOURCE)==results['source_sha256'] and sha(Path(__file__))==results['verifier_sha256'],'source drift')
-    OUT.write_text(json.dumps(results,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
-    req(json.loads(OUT.read_text(encoding='utf-8'))==results,'certificate readback')
-    print(OUT,OUT.open().readline().strip(),OUT.stat().st_size,sha(OUT))
-    print('Max independent |Delta A/L|:',results['max_abs_delta_A_per_L'])
-    print('PASS loop counts:',counts,'maximum sampled scaled power error:',results['max_scaled_power_error'])
+    req(all(bindings[str(p.resolve().relative_to(ROOT))]==sha(p) for p in files),'source drift')
+    data=(json.dumps(results,indent=2,sort_keys=True,allow_nan=False)+'\n').encode('ascii')
+    if opt.write:
+        import tempfile
+        with tempfile.NamedTemporaryFile(dir=OUT.parent,delete=False) as tmp:
+            tmp.write(data)
+        Path(tmp.name).replace(OUT)
+    req(OUT.read_bytes()==data,'certificate byte comparison')
+    print('WRITE read back' if opt.write else 'CHECK byte-identical',OUT.relative_to(ROOT),chr(data[0]),len(data),sha(OUT))
+    print('PASS',counts,'maximum sampled scaled power error:',results['max_scaled_power_error'])
+
 if __name__=='__main__': main()

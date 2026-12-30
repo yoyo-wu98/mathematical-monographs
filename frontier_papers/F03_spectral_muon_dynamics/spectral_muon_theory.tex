@@ -1,0 +1,1663 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.94in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor}
+\definecolor{ink}{RGB}{21,67,89}
+\definecolor{rust}{RGB}{150,67,30}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\nn}[1]{\lVert #1\rVert}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\pol}{\operatorname{polar}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\sect}[2]{\clearpage{\color{rust}\small\bfseries #1\par}
+\vspace{2pt}{\color{ink}\Large\bfseries #2\par}\vspace{4pt}}
+\newcommand{\lead}[1]{\textcolor{ink}{\textbf{#1}}\enspace}
+\newcommand{\sref}[1]{\textcolor{rust}{[#1]}}
+\begin{document}
+{\color{rust}\small\bfseries OPTIMIZATION \quad / \quad RANDOM MATRICES}\par
+\vspace{14pt}
+{\color{ink}\huge\bfseries Spectral descent under noise:\par
+bulk alignment and the BBP transition\par}
+\vspace{10pt}
+{\large Shuang (Yoyo) Wu}\enspace\textbar\enspace Bank of China\par
+\vspace{9pt}\hrule\vspace{9pt}
+\lead{Question.} If a noisy gradient has no separated singular values, in what sense can its polar factor still point downhill?
+
+\lead{Result.} At fixed rank the individual bulk coefficients vanish, but their sum gives positive polar alignment even below separation. For globally holomorphic tests the cancellation at outlier birth follows from a one-cut theorem of Tallavarjula and Rastegar. We localize it to the upper edge, including square polar where the test has a branch point at zero. An edge zero of order $j$ puts the first bulk derivative jump at order $2j+1$. An exact exterior-branch test explains both the quadratic onset of a hard shrinker and its inverse-time approach to a projected floor.
+
+\lead{Limits.} The polar cosine still vanishes. A Gaussian finite-width bound controls total pairing through criticality, not the partition into bulk and outliers. For fresh Gaussian observations on a known line, Theorem 4b tracks the hard path up to $m^{1/3-\epsilon}$ and gives its first-passage constant on the $m^{1/3}$ scale. The degree needed to concentrate energy on a barely separated mode depends on $m\delta^3$, where $\delta$ is the strength excess.
+
+\lead{Decision.} Unit polar is a Bayes direction for pure spectral cost. In contrast, paying for each squared singular weight can justify discarding the bulk. We derive the optimal bulk-energy-normalized subcritical profile and a different, prior-free smooth regularization of the observed alignment. This last profile, called SoftPolar here, is a Tikhonov polar map. It is not a new universal Bayes shrinker. We withdraw the claim that Poly7 is a faithful hard-filter surrogate.
+
+\lead{Evidence.} We compare exact and approximate momentum polar, hard and soft rules, Shampoo and gradient methods on paired CPU trials. We withdraw the claim of a stable classifier advantage. Eight evaluation seeds and a separate twenty-seed replication measure initialization and oracle variability, not transfer to new data sets. The signed transform, the white-noise shrinker and aligned quadratic clipping have direct precedents. The tables below distinguish them from our deductions.
+
+\vfill
+\lead{Reading guide.} M2 is the main argument. Appendix A separates oracle complexity from training. Appendix B tests the colored extension of M2. The numerical checks are not formal proofs.
+\sect{M2 \quad / \quad ADDITIVE SPIKES}{What survives the outlier threshold}
+Write $m\le n$, $\ip S X=\tr S^\top X$ and $U_\phi(G)=\sum_{s_j>0}\phi(s_j)\hat u_j\hat v_j^\top$. Let $m/n\to\gamma\in(0,1]$, $Z_{ij}=\sigma X_{ij}/\sqrt n$, $\sigma>0$, with iid real, mean-zero, unit-variance entries of fixed law and finite fourth moment. Take $S=\sum_{i=1}^r\theta_i u_i v_i^\top$ with fixed positive strengths and fixed $r$, independent left and right Haar frames independent of noise. Gaussian noise allows fixed frames by invariance. Fourth moments are used for edge control: with standardized Student-3 noise, the expected number of raw entries above any fixed multiple of $\sqrt n$ in magnitude grows as $\sqrt n$. Independence then forces the largest normalized entry to diverge in probability. This invalidates edge confinement, not necessarily a bulk law. For full polar energy at finite size assume a density. Write $G=S+Z$, with ordered singular triplets $(s_j,\hat u_j,\hat v_j)$.
+
+\lead{M2.1.} Define
+\[
+ a=\sigma^2(1-\sqrt\gamma)^2,\quad b=\sigma^2(1+\sqrt\gamma)^2,\quad
+ \tau=\sigma\gamma^{1/4},\qquad \delta(x)=\sqrt{(b-x)(x-a)} .
+\]
+For a simple $\theta>\tau$ the associated singular value converges in probability to $y$ and the squared left and right overlaps to $c_L^2,c_R^2$, where
+\[
+ y=\frac{\sqrt{(\theta^2+\sigma^2)(\theta^2+\gamma\sigma^2)}}{\theta},
+ \qquad
+ (c_L^2,c_R^2)=
+ (1-\gamma\sigma^4/\theta^4)
+ \left(\frac1{1+\gamma\sigma^2/\theta^2},\frac1{1+\sigma^2/\theta^2}\right).
+\]
+The product of signed overlaps converges to $A=c_L c_R$ (positive roots). Below or at threshold there is no separated outlier; set $A=0$. With $k=\#\{\theta_i>\tau\}$ the next singular value tends to $\sqrt b$, not an almost-sure finite-sample ceiling. For ties use projections onto the whole cluster. These are the rectangular deformation laws \sref{BGN}.
+
+\lead{Full pairing.} Put $D_+(x)=(x-(1+\gamma)\sigma^2-i\delta(x))/(2\gamma\sigma^4)$. For a bounded continuous response $\phi$ on $[0,\infty)$ (a right limit suffices at zero with a density), $\ip S{U_\phi(G)}$ converges in probability and mean to
+\[
+ \boxed{\displaystyle
+ \sum_{i=1}^r\theta_i\left[A_i\phi(y_i)
+ +\int_a^b\frac{\theta_i\,\phi(\sqrt{x})\,\delta(x)}
+ {2\pi\gamma\sigma^4\sqrt x\,|1-\theta_i^2 D_+(x)|^2}\,dx\right].} \tag{6}
+\]
+Omit absent atoms. In particular the integral is strictly positive for $\phi=1$ even if every $A_i=0$. Denote the whole polar answer by $M$. The bound $M\le\nn S_*$ follows from duality. The integral does not count bulk modes as additional outliers.
+
+\sect{M2 \quad / \quad PROOF}{A cross-spectral measure}
+Use the block dilation $K(X)=\left(\begin{smallmatrix}0&X\\X^\top&0\end{smallmatrix}\right)$ and resolvent $(wI-K)^{-1}$, $z=w^2$ off the positive real axis. Let $g_L,g_R$ be limiting normalized traces of $(zI-ZZ^\top)^{-1}$ and its right counterpart. Marchenko--Pastur \sref{MP} gives $g_R=\gamma g_L+(1-\gamma)/z$ and
+\[
+ D=z g_Lg_R,\qquad zg_L=1+\sigma^2D,\quad zg_R=1+\gamma\sigma^2D,\qquad
+ z=D^{-1}+(1+\gamma)\sigma^2+\gamma\sigma^4D.
+\]
+Choose $D\sim1/z$ at infinity; its upper boundary is $D_+$ on the cut.
+
+\lead{Compression.} Compress the noise resolvent to the signal frames. The limit on each pair is $\diag(wg_L,wg_R)$, with other entries zero. Indeed, conditional on noise, for a uniform unit vector $h$ in dimension $l$, $\E h_i h_j=\delta_{ij}/l$ and the fourth moment is the sum of the three Kronecker pairings divided by $l(l+2)$ by rotation and unit length. Hence bounded quadratic forms have variance $O(1/l)$ and concentrate on normalized traces. Polarization handles distinct columns; independent frames handle cross terms by the second moment. The resolvent is bounded by $1/|\Im w|$. On compact sets outside the limiting noise spectrum the same argument holds on the event of spectral confinement \sref{BY}, uniformly by a finite net and the resolvent identity.
+
+For signal block $J$ in the frames and compressed noise resolvent $C$, the exact perturbed compression is $(I-CJ)^{-1}C$ by the resolvent identity; no inverse of $C$ is required. Passing to the limit pairwise and dividing the two diagonal entries by $w$ gives:
+\[
+ \frac{g_L}{1-\theta^2D},\qquad
+ \frac{g_R}{1-\theta^2D},\qquad
+ \frac{\theta D}{1-\theta^2D}. \tag{7}
+\]
+The first two are for squared projections on eigenvalues of $GG^\top,G^\top G$ respectively (including zero). The third is the transform, convention $(z-x)^{-1}$, of
+\[
+ \sum_j s_j (u_i^\top\hat u_j)(v_i^\top\hat v_j)\,\delta_{s_j^2}.
+\]
+Total variation is at most $\nn G_{\op}$ by Cauchy--Schwarz, tight by \sref{BY}. On compact support the transforms determine measures by their moments; subsequence extraction on a countable dense set therefore gives weak convergence in probability. Equivalently apply Stieltjes inversion to the dilated spectral measures and polarize.
+
+\sect{M2 \quad / \quad PROOF}{Atoms, bulk and the polar discontinuity}
+\lead{Counting.} Above $b$, $D$ decreases from $1/(\sqrt\gamma\sigma^2)$ to zero. The determinant ratio for the finite-rank perturbation is the determinant of identity minus the compressed noise resolvent times the signal block (matrix determinant lemma). It converges locally uniformly there, in the variable $w>\sqrt b$, to $\prod_i(1-\theta_i^2D(w^2))$. Thus small disjoint contours around its roots count the correct multiplicities by the argument principle; compactness excludes other separated roots. The remaining top edge follows from MP mass arbitrarily near $b$ and rank interlacing. This also explains the threshold.
+
+At $D=1/\theta^2$, $dz/dD=-\theta^4+\gamma\sigma^4$. Substituting in (7) gives residues $c_L^2,c_R^2$ and $\theta-\gamma\sigma^4/\theta^3=yA$. For equal strengths the matrix residues are scalar multiples of identity on the tied frame, so the cluster pairings add. In fact for the square matrices of projected cluster columns $C_L,C_R$, $C_L C_R^\top\to A I$, $C_L C_L^\top\to c_L^2 I$. Invertibility in probability and bounded norms give $C_L^\top C_R\to A I$ as well. Projections on other strengths vanish.
+
+\lead{Remainder.} Below $a$ on $(0,a)$ the physical $D$ is negative, and on $(a,b)$ its imaginary part is nonzero. At threshold the edge singularity is only inverse square root. At zero the left transform has no atom: for $\gamma<1$, $g_L$ is finite and $D(0)=-1/\sigma^2$; at $\gamma=1$ both diagonal transforms are $O(|z|^{-1/2})$. Thus after removing outliers the limiting left projection measure has no atoms. The maximum remaining left squared overlap vanishes: otherwise a convergent subsequence of locations carries positive mass in every closed neighborhood of a point. On the right the same works away from zero. For $\gamma<1$, $s_m(G)\ge s_m(Z)\sqrt{1-\nn{P_{\mathrm{row}(Z)}V}_{\op}^2}$ by projecting $G^\top x$ onto $V^\perp$; the projection norm squared tends to $\gamma$ by Haar concentration, and $s_m(Z)\to\sqrt a$ by \sref{BY}.
+
+The boundary values are locally smooth on the open cut, so Stieltjes inversion there leaves no singular part; only the endpoints and poles need inspection. The negative imaginary part of the third transform divided by $\pi$ gives $\theta\delta(x)/(2\pi\gamma\sigma^4|1-\theta^2D_+|^2)$. Divide by $\sqrt x$ to remove $s_j$. Even in the square case the discarded interval $[0,\epsilon]$ contributes at most $\nn\phi_\infty$ times the square root of its left mass by Cauchy--Schwarz. This tends to zero as the interval shrinks. This proves (6), including expectation by boundedness.
+
+
+\sect{M2 \quad / \quad BULK LAW}{Reciprocity and the square hard edge}
+\lead{Theorem.} Denote the integral contribution in (6), including both strength factors, by $B_\phi(\theta)$. Put $r_\theta=\theta^2/\tau^2$,
+$s(u)=\sigma\sqrt{(1-\sqrt\gamma)^2+4\sqrt\gamma\sin^2(u/2)}$.
+For any fixed bounded continuous response,
+\[
+ B_\phi(\theta)=\frac{2\tau^2}{\pi}\int_0^\pi
+ \frac{\phi(s(u))\sin^2 u}{s(u)[r_\theta^{-1}+2\cos u+r_\theta]}\,du
+ =B_\phi(\tau^2/\theta). \tag{10}
+\]
+Indeed $x=s^2$, $\delta\,dx=4\gamma\sigma^4\sin^2 u\,du$ and $D_+=-e^{iu}/\tau^2$. Write the bracket as $(1-r_\theta)^2/r_\theta+4\cos^2(u/2)$. At criticality the quotient of sine squared by this bracket is $\sin^2(u/2)$ by continuity. At the square hard edge $\sin^2u/s(u)=O(u)$. Thus the endpoints are removable. The same integrable critical envelope proves continuity. For a nonnegative response positive on a bulk interval the maximum is strict at $\tau$; each side is strictly monotone. Total reciprocity fails in general: the atom need not vanish. It does vanish for a continuous response supported strictly inside the bulk. Recalibrating across the two sides can break even bulk reciprocity.
+
+\lead{Elementary evaluation.} For $\gamma=1$, $\phi=1$, put $z=\min(\theta/\sigma,\sigma/\theta)$, $d=z^{-1}-z$. The substitution $v=\cos(u/2)$ gives
+\[
+ B_1(\theta)=\frac{2\sigma}{\pi}\int_0^1\frac{4v^2}{d^2+4v^2}\,dv
+ =\frac{2\sigma}{\pi}\big[1-(z^{-1}-z)\arctan z\big]. \tag{11}
+\]
+Use $2\arctan z=\arctan(2/d)$ when $z<1$, and continuity otherwise. The peak is $2\sigma/\pi$. For $z$ small the bracket is $4z^2/3+O(z^4)$.
+
+\lead{A check independent of the edge partition.} With $F_\theta$ the last transform in (7), total polar pairing per spike is
+$-(2\theta/\pi)\int_0^\infty F_\theta(-t^2)\,dt$.
+Integrate $s/(s^2+t^2)$ first in the signed singular-vector measure. Absolute integrated weights are bounded by $\pi/2$ by Bessel and Cauchy. Taking $\phi(s)=s$ on a compact neighborhood of the limiting spectrum gives total $\theta^2$ by the coefficient at infinity. The untruncated identity holds in probability by confinement.
+
+\sect{M2 \quad / \quad REDUCTION}{The one-cut statistic behind the transition}
+\lead{Theorem remarks: what is inherited.} Put $c_0=(1+\gamma)\sigma^2$,
+$T_0=\tau^2$ and $f(z)=\phi(\sqrt z)/\sqrt z$. The inverse equation before
+(7) and $D(z)\sim1/z$ identify $D$ as the transform of the probability
+semicircle centered at $c_0$ with radius $2T_0$: its density is
+$\delta(x)/(2\pi T_0^2)$. This gives two exact reductions of the
+\emph{limiting statistic}, without equating the random matrix models.
+
+\lead{Contour.} Tallavarjula and Rastegar \sref{TR}, Thm.~3.2, explain the
+exchange of a cut contribution for a pole residue in a covariance model.
+The direct implication here is their one-cut Thm.~3.3: set
+$m=-D$ and take their scalar perturbation $A_{\rm TR}=\theta^2$.
+In their transform convention the strength-weighted integrand is
+\[
+ -\theta^2 m(z)(1+\theta^2 m(z))^{-1}
+ =\frac{\theta^2D(z)}{1-\theta^2D(z)} .
+\]
+For $\gamma<1$ and $\phi$ analytic near $[s_-,s_+]$, $a>0$ allows a
+thin closed contour enclosing $[a,b]$ and all nearby outliers, with $f$
+holomorphic throughout its closed interior. The only possible physical pole
+near the transition is inside, never on the contour. Thus $M_\phi$ equals
+$\theta^2$ times their scalar statistic evaluated at $\theta^2$; analyticity
+survives both operations.
+
+\lead{Measure.} Set $u=(x-c_0)/T_0$, $r=\theta^2/T_0$. In these coordinates
+$M_\phi=\theta^2\int f(c_0+T_0u)\,d\nu_r(u)$, with exactly the law of
+Noiry \sref{N}, Prop.~2:
+\[
+ d\nu_r(u)=\frac{{\bf1}_{|u|<2}\sqrt{4-u^2}}{2\pi(1+r^2-ru)}\,du
+ +{\bf1}_{r>1}(1-r^{-2})\,\delta_{r+1/r}(du).
+\]
+Indeed the lip denominator becomes $1+r^2-ru$, and the atom is at
+$c_0+T_0(r+1/r)=y^2$ with weighted mass $\theta^2(1-r^{-2})=y\theta A$.
+Bulk reciprocity is the invariance of $r/(1+r^2-ru)$ under inversion.
+
+\lead{What needs a local proof.} At $\gamma=1$ polar gives $f(z)=z^{-1/2}$,
+singular at the lower endpoint. The full-contour hypothesis fails. The
+next proof isolates the upper endpoint and also allows rough data away
+from it. A nonzero linear kink requires a nonzero edge value.
+
+\sect{M2 \quad / \quad EDGE REGULARITY}{What cancels at the transition}
+\lead{Theorem (general-aspect BBP cusp-cancellation and filter-regularity dichotomy).}
+Fix $0<\gamma\le1$, $\sigma>0$, $s_\pm=\sigma(1\pm\sqrt\gamma)$.
+For one spike let $A_\phi=\theta A\phi(y)$ above $\tau$ and zero otherwise, and
+$M_\phi=B_\phi+A_\phi$. For the deterministic integral suppose $\phi$ is
+bounded measurable on the bulk and analytic in a neighborhood of $s_+$
+with the same continuation just outside. For the random limit (6) retain
+its continuity hypotheses; weak convergence alone does not cover arbitrary
+measurable tests. Write $l=\log(\theta/\tau)$,
+\[
+ Y(l)=\sqrt{b+4\tau^2\sinh^2 l},\qquad
+ Q(l)=2\tau^2\sinh(2l)\,\frac{\phi(Y(l))}{Y(l)} .
+\]
+There is an even real-analytic $E$ near zero such that, exactly,
+\[
+ \boxed{ B_\phi=E(l)-\tfrac12 Q(|l|),\quad
+ A_\phi={\bf1}_{l>0}Q(l),\quad M_\phi=E(l)+\tfrac12 Q(l). }\tag{11a}
+\]
+Thus $M_\phi$ is real analytic, in particular $C^\infty$, across the transition.
+For $x=\theta-\tau$ the bulk change is $-c|x|+O(x^2)$ and the atom is
+$2c x_++O(x_+^2)$, where
+\[
+ c=c_{\rm cusp}(\gamma,\sigma,\phi)
+   =\frac{2\tau}{s_+}\phi(s_+)=M_\phi'(\tau).
+\]
+The symmetric cusp points down for $\phi(s_+)>0$, up for negative edge value.
+If $\phi$ has a zero of order $j$ there, the first nonsmooth bulk term is of
+order $|l|^{2j+1}$ since $Y-s_+\sim2\tau^2 l^2/s_+$. An identically zero
+germ has no cusp. In particular $B_\phi'(\tau\pm)=\mp c$ and $A_\phi'(\tau+)=2c$.
+
+\lead{Proof: local resolvent contour.} Put $f(z)=\phi(\sqrt z)/\sqrt z$ on
+a closed disk about $b$ of small radius $\rho<b-a$, with the positive branch.
+Real analyticity supplies a holomorphic extension there. For real $\theta$
+near $\tau$, the cut portion $(b-\rho,b)$ of (6) plus the entire atom equals
+\[
+ \frac{1}{2\pi i}\int_{|z-b|=\rho}
+ f(z)\frac{\theta^2 D(z)}{1-\theta^2 D(z)}\,dz .
+\]
+Traverse counterclockwise from the lower lip to the upper lip at the left
+intersection. Indeed deform onto both banks and any physical pole of (7).
+The lower minus upper jump gives the density, and the pole contributes
+$\theta A\phi(y)$ by its residue. The two lip limits at $b-\rho$ are bounded;
+the critical singularity at $b$ is $O(|z-b|^{-1/2})$, so the indentation
+vanishes even at equality. All nearby separated poles are inside.
+
+\sect{M2 \quad / \quad EDGE REGULARITY}{Matching the two filter branches}
+On that fixed arc, with distinct lip endpoints, the denominator is uniformly
+separated from zero at $\theta=\tau$: $D=1/\tau^2$ would force $z=b$
+by the inverse relation preceding (7). This persists in a complex neighborhood
+of $\tau$. On $[a,b-\rho]$ replace the absolute square in (6) by
+$(1-\theta^2D_+)(1-\theta^2D_-)$, $D_-=\overline{D_+}$. Both factors
+stay uniformly nonzero there. The remaining majorant is a constant times
+$\delta(x)/\sqrt x$, integrable even when $a=0$. Both integrals are therefore
+holomorphic in $\theta$ by dominated contour integration. No holomorphic
+square root at the hard edge was assumed: at $\gamma=1$,
+$\delta(x)/\sqrt x=\sqrt{b-x}$ and $1-\tau^2D_\pm(0)=2$.
+
+Above threshold $y=Y(l)$ and $\theta A=(\theta^2-\tau^4/\theta^2)/y$.
+By (10) the bulk terms agree at opposite log strengths. The difference of the totals
+is precisely the odd function $Q(l)$. Taking their average as $E(l)$ proves
+(11a). Differentiation at zero and $dl/d\theta=1/\tau$ there give $c$.
+
+\lead{Converse.} In fact the proof needs only bounded measurable bulk data with an
+analytic continuation $\psi$ from just below $s_+$. For a different
+right branch $\phi_+$, the defect relative to the analytic total is exactly
+\[
+ {\bf1}_{l>0}\,\frac{2\tau^2\sinh(2l)}{Y(l)}
+       (\phi_+-\psi)(Y(l)). \tag{11b}
+\]
+Analyticity across zero holds iff for some $\epsilon>0$,
+$\phi_+(s)=\psi(s)$ at \emph{every} $s\in(s_+,s_++\epsilon)$.
+Indeed a left-zero analytic defect vanishes identically, the multiplier is
+nonzero for $l>0$, and $Y((0,d))=(s_+,Y(d))$ for small $d>0$.
+Equality almost everywhere need not suffice; the value at $s_+$ itself is
+invisible. Even a smooth flat defect can violate this punctured right
+neighborhood condition.
+
+\sect{M2 \quad / \quad CONSEQUENCES}{From filter regularity to optimization geometry}
+\lead{Exact jump law.} Suppose $\phi(s_++u)=a_j u^j+O(u^{j+1})$,
+$a_j\ne0$, $j\ge0$. Set $p=2j+1$ and $C_j=a_j(2\tau^2/s_+)^{j+1}$.
+Substitute $Y-s_+=(2\tau^2/s_+)l^2+O(l^4)$ into (11a):
+\[
+ Q(l)=2C_j l^p+O(l^{p+2}),\qquad
+ B_\phi=E(l)-C_j|l|^p+O(|l|^{p+2}).
+\]
+These are convergent one-sided series. All lower derivatives match.
+Taking right minus left at $\theta=\tau$, the jumps of the $p$th
+derivative of bulk, atom and total are respectively
+\[
+ \frac{2p!\,C_j}{\tau^p}(-1,1,0).
+\]
+Indeed $dl/d\theta=1/\tau$ there, and lower-order chain terms cancel.
+The total's odd derivatives in $l$ are exactly half those of $Q$ at zero,
+including orders beyond the first jump.
+
+\lead{A different branch.} For the white-noise OptShrink response $h$ of M2.2 and Hard-OptPolar
+$\min(1,h/\beta)$, $\beta>0$, the bulk is zero. Above threshold,
+$(y^2-a)(y^2-b)=(\theta^2-\tau^4/\theta^2)^2$, so
+$h(y)=\theta A=4\tau x/s_++O(x^2)$. Hence
+for hard near the transition
+\[
+ M_{\rm hard}=\frac{(\theta A)^2}{\beta}
+   =\frac{16\tau^2}{\beta b}\,x_+^2+O(x_+^3).
+\]
+Take $\beta=1$ locally for $h$. Each total is $C^1$ but not $C^2$;
+a unit gate instead gives a first-derivative jump. More generally a mismatch
+asymptotic to $K(s-s_+)^\alpha$, $K\ne0$, $\alpha\ge0$, gives a one-sided
+term of order $l^{1+2\alpha}$. The cap is inactive at onset. It is removal
+of the entire bulk that creates the exact dead zone in (13).
+
+\lead{Quantitative consequences.} Dividing this onset by the residual
+$e=\tau+x$ converts its coefficient to $16\tau/(\beta b)$.
+For small fixed steps and $e_0>\tau$, (13) then gives
+$j(e_j-\tau)\to\beta b/(16\eta\tau)$, width first. The same square-root
+edge that produces the onset costs order $d^{-1/2}$ in uniform
+degree-$d$ error on any fixed interval straddling it. Independently, a
+single fixed-degree polynomial pays for its whole bulk in Frobenius
+geometry: the Gram bound below forces $Q_U=o(1)$, even with fitted
+coefficients. The separate Gaussian comparison (12) controls the total
+polar pairing through criticality without a gap denominator. It does not
+control the partition or transfer the floor to finite width.
+
+\sect{M2 \quad / \quad CONSEQUENCES}{Approximation and a resolved edge test}
+\lead{A sharp uniform penalty.} On any fixed compact singular-value
+interval containing $s_+$ in its interior, the best uniform error of
+degree at most $d$ for hard is $\asymp d^{-1/2}$ for $d\ge1$.
+The response is H\"older-$1/2$, giving the upper bound by Jackson's
+inequality. Restrict to $s=s_++ru$, $|u|\le1$, with fixed small
+$r>0$ below the cap onset. Adding the response to its reflection gives
+\[
+ K\sqrt r\,|u|^{1/2}+F(u),\qquad
+ K=\frac{1}{\beta}\sqrt{\frac{8\tau^2}{s_+}} .
+\]
+Indeed the positive branch is a square root times an analytic
+factor, so $F$ is Lipschitz (it starts at order $|u|^{3/2}$).
+Reflect and add any approximant, at most doubling its error.
+Subtract a Jackson approximant to $F$ with error $O(1/d)$.
+Bernstein's positive constant for $|u|^{1/2}$ \sref{Lu} now gives
+the lower bound; finitely many small degrees follow by nonpolynomiality.
+This classical approximation argument concerns response, not empirical
+energy; Theorem 4b relates their scales.
+
+\lead{Quadrature.} Set $v=\pi-u$, $d=|1-r_\theta|/\sqrt{r_\theta}$,
+$F(v)=\cos^2(v/2)\phi(s(\pi-v))/s(\pi-v)$ and
+$q=4\sin^2(v/2)/(d^2+4\sin^2(v/2))$. Exactly,
+\[
+ B_\phi/(2\tau^2)=F(0)\left(1-\frac d{\sqrt{d^2+4}}\right)
+              +\pi^{-1}\int_0^\pi (F(v)-F(0))q\,dv .
+\]
+Use $\tan(v/2)$ to integrate $1-q$; at $d=0$ take $q=1$.
+Compute at $(\theta/\sigma,1)$ with response $\phi(\sigma\,\cdot)$
+and multiply by $\sigma$. For $d<1$ split at $6^j d$ below $\pi/2$;
+for $d\ge1$ integrate the scaled kernel directly. Merge the lower cuts
+$\pi-6^j\lambda$, $\lambda=(1-\sqrt\gamma)/\gamma^{1/4}$, for
+$0<6^j\lambda<1$ ($j\ge0$). These resolve the crossover in $s$ near
+$v=\pi$. For $z<1/8$ use terms
+$k=1,\ldots,11$ of $\sum_{k\ge1}(-1)^{k-1}4kz^{2k}/(4k^2-1)$ in (11).
+
+\lead{Independent checks.} Use $\sigma=1$, $\gamma=1/4,1/2,1$ and
+both signs of $10^{-12},10^{-9},10^{-6},10^{-4},10^{-2}$ in $\theta/\tau-1$.
+Test $1,-1,s,s(s^2-b)$, unit soft and unit hard. References use the
+negative axis (shift $t^2$ by one for soft), Laurent moments or direct
+shrinkage, and the overlap product for the atom. The hard ladder checks a population identity,
+$h(y)=\theta A$ by identity: at relative offset $10^{-12}$ the quadratic
+gap $y-s_+$ can be lost in binary64. It does not recover that gap from
+a rounded observation. Observed gates use strict $s>\operatorname{fl}
+(\sigma(1+\sqrt\gamma))$ with binary64 operations and inactive ties.
+At $\gamma=.64$ and relative offset $10^{-12}$, rounding up gives
+$h(\widehat y)\simeq2.81\times10^{-8}$ versus $\theta A\simeq1.78\times10^{-12}$.
+At $\gamma=1-2^{-53}$, $s=2$ ties the rounded cutoff despite a real
+response near $1.49\times10^{-8}$. Across 180 population cases the
+absolute errors in bulk, atom and total were below
+$(2.33,0.25,2.44)\times10^{-16}$ respectively. At square aspect and spacing $10^{-6}$, direct polar
+total slopes were $.99999986$ and $1.00000014$. To avoid dividing binary
+roundoff by tiny steps, also compute 55-digit one-sided secants with the
+same subtraction and 44-node Gauss panels. Quadratic extrapolation at the
+three smallest spacings gave errors below $10^{-15}$ for all 36 derivative
+triples and the hard quadratic coefficients. These are numerical checks,
+not uniform error bounds or a test by reciprocity alone.
+
+
+\sect{M2 \quad / \quad FINITE WIDTH}{A Gaussian bound across the transition}
+Here $\sigma=1$, $\gamma=m/n$ exactly; $r$ is the signal rank, $D_*=\max_i\theta_i$. Use independent Haar frames or, by invariance, fixed frames. For $t>0$ let $\ell=1/(t+p)$, $p=1/(t+\gamma\ell)$ be the positive solution. Define
+\[
+ e(t)=\frac{8r}{\sqrt m\,t}+\frac{2}{\sqrt{mn}\,t^2}
+ +\frac{4}{mn t^5}+\frac{1}{nt^3},\qquad
+ E(t)=(1+D_*/t)^2e(t).
+\]
+\lead{Finite-size theorem.} For $0<h<T$, $P=\pol(G)$, and $M$ from (6) at the actual aspect,
+\[
+\begin{split}
+ \E|\ip S P-M|\le\nn S_*\Big\{&
+ \sqrt{h(\ell(h)+E(h))}+\sqrt{h\ell(h)}\\
+ &+\frac2\pi\int_h^T E(t)\,dt+
+ \frac{4\sqrt{1+D_*^2}}{\pi T}\Big\}. \end{split}\tag{12}
+\]
+No inverse outlier gap enters the total. In particular this bounds the entirely subcritical pairing even at equality. For fixed rank, bounded strengths and aspect bounded away from zero take $h=m^{-1/16}$, $T=m^{1/16}$ to get $O(m^{-1/32})$. This conservative rate is not an expansion. The hard-edge term uses $\ell(h)\le\min(1/\sqrt\gamma,h/(1-\gamma))$, omitting the second bound at one.
+
+\lead{Proof: noise.} At $w=it$ the compressed noise resolvent $C$ has deterministic comparison $C_0=-i\diag(\ell I_r,p I_r)$ by the MP equations. Let $\ell_m,p_n$ be the empirical means of $t/(t^2+s^2)$ on the two noise sides (pad right by zeros). Then $p_n=\gamma\ell_m+(1-\gamma)/t$. Conditional on singular values, the Haar fourth-moment calculation above bounds the RMS error of any compressed entry around the corresponding empirical diagonal block by $3/(\sqrt m\,t)$ (for distinct columns condition on the first and use its orthogonal complement; the cross block uses independent frames). Summing squares bounds expected operator error by $8r/(\sqrt m\,t)$.
+
+\sect{M2 \quad / \quad FINITE WIDTH}{Resolvent error and separation of atoms}
+Gaussian Poincar\'e gives $\mathrm{Var}(\ell_m)\le4/(mn t^4)$: the scalar derivative is bounded by $2/t^2$, and the singular-value vector is Frobenius-Lipschitz. With $R=(itI-K(Z))^{-1}$, Gaussian integration by parts in the left trace of $(itI-K)R=I$ gives
+\[
+ 1=t\E\ell_m+\E(\ell_m p_n)
+ -\frac{1}{mn}\sum_{i\le m,j\le n}\E R_{m+j,i}^2 .
+\]
+Indeed the derivative of the cross entry is its square plus the product of the two diagonal entries. The last sum with prefactor is at most $1/(nt^2)$ by the resolvent norm. The polynomial $x(t+\gamma x+(1-\gamma)/t)$ has derivative at least $t$ for $x\ge0$. Comparing its value at $\E\ell_m$ to one bounds the bias by $(\gamma\mathrm{Var}(\ell_m)+1/(nt^2))/t$. Together these estimates give $\E\nn{C-C_0}_{\op}\le e(t)$.
+
+\lead{Proof: signal.} Write $W(C)=(I-CJ)^{-1}C$ with signal block $J$. Both $W$ and $W_0=W(C_0)$ have norm at most $1/t$: for the latter the imaginary part of $C_0^{-1}-J$ dominates $tI$. The exact difference is $(I+WJ)(C-C_0)(I+JW_0)$. Integrating its cross entries gives the middle term of (12). Below $h$, $(2/\pi)\arctan(h/s)\le h/\sqrt{s^2+h^2}$ by the chord bound for arcsine. Cauchy with right Bessel and Jensen bound this part by $\sqrt{h\,\E[-\Im W_{ii}(ih)]}$ for each left signal index $i$. The comparison diagonal magnitude is at most $\ell(h)$ by (7). Above $T$ use $(2/\pi)s/T$ and Cauchy: the expected left second moment is $1+\theta_i^2$, also the comparison moment by expansion of (7). This proves (12).
+
+\lead{If reporting bulk separately.} For each distinct separated $y$, choose disjoint circles centered at the positive outliers of radius $d_y$ smaller than half the gap to the edge and other centers. When these circles enclose exactly the top $k$ positive eigenvalues with the predicted multiplicities, subtracting empirical top-$k$ atoms costs at most
+$2\nn S_*\sum_y d_y\sup_{|w-y|=d_y}\nn{W-W_0}_{\op}$
+in addition to the realized total error (dilation residues are half products). Otherwise allow $2\nn S_*$. Thus (12) alone is not a uniform rate for partitioning near the edge.
+
+\sect{M2 \quad / \quad DYNAMICS}{A dead zone, with the order of limits specified}
+\lead{Dead-zone obstruction theorem.} Consider the quadratic $\nn{W-W_*}_F^2/2$ restricted to a known unit rank-one line $H=uv^\top$ with signed error $W-W_*=eH$, $e_0>0$. Use a fresh ambient Gaussian observation $G=eH+Z$ each step, apply a spectral map, then project the update onto the line. First take proportional width to infinity at every fixed horizon. The limiting recurrence is
+\[
+ e^+=e-\eta R_\phi(e),\qquad
+ R_\phi(e)=A(e)\phi(y(e))+B_\phi(e)/e \quad(e>0)
+\]
+with absent atoms omitted. The hard rule is $\phi=\min(1,h(s)/\beta)$ from M2.2, $\beta>0$. For all sufficiently small constant $\eta>0$, as time then goes to infinity,
+\[
+ e_\infty=\min(e_0,\tau)\quad\text{(hard)},\qquad
+ e_\infty=0\quad\text{(polar or smooth positive bulk)}. \tag{13}
+\]
+For the second conclusion assume a bounded continuous nonnegative response positive on a bulk interval. Here stationarity means residual magnitude, not an accuracy metric.
+
+\lead{Proof.} Equation (6) holds in probability by the transform proof. The proof also works for deterministic $e_m\to e>0$: the resolvent inversion is continuous off spectrum and the same hard-edge cutoff applies. Thus, conditioning on the previous error, fresh noise gives the recursion by subsequences and induction. Consistent scale estimates work for these responses by uniform convergence on bounded spectra (for polar no scale is needed). A fixed positive rank guard on the hard rule keeps the same separated term. This uses fresh ambient noise.
+
+For $e\le\tau$ the hard response vanishes; above $\tau$, $R=A\min(1,eA/\beta)>0$, with $A=(e-\tau^4/e^3)/y=O(e-\tau)$. Thus $R/(e-\tau)$ is bounded on $(\tau,e_0]$. Choose $\eta$ making the product with that bound less than one. The error decreases without crossing the threshold and its limit must be a zero of $R$. For the other rules $R/e$ is positive continuous with finite positive limit at zero by (10). Choose $\eta\sup R/e<1$ on $(0,e_0]$ and argue identically; convergence is even geometric there.
+
+\lead{Rate at the floor.} For hard and $e_0>\tau$, put $x_j=e_j-\tau$.
+By (11b), $x_{j+1}=x_j-16\eta\tau x_j^2/(\beta b)+O(x_j^3)$.
+The increments of $1/x_j$ therefore tend to $16\eta\tau/(\beta b)$;
+averaging yields $j x_j\to\beta b/(16\eta\tau)$.
+
+\sect{M2 \quad / \quad JOINT LIMITS}{Theorem 4b: when the floor gives way}
+\lead{(a) Tracking and first passage.}
+Use the known line in (13), independent real Gaussian noise each step,
+the actual aspect $\gamma=m/n$ tending to a positive limit, known scale
+and the full capped hard map, with no rank guard. Work in noise units
+($\sigma=1$; divide $e,\beta,\eta$ by $\sigma$). Write
+$Y(e)=\ip H{U_\phi(eH+Z)}$, $g_m(e)=\E Y(e)$,
+$x_j=e_j-\tau$ for the \emph{random} path and $T_m=\inf\{j:x_j\le0\}$.
+Take fixed $\beta,\eta>0$, $x_0$ bounded above and away from zero, and
+$\eta R(\tau+x)/x\le1/2$ for $0<x\le x_0$, where $R=R_{\rm hard}$.
+Put $a_* =16\eta\tau/(\beta b)$ and $L_m=m^{1/3}$.
+
+For every fixed $0<\epsilon<1/3$ and $D>0$, for all sufficiently large
+$m$, with probability at least $1-m^{-D}$, simultaneously for
+$1\le j\le J_*=\lfloor m^{1/3-\epsilon}\rfloor$,
+\[
+ x_j>0,\qquad
+ \left|x_j-\frac1{a_*j}\right|
+ \le C\frac{\log(2j)}{j^2}+C m^{\epsilon/2}\sqrt{j/m}.
+ \tag{13a}
+\]
+Thus the relative error vanishes along every diverging time in the
+window. The next page gives a finite-$m$ inequality including its tail
+probability. In original units the leading excess is
+$\beta b/(16\eta\tau j)$.
+
+\lead{Crossover.} With $\tau,\gamma$ in the following constants evaluated
+at limiting aspect, let $k=(1+\sqrt\gamma)^{-2/3}$ and
+$\Lambda_i(w)$ be the ordered stochastic Airy eigenvalues of
+\sref{BV}, real symmetry index one, Robin parameter $w$.
+Define
+\[
+ V(u)=\frac{2\tau^4}{3\beta}\E\sum_{i\ge0}
+             [-\Lambda_i(-2ku/\tau)]_+^{3/2},
+ \qquad
+ t_*=\int_0^\infty\frac{du}{\eta V'_+(u)} .
+\]
+Then $0<t_*<\infty$ and
+\[
+ \frac{T_m}{L_m}\ \longrightarrow_P\ t_*,
+ \qquad T_m\ \sim_P\ \int_\tau^{e_0}\frac{de}{\eta g_m(e)} .
+ \tag{13b}
+\]
+More generally the first passage to $\tau+v/L_m$, fixed $v\ge0$,
+has lower integration endpoint $v$ in $t_*$. At any fixed $0<t<t_*$
+the scaled excess at $\lfloor tL_m\rfloor$ converges in probability to
+the inverse of this decreasing time function.
+
+There is no deterministic exact crossing iteration at finite width:
+any finite string of inactive observations has positive probability.
+An exact finite law is $P(T_m>j)=K_m^j1(e_0)$, with
+$K_m f(e)=\E[{\bf1}_{e-\eta Y(e)>\tau} f(e-\eta Y(e))]$.
+Thus a specified quantile is computable from a killed one-step kernel.
+The constant in (13b) depends on the whole active edge, not just its top.
+
+\sect{M2 \quad / \quad THEOREM 4b}{A finite-width inequality and the smooth comparison}
+\lead{Reciprocal bound.}
+Set $q(x)=\eta R(\tau+x)/x^2$, extended by $q(0)=a_*$.
+Let $\ell,U$ be its minimum and maximum on $[0,x_0]$,
+$B=\sup_{0<x\le x_0}|q(x)-a_*|/x$; $\ell>0$ and $B<\infty$ by the
+onset and continuity. For $0<w<x_0$ and $d>0$ put
+\[
+ p=\sup_{w\le x\le x_0}\Pr\{|Y(\tau+x)-R(\tau+x)|>d\sqrt{x/m}\},
+ \qquad H_j=x_0^{-1}+6Uj .
+\]
+If $\eta d/\sqrt{mw^3}\le\ell/2$ and $H_J\le1/w$, then with
+probability at least $1-Jp$, for every $1\le j\le J$,
+\[
+ \left|x_j-\frac1{a_*j}\right|\le
+ \frac{x_0^{-1}+(B+9U^2)[x_0+2\ell^{-1}\log(1+\ell x_0 j/2)]
+       +j\eta d H_j^{3/2}/\sqrt m}
+      {(x_0^{-1}+\ell j/2)a_*j}.
+ \tag{13c}
+\]
+This uses only a scalar supremum of one-draw Gaussian integrals, not
+a path probability. It may be conservative or vacuous at small widths.
+
+Indeed, until the first bad draw write the decrement as $ux^2$.
+Then $|u-q|\le\eta d/\sqrt{mx^3}$, $\ell/2\le u\le3U/2$,
+$ux\le3/4$. The reciprocal increment $u/(1-ux)$ lies in
+$[\ell/2,6U]$ and differs from $a_*$ by at most
+$(B+9U^2)x+\eta d/\sqrt{mx^3}$. Thus $x_j\ge1/H_j$ by induction.
+Sum the upper envelope $1/(x_0^{-1}+\ell j/2)$ by integral comparison
+and use conditional independence. Take $w=1/H_{J_*}$ and
+$d=m^{\epsilon/2}$; the next estimates make $J_*p\le m^{-D}$.
+
+\lead{Same horizon, different response.}
+Suppose the odd scalar extension has secant slopes in $[l,M]$,
+$l>0$, on $[-C,C]$ with $C>e_0+3$ (or any fixed margin beyond
+$e_0+s_+$), and $0<\eta M\le1$. Then, for any polynomial horizon $J$
+and $0<\alpha<1$, except with probability $\alpha+Je^{-c n}$,
+\[
+ |e_j|\le(1-\eta l)^j e_0+
+ \frac{\phi(C)}{l}\sqrt{\frac{2\log(2J/\alpha)}{n-1}},\qquad j\le J ,
+\]
+for sufficiently large widths when the second term tends to zero.
+Apply the scalar inequalities to symmetric dilations in the two
+eigenbases, weighting by squared changes of basis, then cancel the
+factor two. The secant of the projected update has the same bounds.
+At zero, conditional on singular values and the left frame, use a
+uniform right sphere coordinate; $\Pr(\|Z\|_{\op}>s_++r)\le e^{-nr^2/2}$ for $r>0$ by Gaussian
+comparison and concentration. Induct with half the fixed margin. This covers ridge SoftPolar and the
+strictly subcritical optimal ray $K$ below with positive-slope
+continuation beyond the band. It gives geometric decay to a noise
+band, not indefinite decay to zero.
+
+\sect{M2 \quad / \quad THEOREM 4b}{One row resolves the separated regime}
+\lead{Local law input.} Write $X\prec Y$ if for all $\zeta,D>0$,
+$\Pr(|X|>m^\zeta Y)\le m^{-D}$ eventually, uniformly in the stated
+deterministic inputs. Rotate $u$ to the first coordinate. The right
+Gram matrix is $W+t\xi\xi^\top$, with $W$ the Gram matrix of the last
+$m-1$ rows and $\sqrt t\,\xi=e v+Z_{1:}^\top$. Write
+$F(z)=\xi^\top(z-W)^{-1}\xi$. Its comparison $f$ is the root
+\[
+ z=1/f+\gamma/(1-f),\qquad f\sim 1/z,\qquad f(b)=1/(1+\sqrt\gamma).
+\]
+For $x=e-\tau\ge m^{-1/3+\nu}$, fixed $\nu>0$, $x$ bounded, uniformly
+on disks of radius a sufficiently small multiple of $x^2$ about $y^2$,
+\[
+ |F-f|\prec (mx)^{-1/2},\qquad |F'-f'|\prec (mx)^{-1/2}/x^2 .
+\]
+These follow from \sref{BEKYY}, Theorems 2.5, 2.10 and Remark 2.6,
+after conditioning on the first row and rescaling the noise from
+$[(m-1)n]^{-1/4}$ to $n^{-1/2}$: the distance is comparable to $x^2$,
+the real axis follows by continuity, and changing aspect by $1/n$
+costs $O(1/(mx))$ by the displayed quadratic. Use a larger disk
+and Cauchy for the derivative. Below, rigidity gives
+$\lambda_1(W)\le b+O_\prec(m^{-2/3})$, with $O_\prec$ denoting
+stochastic domination.
+
+\lead{Top pole.} Let $\lambda_i=s_i^2$, $p_i=|\xi^\top\hat v_i|^2$.
+We have $t=1+e^2+O_\prec(m^{-1/2})$,
+$\sqrt t\,v^\top\xi=e+O_\prec(m^{-1/2})$. The pole equation
+$tF(\lambda_1)=1$ and $f(y^2)=1/(1+e^2)$ give
+\[
+ |\lambda_1-y^2|\prec\sqrt{x/m},\qquad
+ p_1=-1/(t^2 F'(\lambda_1))
+     =1-\gamma/e^4+O_\prec((mx)^{-1/2}).
+\]
+Indeed $-f'\asymp1/x$, $|f''|=O(x^{-3})$ there; bracket the root
+by monotonicity, then use the residue of $F/(1-tF)$.
+Invariance under rotations fixing $\xi$ gives
+$v^\top\hat v_i=(v^\top\xi)\xi^\top\hat v_i+O_\prec(m^{-1/2})$
+simultaneously (choose signs using $\xi$).
+Since $u^\top\hat u_i=\sqrt t\,\xi^\top\hat v_i/s_i$, the top
+contribution to $Y$ differs from $R$ by $O_\prec(\sqrt{x/m})$:
+$\phi(y)=O(x)$, the local Lipschitz constant is $O(1/x)$, and the
+limiting product is $e(1-\gamma/e^4)/y$. In particular an
+$m^{-1/2}$ separated fluctuation cannot be extrapolated unchanged
+to threshold: the location error meets the $x^2$ gap at $mx^3$
+of order one.
+\sect{M2 \quad / \quad THEOREM 4b}{From all active modes to a convex potential}
+\lead{The other active modes.}
+At $z=b+m^{-2/3+\rho}$ with arbitrarily small $0<\rho<\nu$, the
+same exterior law gives $tF(z)-1\asymp x$ with overwhelming
+probability, since $f(b)-f(z)=O(m^{-1/3+\rho/2})$.
+Interlacing gives $\lambda_2<z<\lambda_1$ there. Subtract the top
+term from $F(z)/(1-tF(z))$; the remaining sum is positive and at
+most $p_1/(\lambda_1-z)=O(1/x)$. Therefore
+\[
+ \sum_{i\ge2:\lambda_i>b}p_i\prec m^{-2/3}/x .
+\]
+On these modes $\phi(s_i)\prec m^{-1/3}$. For the perpendicular
+component of $v$, apply the same rotation invariance to the
+\emph{sum} with coefficients $\sqrt t\,\phi(s_i)\xi^\top\hat v_i/s_i$:
+its projection costs $O_\prec(m^{-1/2})$ times their Euclidean norm.
+Together the errors are dominated by $\sqrt{x/m}$ because $mx^3\ge1$.
+This proves the uniform one-draw estimate used in (13c). Fresh
+observations make a uniform bound over deterministic strengths
+sufficient; no common event over adaptive matrices is assumed.
+
+\lead{Why an edge law alone would not prove (13b).}
+The score is a derivative, and a path sees many draws. Define
+\[
+ P(s)=\int_0^s\phi(r)\,dr,\quad
+ F_m(e)=\sum_i P(s_i(eH+Z)),\qquad \mathcal V_m(u)=m\E F_m(\tau+u/L_m).
+\]
+This $F_m$ is unrelated to the preceding resolvent $F$.
+It is convex in $e$: the even primitive is convex, so apply trace
+convexity to the dilation and divide by two. Its derivative is $Y$ by
+the trace derivative formula, also at ties and zero since the
+primitive is $C^1$. Thus $g_m$ is nondecreasing and
+$\mathcal V_m'=L_m^2g_m(\tau+u/L_m)$; $|Y|\le1$ justifies differentiation.
+For $s^2=b+z$, $z\downarrow0$,
+\[
+ P(s)\sim\frac{2\tau}{3\beta b}z^{3/2},\qquad
+ P(s)\le C(s^2-b)_+^{3/2}\quad(s\ge0).
+\]
+It is essential to control expectations here. We give details of
+the moment estimate rather than differentiating convergence in law.
+
+\lead{Bidiagonal model.}
+Rotate the first row onto coordinate one, then alternate orthogonal
+column and row reductions on the independent Gaussian remainder.
+The nonzero spectrum comes from a lower bidiagonal $m$ by $m$ matrix
+with first diagonal $\sqrt t$, subsequent diagonals
+$A_i=\chi_{n-i+1}/\sqrt n$ and subdiagonals
+$D_i=\chi_{m-i}/\sqrt n$ in position $(i+1,i)$, all independent.
+Only the first entry differs from a central one-spike covariance model.
+
+\sect{M2 \quad / \quad THEOREM 4b}{An integrable bound at the moving edge}
+\lead{Form estimate.}
+Write $L_0=m^{1/3}$ for the clock proof, $A_1=\sqrt t,D_m=0$.
+For $e=\tau+x$ bounded and nonnegative, let $J$ be the right
+bidiagonal Gram matrix with diagonal $A_i^2+D_i^2$, off-diagonal
+$f_i=D_iA_{i+1}$ and row sums $r_i$. For real unit $v$,
+\[
+ v^\top(J-bI)v=\sum_i(r_i-b)v_i^2-\sum_{i<m}f_i(v_i-v_{i+1})^2 .
+\]
+By Cauchy on the chi means,
+$\E r_i-b\le-c(i-1)/m+C|x|{\bf1}_{i=1}$:
+at the first row the missing off-diagonal costs $\sqrt\gamma$,
+and at other rows both off-diagonal means are at most $\sqrt\gamma$.
+For $i\le m/2$ also
+$\E r_i-b\ge-Ci/m+(e^2-\sqrt\gamma){\bf1}_{i=1}$,
+using $\mathrm{Var}(\chi_q)\le1$ by Gaussian Poincar\'e.
+
+Partition into consecutive blocks numbered $j=0,1,\ldots$ of lengths
+between $L_0/2$ and $2L_0$, merging the last short block.
+All within-block prefix sums of $r_i-\E r_i$ are bounded by
+$H(1+j)^{1/4}/L_0$, with $\sup_m\E H^p<\infty$ for every fixed
+$p$. Indeed each centered entry has $L^p$ norm $O_p(m^{-1/2})$
+by Gaussian norm concentration and multiplication. Even and odd
+subsequences separately have independent entries. The maximal
+partial-sum inequality for independent centered variables (or
+Doob after expanding an even moment) costs $C_p\sqrt{L_0/m}$.
+Sum the resulting $p$th moments with weights $(1+j)^{-p/4}$
+for $p>4$ and use monotonicity for smaller moments.
+
+On a block of mass $M=\sum v_i^2$ and internal difference energy
+$D=\sum(v_{i+1}-v_i)^2$, both the maximum square and total variation
+of squares are bounded by $C(M/L_0+\sqrt{MD})$ by telescoping.
+For blocks contained in the first half, summation by parts and Young's
+inequality thus bound the centered and boundary terms by
+\[
+ c_1D+C_{c_1}L_0^{-2}
+ [1+H^2\sqrt{1+j}+(L_0x)^2{\bf1}_{j=0}]M.
+\]
+Except with exponentially small probability, $f_i\ge2c_1>0$ on
+these blocks by chi tails. Absorb the square-root term into the
+linear confining drift $-cjM/L_0^2$ plus $CH^4M/L_0^2$.
+On later blocks the mean deficit is bounded below by a constant;
+the pointwise centered bound $CH/\sqrt{L_0}$ costs half this deficit
+plus $CH^4/L_0^2$. Drop inter-block differences throughout.
+
+\sect{M2 \quad / \quad THEOREM 4b}{Why a Robin boundary enters the clock}
+\lead{Consequences of the estimate.}
+With $L_0=m^{1/3}$ and $B=C(1+H^4+(L_0x)^2)$, the scaled top excess
+$L_0^2(\lambda_1-b)_+$ is at most $B$. The number above $b$ is
+$O((1+B)^{3/2})$: by the preceding form comparison and min--max,
+only $O(1+B)$ early blocks contribute, each at most $O(1+\sqrt B)$
+directions since the path difference eigenvalues in length $q$ are
+$4\sin^2(\pi i/(2q))$, $0\le i<q$. If late blocks can contribute
+then $B\ge c L_0^2$ and even the full dimension fits. Exponentially
+unlikely exceptions cost negligible moments by the Gaussian
+Frobenius bound. Thus $mF_m$ has bounded moments of every fixed
+order on compact scaled intervals. At arbitrary bounded strength,
+$\|P(s_1)\|_{L^p}\le C_p(|x|+1/L_0)^3$.
+
+\lead{Critical limit.}
+Couple the bidiagonal model to \sref{BV}, Theorem 1.1, with sample
+count $n$, dimension $m$, and first variance
+$\ell=1+e^2$. In the right Gram only the first diagonal changes
+when $t$ is replaced by $\ell\chi_n^2/n$ with a fresh chi variable.
+For fixed $u=L_0x$, bracket $t$ with probability tending to one by
+using the same chi at $\ell\pm m^{-5/12}$, since both norm errors
+are $O_P(m^{-1/2})$. The two boundary parameters have the same limit:
+\[
+ (n^{-1/2}+m^{-1/2})^{-2/3}
+     (1-(\ell-1)/\sqrt\gamma)\longrightarrow-2ku/\tau .
+\]
+The coupled theorem and monotonicity squeeze each fixed set of
+$L_0^2(\lambda_i-b)$ to the joint law of
+$-(\sqrt\gamma/k^2)\Lambda_{i-1}(-2ku/\tau)$. The power $3/2$
+in $P$ converts the location factor to
+$(2\tau/(3\beta b))(\sqrt\gamma/k^2)^{3/2}=2\tau^4/(3\beta)$.
+Truncate by index and height, then remove both truncations by
+the moment bounds. Hence $\mathcal V_m\to V$ pointwise on the real
+line. Convexity gives derivative convergence at every differentiability
+point of $V$ by squeezing between secants.
+
+In particular $V(0)>V(-1)$. The Robin form in \sref{BV}, (1.3),
+increases with $w$, strictly for the lowest eigenvalue by the
+variational principle: a ground state at finite $w$ cannot vanish
+at zero by uniqueness of the initial value problem. It is negative
+with positive probability, by testing a fixed smooth unit function
+(the noise integral is nondegenerate Gaussian). All higher terms
+are monotone too. The left secant therefore gives
+$g_m(\tau)\ge c/L_0^2$ for all sufficiently large $m$.
+\sect{M2 \quad / \quad THEOREM 4b}{Integrating the drift, not the location error}
+\lead{Uniform drift bounds.} For $0\le x\le x_0$, $L_0=m^{1/3}$,
+$h=x+1/L_0$, we claim
+\[
+ c h^2\le g_m(\tau+x),\qquad
+ \|Y(\tau+x)\|_{L^p}\le C_p h^2,\qquad |g_m'(\tau+x)|\le C\sqrt n\,h^2 .
+\]
+For the upper bound, delete the first row. By interlacing, the total
+primitive for the full matrix minus that for the deletion lies between
+zero and $P(s_1)$. The same deletion works at $e\pm h$.
+Sandwich the derivative between the two secants and use the top
+moment bound. Differentiating the Gaussian density costs $\sqrt n$
+by Cauchy--Schwarz (the shift direction has Frobenius norm one).
+
+For $x\ge K'/L_0$, take a unit test vector decreasing linearly to
+zero over $q=\lceil K/x\rceil$ slots starting at slot one. Its first
+square is comparable to $1/q$, its difference energy $O(q^{-2})$.
+The form lower estimate on means gives expected excess at least
+$c x/q-C/q^2-Cq/m\ge c' x^2$ by taking $K$ large then $K'$ large.
+Its variance is at most $C/(mq)$ by finite dependence and the
+entry second moments. Thus with probability at least $1/2$ the top
+excess exceeds $c'x^2/2$ (increase $K'$). Consequently
+$\E F_m(\tau+x)\ge c''x^3$. Subtract $\E F_m(\tau)=O(1/m)$
+and take the backward secant over $x$. The remaining bounded
+scaled interval follows from monotonicity and the secant at zero.
+This proves the claims. In particular $V'_+(u)\asymp(1+u)^2$
+on $u\ge0$ by derivative convergence a.e.\ and convexity.
+
+\lead{Deterministic time coordinate.} Let
+$C_m(x)=\int_0^x [\eta g_m(\tau+z)]^{-1}dz$,
+extending the integrand constantly below zero. For any deterministic
+or random $0<X\le x_0$ with $L_0X\to_P\infty$,
+\[
+ \frac{C_m(X)}{L_0}\to_P t_*,\qquad
+ \frac{C_m(X)-C_m(v/L_0)}{L_0}
+ \to_P\int_v^\infty\frac{du}{\eta V'_+(u)} .
+\]
+Change variables $u=L_0z$. The scaled integrand is bounded by
+$C/(1+u)^2$, so dominated convergence on compacts followed by a
+uniform tail bound suffices. This also specifies the constant without
+taking numerical derivatives of a sampled eigenvalue. Fresh noise
+averages scores; using an average of reciprocal scores would already
+fail on the event of no activation.
+
+\sect{M2 \quad / \quad THEOREM 4b}{Passing from the time coordinate to a path}
+\lead{Stopping argument.} Fix $\alpha=1/200$, $w=m^{-1/3+\alpha}$.
+Start the inner analysis at $j_0=\lfloor m^{1/3-\alpha}\rfloor$.
+By (13a), $x_{j_0}/w-1/a_*\to_P0$, and earlier excesses stay
+above $v/L_0$ with high probability by the reciprocal lower bound.
+Stop on leaving $(v/L_0,Cw)$ or after $\lceil A L_0\rceil$ further
+draws, with $C$ greater than twice the limiting $1/a_*$ and $A>t_*+1$.
+In this strip the moment bounds hold conditionally with $h=O(w)$.
+Doob's inequality makes the maximal centered displacement
+$O_P(\sqrt{L_0}w^2)=o_P(w)$; nonnegative drift rules out upper exit
+with high probability. Also the largest absolute step before and
+including exit is $O_P(m^\alpha w^2)=o_P(1/L_0)$ by higher moments.
+
+For each stopped step from $x$, the decrement of $C_m$ is
+\[
+ \frac{Y(\tau+x)}{g_m(\tau+x)}+
+ O\big(\sqrt n\, w^2 L_0^4 |Y(\tau+x)|^2\big).
+\]
+Indeed this bounds the remainder by the Lipschitz constant of the
+integrand, including across zero; clip the integrand above $Cw$
+at its endpoint value until upper exit is excluded.
+The sum of absolute remainders divided by $L_0$ is
+$O_P(\sqrt n\, w^6 L_0^4)=o_P(1)$.
+The first term has conditional mean one and second moment at most
+$C w^4 L_0^4$. Another maximal inequality bounds the centered sum
+divided by $L_0$ by $O_P(w^2L_0^{3/2})=o_P(1)$, uniformly up to
+stopping. The overshoot costs $o_P(L_0)$ in time coordinates.
+A timeout would force a coordinate below the target with high
+probability, so its probability tends to zero. Since $j_0=o(L_0)$
+this proves (13b) and the assertion for $v$.
+
+For fixed $0<t<t_*$ apply the same stopped estimate with $v=0$:
+$C_m(x_{\lfloor t L_0\rfloor})/L_0\to_P t_*-t$. The scaled coordinate
+functions converge on compacts to a continuous strictly increasing
+function; bracket the inverse by two fixed arguments to obtain the
+claimed path limit. This derivation uses the full edge process only
+through its mean primitive. The one-step critical law is not the
+first-passage law.
+
+\lead{Scope of the input.} The Robin spectrum, bidiagonal covariance
+model and critical eigenvalue convergence are due to \sref{BV}.
+The first-row comparison, integrability and the transfer to a
+first-passage clock concern a fresh additive observation at each
+step. A reused noisy matrix, an estimated threshold or a rank guard
+would require a separate argument.
+
+\sect{M2 \quad / \quad THEOREM 4b}{(b) How much degree buys one mode?}
+\lead{Specify the target.}
+Keep the Gaussian model, now for one draw with $\theta=\tau+\delta$,
+$0\le\delta\le C$. Take either a fixed nonsquare limiting aspect
+or exactly square matrices. Allow any single real polynomial in
+$s$ of degree at most $d$, including fitted coefficients, without
+a separate mask. Let $\Pi_d$ be the Euclidean projector onto the span
+of $(s_i^j)_{i=1}^m$, $0\le j\le d$, and write
+$D_i=\hat u_i^\top S\hat v_i$, $\bar D=\E[D\mid(s_i)]$.
+For $0<q<1$, the exact sample degree for putting fraction $q$ of
+energy in slot one and the exact population degree for quality $z>0$
+are respectively
+\[
+ d_E(q)=\min\{d:(\Pi_d)_{11}\ge q\},\quad
+ d_Q(z)=\min\{d:\E\|\Pi_d\bar D\|^2\ge z\}.
+ \tag{13d}
+\]
+Empty minima are infinite. The second allows measurable fitting on
+singular values, as in (8), with finite second moments. For an oracle
+seeing $D$ the sample maximum squared positive pairing per energy
+is $\|\Pi_d D\|^2$. These are projection identities: apply Cauchy
+in the sample space or the Hilbert space of random vectors and
+take the projected target. Interpolation fills the space at $m-1$
+almost surely. Positivity alone specifies no finite quality level.
+
+\lead{Sharp transition.}
+Put $A_0=\theta A(\theta)$,
+$z(s)=(2s-s_+-s_-)/(s_+-s_-)$, $s_-=\sqrt a$,
+$\omega=\operatorname{arcosh} z(y)$.
+For fixed $0<\nu<1/3$ and $m^{-1/3+\nu}\le\delta\le C$,
+$\omega\asymp\delta$. For fixed $0<q<1$,
+\[
+ \boxed{\quad
+ 2\omega\,d_E(q)=\log(m\delta^3)+O_P(1),\qquad
+ 2\omega\,d_Q(q A_0^2)=\log(m\delta^3)+O(1).
+ \quad} \tag{13e}
+\]
+The same location holds in probability for the sample oracle with
+target $q A_0^2$. Divergence of the centered degree to either side
+gives normalized optimal quality tending to one or zero respectively
+(positive side first). For fixed $\delta>0$ a positive
+liminf of achievable population quality is equivalent to
+$2\omega d-\log m$ being bounded below. For $\delta\to0$ no degree
+can keep \emph{absolute} quality bounded away from zero, even with
+full oracle interpolation. This distinguishes a fraction of a
+vanishing optimum from positive limiting alignment in (8).
+
+\lead{Related degree thresholds.}
+Y. Zhang (arXiv:2609.28781, Sec.~3.1) already obtains the
+$\log n/(2\log\lambda)$ threshold for a fixed spiked GOE model
+with random starting vector, using Chebyshev and Christoffel
+methods. We do not claim that mechanism. Here the norm charges
+all singular weights of a rectangular action. The moving-gap
+factor $\delta^3$ and the transfer from a slot to the latent signed
+pairing are essential to (13e).
+\sect{M2 \quad / \quad THEOREM 4b}{The cost of fitting the bulk}
+\lead{Discarding the bulk in the target, not the norm.}
+We show $\|(D_i)_{i\ge2}\|_2\prec m^{-1/3}$. With
+$\lambda_i,p_i,F$ as before, interlacing and rigidity give
+$\lambda_i\le b+O_\prec(m^{-2/3})$ for $i\ge2$, with
+$O_\prec(1+m h^{3/2})$ values within $h$ of $b$.
+Also $s_m\ge s_--O_\prec(m^{-2/3})$ in the nonsquare case:
+the first-row norm stochastically dominates its central version
+by Gaussian ball symmetry and unimodality. Couple the norms and use
+the right bidiagonal Gram order, then central lower rigidity.
+
+Near $b$ put $\kappa=|b-\lambda_i|$,
+$h=\kappa+m^{-2/3}$, $r=m^\rho/(m\sqrt h)$, for arbitrarily small
+fixed $\rho>0$. On the relevant high probability event
+\[
+ p_i\le r\,|\Im[F/(1-tF)](\lambda_i+ir)|
+       \le C r/\sqrt h .
+\]
+Indeed the noiseless comparison has $|\Im f|\asymp\sqrt{\kappa+r}$
+inside and at the edge; for an outside point use
+$\kappa\le m^{-2/3+\rho/4}$ so $r\gg\kappa$. The error from
+\sref{BEKYY}, Theorem 2.4 and Remark 2.6, is
+$O_\prec(\sqrt{|\Im f|/(mr)}+1/(mr))=o(|\Im f|)$ with overwhelming
+probability (aspect replacement costs $O(1/(m\sqrt{\kappa+r}))$).
+Use $|\Im F|/|1-tF|^2\le1/(t^2|\Im F|)$.
+Hence $p_i\prec 1/(mh)$. Away from this edge and bounded away
+from zero, take $r=m^{-1+\rho}$. The limiting denominator is
+separated from zero, including at the nonsquare lower edge;
+the same local law gives $p_i\prec 1/m$ there.
+
+For small $s_i$ in the square case use the row argument and its
+transpose. The right coordinate of $v$ is bounded in absolute value
+by $Cs_i|u^\top\hat u_i|+O_\prec(m^{-1/2})$ by perpendicular
+invariance, since $t$ stays bounded below. The transposed bound
+reverses the roles, so both coordinates are $O_\prec(m^{-1/2})$
+for $Cs_i<1/2$. Elsewhere $|D_i|\le C p_i+O_\prec(1/m)$ by the
+same decomposition and $2ab\le a^2+b^2$. Summing squares on dyadic
+shells gives $O_\prec(m^{-2/3})$, as claimed.
+
+For the separated range of (13e), the top estimate now gives
+$\|D-A_0{\bf e}_1\|_2=o_{L^2}(\delta)$ since $(m\delta)^{-1/2}=o(\delta)$
+with polynomial slack and $\|D\|_2\le\theta$.
+If $\delta\to0$ at any speed, even $\max_i |D_i|\to_P0$ by the
+atomless critical left measure in (7) (the proof allows converging
+strengths). Use $\sum |D_i|\le\theta$ to obtain the impossibility.
+
+\sect{M2 \quad / \quad THEOREM 4b}{Sampling the polynomial norm}
+\lead{Empirical comparison.}
+For $d\le m^{1/3-\nu/2}$, pull the interval back to $z\in[-1,1]$.
+Let $\mu$ be the probability semicircle there and $\nu_s$ the
+singular MP law in this coordinate. Uniformly in polynomials $P$
+of degree at most $d$, with overwhelming probability,
+\[
+ \left|\frac1m\sum_{i=2}^m P(z(s_i))^2-\int P^2\,d\nu_s\right|
+ \le o(1)\int P^2\,d\mu .
+\]
+In fact the CDF error is $O_\prec(1/m)$ by rank interlacing and
+\sref{BEKYY}, Theorem 2.10, converting location errors to counting
+errors by the square-root density at each soft edge. For the square
+lower half use bulk rigidity for the Hermitian dilation of the
+\emph{noise}, \sref{CEHS}, (3.22) with zero deformation:
+zero lies inside its semicircle and its positive eigenvalues are
+the singular values. Deleting the top costs one count.
+
+Here are details on integrating the CDF error. Put $N=d+1$.
+The Chebyshev polynomials $U_j$ of the second kind are orthonormal
+for $\mu$, with $U_j(\cos t)=\sin((j+1)t)/\sin t$.
+Thus $\|P\|_\infty^2\le C N^3\|P\|_\mu^2$, where the norm on the
+right is in $L^2$. For $Q(t)=P(\cos t)$,
+$\int_0^\pi Q^2\le C N^2\|P\|_\mu^2$ by using the sup bound on
+end intervals of length $1/N$ and $\sin t\gtrsim1/N$ elsewhere.
+By Fourier orthogonality $\|Q'\|_2\le d\|Q\|_2$, so the total
+variation of $P^2$ is at most $C N^3\|P\|_\mu^2$.
+On the possible extensions of length $m^{-2/3+\rho}$, with
+$0<\rho<\nu$, Markov's polynomial derivative inequality on the
+enlarged interval bounds its maximum by twice the original maximum
+since $N^2m^{-2/3+\rho}=o(1)$; it also controls the added variation.
+Integration by parts now proves the comparison including endpoint
+terms since $N^3/m$ is polynomially small.
+
+\lead{A one-sided weight correction.}
+The density $\sqrt{(b-s^2)(s^2-a)}/(\pi\gamma s)$ gives
+$d\nu_s\ge c\,d\mu$ and $(1+z)^2d\nu_s\le C\,d\mu$.
+In particular the upper comparison does not assume a vanishing
+density at zero in the square case. The factor $1+z$ consumes
+only one degree and stays bounded below at the outlier.
+
+\sect{M2 \quad / \quad THEOREM 4b}{The degree threshold and the two obstructions}
+\lead{Evaluation at the outlier.} Write $z_1=z(s_1)$,
+$K_d(z)=\sum_{j=0}^d U_j(z)^2$ and
+\[
+ L_d=\sup_P\frac{P(z_1)^2}{\sum_{i>1}P(z(s_i))^2},
+ \qquad (\Pi_d)_{11}=\frac{L_d}{1+L_d}.
+\]
+The supremum is over nonzero polynomials of degree at most $d$
+in the preceding range. The norm comparison and Cauchy give
+$L_d\le C K_d(z_1)/m$. For a reverse bound take
+$(1+z)\sum_{j<d}U_j(z_1)U_j(z)$, obtaining
+$L_d\ge c K_{d-1}(z_1)/m$ for $d\ge1$.
+This is the elementary Christoffel variational principle.
+
+For $d=O(\log(m)/\delta)$,
+$d|\operatorname{arcosh}(z_1)-\omega|\prec
+d/\sqrt{m\delta}=o(1)$ with polynomial slack by the pole bound.
+Use $U_j(\cosh w)=\sinh((j+1)w)/\sinh w$. Summing the squares gives,
+with constants uniform for bounded $\delta$,
+\[
+ m L_d\asymp
+ \begin{cases}
+ (d+1)^3,&(d+1)\omega\le1,\\
+ \exp(2d\omega)/\delta^3,&(d+1)\omega>1 .
+ \end{cases}
+\]
+In the second case sum a geometric series for the upper bound and
+retain the last order $1/\omega$ terms (at least one) for the lower
+bound. Degree zero gives $L_0=1/(m-1)$ here. Bracket the transition
+by adding and subtracting sufficiently large constants from
+$\log(m\delta^3)$; the integer rounding costs $O(1)$ in $2\omega d$.
+Monotonicity extends the conclusions outside the comparison range.
+
+Finally, nonexpansiveness of projection and conditional expectation
+gives, uniformly in $d$,
+\[
+ \frac{\|\Pi_d D\|^2}{A_0^2}=(\Pi_d)_{11}+o_{L^1}(1),\qquad
+ \frac{\E\|\Pi_d\bar D\|^2}{A_0^2}=\E(\Pi_d)_{11}+o(1).
+\]
+This proves (13e). At fixed degree the direct Gram argument below
+additionally gives the $1/m$ sample rate. Uniform approximation and
+energy concentration impose different requirements: to reproduce
+hard uniformly to error $o(\delta)$ needs $d\delta^2\to\infty$
+by the sharp cusp estimate. At the energy threshold
+$d\delta^2\asymp\delta\log(m\delta^3)$, which can tend to zero.
+For example $\delta=m^{-1/5}$ separates the two. Following a
+strength excess of order $1/j$ in (13a) gives the corresponding
+energy threshold of order $j\log(m/j^3)$ for diverging
+$j\le J_*$, versus degree growing faster than $j^2$ for that fidelity.
+These are single-observation requirements, not claims about the
+dynamics of a fitted polynomial.
+
+\sect{M2 \quad / \quad THEOREM 4b}{Finite checks and unresolved scales}
+\lead{Paths.} Unit square noise, $e_0=1.6$, $\beta=2$, $\eta=.4$.
+Here $a_*=.8$ and $q(x)=.2(2+x)^2/(1+x)^3$.
+For each width use 24 independent streams with common draws across
+rules. At $J=\lfloor m^{1/4}\rfloor$ report mean absolute residuals,
+the deterministic hard iterate and mean absolute hard path error
+against that iterate. Soft uses $s/\sqrt{1+s^2}$; the last smooth
+rule uses the optimal bulk ray for fixed design strength $1/8$,
+$s/(1-(s/8.125)^2)$ up to four, continued linearly.
+\begin{center}\small
+\begin{tabular}{rrrrrrrrr}\toprule
+$m$&$J$&limit&hard&error&soft&bulk ray&median $T_m$&clock\\\midrule
+128&3&1.328&1.341&.0401&.860&.323&26.5&30.29\\
+256&4&1.278&1.281&.0174&.671&.181&34&39.12\\
+512&4&1.278&1.274&.0114&.668&.176&40.5&46.84\\
+1024&5&1.240&1.238&.0101&.523&.109&50.5&50.67\\\bottomrule
+\end{tabular}
+\end{center}
+No crossing by $J$; all 96 by $12\lceil m^{1/3}\rceil$. The last
+column uses independent means of 192 scores at each of 13 strengths,
+then trapezoidal integration of the reciprocal drift. This noisy
+plug-in overestimates every median; it neither evaluates the Airy
+constant nor tests equality of a mean and a median. At these short
+horizons $1/(.8J)$ is not an accurate replacement for the full
+deterministic excess.
+
+\lead{Degree.} Each triple is median $d_E(1/2)$ / MP surrogate /
+median oracle degree for half the draw's own ceiling $\|D\|^2$.
+Eight Gaussian draws per cell, paired across strengths. The surrogate
+replaces the top by $y$ and the other $m-1$ slots by MP integration.
+\begin{center}\small
+\begin{tabular}{rrrrr}\toprule
+$m$&$\delta=.10$&$\delta=.35$&$\delta=m^{-1/3}$&last median ceiling\\\midrule
+128&5.5/5/5&4/4/4&5/5/4.5&.1973\\
+256&6/7/5&5/5/5&6/6/5&.0785\\
+512&8/8/7&5.5/6/5&7.5/8/7&.0789\\
+1024&10.5/10/8.5&6.5/6/6&10.5/10/8.5&.0459\\\bottomrule
+\end{tabular}
+\end{center}
+These are finite projection checks, not fitted asymptotic constants.
+At $\delta=.10$, $m\delta^3$ ranges only from $.128$ to $1.024$;
+the logarithmic center alone can even be negative. The last regime
+is outside (13e). The ceiling need not decrease monotonically.
+
+\lead{Computation.} Use the bidiagonal representation with independent
+Haar orientation for the remaining right coordinates. Evaluate hard
+on all positive excesses and the bulk ray by a tridiagonal solve.
+For soft use the leading 80 coordinates: the first row is exact for
+polynomials through degree 79 in the Gram matrix. On the checked
+$[0,16]$ interval the inverse square root of $1+x$ is analytic in
+the Bernstein ellipse of radius 1.55 after rescaling. Use twice
+reorthogonalized Arnoldi for (13d); \texttt{finite\_width.py} checks
+dense scores, symbolic constants, projection identities and raw paths.
+
+\sect{M2 \quad / \quad INTERPRETATION}{Why nonzero alignment is not recovery}
+\lead{Limits of (13).} The threshold on a true strength is $\tau$; the cutoff on an observed singular value is $\sqrt b$. They are not interchangeable. The bare indicator gate has a discontinuity and is not included in the proof. At fixed width Gaussian noise can activate a hard rule on every step with positive probability. Large steps can overshoot; a decaying noise level can remove a floor. Neither an irreversible finite-time stall nor convergence of an unrestricted neural optimizer follows. In the ambient space the cosine of polar with one subcritical spike is asymptotic to $B_1(\theta)/(\theta\sqrt m)$. In Frobenius geometry a step of order one can increase the loss. Even the favorable sign of the pairing refers to the model, not every draw.
+
+\lead{Exact bulk allocation.} Let $\nu$ be the MP law of singular values and fix a nonempty list of strictly subcritical strengths. Changing variables in (6) gives
+\[
+ \sum_i B_\phi(\theta_i)=\int K(s)\phi(s)\,d\nu(s),\qquad
+ K(s)=\sum_i\frac{\theta_i^2 s}{\sigma^2|1-\theta_i^2 D_+(s^2)|^2}.
+\]
+For deterministic bounded continuous responses and Frobenius cost, $mQ\to(\int K\phi\,d\nu)_+^2/\int\phi^2\,d\nu$ when the denominator is positive. Cauchy gives the exact optimizer $\phi=cK$ for any $c>0$, unique up to scale and null sets. For a fixed bulk energy price $a>0$ on the MP average and a unit cap, maximizing $\int(K\phi-a\phi^2/2)d\nu$ instead gives $\min(1,K/a)$ by square completion. This is a price on average, not total, energy. The information includes the strengths. At criticality the denominator in $K$ vanishes at the edge and the $L^2$ argument cannot be used.
+
+Uniformly for $\theta_i/\tau\le\delta<1$, $K(s)$ lies between $s\sum_i\theta_i^2/\sigma^2$ times $(1+\delta^2)^{-2}$ and the same expression times $(1-\delta^2)^{-2}$. Thus the linear response is optimal to leading weak-signal order, and its squared efficiency relative to optimum is at least $[(1-\delta^2)/(1+\delta^2)]^4$. This calculation motivates retaining small modes; it does not identify a universal saturation point.
+\sect{M2 \quad / \quad DECISION RULES}{The exact objective matters}
+Here $L>0$ and $U=\sum_j w_j\hat u_j\hat v_j^\top$. For any measurable singular weights $w_j$ with finite second moments let $d_j=\hat u_j^\top S\hat v_j$, $A_U=\E\sum_j d_jw_j$. The exact expected model gain of $\eta U$ is
+\[
+ \eta A_U-\tfrac12 L\eta^2 B_U,\qquad
+ B_U=\E\sum_j w_j^2\ \text{or}\ \E\max_j w_j^2 . \tag{8}
+\]
+This is a lower bound on actual expected decrease under the respective smoothness. Equality holds for the isotropic Frobenius quadratic in the first case. For bounded continuous scalar weights $B_F/m$ tends to the MP average of $\phi(\sqrt x)^2$ (MP density $\delta(x)/(2\pi\gamma\sigma^2 x)$), by rank interlacing. The maximum absolute weight converges to the supremum of its absolute value on the bulk and outliers if there are no separated lower singular values and $\phi$ is continuous at zero. For $\gamma<1$ these are excluded by the positive lower bound and the determinant argument on $(0,a)$; for $\gamma=1$ there is no lower gap. MP support and bounded convergence finish the argument. Equation (8) itself needs no regularity; arbitrary discontinuous maps need not have such limits.
+
+\lead{Polar.} For full row rank, $B_F=m$, $B_{\op}=1$ exactly. For $\eta>0$ the Frobenius gain is negative iff $A_U<L\eta m/2$, with $A_U=M+o(1)$. Charging only the atoms gives the wrong sign, for example at a single subthreshold spike with $\eta=M/(Lm)$. The true model gain is then positive for large $m$. The energy ratio to a rank-$r$ partial isometry is exactly $m/r$, not a universal loss ratio. Even a negative model bound need not mean an increase: at $W=0$ use $f(X)=\ip S X-(L/2)\nn X_F^2$ for the opposite curvature. One-step increase itself does not imply divergent iterates.
+
+\lead{Finite Bayes rule.} Restrict weights to be measurable in the observed singular values. Write $a_j=\E[d_j\mid s_1,\ldots,s_m]$ under the joint law; with richer information condition on it instead. Assume simple positive values and finite signal second moment. Conditional completion of squares gives unique Frobenius weights $a_j/L$ for the step itself, projected to the permitted interval if constrained. For a shared scalar function condition instead on $s_J$ for uniform independent index $J$, using the pooled response $d_J$. Neither formula is prior-free: in one dimension with symmetric prior $\pm t$ and Gaussian noise, posterior signed coefficient along the observed sign is $t\tanh(ts/\sigma^2)$ by likelihood ratio. Different $t$ give different answers and no positive dead zone.
+
+\sect{M2 \quad / \quad OPTIMAL SHRINKAGE}{When the capped rule is exact}
+\lead{M2.2.} Assume the model of M2.1. Optimize over actions diagonal in the observed singular basis, not arbitrary signal estimators. For the capped rule, a fixed rank bound and consistent scale suffice under finite fourth moments. Our unguarded theorem assumes known scale, actual aspect and iid noise with all moments finite. It does not cover Student-5 or arbitrary consistent plug-ins. Define
+\[
+ h(s)=\begin{cases}
+ \sqrt{(s^2-a)(s^2-b)}/s,&s>\sqrt b,\\
+ 0,&0\le s\le\sqrt b .
+ \end{cases}
+\]
+At the outliers $h(y)=\theta A$ by substitution. Put $a_i'=\theta_i A_i$ on the $k$ outliers. For the Frobenius objective (8) with $\eta=1$ the asymptotic optimum is $\sum_i(a_i')^2/(2L)$, attained by $h/L$ under the edge conditions below. This is the white-noise rule of \sref{GD}. With hard operator cap one, the answer becomes $\min(1,h/L)$ and the optimal value is $\sum_i (a_i'w_i-Lw_i^2/2)$ at $w_i=\min(1,a_i'/L)$. It is continuous but not differentiable at the upper edge.
+
+\lead{Sharpness.} Indeed $\sum_{j>k}d_j^2=o_P(1)$: bound it by $\max_{j>k}\nn{U_S^\top\hat u_j}^2\sum_i\theta_i^2$, with $U_S$ the signal left frame, using the right frame's Bessel inequality. Also $d_j\to a_j'$ on outliers by (7). These vector errors vanish in mean square by bounded signal energy. Even an oracle knowing $S$ cannot beat completing the square with $d$ itself. Thus for unrestricted weights, attainment is equivalent to convergence in expected squared Euclidean distance to the padded vector $a'/L$. With cap the projected optimum obeys the same criterion with the projected vector, by strong concavity for necessity and Cauchy--Schwarz for sufficiency. This argument does not throw away the linear bulk pairing of an unbounded-energy polar update.
+
+\lead{Edge qualifications.} A capped rule guarded to a fixed number of indices at least $r$ attains the capped optimum with consistent scale: continuity at the edge and bounded weights give mean-square convergence. For the unguarded rule the exact additional mean-square requirements are vanishing expected bulk energy and outlier mean-square consistency. For the all-moments case use the actual aspect. Noise eigenvalue rigidity \sref{BEKYY}, Theorem 2.10 after rescaling, implies with probability $1-O(n^{-D})$ for any $D$ that for upper-half indices $j$ the error from classical location is at most $C n^{-2/3+\delta}j^{-1/3}$. MP density gives edge gap at least $c((j-1)/n)^{2/3}$. Thus at most $O(1+n^\delta)$ noise eigenvalues cross, by at most $O(n^{-2/3+\delta})$ each. Since $h^2\le(s^2-b)_+$, their total charge vanishes for $\delta<1/3$. Use $s_{r+j}(G)\le s_j(Z)$; indices $k+1$ through $r$ converge to the edge. Exceptional events are negligible by Cauchy--Schwarz and $\E\nn G_F^4=O(n^2)$; outlier uniform integrability also follows from rigidity and this bound.
+
+\sect{M2 \quad / \quad PHASE TESTS}{Spectral curvature and optimal step size}
+\lead{Mixed penalties.} Conditional on the data, let $a$ here denote the conditional coefficient vector. For $\beta>0,\lambda\ge0$, maximize
+\[
+ a^\top w-\tfrac\beta2\nn w_2^2-\tfrac\lambda2\nn w_\infty^2,\qquad
+ \nn w_\infty\le1 .
+\]
+For fixed radius $t$, take $w_i=\mathrm{sign}(a_i)\min(|a_i|/\beta,t)$. Optimizing over $0\le t\le1$ gives derivative $\sum_i(|a_i|-\beta t)_+-\lambda t$. If $\lambda>0$ use its root clipped to one; for $\lambda=0$ take one. This is necessary and sufficient by concavity. With $\beta=0,\lambda>0$, take $t=\min(1,\nn a_1/\lambda)$ and saturate every nonzero coefficient. For nonnegative weights replace $a$ by its positive part. If both charges vanish, saturate nonzeros. In the spiked limit with $\beta>0$ substitute the padded $a'$ by the same mean-square argument: the maximizer is $1/\beta$-Lipschitz in the linear coefficient by adding the two variational inequalities. Thus $\min(1,\alpha h)$ with $\alpha=1/\beta$ solves a hard cap with quadratic charge, not a general spectral penalty. A centered variance charge subtracts $\nn{\E U}_F^2$ from the second moment and couples decisions; for a deterministic nonzero step it vanishes entirely.
+
+\lead{Pure spectral test.} For Haar frames with Gaussian noise, conditional on $G$ the posterior density relative to the prior is proportional to $\exp(n\sum_j s_j d_j/\sigma^2)$. Reflect the signal on the left across $\hat u_j^\perp$: only $d_j$ changes sign. Pairing reflected terms shows $\E[d_j\mid G]\ge0$ since $x\sinh(cx)\ge0$ for $c\ge0$. Simultaneous flips of each observed pair preserve the data and kill off-diagonal posterior means; right-kernel reflections kill the remaining columns. For nonzero signal these diagonal means are strictly positive almost surely: each reflected coefficient is nonzero with positive prior probability. Thus polar maximizes linear gain among contractions; deleting a positive mode at fixed radius loses strictly. For pure spectral charge ($\beta=0,\lambda>0$), unit polar is the Bayes direction, multiplied by the optimal radius above; the step itself is unit only for $\nn a_1\ge\lambda$; the sum of conditional coefficients tends in $L^2$ to $M$ by (6), bounded convergence and conditional contraction.
+
+\lead{M2.3.} For any direction with $B_U>0$, the optimal nonnegative fixed scale in (8), with no further step cap, is $(A_U)_+/(L B_U)$. Rank directions by $Q_U=(A_U)_+^2/B_U$, twice $L$ times optimum gain, defining zero for zero cost. The Frobenius tests are
+\[
+ Q_P=\frac{(\E\ip S{\pol(G)})_+^2}{m},\qquad
+ Q_G=\frac{E_s^2}{E_s+m\sigma^2},\quad E_s=\sum_i\theta_i^2 .
+\]
+If at least one spike separates and the energy conditions hold, put $w_i=\min(1,a_i'/\beta)$, $K=(a'^\top w)^2/\nn w_2^2>0$. Then
+\[
+ Q_C\to K,\quad Q_C/Q_P\sim mK/M^2,\qquad
+ Q_C/Q_G\sim m\sigma^2 K/E_s^2 .
+\]
+For $r$ identical supercritical strengths, $M=r M_1$, $K=r(\theta A)^2$: both factors are proportional to $m/r$ with fixed $r$. This is not a growing-rank theorem. Below threshold a guarded rule identically zero (retain only the known $k=0$ outliers) loses to the tuned noisy gradient, and the unguarded leading-order limit alone cannot rank two vanishing gains.
+
+
+\sect{M2 \quad / \quad SOFT BULK}{A regularized polar decision with memory}
+\lead{SoftPolar.} Given the observed matrix $Y$ with singular values $s_j$, not a posterior mean, take $a=\nn Y_F/\sqrt m$ and $\kappa>0$. Maximize over singular directions in its basis
+\[
+ \sum_j\{s_j w_j-\kappa a(1-\sqrt{1-w_j^2})\},\qquad |w_j|\le1 .
+\]
+For $Y\ne0$ strict concavity, the infinite boundary slope and scalar differentiation give the unique weights
+\[
+ \phi(s)=s/\sqrt{s^2+\kappa^2a^2}.
+\]
+The same value holds over all contractions penalized by their singular values, by trace rearrangement. Return zero at $Y=0$. The slope at zero is $1/(\kappa a)$; saturation is asymptotic, not exactly one at the first outlier. This is precisely the Tikhonov polar map of Milsom et al.\ with ridge $\kappa^2a^2$. The optimality statement is for the displayed regularized observed objective only. We use $\kappa=1$. The weights are unchanged by positive global scaling, and their mean square is at most $1/(1+\kappa^2)$ by Jensen. In the spiked model $a^2\to\sigma^2$ by the law of large numbers and Cauchy; its exact bias is $\nn S_F^2/m$. It estimates total RMS on arbitrary gradients, not necessarily their noise. By (6) the limiting pairing is positive, while the energy is still of order $m$.
+
+\lead{Momentum calibration.} For $0\le\mu<1$, from $v_0=0$ use $v_t=\mu v_{t-1}+G_t$, $Y_t=(G_t+\mu v_t)/d_t$, $d_t=1+\mu(1-\mu^t)/(1-\mu)$. The numerator weights are $1+\mu$ now and $\mu^{j+1}$ at lag $1\le j<t$. For a frozen signal and independent Gaussian noise this is exactly the spiked experiment with
+\[
+ \sigma_t^2=\sigma^2[(1+\mu)^2+\textstyle\sum_{j=1}^{t-1}\mu^{2j+2}]/d_t^2 .
+\]
+Use $\sigma_t$ in $\tau$, not in the curvature. With changing signals the mean is a lagged combination, generally not the current gradient. If every increment has operator norm at most $D$, the pathwise lag of the weighted signals is at most $D\sum_{j=1}^{t-1}j\mu^{j+1}/d_t$. Conditioning on an adaptive trajectory need not preserve the Gaussian experiment.
+
+\sect{M2 \quad / \quad OBSTRUCTION}{Why the seventh-degree rule collapses}
+\lead{Poly7.} Return zero on a zero spectrum; every zero mode maps to zero. Otherwise compute $B_8=s_{\max}(\sum_j(s_j/s_{\max})^8)^{1/8}$. Put $B_8=(\sum s_j^8)^{1/8}$, $x=s/B_8$, $w=[2\sqrt b/B_8-1/2]_{[0,1]}$, $c=\min(1,h(B_8)/\sigma)$. The proposed surrogate was
+\[
+ c\{(1-w)(35x^3-42x^5+15x^7)/8+w(7x^5-5x^7)/2\}.
+\]
+Both terms increase from zero to one on $[0,1]$ by differentiation. Neither retains a linear response; secondary above-edge modes may be severely attenuated. The initial comparison used the supplied $\sigma$ as saturation divisor here and in its exact hard baseline. Neither convention follows from curvature.
+
+\lead{Theorem.} Write $\mu_j$ for unit-scale MP moments in squared coordinates. Confinement and rank interlacing imply $B_8\sim_P\sigma(m\mu_4)^{1/8}$, so $w=0$ and $c=1$ with probability tending to one. Uniformly over observed modes the leading term is $(35/8)s^3 B_8^{-3}$ with relative remainder $O_P(m^{-1/4})$ on positive modes. Thus, writing $U_7$ for this update,
+\[
+ \nn{U_7}_F^2\sim_P \frac{1225\mu_3}{64\mu_4^{3/4}}m^{1/4},\quad
+ B_8^3\ip S{U_7}\to_P 35 C_3/8,\quad
+ C_3=\sum_i[\theta_i^4+(1+\gamma)\sigma^2\theta_i^2].
+\]
+For the last assertion bound remainders by $\sum |d_j|\le\nn S_*$ times a uniform error and expand (7) at infinity to second order. These are bulk energy asymptotics even after deleting finitely many slots. The sample squared positive pairing per energy is asymptotic to $C_3^2/(m\mu_3\sigma^6)$ for nonzero fixed signal. At the null it is zero.
+
+For Gaussian noise the same equivalent holds for the population $Q$. On $\nn G_{\op}\le C$ and $\nn G_F^2\ge m\sigma^2/2$, the two appropriately scaled variables are bounded, since $B_8\ge m^{1/8}\nn G_F/\sqrt m$. Outside, use the unit cap and exponentially small probability: a fixed net and scalar Gaussian tails give the first bound for large $C$; the second follows by the triangle inequality and a chi-square tail. No expectation rate under only a fourth moment is used.
+
+\sect{M2 \quad / \quad COMPUTATION}{What scale correction can and cannot fix}
+\lead{Fixed-degree obstruction.} For fixed $d$, let $v(s)=(1,s,\ldots,s^d)^\top$. The empirical moment matrix $m^{-1}\sum_j v(s_j)v(s_j)^\top$ converges to a positive definite matrix by confinement and the interval of MP support. With high probability the energy of any single polynomial $a^\top v(s)$ is at least $cm\nn a^2$, and the absolute pairing at most $C\nn S_*\nn a$, even for data-dependent coefficients. Thus sample quality is $O_P(1/m)$. Cauchy bounds population $Q$ by expected sample quality, at most $O(1/m)+\nn S_F^2\Pr(\text{exception})=o(1)$. We withdraw the hard-filter approximation claim.
+
+\lead{Poly-SoftPolar.} Instead approximate the smooth response. For $G\ne0$ set $X=G\sqrt m/\nn G_F$, $C=XX^\top$, and $p$ the smallest power of two at least $\max(1,\log m)$. Compute $R=(\tr C^p)^{1/p}$ by repeated squaring. In exact arithmetic $\nn X_{\op}^2\le R\le e\nn X_{\op}^2$. With $Z=(RI-C)/(1+R)$ use
+\[
+ \frac1{\sqrt{1+R}}\sum_{j=0}^K \binom{2j}j4^{-j} Z^j X.
+\]
+At zero return zero. The code uses Horner's rule without an SVD. On singular value $x$ of $X$, the positive binomial series has argument $(R-x^2)/(1+R)$. Since its coefficients decrease, the omitted tail divided by the full sum is at most $[R/(1+R)]^{K+1}$. Thus every weight is between zero and the exact soft weight, with a linear leading term. At fixed aspect and fixed spikes $R=O_P(1)$; neither the bound nor the target vanishes with width. In exact arithmetic the response is bounded even outside this regime, but the trace power can overflow on ill-scaled spectra; a smaller interval would need certification or deflation.
+
+The cost after forming $C$ is $\log_2 p$ squarings and $K$ Horner products plus the final application. Degree $2K+1$ concerns the response conditional on scale, not the whole nonlinear algorithm. Increasing degree can improve fidelity to soft, not its order-$m$ bulk energy. We do not claim a matched-cost speedup over polar iterations.
+
+\newcommand{\DT}{\begingroup\small\raggedright
+\begin{tabular}{@{}p{.29\linewidth}p{.655\linewidth}@{}}
+\toprule
+\textbf{Source} &\textbf{Overlap and scope of the present result}\\\midrule}
+\newcommand{\DE}{\bottomrule\end{tabular}\par\endgroup}
+\newcommand{\dr}[2]{\raggedright #1&\raggedright #2\tabularnewline[5pt]}
+\sect{CONTEXT \quad / \quad I}{Prior-art delta table: the limiting measure}
+\DT
+\dr{Tallavarjula--Rastegar [TR], June 2026, Zenodo 20686333, Thms.~3.2 and 3.3}
+{Theorem 3.2 gives the residue-exchange mechanism. Theorem 3.3 gives the analytic total directly when $f$ is holomorphic on the full contour interior: use the translated semicircle, $m=-D$, scalar $A_{\rm TR}=\theta^2$, and multiply the statistic by $\theta^2$. This includes nonsquare analytic filters. Square polar violates that hypothesis. Our localized arc and integrable complement give (11a) there and isolate every odd derivative jump.}
+\dr{Noiry [N], 2019, arXiv:1903.11731, Prop.~2}
+{Push the rank-one law with parameter $r=\theta^2/\tau^2$ forward by $u\mapsto(1+\gamma)\sigma^2+\tau^2u$, weight by $\theta^2$, and test by $f$. This includes the atom. The invariant continuous weight already gives (10); the pointwise exterior-branch test (11b) asks a different question.}
+\dr{Chen--Liu--Ma\\2512.19334v1, Def.~5, Lem.~2 (9)--(11); 2602.03283, Lem.~1}
+{Their signed dilation measure already contains the rank-one mechanism in (7). Set $\delta=\gamma$, $\mathcal C=D$, $c=\sqrt\gamma/(1+\gamma)$ and use unit frames. Their third limiting transform is $cF_\theta(w^2)$. Indeed the signed masses at $\pm s_j$ have weights $\pm c (u^\top\hat u_j)(v^\top\hat v_j)/2$ in the limit of the normalization. Integrate $\mathrm{sign}(s)\phi(|s|)$ and multiply by $\theta/c$. This recovers (6). We handle finite tied rank, iid noise with Haar signals, the square edge, the branch criterion (11b), (12)--(13) and the optimization distinction.}
+\dr{Benaych-Georges--Nadakuditi (2012), Thms.~2.8--10 [BGN]}{Separated locations and overlaps in M2.1 are inputs and checks. A single leading vector does not evaluate a sum over the bulk.}
+\DE
+\lead{Contribution boundary.} These are exact identifications, not analogies.
+The singular test at the square hard edge, the all-orders cancellation law
+and the converse for a separately specified exterior branch are the
+regularity results we distinguish from global analytic invisibility.
+The onset and projected recurrence quantify what happens when cancellation
+fails. Neither the shrinker itself nor global analyticity is claimed as new.
+
+\sect{CONTEXT \quad / \quad I (continued)}{Prior-art delta table: spectral maps}
+\DT
+\dr{Nadakuditi (2014), OptShrink 1306.6042, Thms.~2.1--2.2; Gavish--Donoho (2017) [GD], (7)}
+{Optimal empirical coefficients and data-driven weighting precede this work. The white Frobenius response $h$ is exactly theirs in singular units. The fact that $\sum_{\rm bulk}d_j^2$ vanishes permits $\sum_{\rm bulk}d_j$ to stay positive. We do not improve general denoising.}
+\dr{Yi, MuCon 2605.26459; Zhang--Sun--Liu, Quadratic Spectral Descent 2609.07597v1, Prop.~4.1 (22)}
+{Projection onto an operator ball and the aligned optimum $\min(\rho,g_j/(\eta\kappa_j))$ are prior. Set $\rho=1$, $g_j=h(s_j)$, $\eta\kappa_j=\beta$ to recover the cap. The specialization does not justify setting $\beta=\sigma$.}
+\dr{Chaitanya--Zhou--Gionis, BulkBoost 2610.07497; Mewon, github.com/okezue/Mewon}
+{BulkBoost (9) assigns $c(1,\rho)$ to spikes and bulk, $c^2=m/[k+\rho^2(m-k)]$ for $k$ spikes. It holds energy fixed while (8) charges it. The split-batch edge is a reference, not an iid theorem. Mewon combines inversion and a residual path; no performance claim here.}
+\dr{Milsom et al., MuonTikh, Tikhonov regularised polar map}
+{Exactly the same scalar soft family. Here the emphasis is its variational interpretation, dimension normalization, weak-signal efficiency and the projected obstruction. No priority claim for the map.}
+\DE
+
+\sect{CONTEXT \quad / \quad II}{Prior-art delta table: optimization}
+\DT
+\dr{Carlson et al.\ (NeurIPS 2015); Jordan et al.\ (2024), Muon}
+{Preconditioned spectral descent and momentum orthogonalization precede us. We separate raw polar, Nesterov polar and Jordan's finite quintic iteration. Muon source: kellerjordan.github.io/posts/muon/.}
+\dr{Bernstein--Newhouse, Modular Duality 2410.21265 (2024; ICML 2025); Old Optimizer, New Norm 2409.20325}
+{The dual-norm update and comparisons M1.1--2 are background. A bound in a chosen geometry and a best ray on one shared quadratic answer different questions.}
+\dr{Cutkosky--Mehta (ICML 2020); Pethick et al., Scion (ICML 2025); Riabinin et al., Gluon 2505.13416}
+{Momentum, normalized updates and norm-ball linear minimization have stochastic convergence analyses. M1.3 is a simpler mini-batch oracle bound, not a replacement for those trajectories.}
+\dr{Kovalev 2503.12645; Li--Hong 2502.02900; Sato et al.\ 2507.01598; Shen et al.\ 2505.23737}
+{Trust regions, spectral descent, batch-size effects and Muon convergence under structured curvature address iteration complexity. Our iid pairing is not a better rate under those hypotheses.}
+\dr{Su 2511.00674; Tao et al.\ 2611.41906; Kovalev--Borodich 2511.11466}
+{Curvature growth, Muon--SGD complexity separation and structured noise impose different geometry or covariance assumptions. The general dual-moment oracle in M1.4 cannot be substituted without a reduction.}
+\dr{Arjevani et al.\ [A]; H\"ubler--Pethick--Sra 2606.14560v1, Thms.~3.7--8 and E.9}
+{Rotated chains and independent blocks predate (5). At second moment the zero-respecting nuclear construction already has $mL\Delta v^2/\eps^4$. Our version uses large rotated blocks for arbitrary adaptive randomized queries and interpolates $1\le q\le2$. It does not settle fixed aspect.}
+\dr{Ball--Carlen--Lieb (1994), Invent.\ Math.\ 115, 463--482; Tropp, 1506.04711}
+{The sharp trace-ideal smoothness constant is imported. Matrix moment bounds offer another route; we use the Schatten smoothness inequality directly, not a new Rosenthal theorem.}
+\dr{Amsel et al.\ (2025), Polar Express 2505.16932}
+{Optimized compositions target the matrix sign. Our bounded positive series targets regularized polar; degree alone is not a cost or training comparison.}
+\DE
+
+\sect{CONTEXT \quad / \quad III}{Prior-art delta table: scope and controls}
+\DT
+\dr{Gupta et al.\ [SH]; Vyas et al.\ (2024), SOAP [SO]; Loshchilov--Hutter [AW]}
+{Two-sided cumulative Gram normalization, changing-basis adaptive moments and decoupled decay are different algorithms. We run Shampoo and AdamW. SOAP's transported state is not modeled by a fixed pair of SPD factors and is not benchmarked.}
+\dr{Bhatia--Jain--Lim (2019), Thm.~2(i), (15) [BW]}
+{The SPD trace minimum is a transport identity. We drop that objective and evaluate the transformed quadratic cost directly in Appendix B.}
+\dr{Mezzadri (2007), Notices AMS 54, 592--604}
+{Positive-diagonal QR gives Haar frames. We correct both generators, including the sign on the first column.}
+\dr{Ledoit--P\'ech\'e (2011), Eigenvectors of some large sample covariance matrix ensembles; Bun--Bouchaud--Potters (2017), Phys.\ Rep.\ 666}
+{Resolvent overlap densities and rotationally invariant covariance cleaning are earlier tools. Our signed left--right product is for an additive rectangular signal, not a covariance eigenvector square.}
+\dr{Landau--Mel--Ganguli 2306.00340; MP, Bai--Yin and BEKYY (sources below)}
+{Extensive spikes require other limits. We use global MP, edge confinement and separately upper-edge rigidity; these are different inputs.}
+\dr{Li et al.\ 2606.03899; Paquette et al.\ 2605.09552; Xie 2609.32861}
+{Momentum filtering, least-squares phases and near-optimum noise mechanisms are alternatives to a one-step model. Our exact momentum noise identity assumes a frozen signal.}
+\dr{Beneventano et al.\ 2606.08388; Rhee et al.\ 2606.30509; Shumaylov et al.\ 2605.11181}
+{Spectral dynamics, factorization balance and spectrum-replacement controls caution against a causal reading of a small classifier comparison. We report control losses without asserting necessity of fine spectral weights.}
+\DE
+
+\lead{Source convention.} Numeric identifiers refer to arXiv records unless marked Zenodo. The MuonTikh note is at {\small\ttfamily edwardmilsom.github.io/blog/muon\_ns\_tikhonov/index.html}. The distinction in (11a)--(11b) concerns the dependence on spike strength after integrating the signed measure. The results here are deductions relative to these specific comparisons, not a claim of worldwide priority.
+
+
+\sect{EVIDENCE \quad / \quad SPECTRA}{What was tested numerically}
+\lead{Identities versus sampling error.} At 162 aspect, scale and strength combinations, reversed-angle quadrature in (10) gave maximum absolute discrepancy $5.00\times 10^{-16}$ or less for reciprocity, $4.45\times 10^{-16}$ or less for (11) on the 27 square cells. The independent negative-axis and first-moment checks were below $10^{-13}$. These tolerances apply to analytic identities only. Each raw draw has seed vector $(10672,i,j)$, with zero-based cell and replicate indices in the electronic appendix. Both generators use thin Gaussian QR with columns multiplied by the signs of the diagonal of $R$ (zero mapped to one). Independence and sign symmetry give zero expected first-coordinate product; 4,096 pairs gave $0.000060$ (SE $0.000175$).
+
+\lead{Direct SVD.} There are 142 cells, 2,328 draws. We delete the largest $k$ pairs for bulk accounting, where $r$ is true rank and $k$ counts true separated strengths, not observed crossings $\hat k$. The table shows sums over three equal spikes at width 256. Columns are strengths in units of $\tau$, with 24 draws per cell. Parentheses are Monte Carlo SE, not bounds on finite-size error. Sign denotes iid Rademacher noise.
+\begin{center}\small
+\begin{tabular}{clrrr}
+\toprule
+$\gamma$&Law&0.625&1&1.6\\\midrule
+0.5&Gaussian&.6773 (.0076)&1.5427 (.0091)&.6692 (.0108)\\
+&Student-5&.6949 (.0054)&1.5364 (.0077)&.7285 (.0202)\\
+&Sign&.6848 (.0067)&1.5382 (.0068)&.6607 (.0129)\\
+1&Gaussian&.8678 (.0114)&1.9205 (.0096)&.8191 (.0235)\\
+&Student-5&.8932 (.0111)&1.9052 (.0135)&.9842 (.0471)\\
+&Sign&.8661 (.0096)&1.9017 (.0100)&.8547 (.0214)\\
+\bottomrule
+\end{tabular}\end{center}
+The reciprocal columns agree in the limit, not draw by draw. A further Gaussian sweep crosses aspects $1/4,1/2,1$, relative strengths $.65,.97,1,1.03,1.6$ and ranks 1, 3, 10 at widths 128 and 256, extending rank ten to 512. At aspect one, rank ten and strength 1.6 the width-512 bulk was 2.8050 (SE .0347) against 2.8989. The atom was 9.8335 versus 9.7500. The errors partly offset: total 12.6384 (SE .0161) versus 12.6489. This sampling effect is distinct from (11a): agreement of totals tests neither partition, as (12) also makes clear.
+
+At $512\times1024$ under a null, the uncensored unit-scale hard response activated in 3/48 Gaussian versus 21/48 standardized Student-5 draws. One Student draw reached the unit cap; mean energy .04285. We give activation counts, not normal jackknife intervals for rare-event ratios. A consistent plug-in alone need not control total leakage: lowering the squared edge by $\delta$ puts MP charge of order $m\int_0^\delta(\delta-u)\sqrt u\,du$ in the strip. This is a density calculation, not a local law.
+
+\sect{EVIDENCE \quad / \quad SCALING}{Stable weights and vanishing direction quality}
+Gaussian noise, $\gamma=.5$, $\sigma=L=1$, strengths $(2.5,1.35,.55)$, $r=3$, $k=2$. Values are $Q$ from the same draws used to fit the scalar. Here Muon means the exact polar response on one observation. Hard uses known unit scale for this calibration experiment; Soft uses measured RMS. Poly-S uses $K=16$.
+\begin{center}\small
+\begin{tabular}{rrrrrrrr}
+\toprule
+$m$&Draws&Hard&Muon&Soft&Poly-S&Poly7&Energy (7)\\\midrule
+64&24&4.989&.19817&.37045&.37313&3.795&1.831\\
+128&24&4.981&.09990&.18517&.18680&2.741&2.477\\
+256&24&4.966&.04992&.09211&.09296&1.771&3.735\\
+512&24&4.918&.02492&.04594&.04640&1.047&5.946\\
+1024&12&4.894&.01247&.02291&.02314&.563&9.854\\
+\bottomrule
+\end{tabular}\end{center}
+At 512, mean total and bulk pairings were 3.57209 and .55657 (SE .00320 and .00580), versus 3.57157 and .55029. Soft energy at 1024 was 447.78 and Poly-S energy 443.01. Fixing scale does not yield constant $Q$. The seventh-degree energy divided by $m^{1/4}$ is still far from its limit; the sweep illustrates the trend, not an exponent fit.
+
+\lead{Which gain?} At 512 the following are gains, not $Q$. Unit uses all 24. Fit a nonnegative scalar on draws 1--12, evaluate on 13--24 either freely or reducing the scalar to respect a unit operator bound on each executed step.
+\begin{center}\small
+\begin{tabular}{lrrrr}
+\toprule
+Direction&Unit&Held free&Held capped&Free violations\\\midrule
+Polar&$-252.428$&.01244&.01244&0/12\\
+Raw gradient&$-251.631$&.06798&.06798&0/12\\
+Uncapped $h$&2.7597&2.7670&1.9429&12/12\\
+Hard&2.0323&2.4558&2.0392&12/12\\
+Soft&$-108.439$&.02296&.02296&0/12\\
+\bottomrule
+\end{tabular}\end{center}
+On these 24 draws all Hard energies were positive. The paired Hard-minus-polar $Q$ difference was 4.89293; its descriptive delete-one interval is $[4.85252,4.93335]$, using $t_{23}=2.06866$ times the jackknife SE. This estimates Monte Carlo variability of a ratio contrast, not selection or finite-width bias.
+
+At 1024 mean relative soft-response errors for degrees 7, 15, 33, 65 were .1665, .0586, .0091, .00057. Eight midpoint nodes on $(2/\pi)\int_0^{\pi/2} x/(1+x^2\cos^2 t)\,dt$ gave .0000012. These are approximation errors, not losses; matrix evaluation of degree 33 was separately checked against SVD at each width.
+
+\sect{EVIDENCE \quad / \quad SCOPE}{Retractions and the evidence boundary}
+\lead{Two withdrawals.} We withdraw the claim of a stable classifier
+advantage for Hard-OptPolar and the claim that Poly7 faithfully approximates
+the hard rule. Earlier exploratory comparisons lack a complete row-level
+record and are excluded. No speed ratio follows from optimizing a scalar
+on the same draws used for scoring.
+
+\lead{Replacement protocol.} We rebuilt selection with five pilots per
+rate, nine initial rates symmetric on the log scale, prespecified boundary
+extensions and disjoint panels of eight and twenty evaluation seeds.
+SHA-256 locks bind the protocol and selected grids. They establish file
+identity, not an independent timestamp. The appendix retains all 8,440
+pilot outcomes and 5,040 selected-rate outcomes across 180 grids,
+including failures. Matched and reselection records are not extra
+independent trials.
+
+\lead{What remains negative.} At separately tuned rates Hard-OptPolar
+has higher cross-entropy and lower accuracy than RawPolar in all four
+classifier cells on twenty seeds. The Poly7 evidence concerns the
+spectral experiments and the fixed-degree obstruction. The Bernstein
+diagnostic below uses a different polynomial; neither it nor the
+classifier tables are Poly7 training results.
+
+\lead{Two implementations.} The nine-field training archive uses the
+frozen numerical routines. The present kernels use rescaled RMS,
+dimensionless shrinkage and standard-deviation propagation. Algebraic
+equivalence need not give identical iterates, particularly for NormMatch.
+Only the separate eleven-field layer check uses these newer training
+kernels. No frozen loss, selection or clock is replaced by this replay.
+
+\lead{Endpoint stress test.} With integration warnings fatal, 211
+polar probes compare against a 65-digit negative-axis integral and
+overlap product at the actual binary inputs. They include
+$\gamma=.999995,.999982,.999999,.99999$ (scale 20 for the second),
+a geometric approach to one and $\gamma=.01$ at $\theta=10^{-3},10^3$.
+Maximum relative error on nonzero bulk, atom and total entries was
+below $4.26\times10^{-16}$; zero atoms were checked exactly.
+In 96 joint rescalings the maximum relative discrepancy for polar total
+and ridge bulk was below $6.67\times10^{-16}$. These are finite tests.
+
+\lead{Controlled comparison.} The data set has already been seen. New seeds do not reset that history. We use a different stratified validation split, no injected noise for the primary classifier results, a crossed noise stress, different budgets, matched noise streams within a task and rank-guarded estimated thresholds. Differences across protocols cannot be attributed to one change.
+
+\sect{EVIDENCE \quad / \quad DESIGN}{What the optimizers could observe}
+\lead{Scale.} Every method receives $G=(G_1+G_2)/2$ from independent equal-cost halves at the same parameters. On a layer with smaller dimension $m$, use $\hat\sigma^2=\nn{G_1-G_2}_F^2/(4m)$, unbiased for the average's expected squared noise per row under conditional iid halves. The halves use independent injections of scale $\sqrt2\sigma$ divided by the square root of the larger dimension. For the momentum hard filter sum past variance estimates with squared Nesterov coefficients and divide by $d_t^2$. This estimates noise power, not a white spectral law. Soft uses current input RMS as above, no injected scale. Only OracleInjection uses supplied injection, not total noise. At zero scale $h(s)=s$, including zero. We mask singular values below the standard roundoff tolerance.
+
+\lead{Hard-OptPolar.} In the static problem, a cap on a direction followed by $\eta$ and a Frobenius curvature $L$ gives $\beta=\eta L$ after division by $\eta$; a unit step gives $\beta=L$. In training we instead fix a reference quadratic direction charge $\beta=1$ and tune the outside rate. The cap controls the largest directional displacement before rate scaling, independently of how many modes survive. It is a design constraint, not a consequence of smoothness. We do not estimate curvature or claim that $1=\eta L$ on these paths. HardHalf and HardDouble set $\beta=.5,2$; Uncapped uses $h$, Gate uses the indicator, ClipOnly uses $\min(1,s)$, and NormMatch rescales partial polar to the hard direction's Frobenius norm. Threshold filters keep at most five slots before norm matching. Uncapped removes amplitude clipping, not this rank guard. This guard controls expectation in M2 for rank at most five with consistent scale, not generally in training.
+
+\lead{States.} Momentum variants use $\mu=.9$ Nesterov, including SGD (without DC division). Momentum-Muon is exact SVD polar; Muon-NS5 applies five Jordan quintics $(3.4445,-4.775,2.0315)$ starting at Frobenius normalization. RawPolar and SoftPolar have no memory. Shampoo accumulates both Grams from $10^{-4}I$ with inverse fourth roots each step. AdamW uses bias correction, $(.9,.999)$, denominator offset $10^{-8}$ and decoupled decay .01. Other methods have zero decay. These are specified implementations, not tuned full production recipes. All model matrices use the same method.
+
+\sect{EVIDENCE \quad / \quad DESIGN}{Tasks, budgets and inference}
+\lead{Spiked recovery.} For (13), $32\times64$ with known Haar direction and unknown coefficient, start from zero, target .55 or 2, $\sigma=1$, $\tau=2^{-1/4}$, 64 steps. Project all updates onto the same line, including the AdamW decay term. This isolates the response; it is not blind matrix sensing. The ambient spectral rule sees the noisy gradient before projection. Selecting a large rate may defeat the no-overshoot premise.
+
+\lead{Nonconvex recovery.} Minimize $\nn{ABC-S}_F^2/2$ for widths 32, 16, 16, 32 and random rank-five target, geometric strengths 3 to .06. Cross exact residual and a fresh Gaussian right sketch (eight columns, variance $1/8$ after averaging half losses) with injection zero or .055. Use 120 steps. A pilot evaluates the full target for that seed; evaluation uses new targets. These are fully targeted factorizations.
+
+\lead{Digits [OD].} From 3,823 UCI training images hold out 60 per class (split seed 6231), leaving 3,223; use the 1,797 official test rows only after selection. This is row validation, not a writer-held-out validation set. Four patches with positional offsets feed two width-eight attention heads, a residual, RMS normalization, residual $16$--$32$--$16$ tanh MLP and a flattened readout. Cross batches 8 and 256 with injection zero and .045, with replacement for 120 steps (960 or 30,720 examples). The non-Gaussian injection is the average of two independently scaled Student-5 draws. Neither minibatches nor sketches satisfy iid MP assumptions.
+
+\lead{Selection.} For each method and task minimize mean final validation loss on 3001--3005. Start with nine rates, powers of two from $2^{-4}$ to $2^4$ times a fixed center. Extend a winning boundary by two rates up to four times. The final step is fixed; ties favor the smaller rate. Disqualify a rate on any pilot failure. Record the step and reason for floating-point or linear algebra exceptions, nonfinite final loss or invalid parameters, including $\max|W|\ge10^5$ after an update. The portable bundle is integrity-checked up front, including both byte strings. The test table is numerically parsed and used only after rate selection is frozen. Pair seeds 7301--7308 and replicate on 8101--8120. Report percentile intervals over 4,096 paired seed resamples, conditional on selection; the primary loss difference is SoftPolar-Muon minus Momentum-Muon. A second bootstrap on all 28 resamples pilot and evaluation IDs separately 1,024 times, reselecting on the visited failure-free grids. It excludes uncertainty in the split, grid construction and data set. No multiplicity adjustment or equivalence claim.
+
+% BEGIN TABLES
+\sect{EVIDENCE \quad / \quad EVALUATION}{Controlled and factorized recovery}
+\begin{center}\small\setlength{\tabcolsep}{4pt}\begin{tabular}{lrrrrrr}
+\toprule Method &Sub&Above&Exact&Exact+$t$&Sketch&Sketch+$t$\\\midrule
+SGD & 0.000266 & 0.001071 & 0.024277 & 0.025047 & 0.025662 & 0.027448\\
+Momentum-SGD & 0.000509 & 0.001253 & 0.002663 & 0.005787 & 0.011704 & 0.012981\\
+AdamW & 0.000098 & 0.000496 & 0.001414 & 0.007080 & 0.019002 & 0.021835\\
+Shampoo & 0.000500 & 0.000326 & 0.000098 & 0.005016 & 0.002644 & 0.007625\\
+RawPolar & 0.000227 & 0.000812 & 0.003447 & 0.008817 & 0.009165 & 0.032831\\
+Momentum-Muon & 0.000154 & 0.002924 & 0.003737 & 0.014843 & 0.032625 & 0.051727\\
+Muon-NS5 & 0.000136 & 0.001038 & 0.005375 & 0.014069 & 0.033458 & 0.056008\\
+Hard-OptPolar & 0.013814 & 0.008894 & 0.027740 & 0.109935 & 0.154467 & 0.159851\\
+Momentum-OptPolar & 0.002944 & 0.001731 & 0.001300 & 0.015055 & 0.062301 & 0.145962\\
+SoftPolar & 0.000503 & 0.000388 & 0.005074 & 0.013418 & 0.024672 & 0.029905\\
+SoftPolar-Muon & 0.000592 & 0.001056 & 0.003529 & 0.011133 & 0.032289 & 0.039374\\
+Gate & 0.008619 & 0.006914 & 0.002869 & 0.036798 & 0.130719 & 0.154713\\
+Uncapped & 0.013814 & 0.029614 & 0.027791 & 0.120086 & 0.101032 & 0.106515\\
+ClipOnly & 0.000815 & 0.000756 & 0.024203 & 0.024986 & 0.055589 & 0.056134\\
+NormMatch & 0.001370 & 0.001400 & 0.000638 & 0.016996 & 0.004432 & 0.013800\\
+OracleInjection & 8.308273 & 0.004709 & 0.027740 & 0.094307 & 0.057016 & 0.082914\\
+HardHalf & 0.013304 & 0.005039 & 0.026517 & 0.092456 & 0.154061 & 0.157659\\
+HardDouble & 0.013814 & 0.029614 & 0.027791 & 0.120086 & 0.114813 & 0.119359\\
+\bottomrule\end{tabular}\end{center}
+Means over the eight paired seeds. A fraction in place of a mean denotes incomplete runs. OracleInjection is a privileged diagnostic, excluded from comparative rankings.
+All columns are final squared Frobenius losses divided by two. The first two use the known-line projection. The last four train three factors; $+t$ denotes the Student injection. A factor gradient can change rank and noise structure. A finite subcritical residual is a diagnostic, not a proof of (13).
+\sect{EVIDENCE \quad / \quad EVALUATION}{Digits without injected noise}
+\begin{center}\small\setlength{\tabcolsep}{4pt}\begin{tabular}{lrrrr}
+\toprule Method &CE 8&Acc. 8 (\%)&CE 256&Acc. 256 (\%)\\\midrule
+SGD & 0.31127 & 90.46 & 7/8 & 7/8\\
+Momentum-SGD & 0.29773 & 90.76 & 0.18431 & 95.21\\
+AdamW & 0.33956 & 89.76 & 0.17861 & 94.98\\
+Shampoo & 0.26297 & 91.95 & 0.14847 & 95.44\\
+RawPolar & 0.34667 & 88.80 & 0.14947 & 95.09\\
+Momentum-Muon & 0.30199 & 90.35 & 0.16556 & 94.85\\
+Muon-NS5 & 0.30674 & 90.21 & 0.18824 & 94.81\\
+Hard-OptPolar & 0.40581 & 87.65 & 0.20875 & 93.14\\
+Momentum-OptPolar & 0.35917 & 88.39 & 0.19773 & 93.82\\
+SoftPolar & 0.36743 & 88.86 & 0.16085 & 95.02\\
+SoftPolar-Muon & 0.32986 & 89.44 & 0.17807 & 94.74\\
+Gate & 0.42695 & 86.32 & 0.22236 & 93.48\\
+Uncapped & 0.38399 & 88.43 & 0.21109 & 93.31\\
+ClipOnly & 0.29933 & 90.34 & 0.16011 & 94.81\\
+NormMatch & 0.30454 & 90.19 & 0.14214 & 95.65\\
+OracleInjection & 0.29991 & 90.35 & 0.17056 & 94.52\\
+HardHalf & 0.39758 & 87.40 & 0.22214 & 93.04\\
+HardDouble & 0.43388 & 86.24 & 0.20882 & 93.26\\
+\bottomrule\end{tabular}\end{center}
+Means over the eight paired seeds. A fraction in place of a mean denotes incomplete runs. OracleInjection is a privileged diagnostic, excluded from comparative rankings.
+Both metrics use the fixed final step. Validation CE selects the rate, never the checkpoint or a separate accuracy rate.
+\sect{EVIDENCE \quad / \quad EVALUATION}{Digits with injected noise}
+\begin{center}\small\setlength{\tabcolsep}{4pt}\begin{tabular}{lrrrr}
+\toprule Method &CE 8&Acc. 8 (\%)&CE 256&Acc. 256 (\%)\\\midrule
+SGD & 0.30967 & 90.14 & 7/8 & 7/8\\
+Momentum-SGD & 0.32434 & 89.82 & 0.19143 & 94.51\\
+AdamW & 0.34366 & 89.26 & 0.17742 & 94.39\\
+Shampoo & 0.26890 & 91.30 & 0.16321 & 94.98\\
+RawPolar & 0.33959 & 89.60 & 0.17191 & 94.55\\
+Momentum-Muon & 0.31672 & 89.95 & 0.18514 & 94.42\\
+Muon-NS5 & 0.32511 & 89.70 & 0.18276 & 94.39\\
+Hard-OptPolar & 0.43651 & 86.19 & 0.24881 & 92.35\\
+Momentum-OptPolar & 0.38818 & 87.82 & 0.21561 & 93.25\\
+SoftPolar & 0.33901 & 89.74 & 0.17363 & 94.53\\
+SoftPolar-Muon & 0.35614 & 88.88 & 0.18203 & 94.39\\
+Gate & 0.45818 & 86.14 & 0.20756 & 93.19\\
+Uncapped & 0.41824 & 86.84 & 0.29346 & 91.29\\
+ClipOnly & 0.30416 & 89.94 & 0.18452 & 94.29\\
+NormMatch & 0.32258 & 89.96 & 0.18275 & 94.08\\
+OracleInjection & 0.31424 & 89.65 & 0.21102 & 93.13\\
+HardHalf & 0.43576 & 86.23 & 0.21395 & 93.05\\
+HardDouble & 0.41910 & 86.36 & 0.25117 & 92.13\\
+\bottomrule\end{tabular}\end{center}
+Means over the eight paired seeds. A fraction in place of a mean denotes incomplete runs. OracleInjection is a privileged diagnostic, excluded from comparative rankings.
+Both metrics use the fixed final step. Validation CE selects the rate, never the checkpoint or a separate accuracy rate.
+\sect{EVIDENCE \quad / \quad UNCERTAINTY}{Primary contrasts and all attempted rates}
+\begingroup\small SoftPolar-Muon minus exact Momentum-Muon, final loss. Entries are paired means with 95\% intervals for each panel, then the two-stage percentile range for the pooled panel. Negative favors soft. Incomplete resampling is marked NA.
+\begin{center}\footnotesize\setlength{\tabcolsep}{3pt}\begin{tabular}{lrrr}\toprule Task&8 seeds&20 seeds&Reselection\\\midrule
+spike\_sub & $0.0004$ $[0.0002,0.0007]$ & $0.0003$ $[0.0001,0.0005]$ & $[0.0001,0.0036]$\\
+spike\_above & $-0.0019$ $[-0.0031,-0.0006]$ & $-0.0005$ $[-0.0016,0.0004]$ & $[-0.0127,0.0008]$\\
+digits8 & $0.0279$ $[0.0065,0.0496]$ & $0.0300$ $[0.0216,0.0381]$ & $[0.0203,0.0380]$\\
+digits256 & $0.0125$ $[0.0061,0.0185]$ & $0.0046$ $[-0.0004,0.0098]$ & $[0.0020,0.0113]$\\
+digits8\_t5 & $0.0394$ $[0.0182,0.0597]$ & $0.0133$ $[0.0012,0.0254]$ & $[0.0080,0.0306]$\\
+digits256\_t5 & $-0.0031$ $[-0.0099,0.0056]$ & $-0.0052$ $[-0.0091,-0.0015]$ & $[-0.0081,-0.0009]$\\
+factor\_exact & $-0.0002$ $[-0.0008,0.0004]$ & $-0.0002$ $[-0.0004,0.0001]$ & $[-0.0004,0.0001]$\\
+factor\_exact\_t5 & $-0.0037$ $[-0.0048,-0.0025]$ & $-0.0029$ $[-0.0037,-0.0021]$ & $[-0.0038,-0.0025]$\\
+factor\_sketch & $-0.0003$ $[-0.0039,0.0026]$ & $0.0032$ $[-0.0017,0.0077]$ & $[-0.0016,0.0057]$\\
+factor\_sketch\_t5 & $-0.0124$ $[-0.0204,-0.0049]$ & $-0.0045$ $[-0.0091,0.0003]$ & $[-0.0111,-0.0022]$\\
+\bottomrule\end{tabular}\end{center}
+There were 301 failures in 8440 pilots and 2 in 5040 selected-rate evaluations. No replacements.
+SGD at batch 256 without injection, rate 0.64, seed 7301, failed at step 16.
+SGD at batch 256 with injection, rate 0.64, seed 7301, failed at step 18.
+Of 180 grids, 32 were extended. Selected at either attempted extreme: 0/180. Highest viable rate (5/5 successful pilots): 15/180 (Uncapped 6, SGD 5, Momentum-SGD 4).
+\par\lead{Electronic appendix.} In \texttt{evidence/optpolar\_bench\_results.json}, grids include rejected rates. Paired keys give reference minus row. The nine layer fields are executed rank, full-gradient pairing, energy, centered second difference, method or reference scale, measured RMS error, fresh crossings, full gradient norm and injection-only margin. Field 7 uses the fresh unmasked observation and fresh split scale, not necessarily field 5. Checkpoints are sparse.
+\par In the separate \texttt{layer\_inputs.json} replay, fields 10 and 11 add that split scale and the live count above the field-5 edge on the actual filter input before the five-slot guard. See the diagnostic below. In \texttt{muon\_rmt\_certificate.json}, \texttt{k\_hat} counts observed crossings; $k$ counts population outliers. Scientific notation uses e for powers of ten.\endgroup
+% END TABLES
+
+\sect{EVIDENCE \quad / \quad DIAGNOSTICS}{A fixed rate separates projection from tuning}
+\lead{Secondary checks.} The main search can select steps outside the range in (13). In a follow-up, use the same known-line projection, aspect $1/2$, unit Gaussian scale, rate $1/4$ and 48 steps, with eight paired noise seeds at each width. The hard rule uses the half-difference scale; for Gaussian halves the difference and average are independent, so we draw them directly. Here the metric is absolute residual, not squared loss.
+
+\begin{center}\small
+\begin{tabular}{rrrrr}
+\toprule
+Initial&Width&Hard&Raw polar&Soft\\\midrule
+% BEGIN PATHS
+.55&32&.50750&.04562&.04058\\
+&64&.52720&.02929&.02168\\
+&128&.54080&.01964&.01356\\
+&Limit at step 48&.55000&$<.00001$&.00011\\\midrule
+2&32&.70547&.04562&.04070\\
+&64&.73663&.02930&.02181\\
+&128&.77400&.01965&.01382\\
+&Limit at step 48&.86144&.00001&.00060\\
+% END PATHS
+\bottomrule
+\end{tabular}\end{center}
+At 128 the paired hard-minus-polar mean difference was .52115 [.50908,.53187] starting below threshold and .75436 [.73894,.76798] starting above. The finite above-threshold run actually went below $\tau=.84090$ on average. This illustrates why the obstruction cannot be strengthened to a strict finite-width floor. The streams were shared across starts.
+
+\lead{Separate state sensitivity.} For unperturbed digits at batch 8 we crossed nine rates $.00125\cdot2^j$, $0\le j\le8$, with momentum .90 or .95 and decay 0 or .01, using pilots 3121--3125 and the first eight evaluation seeds. Both selected .01 rate and .01 decay. Exact momentum polar selected .90, soft .95. Mean CE and accuracy were .30108 and 90.37\% for exact polar, .35162 and 89.17\% for soft. Using the degree-33 series at the soft setting gave .35231 and 89.16\%. Its paired CE excess over soft was .00068 [.00041,.00095]. These are sensitivity results, not independent replications.
+
+At steps 1, 60 and 120 the mean relative weight errors across soft inputs were .1630, .0704, .0171, .00242 and .000046 in the previous degree and rational order. Mean recorded seconds were .106, .125 and .134, in the same optimizer order, including unequal diagnostic work. Peak process RSS was about 285 MiB. All eight reached training CE below .5 at a measured checkpoint in each method (every 20 steps). This is not a speed benchmark.
+
+\sect{EVIDENCE \quad / \quad DIAGNOSTICS}{Approximation on the observed spectra}
+\lead{Hard target.} Reuse the 8 unperturbed small-batch Hard-OptPolar trajectories at the selected rate .16. Take every layer at steps 1, 60 and 120 (168 inputs). For each observed top singular value $s_1>0$, extend the unguarded capped response oddly to $[-s_1,s_1]$. At $x=(1+s/s_1)/2$, evaluate the degree-$d$ Bernstein polynomial
+\[
+ \sum_{j=0}^d \binom{d}{j}x^j(1-x)^{d-j}
+ f\big(s_1(2j/d-1)\big).
+\]
+Here $f$ uses that input's split estimate. Symmetry and the stochastic ordering of binomial counts give odd, monotone weights bounded by one and nonnegative for positive $s$. The polynomial sees the spectral interval, not the rank cutoff. Compare to the actual guarded weights $w$; as a separate control retain the exact response on only the largest two singular values. Both diagnostics require spectral information.
+
+\begin{center}\small
+\begin{tabular}{lrrr}
+\toprule
+Response&Relative error&Cosine&Error on inactive slots (\%)\\\midrule
+Degree 7&.3410&.9445&87.65\\
+Degree 15&.2408&.9713&85.26\\
+Degree 33&.1632&.9866&79.28\\
+Degree 65&.1154&.9933&73.73\\
+Top two&.1212&.9926&0\\
+\bottomrule
+\end{tabular}\end{center}
+Concatenate all spectra before computing $\nn{p-w}_2/\nn w_2$, cosine and the fraction of squared error where $w=0$. These are not training losses.
+
+\lead{Matched product count.} On the same inputs we also timed two different targets. NS5 uses three products per quintic. The degree-23 soft series uses a Gram matrix, two squarings, eleven Horner products and the final multiplication. After warmup, ten alternating passes gave median per-input times of 160.5 and 138.2 microseconds respectively, including the NS5 state setup at step one. Shape, arithmetic and targets differ; these CPU kernel timings cannot establish an end-to-end speedup.
+
+% BEGIN RESULTS
+\sect{EVIDENCE \quad / \quad INTERPRETATION}{What rate matching controls}
+Fix each task at the selected Hard-OptPolar rate and evaluate at the matched rate on the same eight seeds. Five task--method pairs reuse identical selected-rate rows. Differences are hard minus the column method in final loss. Fractions count complete pairs when any run failed; no survivor averages are used. A common scalar does not equalize update norms.
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}\begin{tabular}{lrrrrrr}\toprule Task&Rate&Raw polar&Gate&Soft&Nesterov polar&Nesterov hard\\\midrule
+spike\_sub & 8.0 & $-7.0999$ & $-2.6133$ & $-6.3193$ & $-5.8299$ & $+0.0090$\\
+spike\_above & 4.0 & $-1.2674$ & $+0.0020$ & $-0.6929$ & $-0.1865$ & $+0.0078$\\
+digits8 & 0.16 & $-1.0643$ & $-0.0453$ & $-0.0694$ & $-4.6929$ & $+0.0099$\\
+digits256 & 0.64 & $-1.3286$ & $-0.7740$ & $-0.4619$ & $-5.1398$ & $+0.0110$\\
+digits8\_t5 & 0.16 & $-0.6073$ & $-0.0217$ & $-0.0327$ & $-4.9325$ & $+0.0220$\\
+digits256\_t5 & 0.64 & $-1.2203$ & $-0.5097$ & $-0.5288$ & $-6.8487$ & $+0.0332$\\
+factor\_exact & 0.08 & $-0.0203$ & $-0.0144$ & $-0.0071$ & $-0.0214$ & $-0.0023$\\
+factor\_exact\_t5 & 0.16 & $-0.0981$ & $-0.0657$ & $-0.0144$ & $-0.1973$ & $+0.0866$\\
+factor\_sketch & 0.08 & $+0.0836$ & $+0.0094$ & $+0.0913$ & $-0.2107$ & $+0.0402$\\
+factor\_sketch\_t5 & 0.08 & $+0.0353$ & $+0.0051$ & $+0.1024$ & $-0.2749$ & $+0.0355$\\
+\bottomrule\end{tabular}\end{center}
+\lead{Check on selection.} The next contrast uses each method at its own rate in the 20-seed replication. Differences are Hard-OptPolar minus RawPolar; brackets are paired conditional 95\% intervals. Accuracy differences are percentage points. A negative loss difference and a positive accuracy difference favor hard.
+\begin{center}\small\begin{tabular}{lrr}\toprule Digits&CE difference&Accuracy difference\\\midrule
+digits8 & $+0.0664\ [0.0480,0.0855]$ & $-1.3940\ [-2.0200,-0.7679]$\\
+digits256 & $+0.0663\ [0.0590,0.0734]$ & $-2.3150\ [-2.6099,-1.9950]$\\
+digits8\_t5 & $+0.1050\ [0.0919,0.1184]$ & $-2.6266\ [-3.1904,-2.0795]$\\
+digits256\_t5 & $+0.0887\ [0.0796,0.0981]$ & $-2.7490\ [-3.0763,-2.4457]$\\
+\bottomrule\end{tabular}\end{center}
+The matched and separately tuned comparisons answer different questions. A high hard rate can be unstable for a direction with a large active subspace. Gate is discontinuous, NormMatch shares the hard energy, and Uncapped keeps its guard. None of these controls independently randomizes the noise law along a common trajectory.
+\sect{EVIDENCE \quad / \quad COST}{Training progress and measured CPU cost}
+Unperturbed classifier, pooled 28 seeds. Each cell uses its own selected rate. Train, validation and test are final cross-entropies. Wall is mean elapsed seconds per complete run including diagnostics. Hit counts training CE below .5 at a recorded checkpoint; time is median accumulated observation and direction seconds to that checkpoint among hits. A dash means no hit. Censoring makes conditional times unsuitable for rankings.
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}\begin{tabular}{rlrrrrrrr}\toprule Batch&Method&Rate&Train&Val.&Test&Wall&Hit&Time\\\midrule
+8 & SGD & 0.08 & 0.243 & 0.242 & 0.317 & 1.396 & 28/28 & 0.028\\
+8 & Momentum-SGD & 0.01 & 0.225 & 0.226 & 0.302 & 1.447 & 28/28 & 0.032\\
+8 & AdamW & 0.004 & 0.269 & 0.273 & 0.345 & 1.938 & 28/28 & 0.049\\
+8 & Shampoo & 0.2 & 0.189 & 0.196 & 0.263 & 4.201 & 28/28 & 0.384\\
+8 & RawPolar & 0.02 & 0.281 & 0.285 & 0.344 & 4.329 & 28/28 & 0.553\\
+8 & Momentum-Muon & 0.01 & 0.223 & 0.224 & 0.302 & 3.265 & 28/28 & 0.168\\
+8 & Muon-NS5 & 0.01 & 0.231 & 0.232 & 0.308 & 4.764 & 28/28 & 0.421\\
+8 & Hard-OptPolar & 0.16 & 0.333 & 0.329 & 0.408 & 1.448 & 28/28 & 0.112\\
+8 & Momentum-OptPolar & 0.32 & 0.283 & 0.281 & 0.362 & 0.972 & 28/28 & 0.049\\
+8 & SoftPolar-Muon & 0.02 & 0.245 & 0.245 & 0.331 & 0.940 & 28/28 & 0.049\\
+8 & Gate & 0.08 & 0.344 & 0.337 & 0.429 & 0.991 & 28/28 & 0.092\\
+\midrule
+256 & SGD & 0.64 & \multicolumn{6}{c}{27/28 complete}\\
+256 & Momentum-SGD & 0.16 & 0.018 & 0.096 & 0.171 & 1.179 & 28/28 & 0.171\\
+256 & AdamW & 0.016 & 0.027 & 0.100 & 0.171 & 1.117 & 28/28 & 0.167\\
+256 & Shampoo & 0.4 & 0.015 & 0.090 & 0.147 & 1.395 & 28/28 & 0.264\\
+256 & RawPolar & 0.02 & 0.042 & 0.098 & 0.147 & 0.961 & 28/28 & 0.136\\
+256 & Momentum-Muon & 0.01 & 0.050 & 0.103 & 0.162 & 1.109 & 28/28 & 0.174\\
+256 & Muon-NS5 & 0.02 & 0.018 & 0.106 & 0.176 & 1.243 & 28/28 & 0.188\\
+256 & Hard-OptPolar & 0.64 & 0.116 & 0.139 & 0.211 & 1.648 & 28/28 & 0.274\\
+256 & Momentum-OptPolar & 0.64 & 0.090 & 0.121 & 0.191 & 1.598 & 28/28 & 0.281\\
+256 & SoftPolar-Muon & 0.02 & 0.033 & 0.104 & 0.169 & 0.918 & 28/28 & 0.146\\
+256 & Gate & 0.16 & 0.083 & 0.135 & 0.209 & 0.898 & 28/28 & 0.143\\
+\bottomrule\end{tabular}\end{center}
+Peak process RSS across evaluation workers was 371.2 MiB (maximum, not sum). Wall clocks include full-split forward passes and repeated layer perturbations; the training clock excludes those checks and parameter writes. CPU contention varies across tasks. Neither clock estimates accelerator throughput. Stored checkpoints are 0, 1, 60 and 120 for these runs. No stopping rule uses test loss.
+% END RESULTS
+
+\sect{EVIDENCE \quad / \quad SYNTHESIS}{What the experiments rule out}
+\lead{The primary contrast changes sign.} On unperturbed batch-eight digits, soft momentum increased CE relative to exact momentum polar. In the 20-seed replication the difference was $+.03002$; resampling both pilots and evaluation seeds gave an interval of $[.02025,.03796]$ on the pooled design. At batch 256 with injection the 20-seed difference was $-.00518$ and the pooled reselection interval $[-.00813,-.00090]$. These are different cells, not an estimate of either factor alone. The stress result does not reverse the small-batch conclusion. In those same two cells Shampoo attained .26253 and .16281, respectively, below both primary competitors.
+
+\lead{The cap does not explain the ranking.} At batch eight without injection, 20-seed CE was .40885 for hard, .42949 for Gate, .38775 for Uncapped and .29546 for NormMatch. The last control transfers the hard direction's energy to a different singular profile at each of its own iterates. It does not follow the same trajectory. A white-noise decision conditional on the observed basis cannot identify which profile trains a classifier fastest.
+
+\lead{The factor model is a separate test.} On the 20-seed exact, uninjected factor panel, hard loss was .03282, versus .00360 for momentum polar and about .00009 for Shampoo. With injected sketch gradients these became .15884, .04784 and .00751. Thus an empirical disadvantage survives even when there is no sketch and no injected noise. At zero split scale the hard rule still retains only five slots and clips at one. Blaming every failure on a positive BBP cutoff would contradict this control.
+
+\lead{Why projecting changes the answer.} The scalar experiments pass every ambient update through the known signal line. This discards orthogonal energy after computing the direction. A large selected hard rate (8 below separation and 4 above) is far from the fixed-rate experiment. Neither this tuning nor the projection belongs to the unconstrained quadratic score. Conversely a direction with a poor ambient score can still move usefully on the line.
+
+\lead{Which spectrum crossed?} A separate replay uses seed 7301, frozen rates, the eight nonprojected tasks and three snapshots per layer. Compare the raw split count with the effective pre-guard count defined in the electronic appendix. They differed in 0/120 Hard-OptPolar, 33/120 Momentum-OptPolar and 94/120 OracleInjection snapshots. Momentum changes the input and scale; supplied injection changes the scale. All executed ranks matched the smaller of five and the effective count here. These are diagnostic reruns, not additional evaluation seeds.
+
+\lead{Scope.} The conclusions concern pairing, energy and projected dynamics with the stated observation model. The negative controls rule out a general prescription to discard the bulk. They do not establish a universally best amount of bulk to keep.
+
+
+\sect{APPENDIX A \quad / \quad M1}{Norm geometry: background, not a Muon rate}
+\lead{M1.1--M1.2.} This is Modular Duality background. Let $N,D$ be dual norms, $S=\nabla f(W)$, $\Delta=f(W_0)-\inf f$. If $D(\nabla f(X)-\nabla f(Y))\le LN(X-Y)$, integration along a segment gives
+\[
+ |f(W-H)-f(W)+\ip S H|\le LN(H)^2/2. \tag{1}
+\]
+Maximize pairing on the unit ball at a measurable $J(S)$, $J(0)=0$. Optimize radius to get $D(S)^2/(2L)$ at $D(S)J(S)/L$. For $S\ne0$ the ridge $\ip S X+L\ip{S/D(S)}X^2/2$ has exactly that gap at zero, even against randomized steps. This is exact-gradient only. Telescoping gives RMS dual stationarity $\sqrt{2L\Delta/T}$ or better. A fixed normalized step instead bounds mean norm by $\Delta/(T\eta)+L\eta/2$.
+
+For Schatten $p$ with conjugate $q$, trace H\"older gives weights $(s_i/D(S))^{q-1}$ for $1<p<\infty$, a leading pair at $p=1$ and partial polar at infinity. At ties fix a measurable basis. Entrywise maximum uses sign, zero on zeros. Write $d=mn$, $k=\rank S$, $h$ for entry support size, $\rho=\nn S_*^2/\nn S_F^2$, $\mu=\nn S_{\ell_1}^2/(d\nn S_F^2)$ for nonzero $S$. The polar, gradient and sign guarantees in units of $\nn S_F^2/2$ are
+\[
+ \rho/L_{\op},\quad 1/L_F,\quad d\mu/L_e. \tag{2}
+\]
+Frobenius smoothness transfers with factor $m^{(1-2/p)_+}$ or $d$ respectively by norm comparison twice. On one isotropic quadratic the best ray decrease is $(\ip S U)_+^2/(2L_F\nn U_F^2)$. Thus in units of $\nn S_F^2/(2L_F)$ one gets
+\[
+ \rho/k,\qquad 1,\qquad d\mu/h. \tag{3}
+\]
+Exact gradient descent cannot lose. For a symmetric two-by-two matrix with diagonal $(1+x)/2$ and off-diagonal $(1-x)/2$, $0<x<1$, polar is identity and sign is all ones. Scores $(1+x)^2/[2(1+x^2)]$ and $1/(1+x^2)$ reverse at $\sqrt2-1$.
+\sect{M1 \quad / \quad STOCHASTIC ORACLES}{Steps, samples and the missing hypothesis}
+\lead{M1.3.} This adaptive, momentum-free averaging bound is not a Muon convergence analysis. In M2 the noisy nuclear norm is of order $m\sigma$, so its use as a radius is particularly questionable. At each of $T$ iterates average $b$ conditionally independent, conditionally unbiased gradient calls, writing $\bar G=S+E$, $a=D(\bar G)$, $e=D(E)$. Use $H=aJ(\bar G)/L$. For every realization,
+\[
+ L(f(W)-f(W-H))\ge a^2/2-ae\ge a^2/4-e^2
+ \ge D(S)^2/8-5e^2/4 .
+\]
+The last step uses $D(S)^2\le2a^2+2e^2$. For a uniform random pre-step iterate $W_R$ this gives
+\[
+ \E D(\nabla f(W_R))^2\le 8L\Delta/T+(10/T)\sum_{t<T}\E e_t^2. \tag{4}
+\]
+If $\E D(Z)^2\le v^2$ conditionally per call, then $\E e^2\le C v^2/b$ with
+\[
+ C=m^{|2/q-1|}\quad(S_q),\qquad C=d\quad(\ell_1).
+\]
+Convert noise and average through Frobenius and use orthogonality in expectation. For noise rank at most $r$ the first constant improves to $m^{(2/q-1)_+}r^{(1-2/q)_+}$; for support at most $h'$ of the average replace $d$ by $h'$. With Frobenius variance $v_F^2$, use $m^{(2/q-1)_+}v_F^2/b$ or $d v_F^2/b$. No signal rank bounds the noise rank.
+
+Taking $b=T$ yields RMS $O(T^{-1/2})$ in iterations, at $T^2$ calls. Alternatively $T=\lceil16L\Delta/\eps^2\rceil$, $b=\max(1,\lceil20Cv^2/\eps^2\rceil)$ suffice for RMS $\eps$ (zero gap needs no calls).
+
+\lead{Why zero mean is insufficient.} Even fresh zero-mean noise can defeat normalization: for scalar gradient $1$, noise $-2$ with probability $3/4$ and $6$ otherwise gives expected sign $-1/2$. More strongly let $f_\pm(x)=(x\mp a)^2/2$, $a>0$. A gradient-only oracle returns $x$ except with probability $p$, when it returns $x\mp a/p$. On no reveal the transcripts coincide. Thus for any algorithm at least one instance has expected absolute gradient at least $a(1-p)^N$ after $N$ calls, by the triangle inequality. Letting $p$ tend to zero rules out a uniform rate with only a first moment. A guarantee on squared norm at order $N^{-1/2}$ must not be read as that rate for norm.
+
+\sect{M1 \quad / \quad LOWER BOUNDS}{A reduction for the dual-noise oracle}
+\lead{M1.4.} Consider randomized adaptive algorithms, one fresh query per call, bounded gap $\Delta$, smoothness $L$, conditional dual variance at most $v^2$, target $\E D(S)\le\eps$. For $\eps\le c\sqrt{L\Delta}$, $n\ge d_0$ at the single-row parameters below, and every Schatten pair, a worst case requires
+\[
+       \Omega\!\left(\frac{L\Delta}{\eps^2}
+                  \left[1+\frac{v^2}{\eps^2}\right]\right) . \tag{5}
+\]
+This matches the powers in (4), not automatically every dimension factor. It also applies to RMS by Jensen. If $1\le q\le2$, $k\le m$, $v\ge C_0 k^{1-1/q}\eps$ and $n$ fits $k$ disjoint hard blocks as below, the stochastic term in (5) is multiplied by $k^{2/q-1}$. In particular $k=m$ matches (4) for nuclear noise at $v\ge C_0\eps$. The required width for this construction at $q=1$ is $n\ge k d_0=\widetilde\Theta(k^2 L^2\Delta^2v^2/\eps^6)$; the entrywise version uses $mn\ge2^{d_0}$ with $d_0=\widetilde\Theta(L^2\Delta^2\max(1,v^2/\eps^2)/\eps^4)$. At $k=m$ and fixed nondegenerate parameters there is no overlap with M2's proportional limit. No matching fixed-aspect hardness follows.
+
+\lead{Input theorem and scale.} Use the randomized rotated zero-chain of Arjevani et al.\ \sref{A}, equations (17), (27)--(29), Lemma 6, with one query, failure probability $1/4$ and Bernoulli reveal probability $p_0$. At accuracy scale $u$, smoothness $\ell$ and gap $D_0$, take chain length $J=\lfloor c_1D_0\ell/u^2\rfloor\ge 8$. One sufficient Euclidean dimension is
+\[
+ d_0=\left\lceil18\cdot230^2 J^2 p_0^{-1}\log(8J^2/p_0)\right\rceil .
+\]
+Use $C_1=12$, $C_2=155$, $C_3=92$, $C_0=\sqrt8 C_3$. For $N+1\le(J-\log8)/(2p_0)$, the final point, included as one further query, has gradient norm at least $2u$ with probability at least $3/4$. Indeed the base function has gap $\le C_1J$, smoothness $\le C_2$ and gradient threshold $1/2$; replace $h(x)$ by $a h(x/b_0)$ with $a/b_0=4u$, $a/b_0^2=\ell/C_2$. Choosing $c_1\le(16C_1C_2)^{-1}$ suffices. Use the single masked coordinate oracle (17) in the soft projection (28): the noise norm is at most $C_3 u|\xi/p_0-1|$ for $\xi$ Bernoulli$(p_0)$, since the masked coordinate is bounded by 23 and the projection Jacobian has norm at most one. Lemma 6 uses the probabilistic zero-chain property, not sample smoothness. Thus first absolute moment is at most $2C_3u$, second at most $C_3^2u^2/p_0$. At $p_0=1$ noise vanishes. Calls return gradients only, without sample smoothness or function values.
+
+\lead{Single row.} Apply this construction to the first row. Restriction has norm one into Euclidean space for every $S_p$; gradient insertion preserves length in every $S_q$. Take $u=\eps$, $\ell=L$, $D_0=\Delta$, $p_0=\min(1,C_3^2u^2/v^2)$, interpreted as one for $v=0$. The extra rows can be simulated for free. Expected norm is at least $3u/2$ under the hard distribution, hence for some instance. This proves (5), including spectral noise.
+
+\sect{M1 \quad / \quad LOWER BOUNDS}{Embedding the hard oracle}
+\lead{Disjoint blocks.} For $n\ge kd_0$, use $k$ rows each restricted to its own $d_0$ columns. Extraction followed by zero fill contracts every Schatten norm: truncate unused rows and columns, then average simultaneous independent row and corresponding column-block sign flips. The retained singular values are the row-block lengths. Sum independent hard functions on these blocks, each with
+\[
+ D_0=\Delta/k,\qquad \ell=L/k^{2/q-1},\qquad u=\eps/k^{1/q}.
+\]
+The gradient Lipschitz bound converts block $\ell_p$ lengths to $\ell_q$ at cost $k^{2/q-1}$. Chain length is unchanged in order since $D_0\ell/u^2=\Delta L/\eps^2$. Conditional independence and the two moment bounds give
+\[
+ \E D(Z)^2\le \E\Big(\sum_i\nn{Z_i}_2\Big)^2
+ \le C_3^2u^2(k/p_0+4k^2).
+\]
+Choose $p_0=2C_3^2ku^2/v^2$, with $C_0$ large enough that $p_0\le1$ and the right side is at most $v^2$. One query returns all blocks. For each marginal, simulate all other independent instances and their adaptive replies as internal randomness, using one real query per round, not $k$; each marginal hardness statement therefore holds. Convexity of the $\ell_q$ norm of the vector of lengths gives expected dual norm at least $k^{1/q}3u/2$. Substitution into $J/p_0$ proves the asserted factor.
+
+\lead{Entrywise extension.} If $d\ge2^{d_0}$, index coordinates by all sign vectors $s$ of length $d_0$. Put $Px=\E_s sx_s$. Then $\nn P_{\infty\to2}\le1$ by Cauchy--Schwarz and $\nn{P^\top y}_1=\E_s|s^\top y|\ge\nn y_2/\sqrt3$ by interpolation between first and fourth moments (fourth moment $\le3\nn y_2^4$). Compose with $P$, using $u=2\eps$ in the single-row argument. This gives (5) up to constants.
+
+
+\lead{Sharp smoothness input.} For $2\le q<\infty$, Ball--Carlen--Lieb give
+\[
+ \tfrac12(\nn{X+H}_{S_q}^2+\nn{X-H}_{S_q}^2)
+ \le\nn X_{S_q}^2+(q-1)\nn H_{S_q}^2 .
+\]
+Use symmetric dilation for rectangular inputs. The directional second derivative is bounded by $2(q-1)\nn H_{S_q}^2$ (equivalently use midpoint concavity after subtracting the quadratic on each line). Taking the tangent bound and summing against centered increments kills the linear terms. Thus in (4) we may take $C=q-1$ or, for $q=\infty$, $(a-1)m^{2/a}$ with $a=\max(2,2\log m)$ by norm comparison. The entrywise embedding does not match a factor $d$.
+\sect{APPENDIX B \quad / \quad M2}{When whitening transfers the decision}
+\lead{Specified colored experiment.} Let $L,R$ be known positive definite matrices. Write $P=L^{-1/2}$ and $Q=R^{-1/2}$. Suppose
+\[
+    G=S+L^{1/2}Z_0 R^{1/2},\qquad \widetilde S=PSQ,
+\]
+where $(\widetilde S,Z_0)$ meet M2.1. This is a distributional assumption, not just a covariance factorization. For an action $U$ in the singular basis of $PGQ$ execute $X=PUQ$. For quadratic Hessian $X\mapsto LXR$,
+\[
+ \ip S X-\tfrac12\ip X{LXR}
+   =\ip{\widetilde S}U-\tfrac12\nn U_F^2,\qquad
+ \nn{L^{1/2}XR^{1/2}}_{\op}=\nn U_{\op}. \tag{9}
+\]
+The first identity follows by trace cyclicity, the second by cancellation. Consequently (6) holds for the original pairing with whitened strengths, and M2.2 transfers exactly for this cost and this cap. The cap is not on $\nn X_{\op}$. A different Hessian need not yield equal mode prices. Estimated factors from the current observation need not preserve the conditional experiment.
+
+\lead{Countercheck.} For the rate comparison associated with (9), fix the joint law of signal and direction, with positive-definite curvature factors $H_L,H_R$ and finite second moments of $S,X$ (fixed factors). Put $A_*=\E\ip S X$, $B_*=\E\nn{H_L^{1/2}XH_R^{1/2}}_F^2$. Maximizing over one deterministic nonnegative rate gives
+\[
+ \max_{a\ge0}\{aA_*-a^2B_*/2\}=(A_*)_+^2/(2B_*),\qquad
+ a_{\rm opt}=(A_*)_+/B_* \quad(B_*>0). \tag{9a}
+\]
+If $B_*=0$, then $X=0$ almost surely and the gain is zero.
+With $S=\diag(4,1)$, $H_L=\diag(2,1)$, $H_R=I$, twice this gain on a nonzero diagonal ray $(x,y)$ is $(4x+y)_+^2/(2x^2+y^2)$. The inverse-Hessian ray scores 9, polar $25/3$, exact gradient $289/33$ and $(-1,0)$ zero. No accumulator is being modeled.
+
+\lead{Do real batches have this structure?} At each of eight evaluation initializations compute the first query-projection gradient separately for every training image. Let $C$ be its row-major population covariance under uniform sampling of the 3,223 rows. For a batch of size $b$ with replacement the covariance is $C/b$ without injection. Compare $C$ with its trace-matched white model, then with its two partial traces in Kronecker product divided by $\tr C$. Relative Frobenius errors averaged .9824 and .3371. Even allowing unrestricted factors gives error at least .3119 on average: rearrange $C_{ij,kl}$ into rows $(i,k)$ and columns $(j,l)$. Every separable model then has rank one, so removing the leading singular component gives a lower bound. This rejects exact separability for these gradients at initialization, not all possible whiteners.
+
+\sect{APPENDIX C}{Mathematical inputs and data}
+\lead{Reproducibility.} After extraction run
+\texttt{python -B code/check\_evidence.py} with one CPU thread.
+It checks the archived grids, locks, paired outcomes and embedded tables.
+Run \texttt{python -B code/test\_science.py} for the endpoint and
+mutation tests and all 360 frozen pilot pairs. Run
+\texttt{python -B code/sensitivity.py --frozen} for the historical
+arithmetic and \texttt{python -B code/finite\_width.py} for Theorem 4b.
+See \texttt{evidence/versions.json} for environments,
+the frozen and current routines, tolerances and replay commands.
+Clocks are observations, not replay targets.
+
+{\small
+\lead{Additional mathematical inputs.}
+\sref{BV} A. Bloemendal, B. Vir\'ag. Limits of spiked random matrices I.
+arXiv:1011.1877, (1.3), Theorem 1.1.
+\sref{CEHS} G. Cipolloni, L. Erd\H os, J. Henheik, D. Schr\"oder.
+Optimal lower bound on eigenvector overlaps for non-Hermitian random matrices.
+arXiv:2301.03549, (3.22).
+\sref{Lu} D. Lubinsky. On the Bernstein constants of polynomial approximation,
+introduction. We use the classical Jackson bound by a constant times the
+modulus of continuity at $1/d$.
+
+\lead{Sources.} Identifiers refer to the following papers and data.\\[3pt]
+\sref{A} Y. Arjevani, Y. Carmon, J. Duchi, D. Foster, N. Srebro, B. Woodworth. Lower bounds for non-convex stochastic optimization. arXiv:1912.02365.\\
+\sref{TR} S. Tallavarjula, S. A. Rastegar. Analytic invisibility at the Baik--Ben Arous--P\'ech\'e transition: finite-rank Krein structure, exact divergence geometry, and Gaussian fluctuations. Preprint, June 2026. DOI 10.5281/zenodo.20686333, pp.~8--9.\\
+\sref{N} N. Noiry. Spectral measures of spiked random matrices. arXiv:1903.11731 (2019), Prop.~2.\\
+\sref{MP} V. Marchenko, L. Pastur. Distribution of eigenvalues for some sets of random matrices. Math.\ USSR Sbornik 1 (1967).\\
+\sref{BY} Y. Yin, Z. Bai, P. Krishnaiah. On the limit of the largest eigenvalue of the large dimensional sample covariance matrix (1988). Z. Bai, Y. Yin. Limit of the smallest eigenvalue of a large dimensional sample covariance matrix (1993).\\
+\sref{BGN} F. Benaych-Georges, R. Nadakuditi. The singular values and vectors of low rank perturbations of large rectangular random matrices. arXiv:1103.2221.\\
+\sref{BEKYY} A. Bloemendal, L. Erd\H os, A. Knowles, H.-T. Yau, J. Yin. Isotropic local laws for sample covariance and generalized Wigner matrices. arXiv:1308.5729.\\
+\sref{GD} M. Gavish, D. Donoho. Optimal shrinkage of singular values. arXiv:1405.7511.\\
+\sref{BW} R. Bhatia, T. Jain, Y. Lim. On the Bures--Wasserstein distance between positive definite matrices. arXiv:1712.01504.\\
+\sref{AW} I. Loshchilov, F. Hutter. Decoupled weight decay regularization. arXiv:1711.05101.\\
+\sref{SH} V. Gupta, T. Koren, Y. Singer. Shampoo. ICML 2018.
+\sref{SO} N. Vyas et al. SOAP. arXiv:2409.11321.\\
+\sref{OD} E. Alpaydin, C. Kaynak. Optical Recognition of Handwritten Digits. UCI (1998). DOI 10.24432/C50P49. CC BY 4.0. Original train and test tables unchanged.
+}
+\end{document}

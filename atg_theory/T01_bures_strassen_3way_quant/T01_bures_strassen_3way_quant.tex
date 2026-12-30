@@ -1,0 +1,1746 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+\documentclass[11pt,letterpaper]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[width=6.22in,height=9.10in,headheight=14pt]{geometry}
+\usepackage{booktabs,tikz}
+\definecolor{inkblue}{RGB}{16,69,99}
+\definecolor{accent}{RGB}{160,65,26}
+\newcommand{\Sy}{\mathcal S}
+\newcommand{\Pa}{\mathcal B}
+\newtheorem{theorem}{Theorem}
+\newtheorem{solver}{Theorem}
+\renewcommand{\thesolver}{\thetheorem b}
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{proposition}[lemma]{Proposition}
+\newtheorem{corollary}[lemma]{Corollary}
+\theoremstyle{definition}
+\newtheorem{example}[lemma]{Example}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\bw}{\mathrm{BW}}
+\newcommand{\id}{\mathrm{I}}
+\newcommand{\D}{\mathcal D}
+\newcommand{\F}{\mathcal F}
+\newcommand{\M}{\mathcal M}
+\newcommand{\cP}{\mathcal P}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\tp}{^{\mathsf T}}
+\newcommand{\byline}[2]{\par\smallskip
+  \hbox to \linewidth{\hfil\strut #1\hfil}
+  \hbox to \linewidth{\hfil\small\strut #2\hfil}}
+\allowdisplaybreaks[2]
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\begin{document}
+\begin{center}
+{\Large\bfseries All-Orders Orbit Floors for Multi-Mode Matrix Chains:\par
+The Local 1/4 Bures--Riccati Sweep Rate at Depth Three\par
+and a Four-Term Transport Hierarchy with Holonomy\par}
+\byline{Shuang (Yoyo) Wu}{Bank of China}
+\end{center}
+\begin{abstract}
+We minimize the expected squared error of a matrix product under
+internal changes of basis, retaining all mixed terms of independent,
+isotropic layer noise. At rank $r$ and depth $k$, the floor is determined
+by $r+k-1$ positive scalars. We give a globally convergent solver and
+characterize attainment in redundant chains. A single depth-three
+Bures--Riccati sweep can leave over $25\%$ excess. On every minimal
+depth-three chain, however, the sharp asymptotic factors per sweep
+are $1/4$ in metric error and $1/16$ in excess loss. For general depth
+we separate synchronous, joint and pairwise Gaussian bounds on
+orientation loss. The joint bound strictly exceeds the pairwise bound
+exactly when optimal polar maps fail to close around a cycle.
+Applications distinguish finite exponent costs from the directed
+cost of distributing a gain.
+\end{abstract}
+
+\section{Which factorization should be quantized?}
+
+Write $M=ABC$. Replacing the factors by $AG,G^{-1}BH,H^{-1}C$
+leaves $M$ unchanged. An error at the first factor, however, is multiplied
+by $G^{-1}BC$, and simultaneous errors at the first and last factors
+see the entire middle matrix $G^{-1}BH$. A rule based just on the two
+adjacent noiseless products misses this interaction. Even a rule that
+minimizes the \emph{exact} loss at each of the two interfaces may have
+to revisit the first one.
+
+The example $A=Q$, $B=K\tp$, $C=V$ concerns linear attention before
+any normalization. The second change of basis can mix token positions.
+We assume that the chain may be compiled as a whole; cached keys,
+causal masks and a softmax can prohibit precisely this operation. No
+such equivalence is asserted for a nonlinear attention head. The
+results also apply to a fixed sequence of compatible matrix slices.
+They do not cover an arbitrary hypergraph of shared Tucker cores.
+
+\paragraph{Main results.}
+Theorems~\ref{th:floor} and~\ref{th:solver} reduce the orbit problem
+\eqref{eq:risk} to scalar loads and quantify the benefit of repeated
+balancing. In Section~\ref{sec:flags}, Proposition~\ref{pr:flags}
+separates radial and orientation errors, and Proposition~\ref{pr:small}
+identifies when a first-order solution loses at cubic order for three
+factors. Section~\ref{sec:sweep} contrasts the failure of one sweep
+(Proposition~\ref{pr:sweep}) with the sharp depth-three rate.
+
+\paragraph{From a matrix floor to a coding cost.}
+Section~\ref{sec:place} gives the common-index rate for a delivery
+budget. At that rate, Theorem~\ref{th:rd} in Section~\ref{sec:rd} converts each
+block's template risk $f_j$ into distortion for Gaussian gains.
+With unrestricted gauges, $f_j=\F_j$ from \eqref{eq:floor}.
+With fixed directions and dyadic scales, Section~\ref{sec:block}
+instead gives $f_j=D_{*,j}$: exponent totals fix the variance product,
+so the same floor bounds this storage risk from below. Storage is
+charged once, delivery per use. The finite-rail example asks when
+local shifts alone force communication. None of these noise laws
+models all rounding rules: three scalar ones on a unit grid multiply exactly.
+
+\subsection{Context and scope of the comparison}
+
+SmoothQuant \cite{xiao} redistributes channel scale, QuaRot \cite{qua}
+uses orthogonal changes including randomized Hadamard transforms, and
+SpinQuant \cite{spin} learns rotations. FlatQuant \cite{flat} optimizes
+more general affine transformations. These methods address effects
+including outliers and range selection. In a much closer two-factor
+comparison, Sao et al.\ \cite[Theorem 3.3]{sao} give an exact product-error identity
+for variance fields and optimize bounded diagonal contraction gauges,
+including sharing choices. We specialize the error law and enlarge
+both the chain and the gauge group. Our invariance for rotations
+at fixed variance says nothing against rotations that change the
+variance. The dither realization is classical \cite{gray}.
+
+The two-matrix trace variational principle, the positive Riccati
+solution and the Gaussian distance are standard \cite[Theorem 2]{bjl}. We use
+the distinction between the Cartan (Karcher) mean \cite{lim} and
+the Wasserstein barycenter \cite{agueh,bjl}. More broadly, minimizing a
+norm in a gauge orbit and allowing a limiting representative are ideas
+from invariant theory; see, for instance, the minimal canonical form
+of Acuaviva et al.\ \cite{acu}. Our objective is a sum of products
+of segment norms, not the sum of squared norms of the original factors.
+The first-order noise coefficient is also related to the Hessian-trace
+objective for exact fits in deep matrix factorization \cite{gat}:
+for squared loss the trace at a zero residual sums squared Jacobian
+entries, up to normalization. Higher-order noise terms need not vanish.
+We give an elementary orbit argument for this objective.
+
+Strassen's restriction theory \cite{str}, as developed and explained by
+Zuiddam and by Wigderson--Zuiddam \cite{zuid,wz}, concerns local linear
+maps. For placed labels we use only the planar wire normalization:
+the flat of \cite{alp} sets $d_F$ equal to distance, and the width
+$\Delta(S)$ in \cite{atg} is half the hull perimeter. See Eto's
+source crosswalk \cite[Definition 3.1, Appendix F.3 and Table 9]{eto}.
+With natural logs the shared diagonal value is $w(S)\log q$;
+we divide by $\log 2$ for bits. Even the weaker preflat axioms give
+this value; the sum law supplies extra spectral structure
+\cite[Definition 2.11, Example 2.12 and Theorems 3.4--3.5]{eto}.
+The cut construction and diagonal law are background. We use no
+arithmetic comparison. The star price in Section~\ref{sec:place}
+is likewise known \cite{yin}; we study a cap on a separate broadcast
+primitive. The Gaussian allocation uses reverse water filling \cite{cover}.
+
+\section{All orders of error and the variational floor}
+
+Let $k\ge2$, $d_i\ge1$, and $A_i:\R^{d_i}\to\R^{d_{i-1}}$ for
+$1\le i\le k$. Matrices are real. Put $M=A_1\cdots A_k$ and take
+\[
+ B_i=G_{i-1}^{-1}A_iG_i,\qquad G_i\in\GL(d_i),\qquad
+ G_0=I_{d_0},\quad G_k=I_{d_k}.
+\]
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,>=stealth,font=\small]
+\foreach \i in {0,1,2,3}{
+  \node[draw=inkblue,circle,minimum size=8mm,inner sep=1pt] (d\i)
+    at (4*\i,0) {$d_{\i}$};}
+\foreach \i in {1,2}{
+  \draw[accent,thick,->] (4*\i,-.48)--(4*\i,-1.13)
+       node[below,black] {$G_{\i}G_{\i}^{\mathsf T}$};}
+\draw[thick,<-] (d0)--node[above] {$A_1G_1$} node[below,inkblue] {$+N_1$} (d1);
+\draw[thick,<-] (d1)--node[above] {$G_1^{-1}A_2G_2$} node[below,inkblue] {$+N_2$} (d2);
+\draw[thick,<-] (d2)--node[above] {$G_2^{-1}A_3$} node[below,inkblue] {$+N_3$} (d3);
+\draw[accent,->] (4.9,-1.36)--node[above] {sweep} (7.1,-1.36);
+\end{tikzpicture}
+\caption{Maps act right to left. Clean gauges cancel at both cuts;
+the term with errors at layers 1 and 3 still sees the middle gauge.}
+\end{figure}
+
+The errors $N_i$ are independent across factors, centered, and have
+entry covariance $v_i I$ after vectorization, $v_i>0$. Independence
+within a factor is unnecessary. The $v_i$ do not depend on the gauge.
+One realization is independent uniform subtractive dither on an
+unbounded nearest-neighbor grid of step $\sqrt{12v_i}$: adding a
+uniform cell displacement makes the fractional part uniform modulo
+one, and subtracting the displacement leaves centered uniform error.
+All expectations condition on the clean matrices.
+
+Write $s=\norm{M}_F^2$, $V_*=\prod_i v_i$, and
+\begin{equation}\label{eq:risk}
+ \D(B)=\E\norm{\prod_{i=1}^k(B_i+N_i)-M}_F^2,\qquad
+ \F=\inf_{G_1,\ldots,G_{k-1}}\D(B).
+\end{equation}
+Products involving matrices keep their displayed order. For
+$0\le i\le j\le k$, set $B_{i:j}=B_{i+1}\cdots B_j$ and
+$B_{i:i}=I_{d_i}$. For a nonempty error set
+$S=\{p_1<\cdots<p_l\}$, let $p_0=0,p_{l+1}=k+1$. Then
+\begin{equation}\label{eq:segments}
+ \D(B)=\sum_{\varnothing\ne S\subseteq[k]}v_S
+       \prod_{a=0}^{l}\norm{B_{p_a:p_{a+1}-1}}_F^2,\qquad
+ v_S=\prod_{i\in S}v_i .
+\end{equation}
+Indeed, different sets have a factor appearing as noise just once in
+their cross term. For a common set, iteratively use
+$\E N_i\tp T N_i=v_i\tr(T)I$ for independent $T$.
+In particular, the term in which every factor is perturbed is
+$V_*\prod_{i=0}^k d_i$. Empty gaps remember their \emph{ambient}
+dimensions even when the product has rank one.
+
+For computation it suffices to propagate the two second moments
+\begin{align}
+ L_0&=I,& L_i&=B_i\tp L_{i-1}B_i+v_i\tr(L_{i-1})I,\label{eq:L}\\
+ R_k&=I,& R_{i-1}&=B_i R_i B_i\tp+v_i\tr(R_i)I.\label{eq:R}
+\end{align}
+At every cut $\D+s=\tr(L_i R_i)$, by independence. These identities
+also follow by expanding the empty-set term in \eqref{eq:segments}.
+
+\subsection{A scalar system for the entire chain}
+
+Take a thin singular value decomposition $M=U\Sigma W\tp$, with
+$\sigma_1\ge\cdots\ge\sigma_r>0$. The index $a$ below ranges from
+$1$ to $r$, and $i$ ranges over internal cuts unless otherwise indicated.
+Introduce positive variables $c_a,w_i,t_{ia}$ through
+\begin{align}
+ t_{ia}(1+t_{ia})&=w_i c_a,&
+ w_i&=d_i+\sum_a t_{ia},\label{eq:loads}\\
+ H&=d_0d_k V_*\prod_{i=1}^{k-1}w_i,&
+ \sigma_a^2&=H c_a\prod_{i=1}^{k-1}\frac{t_{ia}}{1+t_{ia}} .
+ \label{eq:flux}
+\end{align}
+Only $r+k-1$ unknowns need be retained: $t_{ia}$ is the positive
+quadratic root. Define gains $b_{ia}>0$ by
+\begin{align}
+ b_{1a}^2&=v_1d_0t_{1a},& b_{ka}^2&=v_kd_kt_{k-1,a},\nonumber\\
+ b_{ia}^2&=v_i w_{i-1}\frac{t_{ia}}{1+t_{i-1,a}}
+                 &&(1<i<k).\label{eq:gains}
+\end{align}
+
+\begin{theorem}[All-order chain floor]\label{th:floor}
+Equations \eqref{eq:loads}--\eqref{eq:flux} have exactly one positive
+solution. With empty lists when $r=0$,
+\begin{equation}\label{eq:floor}
+ \boxed{\displaystyle \F=H\Big(1+\sum_a c_a\Big)-s.}
+\end{equation}
+The infimum is attained in the prescribed orbit exactly when
+$\rank A_i=r$ for every $i$. The minimizing tuples then are precisely
+\begin{equation}\label{eq:frames}
+ B_i=U_{i-1}\diag(b_{ia})U_i\tp,\qquad U_0=U,\quad U_k=W,
+ \qquad U_i\tp U_i=I_r.
+\end{equation}
+For $r=0$ this means the zero tuple. For arbitrary representatives,
+attainment of the value is equivalently the simultaneous balance
+\begin{equation}\label{eq:balance}
+ \frac{L_i}{v_i\tr L_{i-1}}=\frac{R_i}{v_{i+1}\tr R_{i+1}}
+ \qquad(1\le i<k).
+\end{equation}
+Along a product affine-invariant metric geodesic the loss is strictly
+convex unless the lifted one-parameter action fixes every factor.
+On the minimal chain ($d_i=r$ internally) every nonconstant metric
+geodesic is strict.
+\end{theorem}
+
+In particular, the distribution of absolute variance over the layers
+disappears from the value once $V_*$ is fixed. One can see this directly:
+if $\widetilde v_i=\alpha_i^2v_i$ with $\prod_i\alpha_i=1$ and
+$\alpha_i>0$, multiplying each $B_i$ by $\alpha_i$ is an allowed
+scalar gauge. Each summand in \eqref{eq:segments} is unchanged under
+the simultaneous transformation. This invariance does not permit
+arbitrary changes of precision at fixed range.
+
+\subsection{Convexity and the local transport equation}\label{sec:local}
+
+Only the metrics $G_iG_i\tp$ matter, since right orthogonal changes
+leave every segment norm unchanged. From any representative $B$ a
+geodesic lift changes $B_i$ to
+$e^{-uK_{i-1}/2}B_i e^{uK_i/2}$, with symmetric $K_i$ and
+$K_0=K_k=0$. Indeed the corresponding metric is $G_i e^{uK_i}G_i\tp$.
+In eigenbases at the ends of each gap, its squared norm is a sum of
+terms $|b|^2 e^{u(\lambda_{\rm right}-\lambda_{\rm left})}$.
+Products preserve nonnegativity of the coefficients. For each
+single clean factor there is a term with all other factors noisy,
+of strictly positive prefactor. Thus the second derivative vanishes
+even at one point only if
+\[
+ K_{i-1}B_i=B_i K_i\quad\text{for every }i.
+\]
+These equations fix the lifted tuple. They force all $K_i=0$ when
+the prefixes have full column rank, by multiplying them through the
+prefixes. This proves the claimed strictness, including the exception.
+
+At cut $i$ apply a further change $G$ with $X=GG\tp$, keeping all
+other gauges fixed. Up to constants the loss becomes
+\begin{align}
+ &\tr(P_i X+Q_i X^{-1}),\nonumber\\
+ P_i&=v_{i+1}\tr(R_{i+1}) B_i\tp L_{i-1}B_i,\qquad
+ Q_i=v_i\tr(L_{i-1}) B_{i+1}R_{i+1}B_{i+1}\tp .\label{eq:local}
+\end{align}
+The product of the two clean parts cancels $G$ by congruence.
+Stationarity at $I$ is $P_i=Q_i$, precisely \eqref{eq:balance}
+after adding the same scalar identity on both sides. Any tuple of
+metrics can be reached from the present one by a single product
+geodesic. Thus simultaneous stationarity is sufficient as well as
+necessary, also without strictness.
+
+For positive definite $P=P_i,Q=Q_i$ the coordinate minimum is
+$2f(P,Q)$, where $f(P,Q)=\tr\big[(P^{1/2}QP^{1/2})^{1/2}\big]$ denotes the
+trace of the positive square root. Indeed $XPX=Q$ gives
+\begin{equation}\label{eq:karcher}
+ X=P^{-1/2}(P^{1/2}QP^{1/2})^{1/2}P^{-1/2}=P^{-1}\# Q .
+\end{equation}
+The conditional drop is
+$d_{\bw}^2(P,Q)=\tr(P+Q)-2f(P,Q)$ \cite{bjl}. Equivalently,
+$X$ solves the two-input Karcher equation
+\[
+ \log(X^{-1/2}P^{-1}X^{-1/2})+
+ \log(X^{-1/2}QX^{-1/2})=0
+\]
+because the two arguments are inverses. These are \emph{coupled}
+midpoints, not one Karcher mean of the raw factor Grams.
+For semidefinite inputs the infimum follows by applying the formula
+to $P+\epsilon I,Q+\epsilon I$ and taking decreasing limits
+(test each fixed $X$ for the reverse inequality). A finite minimizing
+$X$ must and need only solve $XPX=Q$.
+
+\subsection{Removing the part invisible to the product}\label{sec:remove}
+
+We prove that every redundant direction can be suppressed
+simultaneously in all the nonempty gaps, without changing an empty
+gap's dimension. At any representative let
+\[
+ \mathcal U_i=\operatorname{im}(B_{i:k}W),\qquad
+ \mathcal U_0=\operatorname{im}U,\quad \mathcal U_k=\operatorname{im}W.
+\]
+These spaces have dimension $r$, since $MW=U\Sigma$, and each clean
+map restricts to an isomorphism between consecutive spaces.
+In orthonormal frames for them retain just these restrictions,
+setting all other blocks to zero. Each nonempty clean segment is
+then the restriction of the original segment extended by zero,
+so its norm cannot increase. This is a comparison, not necessarily a
+legal gauge. If any $B_i$ has rank greater than $r$, its own norm
+strictly decreases. Its isolated term in \eqref{eq:segments} makes
+the comparison strict. If all ranks are $r$, equality still requires
+each factor to vanish on the orthogonal complement of its input
+space, by the same isolated terms.
+
+To see that this lower comparison is sharp in the orbit closure,
+use the complementary spaces
+$\mathcal Z_i=\ker(U\tp B_{0:i})$. At the endpoints these are the
+orthogonal complements of the specified singular spaces. They are
+complements at every cut since the pairing on $B_{i:k}W$ is
+$\Sigma$, and they map into each other. Choose bases in these
+two summands, using the original orthogonal frames at the outside
+ends as coordinates only. We obtain a direct sum of an invertible
+$r$-chain and a residual chain with zero product. The active chain
+can be changed to any invertible factorization of $\Sigma$ by
+matching its successive prefixes. These basis choices are realizable
+with internal gauges alone: the bases at the two external spaces are
+fixed throughout.
+
+Here is an explicit degeneration on the residual chain. At node
+$i$ split off the kernel of the residual prefix from $i$ to $0$.
+Give the kernel the gauge multiplier $\epsilon^{i-k}$ and a chosen
+complement $\epsilon^i$. The kernel at $0$ is zero and the kernel at
+$k$ is the entire residual space, so the external gauges are identities.
+A kernel maps into a kernel. Each potentially nonzero block therefore
+acquires a factor $\epsilon$ or $\epsilon^{k+1}$, since each power is the input exponent minus the output exponent. All residual arrows tend
+to zero. If every original rank is $r$, they were zero already.
+This also proves the assertion for $M=0$, with no active calculation
+needed. In particular, $\F=V_*\prod_i d_i$ then, and a nonzero
+factor prevents attainment.
+
+\subsection{Proof of the scalar formula}
+
+Work in the active block with zero extensions, retaining all ambient
+dimensions in the moment recursions. Require first that the factors
+be diagonal there, with positive entries and product $\Sigma$. Use
+unconstrained variables
+\[
+ z_{ia}=\log\Big(\prod_{\ell\le i}b_{\ell a}^2\Big),\qquad
+ z_{0a}=0,\quad z_{ka}=\log\sigma_a^2 .
+\]
+Here and below $\log$ without a base is natural. Every nonempty gap
+$i:j$ contributes $\sum_a e^{z_{ja}-z_{ia}}$. Consequently the
+diagonal loss is a finite sum
+\begin{equation}\label{eq:exp}
+ f_0(z)=\sum_\nu q_\nu e^{\ip{\alpha_\nu}{z}},\qquad q_\nu>0,
+\end{equation}
+where the fixed endpoints are absorbed into $q_\nu$. For every
+internal coordinate both $e^{z_{ia}}$ and $e^{-z_{ia}}$ occur with
+positive coefficients: isolate the prefix and suffix by perturbing
+all other positions. Thus the Hessian is positive definite and
+sublevels are compact. There is exactly one critical point.
+
+At this point diagonal stationarity gives \eqref{eq:balance} on the
+active block. The off-diagonal conditions vanish because both moments
+are diagonal. The inactive diagonal entries in the two normalized
+moments are all one. Hence stationarity holds for arbitrary internal
+basis changes, proving global optimality by geodesic convexity. To
+see uniqueness up to the frames in \eqref{eq:frames}, any two active
+factorizations are related by internal invertible gauges. If both
+minimize, the connecting geodesic is constant in value, hence its
+generators on the active spaces vanish by injectivity of the prefixes.
+In active frames $V_i$ the remaining changes are orthogonal:
+the blocks have the form $O_{i-1}\tp\diag(b_{ia})O_i$ with identity
+end rotations. Equality in compression forces zero extensions;
+take $U_i=V_iO_i\tp$.
+Conversely, for ranks all $r$, the residual arrows vanish in the
+split bases of Section~\ref{sec:remove}. Match the active prefixes and extend each
+requested frame to an orthogonal basis. This realizes every tuple
+in \eqref{eq:frames} in the original orbit.
+
+We now solve the stationary equations without enumerating the terms
+of \eqref{eq:exp}. At cut $i$ denote the common active diagonal of
+\eqref{eq:balance} by $1+t_{ia}$. Taking traces gives
+\begin{equation}\label{eq:trace}
+ \tr L_i=v_i w_i\tr L_{i-1},\qquad
+ \tr R_i=v_{i+1}w_i\tr R_{i+1},\qquad w_i=d_i+\sum_a t_{ia}.
+\end{equation}
+The clean parts of the two recursions give the outside formulas
+in \eqref{eq:gains}. At an interior layer they give
+\[
+ \frac{b_{ia}^2}{v_i}
+ =\frac{w_{i-1}t_{ia}}{1+t_{i-1,a}}
+ =\frac{w_it_{i-1,a}}{1+t_{ia}} .
+\]
+Thus $t_{ia}(1+t_{ia})/w_i$ is independent of $i$; call it $c_a$.
+Multiplying the gains along mode $a$, using the last cut to
+replace $t_{k-1,a}$ by $w_{k-1}c_a/(1+t_{k-1,a})$, gives
+\eqref{eq:flux}. Finally
+\[
+ \tr(L_{k-1}R_{k-1})
+ =\frac{H}{w_{k-1}}\left(d_{k-1}
+      +\sum_a(2t_{k-1,a}+t_{k-1,a}^2)\right)
+ =H(1+\sum_a c_a).
+\]
+Conversely any positive solution defines the product by
+\eqref{eq:gains} and \eqref{eq:flux}, and substitution from both
+ends recovers \eqref{eq:balance}. It gives the unique critical $z$,
+from which the moments recover all the loads. This proves existence
+and uniqueness, and completes the proof of Theorem~\ref{th:floor}.
+\hfill$\square$
+
+\paragraph{Checks on the formula.}
+For $k=2$, $\sigma_a=\sqrt{d_0d_2V_*}\,t_{1a}$, so
+\[
+ \F=2\sqrt{d_0d_2V_*}\sum_a\sigma_a+d_0d_1d_2V_* .
+\]
+Only here does the entire signal-dependent part reduce to this
+two-factor trace formula. At greater depth the common $w_i$ couple
+the modes. For example, with three factors and $d_1=d_2=d$,
+$w_1=w_2=w$ since the same positive-root equation
+$w=d+\sum_a(\sqrt{1+4wc_a}-1)/2$ has just one positive solution
+(by concavity, positive intercept and sublinear growth of the right
+side). Then
+$\sigma_a^2=d_0d_3V_* w t_a^3/(1+t_a)$, with $w=d+\sum_a t_a$.
+At fixed signal, differentiation of the optimum gives
+\begin{equation}\label{eq:sensitivity}
+ \frac{\partial\F}{\partial\log v_i}
+ =v_i\tr L_{i-1}\tr R_i=H .
+\end{equation}
+Indeed \eqref{eq:exp} has a nonsingular Hessian, so the minimizing
+$z$ varies smoothly at positive variances, and its derivative drops
+out by stationarity. The first equality follows by conditioning at
+layer $i$ and the second by \eqref{eq:trace}. By zero extension,
+\eqref{eq:sensitivity} holds even for an unattained infimum.
+For $r=0$ it follows directly from $\F=V_*\prod_i d_i$.
+
+\subsection{A constructive solver and a sharp sweep rate}
+
+\begin{solver}[Scalar inversion and cyclic Bures--Riccati sweeps]\label{th:solver}
+For a nonempty positive signal list and positive variances, cyclic exact
+block minimization of \eqref{eq:exp} converges globally to the solution
+of \eqref{eq:loads}--\eqref{eq:flux}, with a data-dependent geometric
+objective bound. After reduction, one ordered left-to-right or
+right-to-left pass costs $O(kr)$ in scalar arithmetic.
+
+For $k=3$, $d_1=d_2=r>0$, cyclic exact \emph{matrix} updates
+converge from any positive metrics. For either fixed order let $e_n$
+be product affine-invariant distance to the optimum and $E_n=\D_n-\F$
+after $n$ complete sweeps. Unless convergence is finite,
+\[
+ \lim_{n\to\infty} e_{n+1}/e_n\le 1/4,\qquad
+ \lim_{n\to\infty} E_{n+1}/E_n\le 1/16 .
+\]
+Both bounds are attained as limits on every such chain. Only the
+factors, not the transient or entry radius, are universal.
+\end{solver}
+
+\begin{proof}[Proof of scalar inversion]
+Start with any finite $z$ (for instance zero). Keep diagonal messages
+\eqref{eq:L}--\eqref{eq:R} as $r$ entries and an ambient trace.
+For a forward pass precompute suffixes backwards. Then advance the
+prefix message after each update. At cut $i$ form the active diagonals
+$P_a,Q_a$ in \eqref{eq:local} from the current gains
+$b_{ja}=\exp((z_{ja}-z_{j-1,a})/2)$. Perform
+\[
+ z_{ia}\ \leftarrow\ z_{ia}+\tfrac12\log(Q_a/P_a)\quad(1\le a\le r).
+\]
+Indeed the variable terms in an increment $h$ are
+$\sum_a(P_a e^{h_a}+Q_a e^{-h_a})$. The required suffix starts
+after $i+1$ and is still current. Reverse the roles of prefix and
+suffix for a backward pass. Each message costs $O(r)$; this cache
+bound covers neither arbitrary permutations nor bit complexity. Recover
+$t$ from the normalized left diagonals minus one, then $w,c$ by
+\eqref{eq:loads}; these are continuous at the unique minimizer.
+For an empty list just return $w_i=d_i$.
+
+The convergence bound holds in any cyclic order. Put $m=k-1$, let $F_s$ be
+the initial value, and take $L_s=2m F_s$. Each exponent in
+\eqref{eq:exp} has at most one signed entry per cut, so
+$\nabla^2 f_0\preceq L_s I$ on the convex starting sublevel.
+If $p_j^\pm$ are the isolated positive coefficients of
+$e^{\pm z_j}$ there is also a global lower Hessian bound
+$\mu I$ with $\mu=2\min_j\sqrt{p_j^+p_j^-}>0$.
+A pass with increments $h_i$ drops at least
+$\mu\sum_i\norm{h_i}^2/2$ by block stationarity. Each final block
+gradient has norm at most $L_s(\sum_i\norm{h_i}^2)^{1/2}$ by
+comparison with its last update (disjoint blocks). Strong convexity
+bounds the final excess by $\norm{\nabla f_0}^2/(2\mu)$.
+Thus one pass multiplies excess by at most
+$mL_s^2/(\mu^2+mL_s^2)<1$ and the gradient supplies a stopping test.
+This proves convergence also in $z$. The matrix assertion is proved
+in Section~\ref{sec:sweep}.
+\end{proof}
+
+\section{A four-term hierarchy and cycle holonomy}\label{sec:flags}
+
+The local Karcher equations do not explain how different cuts can
+share a singular basis. We give a second test, in which a Gaussian
+coupling measures the penalty for misorientation. It applies on
+the compressed active chain, with $r>0$. Let $F_i$ be the invertible
+$r$-by-$r$ prefix in active coordinates at the input and in the $U$
+frame at the output. The final input frame is $W$, so $F_0=I$, $F_k=\Sigma$. Put
+\[
+ C_i=F_iF_i\tp,\qquad
+ h_{i1}\ge\cdots\ge h_{ir}>0
+       \quad\text{the eigenvalues of } C_i^{1/2}.
+\]
+Right orthogonal gauge choices do not affect $C_i$. The squared
+norm of the gap $i:j$, $i<j$, is
+$\tr(C_i^{-1}C_j)$. Let $z_{ia}=2\log h_{ia}$. For the same
+spectra the aligned cost is $f_0(z)$ in \eqref{eq:exp}.
+
+For $1\le i<j\le k$ define the weight of an isolated gap and a
+scale correction by
+\[
+ \omega_{ij}=\Big(\prod_{\ell\le i\ {\rm or}\ \ell>j}v_\ell\Big)
+        \Big(\prod_{u=0}^{i-1}d_u\Big)\Big(\prod_{u=j+1}^k d_u\Big),
+ \qquad \gamma_{ij}=2\omega_{ij}\frac{h_{jr}}{h_{i1}^3}.
+\]
+Variance indices in this expression run from $1$ to $k$. Take
+the infimum over joint laws of centered Gaussian marginals
+$Z_i\sim\mathcal N(0,C_i)$, not necessarily jointly Gaussian:
+\begin{equation}\label{eq:mm}
+ \M(C)=\inf\sum_{1\le i<j\le k}\gamma_{ij}
+ \left(\E\norm{Z_i-Z_j}^2-\sum_a(h_{ia}-h_{ja})^2\right).
+\end{equation}
+The reference is the least pair cost if the eigenvectors could
+also be chosen. It is usually smaller than the actual Bures cost.
+No metric property for $\M$ is assumed.
+
+Write $H_i=C_i^{1/2}$. Define $\Sy$ and $\Pa$ by replacing
+the expected pair cost in \eqref{eq:mm} by $\norm{H_i-H_j}_F^2$
+and $d_{\bw}^2(C_i,C_j)$ respectively, keeping the same subtractions
+and weights. The first uses one common standard Gaussian; the second
+optimizes each edge separately. Write $K_{ij}$ for the orthogonal
+polar factor of $H_iH_j$, so $K_{ji}=K_{ij}\tp$.
+
+\begin{proposition}[Four-term orientation hierarchy]
+\label{pr:flags}
+For the zero-extended active chain, and also for the original tuple
+using compressed data on the right,
+\begin{equation}\label{eq:stability}
+ \boxed{\D(B)-f_0(z)\ \ge\ \Sy(C)\ \ge\ \M(C)\ \ge\ \Pa(C)\ \ge\ 0.}
+\end{equation}
+The joint bound exceeds the pairwise bound strictly iff
+$K_{ij}K_{jl}\ne K_{il}$ on some triangle. All three transport
+deficits vanish together, exactly for jointly ordered simultaneous
+diagonalization. On the compressed chain the remaining radial cost is
+\[
+ f_0(z)-\F=\sum_\nu m_\nu(e^{u_\nu}-1-u_\nu),\qquad
+ m_\nu=q_\nu e^{\ip{\alpha_\nu}{z^*}},\quad
+ u_\nu=\ip{\alpha_\nu}{z-z^*},
+\]
+where $z^*$ minimizes \eqref{eq:exp}. Thus optimality there is equivalent to $z=z^*$ and $\Pa=0$.
+\end{proposition}
+
+\begin{proof}
+For each pair write $x_a=h_{ia},y_a=h_{ja}$, and let $T$ be the
+entrywise square of the relative orthogonal eigenbasis matrix.
+It is doubly stochastic. For decreasing lists $a,b$ put
+$J(a,b)=a\tp(I-T)b$. Decomposing the lists into constants and
+successive differences gives
+\[
+ J(a,b)=\sum_{p,q<r}(a_p-a_{p+1})(b_q-b_{q+1})
+ \left(\min(p,q)-\sum_{l\le p,\,n\le q}T_{ln}\right)\ge0 .
+\]
+In particular the segment excess over the aligned value obeys
+\begin{align*}
+ \tr(C_i^{-1}C_j)-\sum_a y_a^2/x_a^2
+ &= J(-x^{-2},y^2)\\
+ &\ge (4y_r/x_1^3) J(x,y).
+\end{align*}
+The last step follows from the minimum slopes of $-x^{-2}$ and
+$y^2$ on the respective ranges. Every segment excess is nonnegative,
+including those starting at zero, so the product terms in
+\eqref{eq:segments} can only increase. Retain just the distinct
+terms with all positions outside one $i:j$ noisy, giving the
+weights $\omega_{ij}$. The synchronous coupling $Z_i=C_i^{1/2}Z$
+for one standard $Z$ has pair excess $2J(x,y)$. This proves
+$\D-f_0(z)\ge\Sy\ge\M$. Retaining
+$\sum_{i<j}\omega_{ij}J(-x^{-2},y^2)$ is sharper: the minimum
+slope for the first list can be only
+$\kappa(H_i)^{-3}=\kappa(C_i)^{-3/2}$ times its maximum, with
+$\kappa$ the spectral condition number.
+
+For clarity, the infimum in \eqref{eq:mm} is attained: optimize the
+linear cost over positive semidefinite joint covariances with fixed
+diagonal blocks, a compact set realized by Gaussian vectors. Each
+cross block has the form $C_i^{1/2}K C_j^{1/2}$ with $K$ contractive,
+by the Schur complement. Maximizing its trace gives the nuclear norm
+of $C_j^{1/2}C_i^{1/2}$ by polar decomposition, attained for an
+orthogonal $K$. This is $f(C_i,C_j)$, at most $\sum_a x_a y_a$.
+To see the equality condition explicitly, write the optimal trace
+as $\sum_{ab}x_a y_b U_{ab}V_{ab}$ with $U$ the relative eigenbasis
+and $V$ another orthogonal matrix. Bound each product by
+$(U_{ab}^2+V_{ab}^2)/2$ and apply $J\ge0$ twice. Equality forces
+$U=V$ and $J(x,y)=0$ for $T_{ab}=U_{ab}^2$.
+
+Since the product of roots is invertible, the optimal contraction
+is unique: in singular coordinates equality forces every diagonal
+entry to be one. It is $K_{ij}$ by trace duality. For whitened
+variables $Y_i=H_i^{-1}Z_i$ an orthogonal cross moment
+$\E Y_iY_j\tp=K_{ij}$ forces $Y_i=K_{ij}Y_j$ almost surely by
+zero squared error. Thus $\M\ge\Pa\ge0$, and equality in the
+first step requires all triangles to close, since every edge has
+positive weight. Conversely, with $K_{ii}=I$, closure gives
+$K_{ij}=K_{i1}K_{j1}\tp$. Take $Y_i=K_{i1}Y$ for one standard
+Gaussian $Y$. Compactness makes the inequality strict if closure
+fails. This is a compatibility constraint invisible to pair costs.
+
+For each pair of strict drops $p,q$, vanishing of the corresponding
+bracket in $J$ means the smaller leading eigenspace lies in the
+larger: the squared overlaps sum to the dimension of the smaller.
+Thus all strict spectral flags across all matrices are nested.
+An orthonormal basis adapted to the resulting flag orders all of
+them. Conversely, in such a basis synchronous coupling attains the
+spectral reference simultaneously. This proves the common zero criterion, including ties.
+
+Finally $\sum_\nu m_\nu\alpha_\nu=0$. Subtracting the value at
+$z^*$ in \eqref{eq:exp} gives exactly the stated radial sum. It vanishes only at $z^*$ by strict convexity.
+If the flags align as well, every segment attains its aligned value,
+so the conditions are sufficient.
+\end{proof}
+
+The labels of $z^*$ really do respect the sorted order. For fixed
+loads the right side of \eqref{eq:flux} increases strictly with $c_a$.
+Each $t_{ia}$ increases with logarithmic derivative
+$(1+t_{ia})/(1+2t_{ia})>1/2$ in $c_a$; the logarithmic derivative
+of $1+t_{ia}$ is less than $1/2$. Hence each gain in
+\eqref{eq:gains} increases with $c_a$. Tied singular values produce
+identical gains. This explains why a single choice of endpoint SVD
+suffices in \eqref{eq:frames}.
+
+\paragraph{Sharp coefficient and strict examples.}
+Take roots $\diag(1,h),\diag(h,1)$, $h>1$.
+They commute, so synchronous transport is optimal. Divided by
+$\omega_{12}$ the orientation loss is $(h-h^{-1})^2$ and the
+penalty is $4(h-1)^2/h^3$. The ratio $h(h+1)^2/4$ tends to one
+and equals $4080501/4000000$ at $h=1.01$. No uniform increase
+in the coefficient is possible.
+
+For three factors of width two take unit variances and roots
+$A=\diag(4,1)$, $B=O\diag(3,2)O\tp$, $I$, where $O$ is the
+rotation with first column $(3,4)\tp/5$. Use the roots as prefixes,
+so the factors are $A,A^{-1}B,B^{-1}$. Both polar maps to $I$ are
+identity, whereas $AB$ is nonsymmetric. The orientation loss is $12$.
+Rotating only the first whitened variable through angle
+$2\arctan(-1/20)$ gives, by direct traces,
+\[
+ 0<7-\sqrt{37}=\Pa<\M\le36949/40100<24/25=\Sy .
+\]
+More generally any two noncommuting roots with identity third
+root give both strict steps: the first rotation has a direction
+of strict first-order improvement, since the skew part of $AB$
+is nonzero and the edge to $I$ has zero first variation.
+Noncommutation alone on an arbitrary graph need not imply holonomy.
+
+\paragraph{Three vertices and barycenters.}
+Both three-node transport examples reduce to quadratic Wasserstein
+barycenters \cite{agueh,bjl}. Extend the weights
+symmetrically. For distinct $i,j,l$ put
+$a_i=\sqrt{\gamma_{ij}\gamma_{il}/\gamma_{jl}}$,
+$A=\sum_i a_i$ and $\bar Z=\sum_i a_i Z_i/A$. Then
+$\gamma_{ij}=a_i a_j$ and, before the fixed spectral subtraction in
+\eqref{eq:mm},
+\[
+ \sum_{i<j}\gamma_{ij}\E\norm{Z_i-Z_j}^2
+ = A\sum_i a_i\E\norm{Z_i-\bar Z}^2 .
+\]
+The law of $\bar Z$ gives a candidate center, so the infimum is at
+least $A\inf_\nu\sum_i a_i W_2^2(\mathcal N(0,C_i),\nu)$.
+Conversely, glue optimal couplings through a common draw from
+any center law $\nu$ of finite second moment; replacing that draw by
+the pointwise minimizer $\bar Z$ can only lower the cost. This proves
+equality. Factorization can fail at depth four: for identity factors
+of size two with unit variances,
+$\gamma_{12}\gamma_{34}=16^2\ne8^2=\gamma_{13}\gamma_{24}$.
+The chain supplies the sharp isolated-gap coefficient and the
+polar compatibility test in \eqref{eq:stability}; the joint SDP
+can improve on the pairwise bound, never on the synchronous one.
+
+\paragraph{Auditing the joint value.}
+Set $W_{ij}=\gamma_{ij}H_iH_j$ for $i<j$, complete by transpose
+with zero diagonal, and put $c=2\sum_{i<j}\gamma_{ij} h_i\tp h_j$.
+In whitened coordinates
+\[
+ \M=c-\max_{K\succeq0,\ K_{ii}=I}\tr(WK),\qquad
+ c-\sum_i\tr Y_i\le\M\le c-\tr(R\tp W R)
+\]
+whenever $\diag(Y_i)-W\succeq0$ and the stacked blocks of $R$
+satisfy $R_iR_i\tp=I$. These follow by taking traces against
+feasible covariances and using $RR\tp$ as a trial covariance.
+The verifier rounds rotation half-angle tangents to rationals
+and tries $Y_i=\operatorname{sym}((WR)_iR_i\tp)+10^{-12}I$
+(symmetric part plus a shift). It tests all leading minors of the
+dual slack exactly, independently of how angles were suggested.
+The bounds differ by $6\cdot10^{-12}$ and give
+$0.92058429469<\M<0.92058429471$ above.
+
+For a second, numerically calibrated example use the same construction
+with both nontrivial spectra $(3,1)$, rotation half-angle tangent
+$0.492975864046$ and weights $(g,h,h)$ in order $12,13,23$, where
+$g=2.276521085337$, $h=0.444515155164$. These are exact decimals:
+take $v=(27h/4,1/2,g/(2h))$. The same certificate gives, rounded
+to six places,
+\[
+ \Pa\simeq10.340779\ <\ \M\simeq10.394745\ <\ \Sy\simeq11.458113 .
+\]
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=stealth,font=\small]
+\node[draw=inkblue,circle] (a) at (0,0) {$1$};
+\node[draw=inkblue,circle] (b) at (3.8,0) {$2$};
+\node[draw=inkblue,circle] (c) at (1.9,1.85) {$3$};
+\draw[->,thick,accent] (b)--node[below] {$K_{12}\ne I$} (a);
+\draw[->,thick] (c)--node[above right] {$I$} (b);
+\draw[->,thick] (c)--node[above left] {$I$} (a);
+\begin{scope}[xshift=4.5cm]
+\node[anchor=west] at (0,1.8) {$\D-f_0$ \quad orientation loss};
+\node[anchor=west] at (.5,1.15) {$\ge\ \Sy$ \quad synchronous coupling};
+\node[anchor=west] at (1,.5) {$\ge\ \M$ \quad one joint covariance};
+\node[anchor=west,accent] at (1.5,-.15) {$>\ \Pa$ \quad independent edges};
+\end{scope}
+\begin{scope}[xshift=11.5cm]
+\coordinate (s) at (0,0);
+\coordinate (t) at (2.6,0);
+\coordinate (u) at (1.3,2.252);
+\coordinate (o) at (1.3,.751);
+\draw[inkblue] (s)--(t)--(u)--cycle;
+\draw[accent,thick,->] (s)--(o);
+\draw[accent,thick,->] (o)--(t);
+\draw[accent,thick,->] (o)--(u);
+\node[left] at (s) {$A$};
+\node[right] at (t) {$B$};
+\node[right] at (u) {$C$};
+\node at (1.3,-.38) {$3/2<\sqrt{3}<2$};
+\end{scope}
+\end{tikzpicture}
+\caption{Two triangle problems. Left: identity transports through
+3 conflict with the rotation on edge 12. Right: in Section~\ref{sec:place} the
+unit triangle's half-perimeter, centroid star and two-edge tree
+price different delivery primitives.}
+\end{figure}
+
+\paragraph{A finite dual certificate.}
+Applying classical Duffin--Peterson--Zener geometric programming
+duality \cite{gp} to the posynomial in $e^z$ gives the entropy
+formula (use $0\log 0=0$):
+\[
+ \log\F=\max_{\pi\ge0,\ \sum\pi_\nu=1,\ \sum\pi_\nu\alpha_\nu=0}
+                 \ \sum_\nu\pi_\nu\log(q_\nu/\pi_\nu).
+\]
+Jensen's inequality applied to \eqref{eq:exp} proves the upper bound
+on the dual objective for every $z$. The distribution $m_\nu/\F$
+is feasible and gives equality. This certificate can be exponentially
+large; \eqref{eq:loads}--\eqref{eq:flux} avoid listing its atoms.
+
+
+\subsection{How far a first-order optimum goes}
+
+There is an informative intermediate baseline between two-factor
+balancing and the full floor. Set $v_i=\epsilon\eta_i$ with all
+$\eta_i>0$, and keep $r>0$ and the signal fixed. Put
+\[
+ L=\sum_a\sigma_a,\qquad
+ T=\Big(d_0d_k\prod_i\eta_i\Big)^{1/k} L^{2(k-1)/k}.
+\]
+The first-order optimum $kT$ is the induced flatness regularizer of
+Gatmiry et al.\ \cite[Lemma 4]{gat} in the equal-weight convention,
+with scalar rescaling for unequal weights. We derive it here to
+evaluate the next term in the same coordinates.
+
+\begin{proposition}[First width-dependent correction]\label{pr:small}
+As $\epsilon\downarrow0$ the optimized error satisfies
+\[
+ \F=kT\epsilon+\frac{T^2}{L^2}
+ \left(\sum_{i=1}^{k-1}d_i+\frac{(k-1)(k-2)}{2}r\right)
+ \epsilon^2+O(\epsilon^3).
+\]
+For $k=3$ the first-order solution in active coordinates is
+strictly suboptimal at cubic order iff the chain is not
+minimal-isotropic, i.e., unless $d_1=d_2=r$ and all singular
+values coincide.
+\end{proposition}
+\begin{proof}
+Use \eqref{eq:exp} and denote its coefficient of $\epsilon^j$ by
+$f_j(z)$. Set $P_0=d_0,Q_k=d_k$ and at internal cuts put
+$P_i=\sum_a e^{z_{ia}}$, $Q_i=\sum_a \sigma_a^2e^{-z_{ia}}$.
+Then $f_1=\sum_i \eta_i P_{i-1}Q_i$. The product of these $k$
+summands is at least $T^k$, since $P_iQ_i\ge L^2$. Equality in
+this bound and in the arithmetic--geometric mean occurs at
+$e^{z_{ia}}=\alpha_i\sigma_a$ with
+$\eta_i P_{i-1}Q_i=T$ for every $i$. These equations fix successive
+$\alpha_i$ uniquely, with the last equality automatic by the product.
+Call this point $z^0$.
+
+For errors $i<j$ the contribution to $f_2$ there is
+$\eta_i\eta_jP_{i-1}Q_j$ times the intervening squared gap norm.
+Divide by the product $T^2$ of the corresponding first-order terms:
+the remaining expression is that norm divided by $Q_iP_{j-1}$.
+The ratio is $d_i/L^2$ for neighbors, and $r/L^2$ otherwise,
+since a nonempty middle gap contributes $r\alpha_{j-1}/\alpha_i$.
+This counts all pairs.
+
+To justify optimization of the expansion, the Hessian
+$J=\nabla^2 f_1(z^0)$ is positive definite. In its exponential
+representation a null direction would vanish on every first-cut
+coordinate and then on each difference linking consecutive cuts.
+Apply the implicit function theorem to the gradient of the loss
+divided by $\epsilon$. For small positive $\epsilon$ the resulting
+critical point is global by strict convexity. It equals
+$z^0-\epsilon J^{-1}b+O(\epsilon^2)$ with $b=\nabla f_2(z^0)$.
+Substitution leaves the quadratic value unchanged and gives cubic
+coefficient $f_3(z^0)-b\tp J^{-1}b/2$, setting $f_3=0$ if absent.
+
+For $k=3$ the three terms of $f_2$ in order $12,23,13$ are
+$\eta_1\eta_2 d_0d_1 Q_2$, $\eta_2\eta_3 d_2d_3 P_1$ and
+$\eta_1\eta_3d_0d_3\sum_a e^{z_{2a}-z_{1a}}$.
+At $z^0$ each mode's share in $P_1,Q_2$ is $\sigma_a/L$,
+whereas the middle gap has equal shares. Differentiating gives
+\[
+ b_{1a}=\frac{T^2}{L^2}\left(d_2\frac{\sigma_a}L-1\right),
+ \qquad
+ b_{2a}=\frac{T^2}{L^2}\left(1-d_1\frac{\sigma_a}L\right).
+\]
+Both vanish identically exactly in the stated exception (sum over
+$a$ first), and $J^{-1}$ is positive definite.
+
+For $k=3$, dimensions two, $\sigma=(3,1)\tp$ and
+$\eta=(2,1,2)$, both $\alpha_i=1$. Direct differentiation gives
+$b=(8,-8,-8,8)\tp$. The two diagonal blocks of $J$ are
+$8\diag(3,1)$ and the off-diagonal blocks are $-\sigma\sigma\tp$.
+Thus the loss at the frozen first-order optimum is
+$48\epsilon+96\epsilon^2+64\epsilon^3$, while the optimized cubic
+coefficient is $64-32/3=160/3$.
+\end{proof}
+
+\section{Cyclic balance: transient and asymptotic rate}\label{sec:sweep}
+
+Let every dimension be two and set
+\[
+ D=\diag(3,1),\quad E=\diag(3,2),\qquad
+ (v_1,v_2,v_3)=(5/6,4/3,5/6).
+\]
+The tuple $(D,E,D)$ has product $\diag(27,2)$,
+$t_1=t_2=(27/5,3/5)$, $w_1=w_2=8$, $c=(108/25,3/25)$.
+Thus $H=6400/27$, $s=733$ and $\F=15025/27$. In its coordinates
+use gauge metrics $X,Z$. With $A=D^2$, $a=5/3$, $b=4/3$ the seven
+terms are
+\begin{align}
+ \Phi(X,Z)={}&a\tr((X^{-1}+Z)EAE)
+       +a^2\tr(X^{-1}EZE)\nonumber\\
+       &+b(\tr(AX)+2a)(\tr(AZ^{-1})+2a).\label{eq:ex}
+\end{align}
+Take a noncommuting starting pair
+\[
+ Z=\begin{pmatrix}16&2\\2&1\end{pmatrix},\qquad
+ J=\diag(1,-1),\qquad X=JZ^{-1}J.
+\]
+The off-diagonal entries of $XZ-ZX$ are $-5,5$. The corresponding factors are
+\[
+ DX^{1/2},\qquad X^{-1/2}EZ^{1/2},\qquad Z^{-1/2}D .
+\]
+The optimal further gauge metrics in these input coordinates are
+$X^{-1},Z^{-1}$, which also fail to commute.
+
+\begin{proposition}[Both orders fail]\label{pr:sweep}
+One exact minimization at each interface, in either order, produces
+a loss whose ratio to $\F$ lies strictly between $1.2507$ and $1.2508$.
+\end{proposition}
+\begin{proof}
+Define $P=b(\tr(AZ^{-1})+2a)A$,
+$Q=aE(A+aZ)E$ and $c_0=\sqrt{\det P\det Q}$. The minimizer given $Z$
+is
+\[
+ T(Z)=\frac{Q+c_0 P^{-1}}{\sqrt{\tr(PQ)+2c_0}}
+\]
+by the two-dimensional square root formula (square after conjugating
+by $P^{1/2}$). Reversal sends $(X,Z)$ to $(Z^{-1},X^{-1})$ and
+preserves $\Phi$. Thus the updated pair is
+$Y=T(Z),\, L=T(Y^{-1})^{-1}$. Composing reversal with simultaneous
+conjugation by $J$ fixes the initial pair and exchanges the orders.
+
+Write symmetric matrices as triples of entries $(11,12,22)$.
+Substitution gives these enclosures; decimal centers have radius
+$10^{-8}$:
+\[
+\begin{array}{c|rrr}
+ Y&2.868378199&0.169061129&1.484689690\\
+ L&1.599027124&0.007113006&1.696110173
+\end{array}
+\]
+To check, invert $(x,y,z)$ as $(z,-y,x)/(xz-y^2)$, enclosing each
+positive radical $\sqrt{p/q}$ by $[m,m+1]10^{-20}$ with
+$m=\lfloor\sqrt{\lfloor10^{40}p/q\rfloor}\rfloor$.
+Use the lower and upper endpoints separately for an interval input,
+taking endpoint extrema at every multiplication. Substitution of the
+displayed boxes in \eqref{eq:ex} gives
+$12507/10000<27\Phi(Y,L)/15025<12508/10000$.
+The companion integer enclosure uses a finer grid throughout.
+\end{proof}
+
+This does not rule out \emph{repeated} updates. On the minimal chain a
+loss sublevel bounds each internal metric and its inverse: the isolated
+prefix term controls $\tr(G_i\tp A_{0:i}\tp A_{0:i}G_i)$, and the
+suffix controls the inverse by full row rank. Sublevels are compact.
+The coordinate minimizers are continuous by \eqref{eq:karcher}.
+Any converging subsequence of cyclic sweep starts has zero limiting
+sweep drop by monotonicity and boundedness. Every coordinate drop
+at its limit vanishes, and uniqueness makes each update fix that
+point. Thus every accumulation point is the simultaneous optimum,
+proving convergence in metric coordinates.
+
+\subsection{Proof of Theorem~\ref{th:solver}: the matrix rate}
+
+Use balanced frames, so both optimal metrics are $I$ and
+$e^2=\norm{\log X}_F^2+\norm{\log Z}_F^2$. Congruence transports
+these distances back to the original frames. Set
+\[
+ T=\diag(t_a),\quad w=r+\tr T,\quad P_0=wT,\quad
+ D=\diag\sqrt{w t_a/(1+t_a)} .
+\]
+The endpoint squared gains are $d_0v_1 T,d_3v_3 T$, and the
+middle gain matrix is $\sqrt{v_2}D$. By the seven terms of
+\eqref{eq:segments}, dividing the loss by $d_0d_3V_*$ gives
+\[
+ \tr((X^{-1}+Z)DTD)+\tr(X^{-1}DZD)
+       +(\tr(TX)+r)(\tr(TZ^{-1})+r).
+\]
+Thus the first update $X=F(Z)$ solves
+$X[(\tr(TZ^{-1})+r)T]X=D(T+Z)D$.
+The second is $Z=G(X)=F(X^{-1})^{-1}$ by reversal.
+Both maps are analytic near $I$ by the positive square root.
+In log coordinates both derivatives are the same operator $A$:
+differentiation in direction $U$ gives
+\[
+ P_0 A(U)+A(U)P_0=DUD+\tr(TU)T .
+\]
+Each symmetric off-diagonal mode has eigenvalue
+\[
+ \frac{\sqrt{P_{0,a}P_{0,b}}}
+ {(P_{0,a}+P_{0,b})\sqrt{(1+t_a)(1+t_b)}}
+ \le\frac{1}{2\sqrt{(1+t_a)(1+t_b)}}<\tfrac12 .
+\]
+On the diagonal the matrix is
+\[
+ M_{ab}=\frac{\delta_{ab}}{2(1+t_a)}+\frac{t_b}{2w},
+ \qquad v_a=1+t_a^{-1},\qquad Mv=v/2 .
+\]
+Indeed $\sum_b t_b v_b=w$. Positivity gives the simple Perron
+root $1/2$. In the inner product
+$\ip{U}{V}_P=\tr(U(P_0 V+VP_0))$, $A$ is self-adjoint and
+positive definite by its displayed equation. Hence all other
+eigenvalues are in $(0,1/2)$. For the example the half-step
+spectrum is $1/2,17/64,3/32$.
+
+\paragraph{From spectral radius to distance and loss.}
+For order $X$ then $Z$, completed sweeps lie on the graph $Z=G(X)$.
+Writing $x=\log X$ there, the next $x$ is $Bx+O(\norm{x}^2)$
+with $B=A^2$; the reverse order is symmetric. The spectral radius
+$q=1/4$ controls this iteration in the $P$-norm. We detail why it
+also controls successive ratios in the stated metric, which need
+not diagonalize $B$.
+
+Once near zero the norms decay geometrically, hence are summable.
+For nonzero iterates put $u=x/\norm{x}_P$. Normalized directions
+obey $u^+=Bu/\norm{Bu}_P+O(\norm{x}_P)$ since $B$ is invertible.
+Under the unperturbed normalized map the Rayleigh quotient
+$\ip{u}{Bu}_P$ increases strictly unless $u$ is an eigenvector:
+the squared spectral weights are reweighted by $\lambda^2$, and
+$\operatorname{Cov}(\lambda,\lambda^2)>0$ unless supported at one
+eigenvalue. The perturbations of the quotient are summable. Thus
+the quotient converges (add the cumulative absolute errors to
+obtain a bounded nondecreasing sequence), and the unperturbed
+increments tend to zero. By compactness all limit directions lie
+in the same eigenspace, with eigenvalue $\lambda\le q$. Therefore
+$x^+=\lambda x+o(\norm{x})$. Distance on the graph has leading
+norm $(\norm{x}_F^2+\norm{Ax}_F^2)^{1/2}$; excess has a positive
+definite leading quadratic form by the curvature test of Section~\ref{sec:local}.
+Their ratios tend to $\lambda,\lambda^2$.
+
+For sharpness start on the graph at $x_0=\delta v_*$ for a unit
+top eigenvector of $B$. Choose $q<q'<\sqrt q$. Locally
+$\norm{x_n}_P\le(q')^n\delta$ for $\delta>0$ small. The component
+along $v_*$ divided by $q^n$ is $\delta+O(\delta^2)$ uniformly,
+by summing the quadratic remainders with ratio $(q')^2/q$.
+A limiting ratio below $q$ is then impossible. This proves both
+sharp bounds. They are not one-step Lipschitz constants on arbitrary
+pairs: the full differential sends $(0,v_*)$ to
+$(v_*/2,v_*/4)$, of relative product norm $\sqrt5/4$.
+\hfill$\square$
+
+\paragraph{Why depth matters.}
+For four unit scalar factors with unit variances the second moment is
+$\prod_{i=1}^4(1+e^{z_i-z_{i-1}})$, with $z_0=z_4=0$.
+An exact update averages its neighbors. A forward pass thus sends
+$(a,b,c)$ to $(b/2,b/4+c/2,b/8+c/4)$, halving $(2,2,1)$.
+Along this ray the distance ratio is $1/2$ and the excess ratio
+tends to $1/4$ by positive curvature at zero.
+
+\subsection{Redundant cuts and updates at infinity}
+
+At any cut, an exact finite update exists iff
+\[
+ \rank B_i=\rank B_{i+1}=\rank(B_iB_{i+1}).
+\]
+Indeed $P,Q$ in \eqref{eq:local} have kernel $\ker B_i$ and
+image $\operatorname{im}B_{i+1}$ respectively, since the outside
+moments are definite. In $\operatorname{im}P\oplus\ker P$ write
+$P=\diag(P_+,0)$ and $X=\left(\begin{smallmatrix}A&C\\C\tp&E\end{smallmatrix}\right)$.
+The criterion says $\rank Q=\rank P$ and $Q_{11}>0$ on the first
+block (projection of $\operatorname{im}Q$ is bijective).
+These conditions are necessary from $XPX=Q$. Conversely solve
+$AP_+A=Q_{11}$, $AP_+C=Q_{12}$. The remaining equation follows
+from the zero Schur complement of $Q$, and precisely
+$E>C\tp A^{-1}C$ is free. If both inputs vanish every $X>0$ works.
+
+The rank criterion is gauge invariant. If true everywhere, all
+arrows have a common rank and each is injective on the image of
+the next, hence this rank is $r$. Conversely ranks all $r$ suffice.
+An updated cut has $P'=Q'$, so $\ker B_i'$ is orthogonal to
+$\operatorname{im}B_{i+1}'$. Changes at other cuts preserve these
+two spaces. After one pass only active arrows remain in orthogonal
+frames; free null metrics may drift, but have no effect on subsequent
+active updates up to frame rotations. Indeed at a split cut $C=0$
+and $A$ is unique. For $r>0$ the compactness proof above applies
+to active metrics with ambient traces, yielding convergence modulo
+this freedom. For equal redundant widths $d>r$ at depth three
+replace $r$ in the normalized loss and $w$ by the width $d$ and
+$d+\tr T$, respectively. Now $Mv<v/2$ since $\sum t_a v_a<w$;
+the active spectral factor is strictly smaller than $1/4$.
+
+With rank excess some coordinate has no exact finite minimizer.
+At that cut the regularized update of Section~\ref{sec:local} must escape
+every compact positive metric set as the regularizer vanishes,
+or a subsequence would solve the impossible equation. A constructive
+alternative is to match the active solution and use the simultaneous
+degeneration of Section~\ref{sec:remove}. For fixed active gains every nonempty
+residual segment is $O(\epsilon)$, adding $O(\epsilon^2)$ to
+squared norms, hence to the total cost. No convergence of an
+undefined unregularized sweep is presumed.
+
+\section{What a shared index costs}\label{sec:place}
+
+For planar terminals $S$ and $u_\theta=(\cos\theta,\sin\theta)$ set
+\begin{equation}\label{eq:width}
+ w(S)=\frac12\int_0^\pi
+  \left(\max_{p\in S}p\cdot u_\theta-\min_{p\in S}p\cdot u_\theta\right)
+  \,d\theta .
+\end{equation}
+This is mean-width diversity in the segment-length normalization
+\cite{bryant,atg}. For a convex polygon, twice its projection length
+is the sum of the absolute projected edge lengths, by the two
+monotone boundary arcs. Integration gives half the convex hull
+perimeter. A segment costs its length, and a singleton costs zero.
+
+\subsection{The algebraic relaxation}
+
+A diagonal label of alphabet size $q$ is the tensor
+$\sum_{j=1}^q e_j^{\otimes |S|}$ at the sites, with one-dimensional
+spaces elsewhere. Across a line splitting its sites the flattening
+has rank $q$; otherwise the rank is one. For fixed $\theta$ integrate
+the binary log rank over line offset, then over $\theta$ with factor
+$1/2$. This gives $w(S)\log_2 q$. Log ranks add under tensor product
+and cannot increase under local linear maps. Hence if a product of
+labels restricts to another such product, total price cannot increase.
+The same inequality holds per copy under asymptotic restriction
+with sublinear overhead at fixed sites. This is the integrated cut
+argument; it does not assert a spectral sum law for integrated rank.
+
+On a unit equilateral triangle put a binary diagonal on each edge.
+Every nontrivial bipartition has flattening rank four. This is the
+triangle graph tensor, or matrix multiplication tensor. Strassen's
+matrix multiplication result \cite[Theorem 6.6]{str87} gives the
+rate; \cite{str} is the later spectrum reference. In the convention
+of Vrana--Christandl \cite[Definition 1, (3), Theorem 1]{vc},
+$\omega(\mathrm{MaMu},\mathrm{GHZ})=1/\lambda(K_3)=1/2$ counts
+input copies per binary output, since edge connectivity is two.
+Thus $n$ copies yield $2n-o(n)$ common bits over the complex field,
+not necessarily two bits in one shot.
+The three wires cost $3n$. Consequently the infimum pairwise
+restriction price is already $3/2$ per common bit. A strict gap
+requires a different operational constraint.
+
+\subsection{A directed delivery model}
+
+One terminal knows a message; all others must reproduce it exactly
+(zero error).
+Communication has a fixed finite schedule and fixed bit lengths.
+A transmission sends the same bits to each receiver and costs the
+number of bits times $w$ of the sender and receiver set together.
+This tariff is an assumption about an available broadcast primitive.
+A unicast costs length times bits. Allow arbitrary causal coding,
+local computation and, when stated, additional planar relay sites
+with no initial information. There is no free broadcast, side
+information, timing channel or postselection. Independent common
+coins can be conditioned on. We measure rates by block coding,
+allowing time sharing. Our unicast cost is the capacity-times-distance
+cost of geometric multicast (Space Information Flow \cite{sif}).
+For one source and two sinks the Steiner optimum even with coding
+is due to Yin et al.\ \cite[Section III, Theorem 1]{yin}. For three
+terminals a Steiner tree is a star, possibly centered at a terminal.
+We reprove this value from entropy cuts on aggregated directed
+capacities to extend the dual to a capped fanout tariff.
+
+\begin{theorem}[Prices and a limited broadcast budget]\label{th:width}
+Delivering a common index of entropy $R$ bits costs at least $w(S)R$;
+a direct broadcast is sharp for uniform binary strings. For three sites
+$A,B,C$, source $A$, the unicast price per bit with arbitrary relays is
+\begin{equation}\label{eq:star}
+ L=\min_{p\in\R^2}(\norm{p-A}+\norm{p-B}+\norm{p-C}).
+\end{equation}
+With only the three sites it equals the minimum spanning tree length.
+On a unit equilateral triangle these three prices are respectively
+$3/2,\sqrt3,2$. On this unit equilateral triangle, with arbitrary relays and total spend at most $C_0$,
+of which at most $h$ may be spent on transmissions to multiple
+receivers ($0\le h\le C_0$), the exact asymptotic common-bit capacity is
+\begin{equation}\label{eq:hybrid}
+ R_{\max}=\frac{2h}{3}+\frac{C_0-h}{\sqrt3}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+For any line splitting the terminals, the side away from the source
+must receive at least $R$ bits across it. Given the incoming transcript
+and its independent coins that side can simulate all its computations.
+This entropy cut bound holds even with feedback. Charge each
+transmission crossing the line once, regardless of direction and
+fanout. Integrating gives \eqref{eq:width}; direct broadcast achieves
+it for a binary string.
+
+For the unicast converse use the dual of \eqref{eq:star}:
+\begin{equation}\label{eq:star-dual}
+ L=\max_{\norm{b},\norm{c},\norm{b+c}\le1}
+       \{b\cdot(B-A)+c\cdot(C-A)\}.
+\end{equation}
+Inserting any $p$ and applying the norm bounds gives one inequality.
+At a minimizing $p$ the sum of the three norm subgradients contains
+zero. Take the three vectors toward the sites, of unit length for a
+nonzero displacement and in the closed unit ball otherwise, summing
+to zero. The ones toward $B,C$ give equality.
+
+Give each directed transmission its bit capacity. Separately for
+each sink the directed cut bound and max-flow min-cut supply a flow
+of value $R$ from $A$. The two flows need not be jointly feasible.
+On an arc of displacement $d$ and capacity $a$ with loads $x,y$,
+\[
+ (xb+yc)\cdot d\le a\norm{d},\qquad 0\le x,y\le a,
+\]
+since the four corners give $0,b,c,b+c$ after scaling.
+Sum over arcs and use flow conservation and \eqref{eq:star-dual}.
+This proves the converse even for coded protocols. Routing through
+the minimizing point realizes the star.
+
+With no relays let $l_1\le l_2$ be the lengths of the two shortest
+distinct edges. The sum of the two nonsource incoming volumes is at
+least $2R$. Contract the shortest edge; the remaining site versus the
+contracted pair still requires at least $R$ crossing bits.
+If $BC$ is contracted count bits from $A$ into the pair;
+otherwise count bits from the pair into the remaining sink. Thus total
+cost is at least $2l_1R+(l_2-l_1)R$, attained by the two-edge tree.
+In the equilateral case the star center is the centroid, giving
+$\sqrt3$ by \eqref{eq:star-dual}.
+
+For the mixed converse replace a broadcast by a capacity-$a$ arc
+to an auxiliary node with free outgoing arcs to the receivers.
+Every sink cut still has capacity at least $R$: a crossing broadcast
+costs either its input arc or an unbounded outgoing arc. Use the
+same two separate flows, splitting each at auxiliary nodes. At a
+broadcast with sender $p$, the dual contribution is at most
+\[
+ a\max_{q,r}\{b\cdot(q-p)+c\cdot(r-p)\},
+\]
+where $q,r$ range over its receivers and $p$ (unused capacity).
+The maximum is bounded by the star length of the maximizing triple
+by \eqref{eq:star-dual}. For any three sites this is at most
+$2w(\{p,q,r\})/\sqrt3$, as verified below. Monotonicity of width
+bounds the contribution by $2/\sqrt3$ times the broadcast spend.
+Summing gives $\sqrt3 R\le C_0+(2/\sqrt3-1)h$. Independent pieces
+sent by direct broadcast and the centroid star achieve equality.
+
+For the geometric bound, if the minimizing point is not a terminal,
+the three radial directions make angles of $120$ degrees by their
+zero sum. For radii $u,v$ the associated side is
+$\sqrt{u^2+uv+v^2}\ge\sqrt3(u+v)/2$. Sum the three sides.
+If the minimum is at a terminal the angle there is at least $120$
+degrees by the subgradient test, so the opposite side satisfies
+the same bound and the remaining sides sum to $u+v$. Coincident
+sites follow by continuity.
+\end{proof}
+
+With no relays on the same unit triangle the mixed capacity is
+$2h/3+(C_0-h)/2$: the two sinks require total incoming volume
+$2R$, and a broadcast buys at most two units of this volume for
+$3/2$, a unicast one for $1$. Direct transmissions attain the bound.
+
+For three noncollinear sites the triangle inequalities from a star
+center to the three pairs cannot all be equalities: the three closed
+sides have empty common intersection. Thus $w<L$ strictly, whereas
+collinear sites have $w=L$. This is a statement about directed delivery.
+
+\section{Rotations, gains and a distortion transition}\label{sec:rd}
+
+A fixed representation can be used in two ways: keep its scales
+and change only orthogonal coordinates, or first minimize over the
+full gauge group. We compare them in a common-index source model
+with a directed delivery budget. First we explain when the
+physical range of a stored template makes remote information
+necessary, and then separate the ideal Gaussian frontier.
+
+\subsection{A range constraint that forces dissemination}
+
+Take a three-factor template with $s=\norm{M}_F^2>0$, stored once in the
+format of Section~\ref{sec:block}, with exponents initially zero
+and permitted exponents $0,1$. Clean loaded peaks are at most one.
+For example take all three scalar peaks equal to one. Header and
+index storage are charged once, not per transmission. On each use
+the only control at site $i$ is an exponent shift $u_i\in\{0,1\}$:
+it multiplies the loaded clean block and its step by $2^{u_i}$.
+This preserves the stored indices and dither in step units and the
+no-overload inequality. The product gain is $a=2^{\sum u_i}$;
+there is no final gain stage. Absorbing $8$ at site 1 would require
+exponent 3, and for a unit peak it exceeds the largest range even
+before dithering. Fixed caps alone need not force agreement at
+intermediate gains.
+
+Let $f$ be this template's risk and put
+$\beta=s/(s+f)$. Controls do not observe rounding noise. The
+expectation averages over template dither independent of the source
+and controls; fresh independent templates per use are unnecessary
+for this additive criterion. Give the source equiprobable independent
+samples $X\in\{1/\beta,8/\beta\}$. By \eqref{eq:square} below,
+the minimum with full information requires $a=\beta X$; both
+extremes force \emph{every} local shift to be the same binary
+decision. There was no common-index requirement. If any shift is
+wrong the excess is at least $s+f$. Thus reaching the full-information
+risk asymptotically requires at least one common bit per use, and
+one suffices. Indeed, on any cut to either sink the incoming transcript
+and independent coins predict the decisions with average bit error
+$p_n\to0$. The conditional entropy is at most $nH_2(p_n)$ by the
+binary error bound and concavity ($H_2$ is binary entropy).
+Theorem~\ref{th:width}'s cut proof applies with $R=1-o(1)$.
+The exact spend thresholds are therefore $3/2,\sqrt3,2$.
+This argument uses both exponent endpoints. For i.i.d.\ samples
+of a nondegenerate Gaussian $X$, choose two equal-probability tails
+contained in $\{\beta X<1\}$ and $\{\beta X>8\}$, of combined
+probability $\pi>0$. On those tails the best feasible gains again
+force all three shifts and a wrong shift costs at least $s+f$
+extra. Reveal the tail-membership mask (not the sign) to both
+sinks for a converse. Conditional on the mask, the selected signs
+are fair independent bits; the same bit-error bound on the selected
+positions gives at least $\pi-o(1)$ incoming bits per sample for
+each sink cut to approach the best finite-rail risk. This is a
+necessary rate, not a complete finite-alphabet frontier.
+
+\subsection{Gaussian gains with an external reproduction stage}\label{sec:gain}
+
+There are finitely many independent product blocks $M_j$.
+Each sample provides the source with independent real Gaussian
+gains $X_j\sim\mathcal N(0,\tau_j^2)$, independently over time.
+The desired outputs are $X_jM_j$. A block encoder sends a common
+index to all three sites. A deterministic reproduction vector
+$(a_j)$ per sample is recovered at each site from the index.
+The product decoder returns $a_j\widehat M_j$, where the fresh
+noisy product is independent of the source and the code. For
+example, in this idealization each site can multiply its dequantized factor by
+$|a_j|^{1/3}$, with sign handled at one site. Equivalently the steps
+scale along with those factors. At zero use zero output. We require
+common reconstruction of the index; removing this interface, or
+permitting an arbitrary estimator after observing noise, changes
+the coding problem. The deterministic templates and dither are
+not additional channels for the gains. With unlimited gain at one
+site the index constraint matters: that site alone could implement
+the entire multiplication. We do not impose finite rails in the
+following Gaussian formula.
+
+Use $s_j=\norm{M_j}_F^2$ and let $f_j$ be the best template distortion
+in the allowed gauge class. Blocks have independent gauge choices.
+For $s_j>0$ put
+\[
+ \beta_j=\frac{s_j}{s_j+f_j},\qquad
+ \lambda_j=\frac{\tau_j^2s_j^2}{s_j+f_j},\qquad
+ B_0=\sum_j(\tau_j^2s_j-\lambda_j).
+\]
+Zero products contribute zero and may be dropped, as may zero
+variance sources. Rates are bits per sample vector; distortion is
+the sum of expected squared Frobenius errors per sample.
+
+\begin{theorem}[Orthogonal obstruction and common-gain frontier]
+\label{th:rd}
+For every $k\ge2$ and fixed variances, all orthogonal gauges of a
+given template $A$ have the same risk,
+including any available normalized Hadamard gauges. Their gap above
+the full floor is zero exactly under \eqref{eq:balance}. Equivalently,
+at every cut the two normalized moments must have the same eigenvalues
+and the same spectral projectors indexed by those eigenvalues.
+The ratio of orthogonal risk to the full floor is unbounded across
+representatives of every nonzero $k$-factor product.
+
+For $k=3$ under the Gaussian common-gain contract, for available rate $R>0$ and some
+positive $\lambda_j$, the asymptotic infimum is
+\begin{equation}\label{eq:rd}
+ D(R)=B_0+\sum_j\min(\lambda_j,\theta),\qquad
+ R=\frac12\sum_{\lambda_j>\theta}\log_2(\lambda_j/\theta).
+\end{equation}
+Use $f_j=\D(A^{(j)})$ for orthogonal gauges and $f_j=\F_j$ for
+unrestricted gauges. The rate is $C_0$ divided by the corresponding
+price in Theorem~\ref{th:width}, or \eqref{eq:hybrid}. At positive
+finite cost on the unit triangle and for a nonzero source-product
+pair, the broadcast distortion is strictly below both unicast optima.
+\end{theorem}
+
+\begin{proof}
+Orthogonal changes preserve each gap norm. Theorem~\ref{th:floor}
+gives the equality and the spectral theorem gives its projector
+form. A nonzero commutator suffices for strict separation, but a
+zero one need not preclude it: use $(uD,E/u,D)$ for $u>1$ in
+Section~\ref{sec:sweep}. Both moments are diagonal at each cut,
+yet strictness on the minimal chain excludes equality. The isolated
+first factor term grows as $u^2$ while $\F$ stays fixed. The same
+argument applies to $(uA_1,u^{-1}A_2,A_3,\ldots,A_k)$ for every
+nonzero product since $\norm{A_1}_F>0$. In general
+one has the quantitative lower bound
+\[
+ \D(A)-\F\ge\max_i d_{\bw}^2(P_i,Q_i),
+\]
+by optimizing just one cut, including a limiting update if necessary.
+
+Suppress a block index. Unbiasedness and independence give conditional
+distortion at gain $x$ and reproduction $a$ bounded below by
+\begin{equation}\label{eq:square}
+ s(x-a)^2+fa^2=(s+f)(a-\beta x)^2+s(1-\beta)x^2 .
+\end{equation}
+Equality holds with an optimal template, or in the limit of a
+minimizing sequence. The coded source remaining after completion
+of the square is $\sqrt{s+f}\,\beta X$, of variance $\lambda$.
+Its reproduction is $\sqrt{s+f}\,a$.
+
+For a length-$n$ code let $d_j$ be the average error variance in
+the sense of mean square on these rescaled coordinates. On any
+subset of coordinates, entropy of the index bounds mutual information
+with the source (condition on any public coins throughout and average
+before applying concavity). Subtract the reproduction inside the conditional
+differential entropy and use the maximum entropy bound at given
+second moment, subadditivity and concavity of the log over time.
+Taking the subset $d_j<\lambda_j$ gives
+\[
+ R\ge\frac12\sum_{d_j<\lambda_j}\log_2(\lambda_j/d_j).
+\]
+Here the entropy per sample of the index is bounded by the directed
+converses just proved, even if its distribution is nonuniform.
+Minimizing total error with this constraint gives
+$d_j=\min(\lambda_j,\theta)$ by a scalar multiplier. Conversely
+the Gaussian rate--distortion coding theorem \cite{cover} achieves
+these values arbitrarily closely: the backward test channel adds
+independent Gaussian residual of variance $d_j$ to a reproduction
+of variance $\lambda_j-d_j$. Its fixed-length block indices can be
+delivered by the stated protocols. Rounding lengths and taking
+rates approaching the boundary from below costs $o(1)$ in distortion.
+The template limit in \eqref{eq:square} is harmless since these
+reproductions have bounded second moments. At least one active
+coordinate improves strictly with any finite rate increase, giving
+the claimed ordering.
+\end{proof}
+
+\paragraph{Boundaries and an explicit transition.}
+At rate zero the value is $\sum_j \tau_j^2s_j$; as $R\to\infty$ it
+tends to $B_0$. An empty source list has value zero. A class with a
+strictly worse template on an unused coordinate need not yet have
+strictly worse total distortion. In contrast, if a coordinate used
+by an optimal orthogonal allocation admits a smaller $f_j$, keeping
+its positive rate and reoptimizing its shrinkage strictly improves
+the result: its reduction from zero-rate risk is
+$\lambda_j(1-2^{-2R_j})$ at allocated rate $R_j$.
+
+For two copies of the noncommuting example choose $\tau_j^2$ so that
+$\lambda_1=4,\lambda_2=1$ under full gauges, namely
+$\tau_j^2=\lambda_j(733+15025/27)/733^2$. Then
+\[
+ D(R)-B_0=\begin{cases}
+  1+4\,2^{-2R},&0\le R\le1,\\
+  4\,2^{-R},&R\ge1 .
+ \end{cases}
+\]
+The second block activates at one bit: first derivatives match
+but second derivatives differ. The critical spends are $3/2,\sqrt3,2$.
+This is a reverse-water-filling transition of \emph{source gains};
+it is not an information-theoretic converse for arbitrary weight
+compression or a prediction of a bit threshold in a deployed model.
+
+\section{Dyadic block scales and the real error}\label{sec:block}
+
+We next replace fixed absolute grids by an explicit finite format.
+Fix nonzero factor templates $B_i$; here a matrix is a block and
+$a_i=\log_2\max_{lm}|(B_i)_{lm}|$. One can apply the same analysis
+independently to separate product blocks. Further matrix-valued
+basis changes are held fixed. A real scalar shift $g_i$ loads
+$2^{g_i}B_i$, with $\sum_i g_i=0$. A signed integer index represents
+a nearest-grid quantizer with step $\Delta_i=2^{e_i-b_i}$,
+where $e_i$ is integral and $b_i\ge0$ is a specified integer.
+Use independent subtractive dither $U\sim{\rm Unif}[-1/2,1/2)$
+in step units, so a scalar entry $x$ is represented by
+\[
+ m=\lfloor x/\Delta_i+U+1/2\rfloor,\qquad
+ \widehat x=\Delta_i(m-U).
+\]
+Writing $x/\Delta_i=j+t$ with $j$ integral and $0\le t<1$,
+the index equals $j$ or $j+1$ with probabilities $1-t,t$.
+Thus $|x|\le2^{e_i}$ is exactly the closed no-overload range
+for the alphabet $-2^{b_i},\ldots,2^{b_i}$.
+The index takes $b_i+2$ fixed bits including both extremes.
+We charge no bits for the prearranged dither stream. Only the exponent
+range $[-127,127]$ below follows E8M0 \cite{mx}; these mantissas,
+dither and the header code are not asserted to be an MX implementation.
+
+For a partition $\cP$ of the layers we can restrict scalar balancing
+to each group $J$ by requiring $\sum_{i\in J}g_i=0$. This is a
+product-preserving scalar gauge even for nonadjacent groups. Put
+\[
+ A_J=\sum_{i\in J}a_i,\quad N_J=\sum_{i\in J} e_i,\quad
+ \delta_i=e_i-g_i-a_i,\quad
+ v_i^0=4^{a_i-b_i}/12.
+\]
+Let $K_S$ be the summand of \eqref{eq:segments} at the fixed templates
+and variances $v_i^0$. All $K_S$ are nonnegative and $K_{[k]}>0$.
+
+\begin{theorem}[Exponent carries and mixed-error cost]\label{th:exp}
+For exponents in an integer interval $[\ell,u]$, the minimum feasible
+total in each group is
+\begin{equation}\label{eq:carry}
+ N_J^*=\max(|J|\ell,\lceil A_J\rceil),
+\end{equation}
+with infeasibility if this exceeds $|J|u$. The exact best distortion
+in this scalar class is the convex minimum
+\begin{equation}\label{eq:overhead}
+ \min_{\delta\ge0,\ \sum_{i\in J}\delta_i=N_J^*-A_J}
+        \sum_{S\ne\varnothing} K_S\,4^{\sum_{i\in S}\delta_i}.
+\end{equation}
+If $D_0=\sum_S K_S$ (nonempty sets) and
+$\rho=\sum_J(N_J^*-A_J)$, this value $D_*$ satisfies
+\[
+ D_0+K_{[k]}(4^\rho-1)\ \le D_*\le\ 4^\rho D_0 .
+\]
+For every feasible partition the exact clipping decomposition is
+\[
+ \rho=\sum_J(\lceil A_J\rceil-A_J)
+       +\sum_J(|J|\ell-\lceil A_J\rceil)_+ .
+\]
+Without lower clipping one group gives $0\le\rho<1$. For three
+singletons, varying nonzero templates subject to
+$\ell\le\lceil a_i\rceil\le u$ for every $i$, the sharp supremum
+is three. With an identical exponent within a group the minimum is
+\[
+ N_J^{*,\mathrm{tied}}=|J|\max(\ell,\lceil A_J/|J|\rceil);
+\]
+if feasible, all larger multiples of $|J|$ through $|J|u$ also work.
+The optimal slack vector in \eqref{eq:overhead} is unique.
+\end{theorem}
+
+\begin{proof}
+No overload is exactly $\delta_i\ge0$. Summing gives the group
+constraints. Every integer between $|J|\ell$ and $|J|u$ has a split
+using the floor and ceiling of its average. For any such split and
+any feasible slacks take $g_i=e_i-a_i-\delta_i$. This constructs the
+gauge, with no need to transmit it to a product decoder. For a tied
+exponent the total must also be a multiple of $|J|$.
+
+Divide the loaded noisy factors by their respective $2^{g_i}$;
+the product is unchanged. The effective error variances are now
+$v_i^0\,4^{\delta_i}$. Substitution proves the objective. Its
+Hessian is positive definite:
+$K_{[k]\setminus\{i\}}>0$ by $B_i\ne0$, and the incidence rows
+$\mathbf 1-e_i$ span since $\mathbf 1\mathbf 1\tp-I$ is invertible
+for $k\ge2$ (here $e_i$ denotes a unit vector). Thus even vanishing
+long segments do not spoil strict convexity. Increasing any feasible
+group total strictly increases its optimized value: from an allocation
+at the higher total remove slack to reach the smaller one. No term
+increases and the all-noise term strictly decreases. This proves
+\eqref{eq:carry}. Keeping the latter term exactly and bounding each
+other multiplier between $1$ and $4^\rho$ proves the inequalities.
+Subtracting $A_J$ in \eqref{eq:carry} gives the decomposition.
+Take $a_i=u-1+\varepsilon$ with $\varepsilon\downarrow0$ for
+sharpness.
+\end{proof}
+
+For a fixed $B$ the simplex minimum can be certified without a
+discrete search: within each group the partial derivatives at
+positive slacks must agree, and derivatives at zero slacks must be
+at least that large. These conditions are sufficient by convexity;
+a zero-total group is fixed.
+
+\paragraph{Remark (lower clipping).}
+For singletons with $[\ell,u]=[-127,127]$, $b_i=2$ and scalar
+$B_i=2^{-127-t}$ ($t$ a positive integer), every minimum exponent
+is $-127$ and $\rho=3t$ is unbounded. Dividing by the squared
+signal gives
+\[
+ \frac{D_*}{D_0}=
+ \frac{(1+4^t/192)^3-1}{(1+1/192)^3-1}
+ =\frac{1921024}{111169}\quad\text{at }t=2.
+\]
+
+\paragraph{A price for totals, and a price for shape.}
+At minimum totals all feasible variance profiles have product
+$V=(\prod_i v_i^0)4^\rho$. Consequently
+\[
+ D_*\ge\F(M,d,V),
+\]
+with equality iff some feasible allocation balances the fixed
+template in \eqref{eq:balance} at variances $v_i^0 4^{\delta_i}$.
+Indeed the simplex is compact and Theorem~\ref{th:floor} applies pointwise.
+For a nonzero product the difference at the minimizing allocation
+also pays the radial and orientation penalties of Proposition~\ref{pr:flags}
+on the compression. With external reproduction in Section~\ref{sec:gain},
+charge the headers and indices once for storage, transmit only the
+gain index per use, and put $f_j=D_{*,j}$ in \eqref{eq:rd}. This
+is exact within fixed template directions and partitions: reducing
+$f_j$ cannot increase \eqref{eq:square} at fixed reproduction.
+
+\paragraph{Exactly when can pooling help?}
+Away from the exponent endpoints let $\{a\}$ denote fractional
+part. Combining the groups saves
+\[
+ \sum_J\lceil A_J\rceil-\Big\lceil\sum_J A_J\Big\rceil
+ =\#\{J:\{A_J\}>0\}-\Big\lceil\sum_J\{A_J\}\Big\rceil
+\]
+integer units. A positive saving forces a strict distortion improvement:
+start with the split optimum and remove that much total slack.
+At zero saving pooling can still help by redistributing slack, with
+equality exactly when a split optimum satisfies the pooled derivative
+test. A literal common exponent can do worse. If the gauge shifts
+themselves must be integers, $e_i-g_i\ge\lceil a_i\rceil$; the
+fractional carry saving then disappears.
+
+\paragraph{Storage and a three-way witness.}
+A canonical nearly equal split makes the group total the only header.
+If a fixed-length header must represent every total in the allowed
+range it takes exactly
+$\lceil\log_2(1+|J|(u-\ell))\rceil$ bits by counting and binary indexing.
+This is a storage charge for the group, without a second delivery
+charge. With the E8M0 range the charges for sizes one, two and three
+are $8,9,10$. For three scalar templates $p=6/5$, $b_i=2$, the pooled,
+pair-plus-singleton and singleton totals are respectively $1,2,3$
+since $1<p<p^2<p^3<2$. Any pair has the same result. The fixed
+mantissas take twelve bits; headers give total costs $22,29,36$.
+At total $N$, the relaxed pooled distortion is
+\[
+ (p^2+4^{N/3}/192)^3-p^6.
+\]
+Indeed the second moment is a product of three scalar second moments
+and $\log(p^2+4^x/192)$ is strictly convex. Equal effective log scales
+minimize it; $N/3\ge\log_2 p$ for $N\ge1$ here because
+$p^3=216/125<2$. At $N=2$ this relaxation is strictly below
+the split value: the effective scales $1/2,1/2,1$ are unequal.
+Thus the pair-plus-singleton design has strictly larger
+error even before charging its extra seven bits. This comparison
+uses a fixed format covering all totals, not an entropy lower bound
+for a known constant header.
+
+\paragraph{What is dyadic here?}
+For the undithered integer part of one output entry let $m_\pi$
+be the product of integer indices along a summation path. Its raw
+accumulator contribution is $2^{\sum_i(e_i-b_i)}\sum_\pi m_\pi$.
+With $\nu_2(0)=+\infty$ its valuation is
+\[
+ \sum_i(e_i-b_i)+\nu_2\Big(\sum_\pi m_\pi\Big)
+ \ \ge\ \sum_i(e_i-b_i)+\min_\pi\nu_2(m_\pi).
+\]
+For a finite minimum equality holds exactly when an odd number
+of terms realize it, by reduction modulo two after division.
+For example $105+7=112$ gains four powers of two. This calculation
+does not apply to the real dither corrections. The two effects in
+\eqref{eq:overhead} are an integer scale constraint and a real rounding
+cost; neither implies the prime-power congruence hypotheses of
+arithmetic tensor geometry.
+
+\section{Reproduction and limits of inference}
+
+Tested versions: Python 3.13.5, NumPy 2.5.5, SymPy 1.14.0 and
+mpmath 1.3.0. Symbolic strings and decimal rendering matter for
+byte comparisons. Two candidate certificate files are rejected as
+ambiguous; an adjacent file works even in a folder named \texttt{code}.
+In a flat distribution, place the script beside the certificate. In a
+structured distribution the script lives in \texttt{code} and the
+certificate in the sibling \texttt{evidence} directory. Run
+\begin{verbatim}
+python verify_t01.py --check
+python verify_t01.py --check-numeric
+\end{verbatim}
+The first command recomputes and compares bytes, without writing.
+The second runs the numerical branch without a certificate.
+Use \texttt{--write} only to regenerate, not to validate an incoming
+certificate. When the source is present, the full check binds the
+sweep centers, radius and rate claims, the joint interval and the
+calibrated transport values, not the entire manuscript.
+The tests in Table~\ref{tab:checks} use synthetic
+witnesses to challenge identities; none estimate model accuracy.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}p{.22\linewidth}p{.70\linewidth}@{}}
+\toprule
+Test & Independent comparison\\
+\midrule
+Expansion & All 256 sign assignments for a $1,2,2,1$ chain versus
+the gap expansion; symbolic forward recursion with three free variances.\\
+Stationarity & Two-sided high-precision propagation at widths
+$3,3,4,2,5$; inverse solve for $(5,2)$ versus independent log-prefix optimization.\\
+Transport & Integer radical bounds versus two orders of matrix
+updates at 80 decimal working digits; Karcher residuals and actual
+one-step Bures drops; printed boxes, exact half-step spectrum and
+both asymptotic ratios on a tied rank-three example.\\
+Orientation & Two rational SDP sandwiches, near-tie sharpness,
+48 seeded chains and their redundant and excess-rank extensions.\\
+Sharing & Exact support and flattening ranks, star dual vectors,
+price ordering and mixed-budget examples.\\
+Coding & Symbolic completion of the square, matching slopes and
+distinct curvatures at activation, numerical optimizing allocations.\\
+Scales & Exact carries for $6/5$, group header counts,
+clipping, a matrix KKT test and valuation cancellation.\\
+\bottomrule
+\end{tabular}
+\caption{Finite checks. The high-precision matrix comparisons use
+an absolute tolerance of $10^{-55}$ for residuals and $10^{-10}$
+for limiting ratios. The first sweep also has a rational enclosure.}\label{tab:checks}
+\end{table}
+
+Twenty negative controls change executable source in memory,
+requiring failure at the specified invariant. They include a wrong
+third root, a mismatched spectrum, deleted support, an inflated
+orientation constant, a weakened isolated weight, an infeasible SDP
+dual and a suboptimal mixed rate. Finite tests do not prove the
+universal claims or the asymptotic extraction rate.
+
+The main open modeling issue is that an unconstrained matrix gauge
+can change the maximum entry and the number of copies a system needs.
+Theorem~\ref{th:floor} fixes variances; Theorem~\ref{th:exp} fixes
+matrix directions. Optimizing both with clipping, shared caches and
+correlated rounding requires a further argument. Likewise the
+communication theorem prices a decoded common label. It cannot
+exclude a protocol that computes a different sufficient statistic
+without distributing that label.
+
+\begin{thebibliography}{99}
+\small\setlength{\itemsep}{3pt}
+\bibitem{acu} A. Acuaviva, V. Makam, H. Nieuwboer, D. P\'erez-Garc\'ia,
+F. Sittner, M. Walter and F. Witteveen.
+The minimal canonical form of a tensor network.
+arXiv:2209.14358.
+\bibitem{agueh} M. Agueh and G. Carlier.
+Barycenters in the Wasserstein space.
+\emph{SIAM J. Math. Anal.} 43 (2011), 904--924.
+\bibitem{alp} L. Alp\"oge, an anonymous collaborator and Claude.
+Lean source \texttt{project-zeros}, original release of December 12,
+2026. See A.~V. Sutherland's manifest of 14 archives in
+\texttt{original/} of the repository
+\texttt{AndrewVSutherland/}\allowbreak\texttt{alpoge-anon-claude}.
+Flat wire field and diagonal law as indexed in \cite[Appendix F.3]{eto}.
+\bibitem{qua} S. Ashkboos et al.
+QuaRot: Outlier-free 4-bit inference in rotated LLMs.
+arXiv:2404.00456.
+\bibitem{bjl} R. Bhatia, T. Jain and Y. Lim.
+On the Bures--Wasserstein distance between positive definite matrices.
+\emph{Expo. Math.} 37 (2019), 165--191.
+\bibitem{bryant} D. Bryant and P. F. Tupper.
+Diversities and the geometry of hypergraphs.
+\emph{Discrete Math. Theor. Comput. Sci.} 16 (2014).
+\bibitem{cover} T. M. Cover and J. A. Thomas.
+\emph{Elements of Information Theory}, second edition.
+Wiley, 2006, Chapter 10.
+\bibitem{gp} R. J. Duffin, E. L. Peterson and C. Zener.
+\emph{Geometric Programming: Theory and Application}. Wiley, 1967.
+\bibitem{eto} T. Eto.
+The integers we thought we knew: Arithmetic tensor geometry through
+the proofs of Alp\"oge and OpenAI.
+arXiv:2612.39031v1, December 23, 2026.
+\bibitem{gat} K. Gatmiry, Z. Li, C.-Y. Chuang, S. Reddi, T. Ma and
+S. Jegelka. The inductive bias of flatness regularization for deep
+matrix factorization. arXiv:2306.13239.
+\bibitem{gray} R. M. Gray and T. G. Stockham, Jr.
+Dithered quantizers. \emph{IEEE Trans. Inform. Theory} 39 (1993),
+805--812.
+\bibitem{lim} Y. Lim and M. P\'alfia.
+Matrix power means and the Karcher mean.
+\emph{J. Funct. Anal.} 262 (2012), 1498--1514.
+\bibitem{spin} Z. Liu et al. SpinQuant: LLM quantization with learned
+rotations. arXiv:2405.16406.
+\bibitem{mx} Open Compute Project.
+\emph{OCP Microscaling Formats (MX) Specification}, version 1.0,
+2023, Section 5.4.1.
+\bibitem{atg} OpenAI. Arithmetic tensor geometry.
+December 11, 2026 edition in the \texttt{openai/math} repository,
+commit \texttt{0a7d702ba75db81ba09de}\allowbreak\texttt{7600adeefcd637588c1},
+Section 1, geometric tensor functional and width $\Delta(S)$;
+notation crosswalk in \cite[Table 9]{eto}.
+\bibitem{sao} P. Sao, N. Miniskar, P. Valero-Lara, K. Teranishi and
+S. Seal. Contraction-gauge preconditioning for quantized matrix
+multiplication. arXiv:2607.18745.
+\bibitem{str87} V. Strassen. Relative bilinear complexity and matrix
+multiplication. \emph{J. Reine Angew. Math.} 375/376 (1987), 406--443.
+\bibitem{str} V. Strassen. The asymptotic spectrum of tensors.
+\emph{J. Reine Angew. Math.} 384 (1988), 102--152.
+\bibitem{flat} Y. Sun et al. FlatQuant: Flatness matters for LLM
+quantization. arXiv:2410.09426.
+\bibitem{sif} A. Uwitonze, J. Huang, Y. Ye, W. Cheng and Z. Li.
+Exact and heuristic algorithms for Space Information Flow.
+\emph{PLoS ONE} 13 (2018), e0193350.
+\bibitem{vc} P. Vrana and M. Christandl. Entanglement distillation
+from Greenberger--Horne--Zeilinger shares. arXiv:1603.03964v2.
+\bibitem{wz} A. Wigderson and J. Zuiddam.
+Asymptotic spectra: Theory, applications and extensions.
+Survey manuscript, August 5, 2025.
+\bibitem{xiao} G. Xiao et al. SmoothQuant: Accurate and efficient post-training
+quantization for large language models.
+\emph{Proc. ICML}, PMLR 202 (2023), 38087--38099.
+\bibitem{yin} X. Yin, Y. Wang, X. Wang, X. Xue and Z. Li.
+Min-cost multicast networks in Euclidean space.
+\emph{Proc. IEEE ISIT}, 2012, 1316--1320, Section III.
+\bibitem{zuid} J. Zuiddam. \emph{Algebraic Complexity, Asymptotic
+Spectra and Entanglement Polytopes}. PhD thesis, University of
+Amsterdam, 2018.
+\end{thebibliography}
+\end{document}

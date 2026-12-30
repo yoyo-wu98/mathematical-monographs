@@ -1,9 +1,9 @@
 \ifx\XeTeXversion\undefined\pdfoutput=1\fi
 \documentclass[11pt,reqno]{amsart}
 \usepackage[letterpaper,textwidth=5.35in,textheight=8.05in,centering]{geometry}
-\usepackage{amssymb,microtype}
+\usepackage{amssymb,microtype,array}
 \usepackage[unicode,hidelinks]{hyperref}
-\hypersetup{pdftitle={Gaussian Characterization by One-Step Logistic Deferral},pdfsubject={Characterization of the normal law by indifference cutoffs}}
+\hypersetup{pdftitle={Gaussian Characterization by One-Step Logistic Deferral},pdfauthor={Shuang (Yoyo) Wu},pdfsubject={Characterization of the normal law by indifference cutoffs}}
 \linespread{1.12}
 \emergencystretch=1.5em
 \allowdisplaybreaks
@@ -35,12 +35,11 @@
 \newcommand{\pIVimport}[2]{\par\smallskip\noindent\textbf{Imported Theorem (#1).} #2\par\smallskip}
 % === END_CUSTOM_MACROS ===
 \title[Gaussian characterization by logistic deferral]{Gaussian Characterization by One-Step Logistic Deferral}
+\author{Shuang (Yoyo) Wu}
+\address{Bank of China}
 \subjclass[2020]{Primary 60E05; Secondary 62C05}
 \keywords{Normal characterization, logistic response, moment determinacy,
 strong log-concavity, Student distribution}
-\author{Shuang (Yoyo) Wu}
-\address{Bank of China}
-\email{wushuang.nji@gmail.com}
 \date{}
 \begin{document}
 \begin{abstract}
@@ -56,7 +55,9 @@ Under symmetry one sequence suffices. In contrast, any finite list
 of Gaussian cutoffs and moments admits smooth strongly log-concave
 alternatives. For any prescribed finite list of further distinct
 absolute shifts $u>0$, the signs of the deferral advantages at
-the Gaussian cutoffs can be chosen independently. We also determine
+the Gaussian cutoffs can be chosen independently by perturbing the
+density inside any prescribed pair of reflected open intervals
+away from zero. We also determine
 the local effect of a third moment and the cutoff scale for Student
 laws as the first moment ceases to exist.
 \end{abstract}
@@ -78,7 +79,8 @@ Write $G_v\sim N(0,v)$ for $v>0$. Its boundary is the pair of rays
 \[
                        b(G_v+a)=2|a|/v .
 \]
-For centered payoffs we prove the converse
+The forward formula is a familiar logistic scale. For centered
+payoffs we prove the converse
 (Theorem~\ref{p4:rigidity}), initially assuming only a finite first moment. Exact agreement along any two sequences of shifts
 approaching zero from opposite sides determines the entire law.
 In particular, the slope determines the variance before we know
@@ -91,46 +93,164 @@ $u>0$ not among the tested magnitudes. Two smooth strongly log-concave
 laws can match any finite number of Gaussian moments and all tested
 cutoffs, yet give opposite strict decisions at the Gaussian price
 for each listed $u$ (Theorem~\ref{p4:finite}). The alternatives may depend on
-both lists. The distinction persists for deterministic adaptive
+both lists, and can differ from the Gaussian only on a compact
+subset of any prescribed pair of reflected open intervals away
+from zero. The distinction persists for deterministic adaptive
 queries that stop after finitely many answers on the Gaussian.
 
-\subsection{Relation to earlier work}
-Hadfield-Menell et al.~\cite[Sec.~4]{p4:off} study the forward
-decision in the off-switch game, including a Gaussian payoff and
-a Boltzmann observer. We keep their one-step comparison and ask
-which payoff laws reproduce the Gaussian indifferences. In
-Chow's optimal rejection rule \cite{p4:chow}, a classifier may
-decline to assign a label. Here the value of deferral depends on
-how a second decision maker responds to the realized payoff.
-Proper scoring rules, as in Savage \cite{p4:savage} and Gneiting
-and Raftery \cite{p4:gneiting}, elicit a report by making truthful
-reporting optimal in expectation. Here no distribution is reported:
-each observation is a zero of an expected payoff difference.
+\subsection{The known forward problem}
+In the off-switch game of Hadfield-Menell et al.~\cite[Sec.~4]{p4:off},
+deferral lets an informed observer act. For a two-sided integrable
+payoff $U$ (positive probability of each sign), write $\Delta(s,U)$
+for the expected gain over the better outside action at scale $s$.
+Set $V=U$ if $\E U\ge0$ and $V=-U$ otherwise. For $s\ge0$ put
+\[
+ L(s)=\E\log(1+e^{-sV}),\qquad
+ L'(s)=-\E\frac{V}{1+e^{sV}}=\Delta(s,U).
+\]
+Indeed, for nonnegative mean subtract $\E U$ from the expected
+accepted payoff; for negative mean the outside value is zero.
+The loss is bounded by $\log 2+s|V|$ and its derivative in absolute
+value by $|V|$. Strict convexity off $V=0$ passes to the expectation.
+Thus the cutoff of Lemma~\ref{p4:cutoff} is exactly the unique
+optimal logistic scale, including the boundary optimum at zero.
 
-The inverse question belongs to the characterization problems
-surveyed by Kagan, Linnik and Rao \cite{p4:klr}. In contrast to
-the characteristic-function approach described by Lukacs
-\cite{p4:lukacs}, we do not observe a transform at arbitrary
-frequencies. Stein's characterization of the normal law
-\cite{p4:stein} tests $\E[Xh(X)]=v\E[h'(X)]$ over a determining
-class of functions, for instance smooth compactly supported $h$.
-Here the shift fixes both the argument and the scale of a single
-response function. Differentiating the resulting expectations
-repeatedly would presuppose the moments to be recovered. Instead,
-a global bound on each finite remainder allows Fatou's lemma to
-precede dominated convergence at every order.
+Put $\ell=-V$ and $\alpha=s$ in Szczecinski's generalized mutual
+information criterion \cite[Eqs.~(12)--(14)]{p4:szcz}. Up to the
+logarithm base this gives $L$ and exactly the same score zero.
+This comparison concerns that criterion, not the paper's separate
+saddlepoint method. Its Gaussian density-ratio example
+\cite[Example~1, Eq.~(10)]{p4:szcz} gives the factor $2\mu/v$ for
+positive mean $\mu$ and variance $v$. Yazdani and Ardakani
+\cite[Theorem~1]{p4:ya} maximize one minus the corresponding
+base-two loss for a scaled fading-channel output. The algebra
+above requires no channel model.
 
-\subsection{What the boundary measures}
-The advantage of deferral is stable under mean absolute payoff
-error (Proposition~\ref{p4:budget}). This does not give the same
-error bound for its zero. Under symmetry the order of contact with
-the Gaussian boundary measures moment agreement
-(Corollary~\ref{p4:jet}), yet equal variances alone can give
-opposite actions (Proposition~\ref{p4:bimodal}). Without symmetry
-the difference of the two cutoffs isolates a third moment
-(Proposition~\ref{p4:orientation}). Finally, Theorem~\ref{p4:student}
-shows how rapidly a fixed-shift cutoff can collapse for integrable
-payoffs of infinite variance.
+\begin{table}[tbp]
+\caption{What is given and what is recovered. Equation and theorem
+numbers for the scale, scoring and selective risk comparisons
+refer to the cited preprints.}\label{p4:comparison}
+\small
+\setlength{\extrarowheight}{3pt}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.25\linewidth}
+>{\raggedright\arraybackslash}p{.32\linewidth}
+>{\raggedright\arraybackslash}p{.37\linewidth}@{}}
+\hline
+Result & Hypotheses and observations & Conclusion \\
+\hline
+Szczecinski \cite{p4:szcz}, (10), (12)--(14) &
+Conditional law of a mismatched L-value &
+Logistic score zero; Gaussian ratio gives $2\mu/v$ \\
+Yazdani and Ardakani \cite{p4:ya}, Thm.~1 &
+Fading model, fixed noise parameters, linear metric &
+Unique scalar optimum for the rate criterion \\
+Gneiting \cite{p4:point}, Def.~2.5, Thm.~2.8 &
+Strict consistency on a class closed under mixtures &
+Convex level sets required; here only the signed optimizer passes \\
+Geifman and El-Yaniv \cite{p4:select}, Thm.~3.2 &
+Trained classifier and i.i.d. labeled data &
+Selective risk control at a cost in coverage \\
+Mozannar and Sontag \cite{p4:defer}, Thm.~1 &
+Samples with labels and expert decisions &
+Consistent surrogate for prediction or deferral \\
+Eckhardt \cite{p4:eck}, Thm.~1.1 &
+Fixed Herglotz--Nevanlinna function, expansion at imaginary infinity &
+Equivalent moment condition through order $2K$ \\
+\hline
+Theorem~\ref{p4:rigidity} &
+One centered $L^1$ law, Gaussian prices on unpaired opposite sequences &
+Normality, including recovery of variance \\
+Theorem~\ref{p4:finite} &
+Finite Gaussian prices and moments, prescribed local support for changes &
+Arbitrary strict signs at finitely many other magnitudes with strong log-concavity \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Which quantity is elicitable?}
+Unlike a proper score for a distribution report
+\cite{p4:gneiting,p4:savage}, our observation is scalar. On the
+class of two-sided integrable laws, the loss
+$S(r,u)=\log(1+e^{-ru})$ on the original $U$ strictly elicits
+\[
+ \operatorname*{arg\,min}_{r\in\R}\E S(r,U)=\operatorname{sgn}(\E U)b(U).
+\]
+Indeed the derivative at zero is $-\E U/2$, and reflection and
+strict convexity give the unique minimum on the indicated side
+(at zero for zero mean). This is elicitability in the sense of
+Gneiting \cite[Definition~2.5]{p4:point}. The unsigned $b$ is
+\emph{not} elicitable on this class: take any member with nonzero
+mean. The laws of $U$ and $-U$ have the same positive cutoff, but
+their equal mixture is centered with cutoff zero. The mixture therefore
+violates the convexity of level sets required by Osband's criterion
+\cite[Theorem~2.8]{p4:point}: a common unique minimizer would also
+minimize the mixture risk uniquely.
+
+Chow's rejection rule \cite{p4:chow} lets a classifier decline
+to assign a label. Selective prediction \cite{p4:select} and
+learning to defer \cite{p4:defer} use finite samples to choose
+when to abstain or consult an expert. Our object is a continuum
+of population prices indexed by shifts of one law. We observe only
+specified values of that function, with neither likelihood ratios
+nor conditional probabilities supplied.
+
+\subsection{Why a moving translation matters}
+Table~\ref{p4:comparison} separates scale fitting from the inverse
+problem. In the terminology of distributional characterizations
+\cite{p4:klr}, we seek a determining family. Stein's normal identity
+\cite{p4:stein} tests $\E[Xh(X)]=v\E[h'(X)]$ over a whole class,
+for instance smooth compactly supported $h$. Here a shift fixes
+both the argument and the scale of one response.
+
+Moment recovery from a fixed transform is classical: see the
+imaginary-axis expansion in \cite[Theorem~1.1]{p4:eck}.
+Even a sparse observation set can suffice. For comparison, suppose
+the characteristic function of $X$ agrees with the Gaussian one
+at nonzero frequencies tending to zero (for background see
+\cite{p4:lukacs}). Write $C_{n-1}$ for the cosine polynomial
+through degree $2n-2$. For $n\ge1$,
+\[
+ 0\le(-1)^n(\cos x-C_{n-1}(x))\le x^{2n}/(2n)! .
+\]
+Start with $0\le1-\cos x\le x^2/2$ and integrate twice at each
+step. Once the lower even moments match, the expected remainders
+at $x=tX$ and $x=tG_v$ agree. Divide by $t^{2n}$ and use Fatou
+then domination to recover the next even moment. The Gaussian
+even moments give exponential integrability by the cosh series;
+analytic uniqueness now uses the \emph{full} characteristic
+function values on the sequence.
+
+For the cutoff, $Y=X+\epsilon vt$ moves with $t=|\mu|/v$ and
+$\epsilon=\operatorname{sgn}(\mu)$. Even after matching the even
+moments through $2n$ and all moments through $2n-2$, expanding
+$Y^{2n}$ leaves $2n\epsilon vt$ times the unmatched odd moment
+difference $\delta$. Normalization gives the term
+$+2nc_n\epsilon v\delta/t$ in \eqref{p4:odd}. The fixed-transform
+argument cannot discard it. Nonnegativity rules out divergence
+on the side with $\epsilon\delta<0$, without pairing shifts
+or controlling their relative rates. At a fixed strictly positive
+scale, saturation can make scale derivatives integrable even with
+heavy tails. The obstruction is repeated termwise differentiation
+at zero before the moments are established.
+
+\subsection{Roadmap}
+Section~2 gives the forward comparison and a sharp bound on
+advantage errors (Proposition~\ref{p4:budget}). Our two main
+inverse results are the unpaired two-sequence characterization
+(Theorem~\ref{p4:rigidity}: centered and integrable; no assumed
+variance or higher moments) and compactly localized finite sign
+interpolation (Theorem~\ref{p4:finite}). Neither conclusion follows just from
+fitting a scale for each law separately: the first couples the
+fits through one translation family, and the second shows exactly
+how finite observations can leave decisions undetermined.
+Corollary~\ref{p4:jet}
+gives a finite-order test under symmetry. The bimodal reversal
+(Proposition~\ref{p4:bimodal}) illustrates why variance alone
+does not settle the decision. Section~5 treats asymmetry
+(Proposition~\ref{p4:orientation}) and the Student limit
+(Theorem~\ref{p4:student}); the numerical examples illustrate
+these results and play no role in the inverse proofs.
 
 \section{Indifference and stability of the advantage}
 \subsection{The one-step comparison}
@@ -656,6 +776,44 @@ of finite outside expectations is unavailable. Approximating the
 base of an expression raised to $1/(\nu-1)$ by its leading term
 need not preserve a ratio limit.
 
+\paragraph{Certified Student examples.}
+Write $P=(2C_\nu I_\nu)^{-1/\delta}$ for the prediction at $a=1$.
+For $1<\nu\le1.10$ the preceding proof gives the explicit bound
+\[
+ |D(t,1+T_\nu)-2C_\nu I_\nu t^\delta|\le29t,\qquad t>0 .
+\]
+Indeed $1/\pi\le C_\nu\le1$: by log convexity of $\Gamma$ the
+half-step ratio at $\nu/2$ increases from $1/\sqrt\pi$ and is at
+most $\sqrt{\nu/2}$ by midpoint convexity, so
+$C_\nu^2\le\nu^{\nu+1}/(2\pi)<1$. Put
+$e_\nu(x)=f_\nu(x-1)+f_\nu(x+1)-2C_\nu x^{-1-\nu}$.
+On $[0,4]$ the integral of $x^2|e_\nu(x)|$ is at most $16+8/0.9$
+by mass and direct integration. For $x\ge4$ the density sum equals
+$C_\nu x^{-1-\nu}[g(1/x)+g(-1/x)]$, with
+$g(z)=h(z)^{-p}$, $h(z)=(1-z)^2+\nu z^2$, $p=(1+\nu)/2$.
+For $|z|\le1/4$, $h\ge9/16$, $(h')^2\le8.4h$ and $h''\le4.2$,
+so
+\[
+ |g''|\le1.05(2.05\cdot8.4+4.2)(16/9)^3<130 .
+\]
+Taylor's formula bounds the remaining integral by
+$130\int_4^\infty x^{-1-\nu}\,dx\le130/4$. The total is below
+$58$; multiply by $t/2$ using $\tanh(tx/2)\le tx/2$.
+
+For $n=1/\delta$, use $1-\tanh(y/2)\le2e^{-y}$ above one to get
+$I_\nu\ge n-2/e>n-3/4$. Thus $\pi<22/7$ yields
+$P\le U_n=[(11/7)/(n-3/4)]^n$. At $t=P(1\pm\eta)$ the leading
+gap $(1\pm\eta)^{1/n}-1$ has magnitude at least
+$\eta/[n(1+\eta)]$ by the mean value theorem. Clearing denominators
+gives
+\[
+ 29(1+\eta)U_n<\frac{\eta}{n(1+\eta)}
+ \quad\text{for } (n,\eta)=(10,10^{-5}),(20,10^{-14}),(40,10^{-24}).
+\]
+Hence the lower and upper response gaps have opposite strict signs,
+and $|b(1+T_\nu)/P-1|<\eta$ in all three cases. These are rational
+comparisons, independent of quadrature or rounded values of $P$.
+
 \subsection{Two questions about identification}
 \paragraph{A single ray without symmetry.}
 With only one ray, nonnegativity in \eqref{p4:odd} rules out
@@ -689,6 +847,22 @@ and some related inequalities, I}, Math. Inequal. Appl.
 C. K. Chow, \emph{On optimum recognition error and reject tradeoff},
 IEEE Trans. Inform. Theory \textbf{16} (1970), 41--46.
 
+\bibitem{p4:eck}
+J. Eckhardt, \emph{Continued fraction expansions of
+Herglotz--Nevanlinna functions and generalized indefinite strings
+of Stieltjes type}, Bull. Lond. Math. Soc. \textbf{54} (2022),
+\href{https://doi.org/10.1112/blms.12598}{737--759}.
+
+\bibitem{p4:select}
+Y. Geifman and R. El-Yaniv,
+\emph{\href{https://papers.neurips.cc/paper_files/paper/2017/hash/4a8423d5e91fda00bb7e46540e2b0cf1-Abstract.html}{Selective classification for deep neural networks}},
+Adv. Neural Inf. Process. Syst. \textbf{30} (2017). \arx{1705.08500}.
+
+\bibitem{p4:point}
+T. Gneiting, \emph{Making and evaluating point forecasts},
+J. Amer. Statist. Assoc. \textbf{106} (2011), 746--762.
+\arx{0912.0902}.
+
 \bibitem{p4:gneiting}
 T. Gneiting and A. E. Raftery, \emph{Strictly proper scoring rules,
 prediction, and estimation}, J. Amer. Statist. Assoc.
@@ -707,6 +881,11 @@ Wiley, New York, 1973.
 E. Lukacs, \emph{Characteristic Functions}, 2nd ed.,
 Griffin, London, 1970.
 
+\bibitem{p4:defer}
+H. Mozannar and D. Sontag,
+\emph{\href{https://proceedings.mlr.press/v119/mozannar20b.html}{Consistent estimators for learning to defer to an expert}},
+Proc. Mach. Learn. Res. \textbf{119} (2020), 7076--7087.
+
 \bibitem{p4:dlmf}
 National Institute of Standards and Technology,
 \emph{NIST Digital Library of Mathematical Functions},
@@ -720,6 +899,16 @@ expectations}, J. Amer. Statist. Assoc. \textbf{66} (1971), 783--801.
 \bibitem{p4:stein}
 C. Stein, \emph{Approximate Computation of Expectations},
 Institute of Mathematical Statistics, Hayward, CA, 1986.
+
+\bibitem{p4:szcz}
+L. Szczecinski, \emph{Correction of mismatched L-values in BICM
+receivers}, IEEE Trans. Commun. \textbf{60} (2012), 3198--3208.
+Preprint: \emph{Linear correction of mismatched L-values in BICM
+receivers}, \arx{1111.7265}.
+
+\bibitem{p4:ya}
+R. Yazdani and M. Ardakani, \emph{Optimum linear LLR calculation
+for iterative decoding on fading channels}, \arx{0704.2452} (2007).
 % === END_BIB ===
 \end{thebibliography}
 \end{document}

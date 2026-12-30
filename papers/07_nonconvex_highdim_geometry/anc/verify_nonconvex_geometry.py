@@ -1,34 +1,33 @@
 #!/usr/bin/env python3
-"""R2 CPU checks. Use --check for a read-only replay."""
+"""Single-threaded CPU diagnostics for the accompanying manuscript.
+
+Keep the three relative paths intact. Run with --check for a read-only
+byte comparison, or --write to regenerate the certificate. Exact replay
+uses the Python and package versions listed in the certificate.
+"""
 import os
+import sys
+sys.dont_write_bytecode = True
 for key in ("OMP_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "OPENBLAS_NUM_THREADS",
             "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
     os.environ[key] = "1"
 os.environ["CUDA_VISIBLE_DEVICES"] = ""
 import argparse
-from fractions import Fraction as Rat
-from math import comb, factorial
 import numpy as np
 import scipy
 from scipy import special as sc
 from scipy.optimize import brentq
-from scipy.integrate import dblquad
 import hashlib
-import itertools
 import json
 from pathlib import Path
-import sys
 import sympy as sp
 import mpmath as mp
 
 mp.mp.dps = 65
 F, lg, log, exp, sqrt = mp.mpf, mp.loggamma, mp.log, mp.exp, mp.sqrt
 ROOT = Path(__file__).resolve().parent.parent
-TEX = ROOT / "nonconvex_highdim_geometry.tex"
-if not TEX.is_file():
-    TEX = ROOT / "theory/nonconvex_highdim_geometry.tex"
-PDF = TEX.with_suffix(".pdf")
-OUT = ROOT / ("anc/nonconvex_certificate.json" if (ROOT / "anc").is_dir() else "evidence/nonconvex_certificate.json")
+TEX = ROOT / "blind/paper.tex"
+OUT = ROOT / "evidence/nonconvex_certificate.json"
 checks = {}
 metrics = {}
 
@@ -55,7 +54,6 @@ def zero(name, expression):
 
 
 def symbolic():
-    d, a, n, k, z, x, y, b = sp.symbols("d a n k z x y b", positive=True)
     for args in [(0,mp.nan,1),(mp.inf,0,1),(0,mp.inf,1),(1,1,mp.nan),(1,1,mp.inf)]:
         try:
             near("invalid reference",*args)
@@ -63,118 +61,72 @@ def symbolic():
             test("nonfinite rejected",True)
         else:
             raise AssertionError("nonfinite accepted")
-    zero("sharp oscillation square",
-         (y-x)**2/(4*x*y)-(y-z)*(z-x)/z**2-((x+y)*z-2*x*y)**2/(4*x*y*z**2))
-    zero("hollow shell moments", sp.limit(d*(1-b**(d+k))/((d+k)*(1-b**d)), b, 1)-1)
-    zero("spike cone weight", x**(d+2)*y**d/(x**(d+2)*y**d+y**(d+2)*x**d)-x**2/(x**2+y**2))
-    t,m = sp.symbols("t m",positive=True)
-    zero("Borell conversion", (-1/b)/(1+d/b)+1/(d+b))
-    zero("layer exponential centering", sp.integrate(((t+z)**2-2*(t+z))*sp.exp(-t),(t,0,sp.oo))-z**2)
-    w = t**2-2*t
-    zero("log projection mean", sp.integrate((w-2*(t-1))*sp.exp(-t),(t,0,sp.oo)))
-    zero("log projection orthogonality", sp.integrate((w-2*(t-1))*t*sp.exp(-t),(t,0,sp.oo)))
-    zero("projected inflection", sp.diff(sp.diff(w,t)*sp.exp(-t/m),t)*sp.exp(-t/m)-
-         2*sp.exp(-2*t/m)*(1+(1-t)/m))
-    zero("upper edge projection", 2/d/(1+1/d)**3/sp.sqrt(d/(d+2)-(d/(d+1))**2)-
-         2*d*sp.sqrt(d*(d+2))/(d+1)**2)
-    zero("gradient of H", d*(1+x/m)/(x+b) - d/m - (1-b/m)*d/(b+x))
-    zero("bounded mixture uniform radial moment", sp.integrate(d*t**(d-1+k),(t,0,1))-d/(d+k))
+    k, v, z, w = sp.symbols("k v z w", positive=True)
+    I = v-k-k*sp.log(v/k)
+    Dv = I-2*sp.log(v)+(k+2)*sp.log(k+2)-k*sp.log(k)-2
+    zero("saddle at the typical window", sp.expand_log(Dv.subs(v,k+2)))
+    zero("variance window slope", sp.diff(Dv,v)/sp.diff(I,v)-1+2/(v-k))
+    zero("normalization gap slope", sp.diff(2*Dv-I,v)-1+(k+4)/v)
+    correction = (1-z**2)/3-(k+2)*w
+    zero("tilted density integral", sp.diff(correction,z)-z*correction
+         -(z**3/3-z+(k+2)*z*w))
+
+
+def _digits(x):
+    # Parse integers only after opening the guard context in the caller.
+    if isinstance(x, int):
+        return 1+abs(x).bit_length()*30103//100000
+    if not mp.isfinite(F(x)):
+        raise ValueError("finite parameter required")
+    return max(1, int(mp.floor(mp.log10(max(1, abs(F(x))))))+1)
+
+
+def _logG(d,a):
+    return lg(1+d*a)+lg(1+(d+4)*a)-2*lg(1+(d+2)*a)
+
 
 def logG(d,a):
-    # Second difference loses about 2 log10(d) digits at fixed a.
-    with mp.extradps(2*len(str(int(d)))+20):
+    with mp.extradps(2*_digits(d)+_digits(a)+24):
         d,a=F(d),F(a)
-        v=lg(1+d*a)+lg(1+(d+4)*a)-2*lg(1+(d+2)*a)
-    return +v
+        if d<1 or a<0:
+            raise ValueError("logG: d >= 1, a >= 0")
+        return _logG(d,a)
 
 
 def D(a):
-    return F(9)/5*exp(logG(1,a))
+    with mp.extradps(_digits(a)+24):
+        val=F(9)/5*exp(_logG(1,F(a)))
+    return +val
+
+
+def _shell(d,a,extra):
+    # Errors in log Gamma must be small ABSOLUTELY. The ball loses
+    # another log10(d) digits in the final numerator.
+    with mp.extradps(3*_digits(d)+_digits(a)+extra):
+        d,a=F(d),F(a)
+        if d<2 or d!=mp.floor(d) or a<0:
+            raise ValueError("S: integral dimension >= 2, inverse power >= 0")
+        q=_logG(d,a)
+        return (D(a)-1-d*mp.expm1(q))*exp(-q)
 
 
 def S(d,a):
-    # At the ball the numerator is itself O(1/d).
-    with mp.extradps(len(str(int(d)))+12):
-        q=logG(d,a)
-        value=(D(a)-1-d*mp.expm1(q))*exp(-q)
-    return +value
+    """Relative precision checked at two budgets; supply exact ints/strings
+    for huge inputs. Previously rounded inputs cannot regain digits."""
+    x,y=_shell(d,a,20),_shell(d,a,44)
+    if not (mp.isfinite(x) and mp.isfinite(y) and y>0 and
+            abs(x/y-1)<=mp.eps*64):
+        raise ArithmeticError("S unresolved at requested precision")
+    return +y
 
 
-def mom(d,a,*b):
-    if a == 0:
-        return mp.fprod(1/(F(1)+i) for i in b)
-    return exp(lg(1+d*a)-lg(1+(d+sum(b))*a)+sum(lg((1+i)*a)-lg(a) for i in b))
-
-
-def radial_series(d,a,N):
-    """Binomial expansion via exponential generating functions, no tensor grid."""
-    B = max(1,F(d)**(1-2*a))
-    with mp.extradps(2*N+20):
-        coeff = [1/mp.factorial(i)/(2*i+1) if not a else
-                 exp(lg((1+2*i)*a)-lg(a)-lg(1+i)) for i in range(N+1)]
-        h = [F(1)]+[F(0)]*N
-        for _ in range(d):
-            h = [mp.fdot(h[:i+1],coeff[i::-1]) for i in range(N+1)]
-        q = [h[i]*mp.factorial(i)*exp(lg(1+d*a)-lg(1+(d+2*i)*a))/B**i for i in range(N+1)]
-        res = F(1)
-        weight = F(1)
-        for n in range(1,N+1):
-            q = [x-y for x,y in zip(q,q[1:])]
-            weight *= F(2*n-1)/(2*n)
-            res -= weight*q[0]/(2*n-1)
-        return sqrt(B)*res, sqrt(B)*weight*q[0]
-
-
-def radial2(a):
-    if not a:
-        return (sqrt(2)+mp.asinh(1))/3
-    return F(4)/3/mp.beta(a,a)*mp.quad(
-        lambda t: 2*sqrt(t**(4*a)+(1-t*t)**(2*a))*t**(2*a-1)*(1-t*t)**(a-1), [0,sqrt(F('.5'))])
-
-
-def mb2(a):
-    def integrand(t):
-        s = F(".25")+1j*t
-        return mp.re(mp.gamma(s)*mp.gamma(F(".5")-s)*mom(2,a,2-2*s,2*s-1))
-    return 2/(mp.pi*sqrt(mp.pi))*mp.quad(integrand,[0,1,4,12,40,80])
-
-
-def barnes3(a,step):
-    """2D contour trapezoid, s3 dependent. The three summands coincide."""
-    t = step*np.arange(-int(9/step),int(9/step)+1)
-    s1 = 1/6+1j*t[:,None]
-    s2 = 1/6+1j*t[None,:]
-    s3 = .5-s1-s2
-    integrand = sc.gamma(s3)*sc.gamma((3-2*s3)*a)
-    for s in (s1,s2):
-        integrand *= sc.gamma(s)*sc.gamma((1-2*s)*a)
-    return 3*(step/(2*np.pi))**2*integrand.sum()*sc.gamma(1+3*a)/(
-        np.sqrt(np.pi)*sc.gamma(a)**3*sc.gamma(1+4*a))
-
-
-def nc1():
+def volume_moments():
     for a in map(F,[".25","1.5","2.5"]):
         # Cartesian slices after x=sin(theta)^(2a)
         def area(i,j):
             return mp.quad(lambda t:2*a*mp.sin(t)**(2*a*(i+1)-1)*
                 abs(mp.cos(t))**(2*a*(j+1)+1)/(j+1),[0,mp.pi/4,mp.pi/2])
         near("area moments vs S",(area(4,0)+area(2,2))*area(0,0)/area(2,0)**2-2,S(2,a),"1e-26")
-    for a in map(F,["0",".5","1","2"]):
-        r=radial2(a)
-        approx,err=radial_series(2,a,44)
-        test("radial series remainder",0<approx-r<err)
-        near("Barnes vs independent cone or cube",mb2(a),r,"1e-34")
-    # Uniform octahedron: orthant radial factor mean 3/4, constant simplex density 2.
-    simplex,quad_err=dblquad(lambda y,x:1.5*np.sqrt(x*x+y*y+(1-x-y)**2),
-                             0,1,lambda x:0,lambda x:1-x,epsabs=2e-13,epsrel=2e-13)
-    test("simplex quadrature error estimate",quad_err<1e-11)
-    for a,ref in [(.5,.75),(1.,simplex)]:
-        coarse,fine=(barnes3(a,h) for h in (.075,.036))
-        test("multivariate contour refinement",abs(fine-ref)<min(1e-9,abs(coarse-ref)/100))
-        approx,err=radial_series(3,F(a),64)
-        test("three dimensional series independent bounds",0<approx-ref<err)
-        metrics.setdefault('Barnes_3',[]).append(dict(p=1/a,reference=ref,
-            coarse=coarse.real,fine=fine.real,abs_error=abs(fine-ref),series=approx,bound=err))
     c,h=log(F(5)**5/3**6),2-log(3)
     for d in (10**40,10**90):
         near("tiny ball relative",S(d,F('.5'))*(d+4)/4,1)
@@ -277,516 +229,497 @@ def simulation():
         test("gamma order spacing transfer",np.mean(abs(scaled-spacing))<.045)
         test("exponential ratio CDF",max(abs(np.mean(scaled<t)+np.exp(-t)-1)
                                              for t in (.25,.7,1.5,3))<.03)
-        r0=(1+r)/2
-        on=(second>=r0*a)&(spacing<=1)
+        midpoint=(1+r)/2
+        on=(second>=midpoint*a)&(spacing<=1)
         test("hazard converse positive probability",np.mean(on)>.58 and
-             np.all((first-second)[on]<=r0/(r0-1)) and
-             np.all((2*a*np.log(first/second))[on]<=2/(r0-1)))
+             np.all((first-second)[on]<=midpoint/(midpoint-1)) and
+             np.all((2*a*np.log(first/second))[on]<=2/(midpoint-1)))
         metrics.setdefault("top_two_MC",[]).append([gamma,r,a,float(np.mean(on)),
               float(np.median(np.exp(-2*scaled/(r-1)))),2**(-2/(r-1))])
 
 
-def xm(t,m):
-    return t if m==mp.inf else m*mp.expm1(t/m)
+def precision_sweep():
+    for d,a in ((2,10**80),(13,10**100),(127,10**150)):
+        baseline=S(d,a)
+        with mp.workdps(245):
+            ref=S(d,a)
+            near("huge exact shape precision",baseline/ref,1,"1e-60")
+            k=lambda j:j*log(j)
+            rate=k(5)-2*k(3)-k(d)-k(d+4)+2*k(d+2)
+            err=log(ref)-a*rate-log(3*(d+2)/sqrt(5*d*(d+4)))
+            near("absolute huge log vs Stirling",err,0,"1e-65")
+            metrics.setdefault("huge_log_error",[]).append([d,str(a),log(baseline/ref),err])
+    for d in (10**120,10**200):
+        near("extreme dimension relative",S(d,F('.5'))*(d+4)/4,1,"1e-58")
 
 
-def layer(d,m,r,breaks=()):
-    def g(t,j):
-        if t==0: return F(0)
-        R=r(xm(t,m))
-        H=d*log(R)
-        return exp(H-t)*(1,t,t*t,H,H*H)[j]
-    knots = [0]+sorted(set([F(1),F(8)]+list(breaks)))+[mp.inf]
-    z,i,ii,y,yy = [mp.quad(lambda t:g(t,j),knots) for j in range(5)]
-    return ii/z-(i/z)**2-1,1+yy/z-(y/z)**2
+def cost_constants(k,eps):
+    # w(x)=1+eps*exp(-x), including the geometric case.
+    k,eps=F(k),F(eps)
+    w=lambda v:1+eps*exp(-v)
+    K=lambda t:(k+2*t)*log(k+2*t)-k*log(k)-2*t
+    l,n=k+2,k+4
+    h=2-k*mp.log1p(2/k)
+    c=K(2)-2*K(1)
+    return h,c,2/sqrt(l),l*w(k)*w(n)/(sqrt(k*n)*w(l)**2)
 
 
-def clipped_regression(m):
-    m=F(m)
-    # Integrate t^n exp(-(1-j/m)t) exactly via incomplete gamma.
-    def fit(b):
-        def u(j,n=0):
-            r=1-F(j)/m
-            if n==0:
-                return -mp.expm1(-r*b)/r if r else b
-            return mp.gammainc(n+1,0,r*b)/r**(n+1)
-        z=u(0)
-        x=m*(u(1)-u(0))
-        xx=m*m*(u(2)-2*u(1)+u(0))
-        w=u(0,2)-2*u(0,1)
-        xw=m*(u(1,2)-2*u(1,1)-w)
-        a=(xw*z-x*w)/(xx*z-x*x)
-        return a,(w-a*x)/z
-    def diff(b):
-        a,c=fit(b)
-        return b*b-2*b-a*xm(b,m)-c
-    lo=m+1
-    hi=2*lo
-    while diff(hi)>0: hi*=2
-    test("regression sign bracket",diff(lo)>0>diff(hi))
-    for _ in range(210):
-        mid=(lo+hi)/2
-        if diff(mid)>0: lo=mid
-        else: hi=mid
-    b=(lo+hi)/2
-    a,c=fit(b)
-    test("slope drop",a>2*(b-1)*exp(-b/m)>0)
-    near("fit joins",diff(b),0)
-    w=lambda t:t*t-2*t
-    g=lambda t:a*xm(t,m)+c if t<b else w(t)
-    norm2=mp.quad(lambda t:g(t)**2*exp(-t),[0,b,mp.inf])
-    for j in range(2):
-        near("projection orthogonality",mp.quad(lambda t:(w(t)-g(t))*exp(-t)*xm(t,m)**j,[0,b]),0)
-    shiftco=(1-1/m)**4/(4*(1-2/m)) if m>2 else None
-    test("strict projection advantage",1/norm2<min(F(".25"),shiftco if m>2 else mp.inf))
-    return b,a,c,norm2,shiftco
+def small_jump_limit(alpha, eta):
+    """Integral of x^2 on (0,eta] against the stable intensity, if finite."""
+    return alpha*eta**(2-alpha)/(2-alpha) if 0 < alpha < 2 else None
 
 
-def mix(weights):
-    def part(x,z):
-        if z==0: return F(1)
-        if z==mp.inf: return x
-        return min(x,z)/min(1,z)
-    return lambda x:sum(w*part(x,z) for z,w in weights if w)
+def quantile_data(a,d,k=1,eps=0):
+    """Gamma diagnostics with w(v)=1+eps*exp(-v); integer dimension.
+    small2 is finite; small2lim is unavailable (None) for alpha >= 2.
+    Use upper_over_B, not subtraction from a rounded H, for the shift.
+    """
+    if not (a>=10 and d>=2 and int(d)==d and k>0 and -1<eps<=1):
+        raise ValueError("invalid modulated gamma row")
+    a,k,eps=map(F,(a,k,eps))
+    ld=log(d)
+    l=k+2
+    h,c,sigma,C=cost_constants(k,eps)
+    I=lambda x:x-k-k*log(x/k)
+    w=lambda v:1+eps*exp(-v)
+    A=lambda v:sqrt(k/(2*mp.pi))*w(v)/((v-k)*w(k))
+    rate=1+1/a
+    weight=lambda shape:eps*rate**(-shape)
+    def prob(shape,y,upper):
+        def p(x):
+            return (mp.gammainc(shape,x,mp.inf,regularized=True) if upper else
+                    mp.gammainc(shape,0,x,regularized=True))
+        return (p(y)+weight(shape)*p(y*rate))/(1+weight(shape))
+    def moment(t):
+        v=(k+2*t)*a
+        return exp(lg(v)-lg(k*a))*(1+weight(v))/(1+weight(k*a))
+    M=moment(1)
+    r=mp.findroot(lambda x:I(x)-ld/a,(k+F('.1'),k+8),solver='anderson')
+    if not r>k:
+        raise ArithmeticError("upper root required")
+    alpha=(r-k)/2
+    b=a*r+(log(A(r))-log(a)/2)/(1-k/r)
+    for _ in range(20):
+        tail=prob(k*a,b,True)
+        density=exp((k*a-1)*log(b)-b-lg(k*a))*w(b/a)/(1+weight(k*a))
+        if abs(tail*d-1)<F("1e-51"):
+            break
+        b+=log(tail*d)*tail/density
+    else:
+        raise ArithmeticError("upper quantile did not converge")
+    B=b**(2*a)/(d*M)
+    H=prob(l*a,b,False)
+    upper_over_B=prob(l*a,b,True)/B
+    y=exp((ld+log(M))/(2*a))
+    v=y/a
+    tau=d*prob(k*a,y,True)
+    tau0=A(v)*exp(ld-a*I(v))/sqrt(a)
+    saddle=(a*r)**(2*a)/(d*M)*(A(r)/sqrt(a))**(1/alpha)
+    z=(ld-h*a)/(sigma*sqrt(a))
+    phi=exp(-z*z/2)/sqrt(2*mp.pi)
+    Delta=l/2*(log(A(l))-log(a)/2-k*z*z/(2*l))
+    H0=mp.ncdf(z)+phi/sqrt(l*a)*(Delta+(1-z*z)/3+l*eps*exp(-l)/w(l))
+    # Mean measure and its integrated small-jump moments; the density
+    # check is separate from the survival root.
+    eta=F(".05")
+    cut=b*eta**(1/(2*a))
+    small2=d*moment(2)*prob((k+4)*a,cut,False)/b**(4*a)
+    return dict(a=a,k=k,eps=eps,b=b,r=r,B=B,H=H,upper_over_B=upper_over_B,z=z,H0=H0,alpha=alpha,
+                variance_ratio=(moment(2)/M**2-1)/(C*exp(c*a)),
+                h_scale=phi/(sigma*sqrt(a)),B_saddle=saddle,
+                tau=tau,tau_saddle=tau0,small2=small2,
+                small2lim=small_jump_limit(alpha,eta))
 
 
-def project(weights,n):
-    rounded={}
-    for z,w in weights:
-        t=F(0) if z<F(1)/n else mp.inf if z>n else mp.ceil(z*n**3)/n**3
-        rounded[t]=rounded.get(t,0)+w
-    q={z:mp.floor(w*n**6)/n**6 for z,w in rounded.items()}
-    q[F(0)]=q.get(F(0),0)+1-sum(q.values())
-    return list(q.items())
+def oscillatory_window():
+    """Test both derivative signs at z near zero, outside exponential mixtures.
+
+    For w(v)=1+e sin(v), use the imaginary part of the gamma integral
+    at complex rate 1-i/a. This computes the tilted cdf independently
+    of the local slope correction being tested.
+    """
+    k, l = 2, 4
+    for e in (F(".4"), F("-.4")):
+        w=lambda v: 1+e*mp.sin(v)
+        A=sqrt(k/(2*mp.pi))*w(l)/((l-k)*w(k))
+        slope=-l*e*mp.cos(l)/w(l)
+        errors=[]
+        for a in (400,1600):
+            rate=1-mp.j/a
+            def upper(shape,y):
+                tail=lambda u: mp.gammainc(shape,u,mp.inf,regularized=True)
+                mass=rate**(-shape)
+                return (tail(y)+e*mp.im(mass*tail(rate*y)))/(1+e*mp.im(mass))
+            h=2-k*log(F(l)/k)
+            d=int(mp.nint(exp(h*a)))
+            z=(log(d)-h*a)*sqrt(l)/(2*sqrt(a))
+            delta=l/2*(log(A)-log(a)/2-k*z*z/(2*l))
+            guess=l*a+sqrt(l*a)*z+delta
+            b=mp.findroot(lambda y: log(d*upper(k*a,y)),(guess-1,guess+1))
+            near("oscillatory quantile residual",d*upper(k*a,b),1,"1e-46")
+            H=1-upper(l*a,b)
+            phi=exp(-z*z/2)/sqrt(2*mp.pi)
+            empirical=(H-mp.ncdf(z))*sqrt(l*a)/phi-delta-(1-z*z)/3
+            errors.append(abs(empirical-slope))
+            test("oscillatory derivative sign",errors[-1]<abs(empirical+slope)/5)
+            metrics.setdefault("oscillatory_h",[]).append(
+                dict(a=a,k=k,eps=e,b=b,H=H,slope_term=slope,observed=empirical))
+        test("oscillatory slope convergence", errors[1]<errors[0] and errors[1]<F(".1"))
 
 
-def rho(k,left,right):
-    points={F(1)/k,F(1),F(k)}|{z for z,w in left+right if 1<=k*z<=k*k}
-    f,g=mix(left),mix(right)
-    return max(abs(f(x)-g(x))/max(1,x) for x in points)
+def windows():
+    outside=quantile_data(100, 10**300, 1, 0)
+    test("stable small-jump domain",outside["alpha"]>2 and outside["small2lim"] is None
+         and mp.isfinite(outside["small2"]) and outside["small2"]>0
+         and small_jump_limit(F(2),F(".05")) is None)
+    metrics["outside_stable_range"]={key:outside[key] for key in ("alpha","small2","small2lim")}
+    oscillatory_window()
+    for k,e in [(F(1),F(0)),(F("1.5"),F(".6")),(F(1),F("-.6"))]:
+        h,c,sig,C=cost_constants(k,e)
+        for window in ("h","c"):
+            for offset in (-1,0,1):
+                rows=[]
+                for a in (80,320,1280):
+                    ld=h*a+sig*sqrt(a)*offset if window=="h" else c*a-offset
+                    d=int(mp.nint(exp(ld)))
+                    row=quantile_data(a,d,k,e)
+                    with mp.workdps(115):
+                        refined=quantile_data(a,d,k,e)
+                        test("positive tilted survival ratio", row["upper_over_B"]>0 and
+                             refined["upper_over_B"]>0)
+                        for name in ("B","H","upper_over_B","tau","small2"):
+                            near("window refinement "+name,row[name]/refined[name],1,"1e-46")
+                        # Keep H itself resolvable on the smallest certified B scale.
+                        row["H"]=refined["H"]
+                        near("refined tilted mass closure",(1-row["H"])/refined["B"],
+                             refined["upper_over_B"],"1e-46")
+                    if not e:
+                        # Exact integer shape: finite Poisson series, not a cdf call.
+                        b=row["b"]
+                        s=t=F(1)
+                        for j in range(1,a):
+                            t*=b/j
+                            s+=t
+                        near("inverse vs independent Erlang survival",d*exp(-b)*s,1,"1e-46")
+                        near("second moment correction",a*(row["variance_ratio"]-1),F(2)/45,".0001")
+                    else:
+                        test("nonconstant modulation prefactor",abs(row["variance_ratio"]-1)<1/a)
+                    test("local tail prefactor",abs(row["tau"]/row["tau_saddle"]-1)<3/a)
+                    test("powered quantile saddle",abs(row["B"]/row["B_saddle"]-1)<3*log(a)**2/a)
+                    if window=="h":
+                        test("tilted Edgeworth remainder",abs(row["H"]-row["H0"])<log(a)**2/a)
+                        test("Gaussian fluctuation scale",abs(row["B"]/row["h_scale"]-1)<2*log(a)/sqrt(a))
+                    rows.append(row)
+                last=rows[-1]
+                test("finite small jump second moment",abs(last["small2"]/last["small2lim"]-1)<F(".08"))
+                if window=="h":
+                    test("critical log displacement",
+                         abs(last["H"]-last["H0"])<abs(last["H"]-mp.ncdf(last["z"]))/10)
+                    test("critical rare tail",abs(last["tau"]/last["h_scale"]-1)<F(".09"))
+                else:
+                    near("stable c centering shift",last["upper_over_B"],
+                         last["alpha"]/(last["alpha"]-1),".01")
+                    test("stable c noise much smaller than mean",
+                         1<last["alpha"]<2 and last["B"]<F("1e-10") and
+                         last["tau"]<last["B"] and last["H"]>F(".99"))
+                metrics.setdefault("windows",[]).append([window,offset,rows])
 
 
-def omega(d,m,k,eta):
-    tx=lambda x:x if m==mp.inf else m*mp.log1p(x/m)
-    def cost(t):
-        if t==0: return F(0)
-        x=xm(t,m)
-        return exp(-t)*max(1,x)**d*(1+t*t+(d*log(x))**2)
-    low,mid,high = tx(F(1)/k),tx(F(1)),tx(F(k))
-    tails=mp.quad(cost,[0,low])+mp.quad(cost,[high,mp.inf])
-    C=tails+mp.quad(cost,[low,mid,high])
-    return (1+2*mp.e*C)*(mp.e+C*mp.e**2)*(2*tails+4*d*C*eta)
+def verify_centers(groups):
+    """Reparse disk values. Compare shifts in B units, never relative to H."""
+    with mp.workdps(115):
+        for (window,offset,stored),(kind,u,computed) in zip(groups,metrics["windows"],strict=True):
+            if (window,offset)!=(kind,u):
+                raise AssertionError("window order changed")
+            for row,ref in zip(stored,computed,strict=True):
+                ratio=F(row["upper_over_B"])
+                reconstructed=(1-F(row["H"]))/F(row["B"])
+                if not (ratio>0 and abs(ratio/ref["upper_over_B"]-1)<F("1e-46")
+                        and abs(reconstructed/ratio-1)<F("1e-46")):
+                    raise AssertionError(("unresolved serialized shift",window,offset,row["a"]))
 
 
-def mesh_diagnostics():
-    # Auxiliary *complete* affine grid, d=2,m=3, r=1-h+h x.
-    # e^-t r^2 = sum c_i exp(-(1-i/3)t); all information moments rational.
-    def information(h):
-        a,b=1-4*h,3*h
-        def integral(j):
-            return sum(c*Rat(2 if j==2 else 1,1)/Rat(3-i,3)**(j+1)
-                       for i,c in enumerate([a*a,2*a*b,b*b]))
-        z=integral(0)
-        return integral(2)/z-(integral(1)/z)**2-1
-    pairs=[(i,j) for i in range(13) for j in range(13) if i+j==12]
-    vals=sorted(information(Rat(j,12)) for i,j in pairs)
-    test("auxiliary weak compositions",len(set(pairs))==comb(13,1) and len(set(vals))==13
-         and vals[0]==0 and vals[3]==8 and vals[-1]==Rat(45,4))
-    # Target v=8 at h=1/4 gives T~Exp(1/3), H=2T/3 (drop common additive constant) and V_R=5.
-    # Independent outward rational bounds for omega. In x:
-    # on x<=1 cost <=2+4 log^2 x; on x>=1 <=81(3+22 log^2 x)/x^2.
-    C=10+81*(3+44)
-    previous=1
-    for n in (24,28,32):
-        K=10**n
-        l=3*n  # log K <=3n
-        tail=Rat(2+4*(l*l+2*l+2)+81*(3+22*(l*l+2*l+2)),K)
-        inc=Rat(1,K)
-        a,b=Rat(1,4)-inc,Rat(1,4)+inc
-        test("exact strict straddle",information(a)<8<information(b))
-        # sup |r_a-r_b|/max(1,x) <=2/K, e<3.
-        modulus=(1+6*C)*(3+9*C)*(2*tail+8*C*2*inc)
-        # At either endpoint |r/r0-1|<=4/K, |H-H0|<=16/K and
-        # |q/q0-1|<=24/K. E H0=2, E H0^2=8. Bound both raw errors.
-        dm=24*inc*2+16*inc
-        ds=24*inc*8+(1+24*inc)*16*inc*(4+16*inc)
-        err=ds+dm*(4+dm)
-        lo,hi=5-err-modulus,5+err+modulus
-        test("both inner bounds converge",1<lo<5<hi<6 and 0<hi-lo<previous)
-        previous=hi-lo
-        metrics.setdefault("inner_v8_rational",[]).append([n,str(lo),str(hi)])
-    # Independently evaluate the actual modulus at nonvacuous scales.
-    vals=[omega(2,F(3),10**n,F(6)/10**(2*n)) for n in (14,16,18)]
-    test("two-tail modulus decay",0<vals[2]<vals[1]/40<vals[0]/1600<F(1)/1600)
-    metrics["epsilon_1e14_16_18"]=vals
-    row=list(zip([F(0),mp.inf,F('.002'),F('.56789'),F('3.478'),F(42)],
-                 [F(i)/21 for i in range(1,7)]))
-    for n in (3,12,100):
-        p=project(row,n)
-        test("rounded probability and approximation",abs(sum(w for z,w in p)-1)<F("1e-58")
-             and rho(n,row,p)<=F(6)/n**2)
-
-
-def boundary():
-    # Exact observation moments divided by eps and layer log moments divided
-    # by eps^j. Avoid subtracting 1 from V_R even for eps=10^-150.
-    m=F("2.05")
-    B=2/(1-1/m)**3
-    limit=(1-1/m)**4/(4*(1-2/m))
-    def kernel(s):
-        u=exp(s)
-        # r^2 log^2 r - u^2 = u^3(1+O(u)).
-        if s < -85:
-            return exp((3-m)*s)
-        g=(1+u)*mp.log1p(u)
-        return (g-u)*(g+u)*exp(-m*s)
-    const=m**(m+1)*mp.quad(kernel,[-mp.inf,-85,-8,0,10,100,mp.inf])/B**2
-    beta_form=m**m*mp.beta(3-m,m-2)*(6+4*(mp.psi(0,1)-mp.psi(0,m-2)))/((m-1)*(m-2)*B**2)
-    near("Mellin constant by parts",const/beta_form,1,"1e-36")
-    rows=[]
-    for n in (9,20,50,100,150):
-        e=F(10)**(-n)
-        # dA(t)=d(1+eps*x)^2 on t>0, plus unit core.
-        def obs(k):
-            return 2*mp.factorial(k)*((1-m*e)/(1-1/m)**(k+1)+m*e/(1-2/m)**(k+1))
-        Z=1+e*obs(0)
-        vi=obs(2)/Z-e*(obs(1)/Z)**2
-        t0=m*log(1/(m*e))
-        def moment(k):
-            def f(t):
-                u=e*xm(t,m)
-                return exp(-t)*(1+u)**2*(2*mp.log1p(u)/e)**k
-            return mp.quad(f,[0,10,t0,t0+50,t0+250,mp.inf])/Z
-        coeff=(moment(2)-moment(1)**2)/vi**2
-        scaled=(coeff-limit)/e**(m-2)
-        test("shift anomaly positive",coeff>limit>F(".25"))
-        rows.append([n,coeff,scaled,scaled/log(1/e)**2])
-    near("positive power constant",rows[-1][2]/const,1,"1e-21")
-    test("pure power vs log squared",abs(rows[-2][2]/const-1)<F('1e-17')
-         and rows[-1][3]<rows[-2][3]/2 and rows[0][1]>100)
-    metrics['m2.05_n_coeff_power_logscaled']=rows
-    metrics['m2.05_limit_and_const']=[limit,const]
-
-
-def matched(fit):
-    """Stieltjes observation law, not the layer. Core is uniform on volume 1."""
-    b,a,c,_,_=fit
-    m=F(3)
-    target=F('.001')
-    vals=[]
-    for joined in (False,True):
-        def u(t):
-            if not joined: return xm(t,m)
-            return a*xm(t,m) if t<b else t*t-2*t-c
-        def du(t):
-            if not joined: return exp(t/m)
-            return a*exp(t/m) if t<b else 2*t-2
-        def integral(h):
-            return mp.quad(lambda t:2*exp(-t)*du(t)*h(t),[0,b,mp.inf])
-        co=[(integral(lambda t:t**k),integral(lambda t:t**k*u(t))) for k in range(3)]
-        def info(e):
-            z,y,y2=[e*(p+e*q) for p,q in co]
-            z+=1
-            return z,y2/z-(y/z)**2
-        e=mp.findroot(lambda e:info(e)[1]-target,(F(0),F(".0002")))
-        z,v=info(e)
-        R=lambda t:1+e*u(t)
-        y,y2=[(core+e*integral(lambda t:R(t)*(2*log(R(t)))**j))/z for j,core in [(1,-1),(2,2)]]
-        rank=y2-y*y
-        near("matched information target",v,target,"1e-52")
-        vi,vr=layer(2,m,lambda x:1+e*u(m*mp.log1p(x/m)),[b])
-        near("layer vs observation VI",v,vi)
-        near("layer vs randomized core VR",rank,vr)
-        vals.append([e,v,rank])
-    test("equal information strict improvement",vals[0][2]-vals[1][2]>F('4e-9'))
-    metrics["matched_affine_joined"]=vals
-
-
-def nc2():
-    root=mp.findroot(lambda m:(1-1/m)**4-(1-2/m),(F("2.15"),F("2.5")))
-    near("critical equation",(1-1/root)**4,1-2/root,"1e-60")
-    half_gap=lambda m:(1-1/m)**4-(1-2/m)
-    test("rational critical bracket",half_gap(Rat(2191487883953,10**12))>0>
-         half_gap(Rat(2191487883954,10**12)))
-    metrics["mcrit"]=root
-    fits={}
-    for m in map(F,["1.15","1.5","2","2.05","2.1","2.15","2.5","3","6","10"]):
-        fits[m]=clipped_regression(m)
-        b,a,c,p2,shift=fits[m]
-        if m>2:
-            test("critical slope sign",(shift-F(".25"))*(m-root)<0)
-        metrics.setdefault("projection_m_b_slope_intercept_opt_shift",[]).append([m,b,a,c,1/p2,shift])
-    for d,m in [(2,F("2.05")),(2,F(3)),(3,F(6)),(3,mp.inf)]:
-        vi,vr=layer(d,m,lambda x:x)
-        near("endpoint information",vi,mp.fsum((1-F(j)/m)**(-2) for j in range(1,d+1)))
-        near("endpoint log rank",vr,d*d*(mp.psi(1,d)+(mp.psi(1,m-d) if m!=mp.inf else 0)))
-        b=F(".0001")
-        vi,vr=layer(d,m,lambda x:min(x,xm(b,m)),[b])
-        near("cap upper coefficient",(vr-1)/sqrt(vi),2*d*sqrt(d*(d+2))/(d+1)**2,".0003")
-        e=F("1e-10")
-        if m!=mp.inf:
-            b,a,c,p2,shift=fits[m]
-            def curve(x):
-                t=m*mp.log1p(x/m)
-                return 1+e*(a*x if t<b else t*t-2*t-c)
-            vi,vr=layer(d,m,curve,[b])
-            near("joined lower coefficient",(vr-1)/vi**2,1/p2,"1e-7")
-        if m>=3:
-            vi,vr=layer(d,m,lambda x:1+e*x)
-            near("shift including log case",(vr-1)/vi**2,
-                 F(".25") if m==mp.inf else shift,"1e-6")
-    matched(fits[F(3)])
-    boundary()
-    mesh_diagnostics()
-
-
-def step_rank(j):
-    """Nondecreasing information quantiles, on equiprobable cells."""
-    n=len(j)
-    P=lambda z: z*(log(z)-1) if z else F(0)
-    Q=lambda z: z*(log(z)**2-2*log(z)+2) if z else F(0)
-    z=r=s=F(0)
-    for t in j:
-        y=z+exp(t)/n
-        r+=(P(y)-P(z))*exp(-t)
-        s+=(Q(y)-Q(z))*exp(-t)
-        z=y
-    return s-r*r
-
-
-def unrestricted():
-    rows=[]
-    for v in map(F,[".01","1","4","16"]):
-        h=sqrt(v)
-        L=step_rank([-h,h])
-        near("dyadic repetition",step_rank([-h]*4+[h]*4),L)
-        near("rank translation",step_rank([log(2),log(2)+2*h]),L)
-        # Direct uniform-on-each-component rank mixture, volumes 1 and exp(2h).
-        p=lambda j:(mp.quad(lambda t: log(t)**j,[0,1])+
-                    mp.quad(lambda t:mp.log1p(t*exp(2*h))**j,[0,1]))/2
-        near("disjoint pair same as concentric",p(2)-p(1)**2,L)
-        test("arbitrary rank bounds",1<L<=(1+sqrt(5)*h)**2)
-        rows.append([v,L])
-    metrics["two_uniform_balls_VI_VR"]=rows
-    for n in (2,4,8):
-        vals=[]
-        for a in itertools.combinations_with_replacement(range(-2,3),n):
-            if a[0]==a[-1]: continue
-            avg=F(sum(a))/n
-            sd=sqrt(sum((x-avg)**2 for x in a)/n)
-            vals.append(step_rank([(x-avg)/sd for x in a]))
-        if n!=2:
-            test("nested step sublists lower",min(vals)<=before[0]+F("1e-52"))
-            test("nested step sublists upper",max(vals)>=before[1]-F("1e-52"))
-        before=(min(vals),max(vals))
-
-
-def nc3():
-    records=[]
-    for d in (2,9,64):
-        old=F(0)
-        for r in map(F,["2","80"]):
-            # Positive two-level radii 1 and r, angular cap fraction 1/(1+r^(d+2)).
-            p=1/(1+r**(d+2))
-            M=lambda j:1-p+p*r**j
-            D0=M(d)*M(d+4)/M(d+2)**2
-            near("sharp oscillation",D0-1,(r*r-1)**2/(4*r*r))
-            test("star excess grows",D0>old)
-            old=D0
-            cone=p*r**d/M(d)
-            near("cone variance identity",D0-1,cone*(1-cone)*(r*r-1)**2/(1+cone*(r*r-1))**2)
-            test("spherical stability", D0-1>=4*r**(-d)*p*(1-p)*(r**d-1)**2/(d*d*r**(2*d)))
-            iso2=(d+2)*M(d)/M(d+2)
-            rad=d-(F(d)/(d+1)*M(d+1)/M(d))**2*iso2
-            near("radial variance deficit",rad,F(d)/(d+1)**2+
-                 (F(d)/(d+1))**2*iso2*cone*(1-cone)*(r-1)**2)
-            records.append([d,r,F(4)/(d+4)+F(d+2)**2/(d+4)*(D0-1)])
-        previous=F(4)/(d+4)
-        for e in map(F,[".01","1e-8"]):
-            b=1-e
-            H=lambda j:F(d)*(1-b**(d+j))/((d+j)*(1-b**d))
-            shell=d*(H(4)/H(2)**2-1)
-            test("hollow shell collapse",0<shell<previous and 0<d*(1-H(1)**2/H(2))<F(d)/(d+1)**2)
-            previous=shell
-        for e in (sp.Rational(1,1000),sp.Rational(1,10000)):
-            # Uniform-sphere radius^d variance tends to 1/4 despite vanishing cone gap.
-            test("no unconditional stability",(1-e**d)**2/4>sp.Rational(24,100) and
-                 (1+e**d)*(1+e**(d+4))/(1+e**(d+2))**2-1<sp.Rational(1,10000))
-    metrics["sharp_spike_d_ratio_S"]=records
-    p=sp.Rational(1,100)
-    def deficit(vals):
-        M=lambda i:sum(w*z**i for w,z in vals)
-        return sp.cancel(M(1)*M(3)/M(2)**2)
-    before=deficit([(p,4),((1-p)/2,1),((1-p)/2,sp.Rational(1,16))])
-    after=[deficit([(p,4),(1-p,z)]) for z in (sp.Rational(25,64),sp.Rational(17,32))]
-    test("reflection increases exact rationals",before<sp.Rational(3,2) and min(after)>2)
-    metrics["reflection_exact_D"]=[str(x) for x in [before]+after]
-    for j in (1,2):
-        test("valley chord",(F(1)/2)**(F(1)/j)<(F(3)/2)**(F(1)/j)/sqrt(2))
-
-
-def angular_controls():
-    for name,r,t,expected in [
-            ("ellipse",lambda x:2/sqrt(F(2)/3*mp.cos(x)**2+2*mp.sin(x)**2),2,1),
-            ("whitened",lambda x:F(2),2,F(2)/3),
-            ("translated",lambda x:mp.cos(x)+sqrt(3+mp.cos(x)**2),3,F(32)/27)]:
-        M={k:mp.quad(lambda x:r(x)**k,[0,mp.pi/2,mp.pi])/mp.pi for k in range(2,7)}
-        near("angular raw moment",M[4]/(2*M[2]),t)
-        near("angular scalar normalization",F(8)*M[2]*M[6]/(3*M[4]**2)-2,expected)
-        scale=F(2)/t
-        v=2-scale*(F(2)*M[3]/(3*M[2]))**2
-        near("angular radial companion",v,F(2)/9+F(4)/9*scale*(M[4]/M[2]-(M[3]/M[2])**2))
-    # Continuous positive, symmetric axis ramps and reflection-swap arcs.
-    t=np.arange(400000)/400000
-    def D(r):
-        return np.mean(r**2)*np.mean(r**6)/np.mean(r**4)**2
-    def ramp(t):
-        w=np.clip((.0051-np.minimum(t,1-t))/.0002,0,1)
-        return 2*w+(1-w)*(.25+.75*np.clip((.5001-t)/.0002,0,1))
-    left,right=ramp(t),ramp(1-t)
-    for j in (1,2):
-        test("smoothed reflection sign",D(((left**j+right**j)/2)**(1/j))>2>D(left))
-    for u in (3,6,10):
-        p=1/(1+u**4)
-        r=1+(u-1)*np.clip((p*1.05-2*np.minimum(t,1-t))/(p*.1),0,1)
-        test("continuous axial blowup sample",D(r)-1>.8*(u*u-1)**2/(4*u*u))
-    for d in (2,5):
-        # 2d disjoint congruent sectors in signed coordinate directions.
-        M=lambda k:Rat(1,3)*Rat(2)**k
-        test("null rays attain both floors",
-             M(d)*M(d+4)==M(d+2)**2 and M(d)*M(d+2)==M(d+1)**2)
-
-
-def hull(points):
-    """Strict CCW hull; delete collinear breakpoints."""
-    pts = sorted(set(points))
-    def chain(items):
-        out = []
-        for x, y in items:
-            while len(out) >= 2:
-                (a,b),(c,d) = out[-2:]
-                if (c-a)*(y-b) > (d-b)*(x-a):
-                    break
-                out.pop()
-            out.append((x,y))
-        return out
-    return chain(pts)[:-1]+chain(reversed(pts))[:-1]
-
-
-def edges(poly):
-    return zip(poly, poly[1:]+poly[:1])
-
-
-def polar(poly):
-    ans = []
-    for (x,y),(u,v) in edges(poly):
-        det = x*v-y*u
-        if det <= 0:
-            raise ValueError("need CCW polygon containing zero in its interior")
-        ans.append(((v-y)/det,(x-u)/det))
-    return hull(ans)
-
-
-def steiner(poly):
-    points = []
-    for x in sorted({x for x,y in poly}):
-        heights = [y for a,y in poly if a == x]
-        for (a,b),(c,d) in edges(poly):
-            if min(a,c) < x < max(a,c):
-                heights.append(b+(x-a)*(d-b)/(c-a))
-        h = (max(heights)-min(heights))/2
-        points.extend(((x,h),(x,-h)))
-    return hull(points)
-
-
-def raw(poly,i,j):
-    # Green: integral x^i y^j dA = boundary integral x^(i+1)y^j dy/(i+1).
-    return sum((v-y)*sum(Rat(comb(i+1,k)*comb(j,l),(i+1)*(1+k+l))*
-                         x**(i+1-k)*y**(j-l)*(u-x)**k*(v-y)**l
-                         for k in range(i+2) for l in range(j+1))
-               for (x,y),(u,v) in edges(poly))
-
-
-def triangle(poly,i,j):
-    # Independent barycentric integral on each (0,v_k,v_{k+1}).
-    # Integral of s^p t^q on the reference simplex: p! q!/(p+q+2)!.
-    return sum((x*v-y*u)*sum(
-        Rat(comb(i,k)*comb(j,l)*factorial(k+l)*factorial(i+j-k-l),factorial(i+j+2))*
-        x**k*y**l*u**(i-k)*v**(j-l)
-        for k in range(i+1) for l in range(j+1))
-        for (x,y),(u,v) in edges(poly))
-
-
-def center(poly):
-    area = raw(poly,0,0)
-    x0,y0 = raw(poly,1,0)/area,raw(poly,0,1)/area
-    return [(x-x0,y-y0) for x,y in poly],(x0,y0)
-
-
-def whitened_S(poly):
-    P,mu = center(poly)
-    moment = lambda i,j: raw(P,i,j)/raw(P,0,0)
-    a,b,c = (moment(2-i,i) for i in range(3))
-    coeff = (c,-2*b,a)
-    fourth = sum(x*y*moment(4-i-j,i+j)
-                 for i,x in enumerate(coeff) for j,y in enumerate(coeff))
-    return fourth/(2*(a*c-b*b)**2)-2
-
-
-def polygons():
-    cases = [('square',[(3,-1),(1,3),(-3,1),(-1,-3)],6,-1),
-             ('pentagon',[(13,2),(-1,9),(-6,9),(-5,-2),(0,-6)],8,1)]
-    result = {}
-    for label,points,n,sign in cases:
-        K,center0 = center(hull((Rat(x),Rat(y)) for x,y in points))
-        A = polar(K)
-        B = steiner(A)
-        L = polar(B)
-        test("centered convex bipolar",len(K)==len(points) and center(K)[1]==(0,0) and polar(A)==K)
-        test("active chord centering",A!=B and len(B)==len(L)==n and steiner(B)==B
-             and raw(A,0,0)==raw(B,0,0))
-        for poly in (K,L):
-            test("Green vs triangles through degree four",all(
-                raw(poly,i,j)==triangle(poly,i,j) for i in range(5) for j in range(5-i)))
-        s,t = whitened_S(K),whitened_S(L)
-        test("rational dual Steiner sign",sign*(t-s)>0 and isinstance(t,Rat))
-        if sign>0:
-            test("octagon enclosures",9253822<10**7*s<9253823 and 9343716<10**7*t<9343717)
+def compensated_exponent(a,d,b):
+    """Truncated compensated Levy integral, not a simulated variance.
+    Work in log jump units so that very small coordinates are represented."""
+    from scipy.integrate import quad
+    from math import exp as ex, expm1
+    scale=float(exp(a*log(b)-b-lg(a)+log(d))/(2*a))
+    b=float(b)
+    def integrand(t):
+        x=ex(t)
+        if t>0:
+            kernel=expm1(-x)
+        elif t<-5:
+            kernel=x*x*(.5+x*(-1/6+x*(1/24+x*(-1/120+x/720))))
         else:
-            test("square value and strict gap",s==Rat(4,5) and t<Rat(71,100))
-        result[label]=dict(centroid=list(map(str,center0)),polar=[[str(x),str(y)] for x,y in A],
-                           centered_chords=[[str(x),str(y)] for x,y in B],
-                           output=[[str(x),str(y)] for x,y in L],
-                           S=list(map(str,(s,t,t-s))),decimal=list(map(float,(s,t,t-s))))
-    metrics['polar_steiner_exact']=result
+            kernel=expm1(-x)+x
+        return kernel*scale*ex(t/2-b*expm1(t/(2*a)))
+    return sum(quad(integrand,x,y,epsabs=1e-11,epsrel=1e-11)[0]
+               for x,y in [(-96,-5),(-5,0),(0,30)])
+
+
+def fluctuation_checks():
+    # The limiting compensated exponent at unit Laplace argument is
+    # alpha/(1-alpha)-Gamma(1-alpha), extended by Euler-1 at one.
+    h,c,sigma,_=cost_constants(1,0)
+    for speed in (h,c):
+        r=mp.findroot(lambda t:t-1-log(t)-speed,3)
+        alpha=(r-1)/2
+        target=mp.euler-1 if speed==h else alpha/(1-alpha)-mp.gamma(1-alpha)
+        diag=[]
+        for a in (80,320,1280):
+            d=int(mp.nint(exp(speed*a)))
+            row=quantile_data(a,d)
+            number=compensated_exponent(a,d,row["b"])
+            diag.append([a,number,target])
+            if speed==c:
+                # Diagonal tilt at c: exact centered marked log-energy cdf.
+                mu=a*(2*log(5)-3*log(3)+2)-log(d)
+                lnM=lg(3*a)-lg(a)
+                for x in (-1,0,1):
+                    y=exp((mu+2*sqrt(F(a)/5)*x+log(d)+lnM)/(2*a))
+                    mass=mp.gammainc(5*a,0,y,regularized=True)
+                    test("variance tilt normal coordinates",abs(mass-mp.ncdf(x))<1/sqrt(a))
+        errors=[abs(v-w) for _,v,w in diag]
+        test("compensated Laplace convergence",errors[2]<errors[1]<errors[0] and errors[2]<F(".04"))
+        metrics.setdefault("compensated_Laplace_cutoffs_minus96_30",[]).append(diag)
+
+
+def area_weight(t,a):
+    """Density relative to cone, up to its normalizer, in simplex coordinates."""
+    return sqrt(mp.fsum(x**(-2*(a-1)) for x in t))
+
+
+def area_log_ratio(y,a):
+    # Area relative to the one-exponential proposal; rows are gamma samples.
+    z=(1-a)*np.log(y)
+    return .5*sc.logsumexp(2*z,axis=1)-sc.logsumexp(z,axis=1)
+
+
+def area_checks():
+    for a in (2,4,12):
+        # Quadrant arc length vs weighted beta simplex. Symmetry lets us
+        # integrate away from the singular endpoint at 1.
+        def arc(t):
+            return a*sqrt(t**(2*a-2)+(1-t)**(2*a-2))
+        def area(t):
+            return area_weight((t,1-t),a)*(t*(1-t))**(a-1)
+        for j in (0,1,2):
+            def integral(g):
+                return mp.quad(lambda t:g(t)*(t**(2*a)+(1-t)**(2*a))**j,[0,F('.5')])
+            near("arc vs tilted moment",integral(area)*a/integral(arc),1)
+    for d in (80,240,720):
+        a=F(d)**2
+        def logfactor(t):
+            return lg(t)+lg(t+4*a)-2*lg(t+2*a)
+        u=logfactor(d*a)-logfactor((d-1)*a+1)
+        test("fine variance split",abs(u+4)<24/F(d))
+        metrics.setdefault("log_area_cone_G_ratio",[]).append([d,u])
+    # Density comparison in a joint regime where a plain exponential
+    # replacement fails: d*F_a(1) is large. Integrate against min law.
+    for a in (12,24):
+        d=10**(2*a)
+        def survival(t):
+            return (d-1)*mp.log1p(-mp.gammainc(a,0,t,regularized=True))
+        def expectation(g):
+            return mp.quad(lambda t:exp(-t+survival(t))*g(t),[0,F(".01"),F(".1"),1])
+        J=expectation(lambda t:1)
+        # Omitted tail is <= survival(1) exponentiated for bounded integrands.
+        loss=expectation(lambda t:-mp.expm1(survival(t)))
+        test("minimum conditioning vs total variation",exp(survival(1))<F("1e-50") and
+             0<loss/J<2/F(a) and J<F(".2"))
+        metrics.setdefault("min_tilt_quadrature",[]).append([a,d,J,loss/J])
+    # Ordinary vs L1 proposal corrected to L2; test the lower order statistic
+    # and the upper order statistic separately. No estimate of fourth moments.
+    seed,d,count=743902,2048,2048
+    rng=np.random.default_rng(seed)
+    for gamma in (2.1,1.16,2-np.log(3),.4,.04):
+        a=np.log(d)/gamma
+        top=[]; minima=[]; weights=[]
+        for _ in range(count//32):
+            y=rng.gamma(a,size=(32,d))
+            def observables():
+                low=d*sc.gammainc(a,d*a*y.min(axis=1)/y.sum(axis=1))
+                z=2*a*np.log(y)
+                return low,np.exp(z.max(axis=1)-sc.logsumexp(z,axis=1))
+            l,t=observables()
+            y[:,0]=rng.exponential(size=32)
+            k,v=observables()
+            weights.extend(np.exp(area_log_ratio(y,a)))
+            top.extend(zip(t,v))
+            minima.extend(zip(l,k))
+        c,s=np.array(top).T
+        l,m=np.array(minima).T
+        w=np.array(weights)
+        test("proposal norm bounds",np.all((w>=1/np.sqrt(d))&(w<=1+1e-13)))
+        low=np.mean(l<.1),np.average(m<.1,weights=w)
+        test("coordinate separation diagnostic",low[1]>low[0]+.05)
+        stats=np.mean(c),np.average(s,weights=w)
+        test("upper share diagnostic",abs(stats[0]-stats[1])<.04)
+        metrics.setdefault("area_MC",[]).append(dict(d=d,N=count,seed=seed,gamma=gamma,
+            ESS=w.sum()**2/(w@w),mean_top=stats,minimum_event=low))
+
+
+def energy_shares(y,a):
+    z=2*a*np.log(y)
+    return np.exp(z-sc.logsumexp(z,axis=-1,keepdims=True))
+
+
+def group_energy(shares,labels):
+    by_label=np.bincount(labels,weights=shares)
+    return np.sort(by_label[by_label>0])[::-1]
+
+
+def leading_rows(shares,labels):
+    """Two largest group masses and their within-group collision rates.
+
+    Break ties by label. Empty ranks give zero mass and zero collision.
+    """
+    shares=np.asarray(shares)
+    totals=np.bincount(labels,weights=shares)
+    squares=np.bincount(labels,weights=shares**2)
+    order=np.argsort(-totals,kind="stable")[:2]
+    masses=np.zeros(2)
+    marks=np.zeros(2)
+    for rank,j in enumerate(order):
+        if totals[j]>0:
+            masses[rank]=totals[j]
+            marks[rank]=squares[j]/totals[j]**2
+    return masses,marks
+
+
+def fragmentation():
+    # Finite-paintbox controls and the two-sample collision identity.
+    p=energy_shares(np.array([1.,2.,3.,4.]),2)
+    grouped=group_energy(p,[0,1,0,2])
+    near("label sums vs fourth powers",max(abs(grouped-np.array([256,82,16])/354)),0,"1e-14")
+    # Poisson arrival coupling: finite truncation, not a test for infinite tails.
+    rng=np.random.default_rng(74180)
+    alpha,beta=.2,.45
+    delta=alpha/beta
+    masses,marks=leading_rows(p,[0,0,0,0])
+    test("empty row padded",masses[1]==marks[1]==0 and abs(marks[0]-p@p)<1e-14)
+    fine=[]; coarse=[]; same=[]; pairs=[]
+    for _ in range(2500):
+        def jumps(index):
+            w=rng.exponential(size=512).cumsum()**(-1/index)
+            return w/w.sum()
+        v,c=jumps(beta),jumps(delta)
+        labels=rng.choice(len(c),len(v),p=c)
+        g=group_energy(v,labels)
+        fine.append(v@v);coarse.append(g@g);same.append(c@c)
+        masses,marks=leading_rows(v,labels)
+        if masses[1]>0:
+            pairs.append((masses[0],marks[0],marks[1]))
+    obs=np.array([np.mean(fine),np.mean(coarse),np.mean(same)])
+    test("two-level Poisson collisions",np.max(abs(obs-[1-beta,1-alpha,1-delta]))<.04)
+    test("independent label collision conditioning",
+         abs(obs[1]-obs[0]-(1-obs[0])*obs[2])<.015)
+    # At finite truncation condition the mark diagnostic on two occupied
+    # ranks. Correlations and collisions probe, but do not prove, independence.
+    top,first,second=np.asarray(pairs).T
+    target=(1-beta)/(1-alpha)  # PD(beta,-alpha), not PD(beta,0)
+    corr=np.corrcoef([top,first,second])
+    test("occupied pair count",len(pairs)>2000)
+    test("within-group PD collisions",max(abs(x.mean()-target) for x in (first,second))<.04)
+    test("within-group joint collisions",abs((first*second).mean()-target**2)<.04)
+    test("mark dependence diagnostics",np.max(abs(corr-np.eye(3)))<.10)
+    metrics["truncated_fragmentation"]=dict(seed=74180,arrivals=512,draws=len(fine),
+        alpha=alpha,beta=beta,fine_coarse_label_IPR=obs.tolist(),two_occupied=len(pairs),
+        within_IPR_target=target,within_IPR=[first.mean(),second.mean()],
+        joint_IPR=(first*second).mean(),correlation_top_first_second=corr.tolist())
+
+
+def mutations():
+    """Compile one edit of a real function per row; the identical witness
+    must pass on production and fail by value, never just by an exception."""
+    witnesses=[
+        (_shell,"mp.expm1(q)","mp.exp(q)",
+         lambda f: abs(f(13,F('.5'),20)-F(4)/17)<F("1e-48")),
+        (cost_constants,"2-k*mp.log1p","2+k*mp.log1p",
+         lambda f: abs(f(1,0)[0]-(2-log(3)))<F("1e-50")),
+        (cost_constants,"K(2)-2*K(1)","K(2)-K(1)",
+         lambda f: abs(f(1,0)[1]-log(F(3125)/729))<F("1e-50")),
+        (quantile_data,"B=b**(2*a)","B=b**a",
+         lambda f: F(".01")<f(80,int(exp(80*(2-log(3)))))["B"]<F(".1")),
+        (quantile_data,"H=prob(l*a,b,False)","H=prob(k*a,b,False)",
+         lambda f: F(".25")<f(80,int(exp(80*(2-log(3)))))["H"]<F(".6")),
+        (area_weight,"-2*(a-1)","2*(a-1)",
+         lambda f: abs(f((F(1)/4,F(3)/4),2)**2-F(160)/9)<F("1e-50")),
+        (area_log_ratio,".5*sc.logsumexp","1.*sc.logsumexp",
+         lambda f: abs(np.exp(f(np.ones((1,4)),3))[0]-.5)<1e-14),
+        (energy_shares,"2*a*np.log","a*np.log",
+         lambda f: abs(f(np.array([1.,2.]),2)[0]-1/17)<1e-14),
+        (group_energy,"weights=shares","weights=None",
+         lambda f: np.allclose(f([.2,.3,.5],[0,1,0]),[.7,.3])),
+        (quantile_data,"upper_over_B=prob(l*a,b,True)/B","upper_over_B=F(0)",
+         lambda f: 3 < f(1280,int(mp.nint(exp(1280*cost_constants(1,0)[1]))))["upper_over_B"] < 4),
+        (small_jump_limit,"alpha < 2","alpha != 2",
+         lambda f: f(F(3),F(".05")) is None),
+        (leading_rows,"totals[j]**2","totals[j]",
+         lambda f: np.allclose(f(np.array([.2,.3,.5]),[0,1,0])[1],[29/49,1.])),
+    ]
+    check_mutations(witnesses)
+
+
+def check_mutations(witnesses):
+    import inspect
+    rows=[]
+    for function,old,new,witness in witnesses:
+        original=inspect.getsource(function)
+        if original.count(old)!=1 or not witness(function):
+            raise AssertionError(("bad mutation setup",function.__name__,old))
+        source=original.replace(old,new)
+        namespace=dict(function.__globals__)
+        exec(compile(source,"<mutant:"+function.__name__+">","exec"),namespace)
+        candidate=namespace[function.__name__]
+        test("production mutation killed: "+function.__name__,not witness(candidate))
+        rows.append([function.__name__,old,new,hashlib.sha256(source.encode()).hexdigest()])
+    metrics["killed_mutations"]=rows
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check",action="store_true",
-                        help="recompute and compare the complete certificate without writing")
+    mode=parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--write",action="store_true",help="regenerate and verify the certificate")
+    mode.add_argument("--check",action="store_true",
+                      help="recompute and compare the complete certificate without writing")
     args=parser.parse_args()
-    for group in (symbolic,nc1,simulation,nc2,unrestricted,nc3,angular_controls,polygons):
+    checks.clear()
+    metrics.clear()
+    for group in (symbolic,volume_moments,precision_sweep,windows,fluctuation_checks,
+                  area_checks,fragmentation,simulation,mutations):
         before=sum(checks.values())
         group()
         print(group.__name__,sum(checks.values())-before,flush=True)
-    result={"status":"PASS","scope":"Analytic diagnostics, exact rational controls and seeded CPU sampling. No formal proof, exhaustive envelope or priority claim.",
+    result={"status":"PASS",
+            "scope":("Analytic diagnostics and seeded CPU sampling; not a proof. "
+                     "upper_over_B is the direct tilted survival divided by B. "
+                     "small2lim is null at index >= 2."),
             "dps":mp.mp.dps,"python":sys.version.split()[0],"sympy":sp.__version__,"mpmath":mp.__version__,
             "numpy":np.__version__,"scipy":scipy.__version__,
-            "cpu":{k:os.environ[k] for k in ("OMP_NUM_THREADS","VECLIB_MAXIMUM_THREADS")},
-            "inputs":{str(p.relative_to(ROOT)):sha(p) for p in (TEX,PDF,Path(__file__).resolve())},
+            "cpu":{k:os.environ[k] for k in ("OMP_NUM_THREADS","VECLIB_MAXIMUM_THREADS","MKL_NUM_THREADS","NUMEXPR_NUM_THREADS","OPENBLAS_NUM_THREADS","CUDA_VISIBLE_DEVICES")},
+            "inputs":{str(p.relative_to(ROOT)):sha(p) for p in (TEX,Path(__file__).resolve())},
             "assertions":sum(checks.values()),"groups":len(checks),"checks":checks,"metrics":metrics}
     def encode(v):
         if isinstance(v,mp.mpf) and mp.isfinite(v):
             return mp.nstr(v,50)
         raise TypeError(repr(v))
+    # Give H extra digits without changing the other scalar encodings.
+    exported=[[kind,u,[dict(r,H=mp.nstr(r["H"],105)) for r in rows]]
+              for kind,u,rows in metrics["windows"]]
+    result["metrics"]=dict(metrics,windows=exported)
     data=(json.dumps(result,indent=2,default=encode,allow_nan=False,ensure_ascii=False)+"\n").encode()
-    if not args.check:
+    if args.write:
+        verify_centers(json.loads(data)["metrics"]["windows"])
         OUT.write_bytes(data)
-    if OUT.read_bytes()!=data:
-        raise AssertionError("certificate bytes differ")
+    actual=OUT.read_bytes()
+    if actual!=data:
+        raise SystemExit("certificate bytes differ")
+    verify_centers(json.loads(actual)["metrics"]["windows"])
     print("PASS",result["assertions"],"checks in",len(checks),"groups")
-    print(OUT,len(data),sha(OUT),repr(data.splitlines()[0]))
+    print(OUT.relative_to(ROOT),len(data),sha(OUT),repr(data.splitlines()[0]))
 
 
 if __name__=="__main__":

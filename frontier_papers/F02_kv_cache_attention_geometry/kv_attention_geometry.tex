@@ -1,0 +1,1445 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=25mm,headheight=14pt,headsep=8mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\ifdefined\XeTeXversion
+  \font\namefont="[FandolSong-Regular.otf]" at 11pt
+\else
+  \usepackage{CJKutf8}
+
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfinfo{/Title (Attention error under compression: exact laws and limits)
+ /Author <FEFF0053006800750061006e0067002000280059006f0079006f002900200057007500200028543453cc0029002c002000420061006e006b0020006f00660020004300680069006e0061>}
+\fi
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\E}{\mathbb E}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\sm}{\operatorname{softmax}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\HH}{\mathcal H}
+\newcommand{\dist}{\operatorname{diam}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\argmin}{\operatorname*{arg\,min}}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\topic}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\newcommand{\page}[1]{\section{#1}}
+\newtheorem{result}{Result}
+\setlength{\emergencystretch}{2em}
+\newtheoremstyle{compact}{6pt}{4pt}{\normalfont}{}{\bfseries}{.}{.5em}{}
+\theoremstyle{compact}
+\newtheorem{thm}{Theorem}
+\newtheorem{prop}[thm]{Proposition}
+\newtheorem{lem}[thm]{Lemma}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{2pt}
+\renewcommand{\arraystretch}{1.12}
+\pagestyle{myheadings}
+\markright{\small S. Wu\qquad Attention error under compression}
+\raggedbottom
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\LARGE\bfseries Attention error under compression\par}
+\medskip
+{\large Fisher variation, rotary symmetries and finite cache budgets\par}
+\bigskip
+Shuang (Yoyo) Wu (\ifdefined\XeTeXversion{\namefont 吴双}\else\begin{CJK*}{UTF8}{gbsn}吴双\end{CJK*}\fi)\\
+Bank of China \quad Revision R3
+\end{center}
+\begin{abstract}
+We ask when a cheaper representation preserves attention output.
+For arbitrary simultaneous changes of keys and values we prove sharp
+quadratic and cubic diameter bounds. For rotary embeddings we compute
+the price of restricting a classical trace objective to foldable maps,
+including real exceptional blocks and a finite-window relaxation.
+Even on identical calibration and test distributions the unrestricted
+optimum can destroy an exact grid. We compare real decoded outputs,
+conditional regression and shared-mask paths on a CPU replay of
+Qwen2.5-0.5B on held-out documentation and source modules.
+We fix a sign convention because equivalent metric lifts can yield
+different codes. Across eight matched comparisons we find no reliable
+advantage from weighting query moments by output sensitivity.
+The unit of account includes both keys and values.
+These are finite diagnostic experiments, not a deployment recommendation.
+\end{abstract}
+
+\section{K1: the output differential}
+Rows of $K,V$ are $k_i^\top,v_i^\top$, $1\le i\le n$; $k_i,q\in\R^d$, $v_i\in\R^{d_v}$; $q$ is fixed. All expectations below assume finite requisite moments.
+On an unmasked prefix put $z=Kq/\sqrt d$, $p=\sm(z)$,
+$o=V^\top p$, $C=V-\one o^\top$. Write $a=\Delta Kq/\sqrt d$ (or directly the entire logit change if queries also change),
+$W=\Delta V$ with rows $w_i^\top$, $p_s=\sm(z+sa)$ and
+$g(s)=(V+sW)^\top p_s$. All probabilities are positive. Expectations
+without a subscript in this section use $p$.
+\begin{thm}[Simultaneous Taylor coefficients]\label{simultaneoustaylorcoefficients}
+Let $c=a-\E a$, where the scalar is broadcast, and
+$\Sigma_p=\diag(p)-pp^\top$. Then
+\begin{align}
+u=g'(0)&=C^\top\Sigma_p a+W^\top p
+ =\sum_i p_i(v_i-o)a_i+\E w,\\
+t=\tfrac12g''(0)&=\tfrac12\E[(v-o)c^2]+\E[wc].
+\end{align}
+Thus the second-order approximation at unit displacement is $o+u+t$.
+\end{thm}
+\begin{proof}
+Differentiation gives $\partial_jp_i=p_i(\delta_{ij}-p_j)$,
+$\Sigma_p\one=0$ and $C^\top p=0$. With $c_s=a-\E_s a$,
+$\sigma_s^2=\E_s c_s^2$, we have $p_s'=p_s c_s$ componentwise,
+$c_s'=-\sigma_s^2$ and $p_s''=p_s(c_s^2-\sigma_s^2)$.
+The product rule gives both coefficients, including the mixed term.
+The simplex Fisher--Rao metric on zero-sum tangents is
+$\sum_i h_i k_i/p_i$. Its pullback is $\Sigma_p$ since
+$\Sigma_p\diag(1/p)\Sigma_p=\Sigma_p$. Its logit nullspace consists
+exactly of constants, by the variance formula.
+\end{proof}
+
+\page{Nonlinear control and its limits}
+Let $h=\max a-\min a$, $D=\dist\{v_i\}$, $E=\dist\{w_i\}$ in Euclidean
+norm. All statements are invariant under a common logit shift.
+\begin{thm}[Finite bounds]\label{finitebounds}
+Writing $\Delta=g(1)-g(0)$,
+\begin{align}
+\norm{\Delta-u}&\le D h^2/(12\sqrt3)+E\tanh(h/4)=:R,\label{eq:sharp}\\
+\norm{\Delta-u-t}&\le D h^3/48+E h^2/(12\sqrt3),\label{eq:cubic}\\
+\norm{V^\top(p_1-p)}&\le D\tanh(h/4).\label{eq:tilt}
+\end{align}
+The coefficients are separately best possible. With
+$b_s=\min\{e^{sh}\sigma_0^2,h^2/4\}$ an alternative to $R$ is
+$D\int_0^1(1-s)b_s\,ds+(E/2)\int_0^1\sqrt{b_s}\,ds$.
+\end{thm}
+\begin{proof}
+A zero-sum signed vector has equal masses of either sign, so
+$\norm{V^\top b}\le D\norm b_1/2$ by comparing two barycenters.
+A constant tilt is trivial. Otherwise work under $p_s$, with
+$X=(a-\min a)/h$, $Z=X-\E_s X$, $v=\E_s Z^2\le1/4$.
+For an event of mass $x\in(0,1)$ write $m,n$ for its inside and outside
+conditional means of $X$, $v_1,v_0$ for the conditional variances.
+Expanding the centered square, its signed $p_s''$ mass divided by $h^2$ is
+\[
+ x(1-x)[v_1-v_0+(1-2x)(m-n)^2].
+\]
+Its maximum over events is $\norm{p_s''}_1/(2h^2)$. For $x\ge1/2$
+this is bounded by $1/16$. Otherwise use $v_1\le m(1-m)$ and
+$|m-n|\le y=\max(m,1-m)$. The bracket is at most $y-2xy^2$,
+bounded by $1-2x$ for $x\le1/4$, and $1/(8x)$ thereafter.
+The latter gives at most $3/32$ after multiplication. The former gives
+$1/(6\sqrt3)$ at its peak $x=(3-\sqrt3)/6$.
+
+For the third derivative, $(\sigma_s^2)'=\E_s c_s^3$ gives
+$p_s^{(3)}/h^3=p_s(F-\E_s F)$ with $F=Z^3-3vZ$. We claim
+$\E_s F^2\le1/16$. If $v\le1/6$, then
+$|Z^2-3v|\le1-3v$ and $v(1-3v)^2\le4/81$.
+Otherwise, writing $\mu=\E_s X$, we have $v\le\mu(1-\mu)$, so
+$|Z|\le(1+\sqrt{1-4v})/2$ and $Z^2\le4v$ (check at $1/6$ and use monotonicity).
+Consequently
+\[
+ \E_s F^2=4v^3+\E_s[(Z^2-v)^2(Z^2-4v)]\le4v^3\le1/16.
+\]
+Cauchy--Schwarz yields $\norm{p_s^{(3)}}_1\le h^3/4$.
+Integrate with weights $1-s$ and $(1-s)^2/2$, treating $W$ one
+order lower and using (\ref{eq:tilt}) for $W$ in (\ref{eq:sharp}).
+The variance alternative uses $\norm{p_s'}_1\le\sigma_s$,
+$\norm{p_s''}_1\le2\sigma_s^2$ and $\sigma_s^2\le b_s$ by comparison
+to the midrange and to $\E_0a$ using $p_{s,i}/p_i\le e^{sh}$.
+Binary endpoints and indicator values at the maximizing mass above
+or at $1/2$ for the cubic attain the limiting coefficients as $h\downarrow0$.
+The same examples apply separately to $W$.
+For the last inequality let $A=\{i:p_{1,i}>p_i\}$ and $x=p(A)$.
+The changed odds of $A$ increase by at most $e^h$ by comparing the
+two conditional means of $e^a$. Hence total variation is bounded by
+$xe^h/(1-x+xe^h)-x$. Its derivative is
+$e^h/(1-x+xe^h)^2-1$, giving the maximum at
+$x=1/(1+e^{h/2})$ for $h>0$. Two points at distance $D$, with tilt $h$
+on the first of mass $x$, attain it. This is the sharp Hilbert-to-TV inequality
+\cite{cohen}; the second-derivative event argument follows an anonymous referee.
+Another anonymous referee proposed the cubic extremum numerically; the moment
+identity above proves it for arbitrary supports.
+\end{proof}
+\topic{Relative accuracy}
+For $u\ne0$, $R\le\epsilon\norm u$ certifies error relative to the
+prediction. The necessary and sufficient test is
+$\norm{\E[(v-o)(l-1-c)+w(l-1)]}\le\epsilon\norm u$ with
+$l=e^a/\E e^a$, by direct subtraction. No positive oscillation threshold
+alone suffices: uniform weights, $v=(1,-2,1)$ and $a=(-s,0,s)$ give
+$u=0$ but change $2(\cosh s-1)/(1+2\cosh s)$ for $W=0$.
+Even replacing the last value by $1+s^2$, $u=s^3/3\ne0$ for $s>0$
+while $\Delta-u=s^2/3+O(s^4)$ by expanding the exponential quotient.
+\topic{Winner flip}
+A unique winner $i$ stays unique iff $a_j-a_i<z_i-z_j$ for every
+$j\ne i$. Thus the top gap is the sharp worst-case oscillation threshold
+(equality allows a tie). For $z=(L,-L)$, $a=-2z$, $v=(0,1)$ and $W=0$,
+the change is $\tanh L$ while $u=4Le^{2L}/(1+e^{2L})^2\to0$ as $L\to\infty$.
+
+\page{Sinks, leverage and deletion}
+The leading output coefficients also appear in AATC \cite{aatc}.
+\begin{thm}[Conditional risk]\label{conditionalrisk}
+Condition on the head. Put $L=V^\top\Sigma_p$ with columns
+$\ell_i=p_i(v_i-o)$. For centered logit and value errors with
+$\E_{\rm noise}[a_i w_j]=0$ for every pair, let
+$S=\E_{\rm noise}[aa^\top]$, $U_{ij}=\E_{\rm noise}[w_i w_j^\top]$.
+Then
+\[
+ \E_{\rm noise}\norm u^2=\tr(LSL^\top)+\sum_{ij}p_ip_j\tr U_{ij}.
+\]
+For uncorrelated tokens, the coefficients of logit variance and
+total value variance are $p_i^2\norm{v_i-o}^2$ and $p_i^2$.
+\end{thm}
+\begin{proof}
+Expand the square of $La+\sum_i p_iw_i$ and take expectations.
+For key covariance blocks $D_{ij}$ the corresponding $S_{ij}$ is
+$q^\top D_{ij}q/d$. Dropping off-diagonal terms is exact iff their
+total contraction vanishes; independence is not required. Without the
+cross assumption add $2\sum_{ij}p_j\ell_i^\top\E_{\rm noise}[a_i w_j]$.
+\end{proof}
+In particular $\norm{v_i-o}\le(1-p_i)D$ by separating the other
+tokens. At bounded diameter the key leverage vanishes as $p_i\to1$;
+the value coefficient tends to one. Large mass alone does not determine
+which key is most sensitive. Nor is logit variance interchangeable with
+variance per key coordinate.
+
+The next identities are prior: CAOTE \cite{caote}, Eq.~(8), for a
+singleton and DropKV \cite{drop}, Lemma~1, for a set (up to sign).
+\begin{thm}[Exact deletion oracle]\label{exactdeletionoracle}
+For $S$ deleted with $p(S)<1$, renormalizing without changing the
+surviving logits gives
+\[
+ o-o_{-S}=\frac{\sum_{i\in S}p_i(v_i-o)}{1-p(S)},\qquad
+ d_i=\norm{o-o_{-i}}=\frac{p_i}{1-p_i}\norm{v_i-o}.
+\]
+For stable computation use $d_i=p_i\norm{v_i-o_{-i}}$ and leave-one-out softmax. For several outputs sharing a mask, minimize the
+weighted sum of the squared vector formulas, using each output's own
+probabilities and values.
+\end{thm}
+\begin{proof}
+Subtract $(o-\sum_{i\in S}p_iv_i)/(1-p(S))$ from $o$.
+Taking the norm or the prescribed sum of squares gives the claims.
+In particular the minimum beats a specified rule strictly iff the
+latter selects outside the minimizing set.
+\end{proof}
+\topic{Two failures of ranking}
+With $p=(.6,.3,.1)$ and $v=(0,1,-3)$, $o=0$ and the errors are
+$0,3/7,1/3$. Deleting the smallest mass loses to deleting the sink.
+For two tokens $d_1=p_1\norm{v_1-v_2}$ and likewise for $d_2$:
+the mass rule is optimal. For uniform weights on $(1,2,-4,4,-3)$,
+deleting $1,2$ by singleton costs gives error one, whereas deleting
+$-4,4$ gives zero. Recomputing the singleton rule after deleting $1$
+still picks $2$ (remaining mean $-1/4$). Cross terms and renormalization
+cannot be omitted. Cumulative backward greedy instead minimizes
+$\sum_h\norm{B_h+p_{hi}(v_i-o_h)}^2/(r_h-p_{hi})^2$, with $B_h$
+the current omitted numerator and $r_h$ the retained mass; it chooses
+$-3$ second, with error $2/3$. Even seven identical copies of the
+three-token example defeat both greedy variants for one survivor:
+the only exact survivor goes first. Mass keeps it. No finite
+multiplicative guarantee holds without further assumptions. This
+uses the original output, not the Fisher length or a streaming history.
+
+\page{K2: what can be folded before rotation?}
+Identify each rotary plane with $\C$ so that
+$R(t)z=(e^{im_jt}z_j)_j$. Split-half and interleaved storage differ by
+a permutation. Use a key transform $T$ and a query transform $T^{-\top}$.
+These multiply the original affine projections, including biases.
+\begin{thm}[Universal pre-rotation folding]\label{universalprerotationfolding}
+With unchanged rotary operators and arbitrary input vectors, logits
+between positions $s,t$ are preserved iff
+$T^{-1}R(t-s)T=R(t-s)$ for every allowed difference. For all real
+differences, split off the zero-frequency real space of dimension $d_0$.
+Conjugate each negative-frequency coordinate and group the nonzero
+frequencies by absolute value, with multiplicities $r_\lambda$.
+The full group in this basis is
+\[
+ \GL(d_0,\R)\ \times\ \prod_{\lambda>0}\GL(r_\lambda,\C).
+\]
+In continuous time, distinct positive frequencies give precisely $a_jI+b_jJ$
+on each plane, $a_j^2+b_j^2>0$, $J(x,y)=(-y,x)$.
+For integer differences generating $\mathbb Z$, group the characters
+$e^{im_j}$ up to conjugation, aligning signs for nonreal characters.
+The answer is
+\[
+ \GL(d_+,\R)\times\GL(d_-,\R)\times
+ \prod_{0<\theta<\pi}\GL(r_\theta,\C).
+\]
+Here $d_+$ counts nonrotary coordinates plus two per plane of frequency
+$0$ modulo $2\pi$; $d_-$ counts two per plane of frequency $\pi$
+modulo $2\pi$. Multiplicities count planes only in the complex factors.
+\end{thm}
+\begin{proof}
+The transformed bilinear form has matrix $T^{-1}R(s)^\top R(t)T$;
+equality on all inputs is matrix equality. Even allowing two independent
+transforms, difference zero forces inverse transposes. Offsets $-1,-2$
+also suffice: divide the two identities to get commutation with
+$R(-1)$ and substitute back. First split off the possibly odd real fixed
+space: it and its orthogonal complement are invariant under every
+commuting map since its transpose commutes too. For integer shifts use
+B\'ezout to reduce to $R(1)$, separating both real eigenspaces this way.
+Only now use complex coordinates. Each real-linear
+map on complex coordinates has unique form $Az+B\bar z$, obtained by
+splitting its values at $z$ and $iz$. Commutation forces $A_{ij}=0$
+unless $m_i=m_j$, and $B_{ij}=0$ unless $m_i=-m_j$, by equality of the
+exponentials for every $t$. Conjugating negative planes now gives the
+listed factors, which conversely commute. In the integer case the
+same proof tests just equality or conjugacy of the one-step characters;
+for stride subgroup $g\mathbb Z$ use $R(g)$ instead. On the zero space the action
+is trivial. This also proves maximality in the stated model.
+\end{proof}
+\topic{Scope of necessity}
+For $(1,-1)$, $(z_1,z_2)\mapsto(\bar z_2,\bar z_1)$ mixes distinct
+signed frequencies. For all integer positions it suffices to commute
+with $R(1)$: the equality tests become congruences modulo $2\pi$ and
+the eigenvalues $1,-1$ each permit a real general linear factor.
+For example $1$ and $1+2\pi$ admit swaps at integer positions.
+Positive standard frequencies in $(0,1]$ have no such aliases. With only
+same-position dot products every $T$ works. Restricted input subspaces
+require just the vanishing of the bilinear discrepancy on those spaces.
+
+\topic{Metrics}
+Put $M=T^\top T$. Orthogonality of the rotations makes every commuting
+metric invariant, and its positive square root commutes by spectral
+calculus. The polar factor $TM^{-1/2}$ is any commuting orthogonal map.
+Thus the metrics are real positive definite on each real character space separately and
+complex Hermitian positive definite on the other groups. If all characters
+are simple, nonreal and distinct up to conjugation, with no real block,
+the metrics are $\diag(c_j I_2)$ with arbitrary orthogonal
+phases in $\mathrm{SO}(2)$ for the lift. Post-rotation there is no
+commutation requirement: $T^{-\top},T$ cancel directly. This last
+operation need not be free. Nothing here moves arbitrary transforms
+through learned post-projection RMS normalization: even an isotropic
+rescaling changes the norm denominator, and unequal gains generally
+break rotations \cite{wushkv}.
+
+\begin{result}[Free phase and value gauges]\label{free}
+For simple nonreal planes all $T_j=\sqrt{c_j}R(\phi_j)$ with
+$c_j>0$ are equally good at fixed metric, including $\phi_j=\pi/4$.
+For any invertible $S$ on values replace $W_V,b_V$ by $SW_V,Sb_V$
+and every corresponding column block $O_h$ of the output projection
+by $O_h S^{-1}$. Both changes add zero inference FLOPs once folded
+in exact arithmetic.
+\end{result}
+\begin{proof}
+The phases commute and drop out of $T^\top T$. Theorem~5 applies to
+all seven query projections sharing a key. The value sum is linear,
+so $O_h S^{-1}\sum_i p_{hi}Sv_i=O_h o_h$. There is no value RoPE.
+This does not preserve a rounded grid or guarantee representability
+of the modified weights in BF16. For isotropic value noise proportional
+to transformed second moment trace, the summed individual projected
+risks have metric factor $\tr(A_V M)\tr(B_V M^{-1})$ by cyclicity,
+$M=S^\top S$, $B_V=\sum_h\alpha_h O_h^\top O_h$ for stipulated
+weights $\alpha_h$. Cross-head contractions are excluded.
+\end{proof}
+\begin{result}[Finite-context approximate centralizer]\label{slow}
+Let $T$ preserve a slow subspace and its orthogonal complement and
+commute exactly on the latter. Suppose $|m_j|L\le\delta\le\pi$ on the
+slow planes. With $U$ the slow restriction and $|t-s|\le L$, the
+absolute logit discrepancy is bounded by
+\[
+ 2(1+\kappa_2(U))\sin(\delta/2)
+ \norm{q_{\rm slow}}\norm{k_{\rm slow}}/\sqrt d .
+\]
+\end{result}
+\begin{proof}
+On this subspace $\norm{R(t-s)-I}_2\le2\sin(\delta/2)$ by the chord
+formula. Subtract the two identity terms from
+$U^{-1}RU-R$ and use submultiplicativity. Apply (\ref{eq:tilt})
+using twice the largest such bound for oscillation. This permits
+a real dense slow block with a conditioning penalty; its trace
+price is a relaxation, not an exact logit-preserving optimum.
+\end{proof}
+
+\page{Geometry of the permissible metrics}
+Use $*$ for conjugate transpose and ordinary transpose over $\R$.
+On the positive cone over either field put
+\[
+ g_M(U,V)=\operatorname{Re}\tr(M^{-1}UM^{-1}V),\qquad
+ X\#_t Y=X^{1/2}(X^{-1/2}YX^{-1/2})^tX^{1/2}.
+\]
+Here $U,V$ are self-adjoint. Write $\#=\#_{1/2}$.
+\begin{prop}[Affine-invariant geometry]\label{affineinvariantgeometry}
+The cones are Hadamard manifolds and the commuting positive cone
+is totally geodesic. A complex block in its real representation carries
+twice the intrinsic trace metric. When all characters are simple, nonreal
+and distinct up to conjugation and no real block occurs, the metric is $2\sum_j(d\log c_j)^2$.
+\end{prop}
+\begin{proof}
+Cyclicity makes congruences isometries. The connection is
+\[
+ \nabla_U V=DV[U]-\tfrac12(UM^{-1}V+VM^{-1}U).
+\]
+Indeed the correction is symmetric, and differentiating $g_M$ with
+$D(M^{-1})[U]=-M^{-1}UM^{-1}$ gives
+$U g(V,W)=g(\nabla_U V,W)+g(V,\nabla_U W)$ by cyclicity.
+Hence it is torsion free and metric compatible. The geodesic equation
+$\ddot M=\dot M M^{-1}\dot M$ from $I$ has solution $\exp(tU)$ for
+every self-adjoint initial velocity, for all real $t$. Congruence and
+the unique self-adjoint logarithm give the unique connecting geodesic
+$X\#_tY$ and completeness. The cone is convex, hence simply connected.
+
+For constant fields at $I$,
+\[
+ (\nabla_U\nabla_V W)_I=
+ \tfrac12(VUW+WUV)+\tfrac14\{U(VW+WV)+(VW+WV)U\}.
+\]
+Subtracting the expression with $U,V$ exchanged yields
+$-\tfrac14[[U,V],W]$, where $[U,V]=UV-VU$. Putting $W=V$ and pairing
+with $U$ gives $-\norm{[U,V]}_F^2/4$ by cyclicity and skew-adjointness.
+Congruence transfers the curvature sign to every point.
+
+Products and spectral powers preserve commutation, so geodesics with
+commuting initial position and tangent stay inside, as does $X\#_tY$
+for commuting-with-RoPE endpoints. Realification
+$\rho(C)=\left(\begin{smallmatrix}\Re C&-\Im C\\\Im C&\Re C\end{smallmatrix}\right)$
+preserves products and adjoints, with real trace $2\Re\tr C$.
+Substitution gives both metric factors.
+\end{proof}
+\topic{Which geometry?}
+The affine-invariant metric describes the feasible set. The next
+objective involves the Bures--Wasserstein fidelity. Its minimizing
+transport is not being identified with a Bures geodesic midpoint.
+Likewise the output loss pulls the logit tangent through $V^\top$;
+it is not generally the Fisher norm itself.
+
+\page{Equilibration and the exact price of a restriction}
+Let $A=H_K,B=H_Q$ be positive definite fixed moments on the same
+coordinates. Define
+\[
+ a_M=\tr(AM),\quad b_M=\tr(BM^{-1}),\quad
+ F(A,B)=\norm{A^{1/2}B^{1/2}}_* .
+\]
+The nuclear norm sums singular values. The squared Bures discrepancy
+$\tr A+\tr B-2F(A,B)$ equals
+$\min_{U^*U=I}\norm{A^{1/2}-B^{1/2}U}_F^2$: expand the square and
+use an SVD to maximize the real cross trace. Each diagonal entry of a
+unitary has real part at most one, and alignment attains one.
+\begin{thm}[Two objectives, different uniqueness]\label{twoobjectivesdifferentuniqueness}
+Over all positive metrics the minimum of $(a_M+b_M)/2$ is $F$,
+uniquely at
+\[
+ M_* = A^{-1}\# B=A^{-1/2}(A^{1/2}BA^{1/2})^{1/2}A^{-1/2}.
+\]
+The minimum of $a_M b_M$ is $F^2$, attained exactly on the positive
+ray through $M_*$. For the rotary group above, replace
+$A,B$ by their invariant projections as specified below and use the
+same formulas inside the commuting cone.
+\end{thm}
+\begin{proof}
+Set $X=A^{1/2}MA^{1/2}$ and $Y=(A^{1/2}BA^{1/2})^{1/2}$. Then
+\[
+ a_M+b_M-2\tr Y
+ =\norm{X^{1/2}-X^{-1/2}Y}_F^2.
+\]
+The trace of $Y$ is $F$ by the definition of singular values.
+Equality requires $X=Y$, equivalently $MAM=B$. Scaling $M$ by
+$\sqrt{b_M/a_M}$ balances the two traces and preserves their product.
+This proves the ray statement and its converse.
+\end{proof}
+\topic{Invariant projection}
+Delete cross-group blocks in the adapted basis. On each complex group
+project its real diagonal block $H$ to $(H+J^\top HJ)/2=\rho(H_C)$
+with $J=\rho(iI)$. This commutes with $J$ since $J^2=-I$, stays
+positive, and leaves the trace pairing with both $M$ and $M^{-1}$
+unchanged by cyclicity. Keep each real block separately, including the Nyquist block. Therefore
+the constrained balanced solution is the direct sum of the corresponding
+real solutions and $\rho(A_C^{-1}\# B_C)$ per complex group. The minimum
+half-sum is $F_++F_-+2\sum_\lambda F(A_{C,\lambda},B_{C,\lambda})$,
+where $F_\pm$ are real-block fidelities (zero if absent; only $+$ in continuous time).
+Squaring the entire sum gives the product optimum. There is just one
+global scale freedom, not a separate one per group. A single common
+complex structure after rotation still requires this projection; only
+unrestricted real transport gives the general unprojected solution.
+
+\page{Equality tests, degeneracy and architecture claims}
+Suppose all characters are simple, nonreal and distinct up to
+conjugation and there is no real block. This includes continuous
+time with only distinct positive planes. Let $a_j,b_j$ be the two real
+diagonal-block traces of $A,B$. The balanced solution and relative cost are
+\[
+ c_j=\sqrt{b_j/a_j},\qquad
+ P_{\rm rot}=\frac{(\sum_j\sqrt{a_j b_j})^2}
+                    {\norm{A^{1/2}B^{1/2}}_*^2}\ \ge 1.
+\]
+Indeed the half-sum separates into $(a_j c_j+b_j/c_j)/2$; completing
+the scalar square gives the displayed optimum. Inclusion of feasible sets
+gives the inequality. By uniqueness after balancing, equality holds
+\emph{iff} $M_*$ belongs to the smaller cone. More generally, equality
+between nested cones holds iff the larger cone's balanced solution lies
+in the smaller one. It is not enough that a group had repeated frequencies.
+
+At integer positions a single frequency $\pi$ gives a real block:
+for $A=I_2$ and $B=\diag(1,4)$ the product minimum is $9$ and
+the price is one. The scalar shortcut would give $10$ and $10/9$.
+
+\topic{A strict hierarchy and a tie}
+In split-half order take $A=I_4$ and
+$B=N^2$, where
+$N=\rho(\left(\begin{smallmatrix}2&1\\1&2\end{smallmatrix}\right))+
+\diag(1,0,0,0)$. Then $N>0$ but is not complex linear; the complex
+projection of $B$ corresponds to
+$\left(\begin{smallmatrix}7.5&4.5\\4.5&5\end{smallmatrix}\right)$.
+Its square root cannot be diagonal. Both inclusions therefore have
+strict cost: the three product minima are $81$, $50+4\sqrt{69}$ and
+$50+20\sqrt6$, respectively. For $A=B=I$ all tie.
+
+\begin{prop}[Singular moments]\label{singularmoments}
+For positive semidefinite $A,B$, the half-sum infimum is still $F$.
+It is attained iff $\rank A=\rank B$ and the compression $B_{11}$
+to $\operatorname{ran} A$ is positive definite there (vacuously on
+the zero space). All minimizers satisfy $MAM=B$.
+\end{prop}
+\begin{proof}
+Apply the positive result to $A+\epsilon I,B+\epsilon I$. For a fixed
+$M$ let $\epsilon\downarrow0$ to get the lower bound by continuity;
+using the regularized minimizers on the original objective gives the
+reverse infimum inequality. At an interior minimum differentiation in
+every self-adjoint direction gives $A=M^{-1}BM^{-1}$. Conversely this
+equation implies $A^{1/2}MA^{1/2}$ is the positive square root of
+$A^{1/2}BA^{1/2}$ and both traces equal $F$.
+
+Write $A=\diag(A_1,0)$ on its support and kernel, $M$ in matching
+blocks. Necessarily $B_{11}=M_{11}A_1M_{11}>0$ on the support and
+the ranks agree. Conversely solve for $M_{11}$ by the positive formula
+and set $M_{12}=(M_{11}A_1)^{-1}B_{12}$. Equal rank forces the Schur
+complement of $B_{11}$ to vanish, so the last equation holds. Any
+$M_{22}>M_{12}^*M_{11}^{-1}M_{12}$ completes the solution.
+If $A=B=0$ every positive metric works.
+\end{proof}
+For nonzero moments balancing again gives the squared product infimum;
+if either vanishes the product is always zero. For instance
+$A=\diag(1,0)$, $B=\diag(0,1)$ give no positive balanced minimizer.
+On a single simple nonreal rotary plane both projections then equal $I/2$;
+the constrained half-sum minimum is one at $I$ and the product price
+is infinite in the extended sense (positive over zero). A ridge changes the problem. Changing frequencies also changes logits
+and potentially the moments: this price compares fixed objectives,
+not trained architectures.
+
+\topic{WUSH equivalence}
+Write $LL^\top=B$, $L^\top A L=U\Lambda U^\top$.
+For the WUSH-KV lift \cite{wushkv}
+$T=cH\Lambda^{-1/4}U^\top L^\top$ with orthogonal $H$,
+$N=T^\top T/c^2=LU\Lambda^{-1/2}U^\top L^\top$ satisfies $NAN=B$
+by substitution. Thus for identical moments the unrestricted ray is
+identical. We vary the query weights, orientation and feasible group.
+
+The inner support function below is due to Nguyen, Kuhn and
+Mohajerin Esfahani \cite{nke}, Proposition~2.8, Eq.~(8).
+Indeed $\lambda^2(\lambda I-D)^{-1}-\lambda I
+=\lambda D(\lambda I-D)^{-1}$. Our application bounds two such
+terms by a separable ridge envelope for the attention objective.
+
+\begin{result}[Distributionally robust BW-ball ridge]\label{ball}
+For a positive nominal moment $H$ and radius $r$ in square-root
+Frobenius units, allow all second moments $H'$ within Bures distance
+$r$. This also covers laws in a quadratic Wasserstein ball around
+a law with second moment $H$. For $D>0$, $r>0$,
+\[
+ \sup_{H'}\tr(DH')=\inf_{\lambda>\lambda_{\max}(D)}
+ \{\lambda r^2+\lambda\tr[HD(\lambda I-D)^{-1}]\}.
+\]
+For any $\eta>0$ it is at most
+$(1+\eta)\tr[D(H+r^2 I/\eta)]$. For independent ambiguity sets
+on $A,B$, the exact worst product multiplies the two suprema for
+$D=M,M^{-1}$. Theorem~7 on the two ridged moments minimizes the
+product of the upper bounds, not necessarily the exact worst product.
+\end{result}
+\begin{proof}
+By orthogonal alignment $H'=XX^\top$ with
+$X=H^{1/2}+E$, $\norm E_F\le r$. Conversely every such factor works.
+A coupling gives a pair of Gram factors in a common $L^2$ space;
+the cross trace is at most $F(H,H')$ by polar decomposition and
+the nuclear-norm bound for a contraction, proving the law inclusion.
+Subtract $\lambda(\norm E_F^2-r^2)$ and complete the square:
+the maximizer is $E=(\lambda I-D)^{-1}DH^{1/2}$.
+Its norm decreases continuously from infinity to zero, so the multiplier
+enforcing the radius gives equality. The upper bound follows from
+Young's inequality on each row projection and $EE^\top\preceq r^2I$.
+At $r=0$ use the nominal moment. Choosing
+$\eta=r/\sqrt{\tr H/d}$ gives a dimensionless trace-relative ridge
+$\eta$. Validation distances set scales, not confidence radii.
+\end{proof}
+
+\page{K3: a common distortion for arbitrary decoders}
+A code retains a nonempty index set $I$ and reconstructs keys and
+values by any joint rank and precision choices. Write $r=p_I/p(I)$,
+$s=\sm(\log r+a)$ for the decoded probabilities, $W$ for the decoded
+value error on $I$, and $a$ for decoded minus original logits there.
+Let $e=V_I^\top r-o$. For any deterministic realization, including
+data-dependent masks, the exact error is
+\begin{equation}
+ f=e+V_I^\top(s-r)+W^\top s . \label{eq:all}
+\end{equation}
+This follows by adding and subtracting $V_I^\top r$ and $V_I^\top s$.
+For $u_I$ and $R_I$ from K1 on the retained problem,
+\[
+ (\norm{e+u_I}-R_I)_+^2\ \le\ \norm f^2\
+ \le\ (\norm{e+u_I}+R_I)^2.
+\]
+Both inequalities follow by the triangle inequality. They can be
+averaged over queries or codec randomness. A second upper bound on
+$\norm f$ is $\norm e+D_I\tanh(h/4)+\max_{i\in I}\norm{w_i}$.
+If one wants to add the three expected squared errors in
+(\ref{eq:all}), equality holds iff the sum of the three expected pairwise
+inner products is zero. For example, with two uniform tokens of values
+$0,2$, retaining the second and reconstructing it as $1$ cancels the
+entire deletion error.
+
+\topic{Accounting}
+For rank widths $r_K,r_V$ and $k=|I|$, one explicit payload convention is
+\[
+ C=k(r_Kb_K+r_Vb_V)+C_{\rm mask}+C_{\rm scales}+C_{\rm side}.
+\]
+Plain FP16 uses $16n(d+d_v)$ bits. Explicit indices can cost
+$k\lceil\log_2 n\rceil$ bits. A bitmap costs $n$ bits. A fixed known mask needs none. Codec identifiers and $n,k$ are pre-agreed. A fixed-length
+code for arbitrary $k$-subsets needs and suffices with
+$\lceil\log_2 \binom{n}{k}\rceil$ bits by counting and enumeration.
+An adaptive basis that the decoder does not already know must also be
+described. Shared weights excluded from per-cache accounting still have
+storage and compute costs. This convention is a cache budget, not a
+source coding theorem for an unspecified source distribution.
+
+\topic{The exact quadratic forms}
+For a query with $L=V^\top\Sigma_p$ and key residual matrix $X$,
+the squared logit Fisher length, key differential output loss and
+value-only loss, respectively, are
+\[
+ \norm{\Sigma_p^{1/2}Xq}^2/d,\qquad
+ \norm{LXq}^2/d,\qquad
+ \norm{p^\top W}^2.
+\]
+The last is exact with fixed keys. In the first two, stacking queries
+gives a sum of separable quadratic forms, which in general is not one
+separable form. All masks here may be implemented by restricting rows
+or zero-extending the left factors.
+
+\page{When is a spectral tail exact?}
+\begin{thm}[Weighted low rank]\label{weightedlowrank}
+For positive semidefinite $P,C$, any real data matrix $X$ of conforming
+size and $0\le r\le\min(\dim P,\dim C)$, the minimum over $\rank Y\le r$ of
+\[
+ \norm{P^{1/2}(X-Y)C^{1/2}}_F^2
+ \quad\text{is}\quad
+ \sum_{i>r}\sigma_i(P^{1/2}XC^{1/2})^2.
+\]
+If $C>0$ and $U$ contains top right singular vectors, a minimizer is
+$Y=XC^{1/2}UU^\top C^{-1/2}$. Thus a shared linear encoder and
+decoder attain the optimum.
+\end{thm}
+\begin{proof}
+Write $Z=P^{1/2}XC^{1/2}$. A trial whitened approximation has row space
+with orthogonal projector $\Pi$ of rank at most $r$. Orthogonality
+shows that projection $Z\Pi$ minimizes error for this space. Energy
+captured is $\tr(\Pi Z^\top Z)=\sum_i\sigma_i^2\pi_{ii}$ in the eigenbasis,
+where $0\le\pi_{ii}\le1$ and $\sum_i\pi_{ii}\le r$. Moving weight to
+the largest coefficients gives the top-$r$ sum, attained by projection
+onto their span. For singular $C$ take only positive selected singular
+directions and replace $C^{-1/2}$ by its pseudoinverse: these directions
+lie in $\operatorname{ran} C$, so whitening the proposed $Y$ gives
+$Z\Pi$. The argument also covers zero singular values and ties.
+\end{proof}
+
+\topic{Exact criterion for two-sided whitening}
+For losses $\sum_j\tr(X^\top P_j X C_j)$ with positive semidefinite
+factors, a single such pair works for every residual iff
+$\sum_j C_j\otimes P_j=C\otimes P$. Indeed column vectorization gives
+these symmetric matrices, and equality of all quadratic forms implies
+matrix equality by polarization. Equivalently the rearrangement
+$\sum_j\operatorname{vec}(P_j)\operatorname{vec}(C_j)^\top$ has rank at
+most one. For nonzero rank one, the partial traces of the original
+matrix recover positive factors up to normalization: they are nonnegative
+sums (with positive total trace) of the $P_j$ and $C_j$ and their tensor product divided by the
+total trace recovers the original. This follows by factoring the
+rank-one rearrangement and taking both traces. The zero case is trivial.
+For example the loss $X_{11}^2+X_{22}^2$ has rearranged rank two.
+For data $\diag(2,1)$ ordinary rank-one truncation costs one but
+$\left(\begin{smallmatrix}2&1\\2&1\end{smallmatrix}\right)$ costs zero.
+
+\topic{A failure inside attention}
+Take three keys $(1,0),(0,1),(0,0)$ and queries $(1,0),(0,1)$.
+The two Fisher matrices are not proportional: the ratio of the
+magnitudes of entries $(1,3)$ and $(2,3)$ reverses. Their query
+outer products are independent too, so the rearranged rank is two.
+Moreover constant values make all key-induced output errors zero even
+when the Fisher length is positive.
+
+\page{An exact reduction for shared latent maps}
+The quadratic tail result has a useful nonlinear counterpart when
+the value decoder is still linear. This separates the difficulty of
+finding shared keys from that of fitting values to their induced
+attention weights.
+
+\begin{thm}[Conditional reduced-rank regression]\label{conditionalreducedrankregression}
+Fix arbitrary decoded key logits and masks for finitely many weighted
+queries. For query $j$ let $s_j$ be the resulting probability vector,
+$V_j$ its uncompressed retained values and $o_j$ the desired output on
+the original prefix. Stack rows $\sqrt{\omega_j}s_j^\top V_j$ into $X$
+and $\sqrt{\omega_j}o_j^\top$ into $Y$, with $\omega_j\ge0$. Over
+shared linear value maps $P$ of rank at most $r$, the exact minimum
+nonlinear output sum of squares is
+\[
+ \norm{(I-\Pi)Y}_F^2+\sum_{i>r}\sigma_i(\Pi Y)^2,\qquad \Pi=XX^\dagger .
+\]
+A solution is $P=X^\dagger(\Pi Y)_r$, using a truncated SVD.
+\end{thm}
+\begin{proof}
+Linearity and fixed logits give loss $\norm{XP-Y}_F^2$. Every $XP$
+has columns in the range of $X$, so the component orthogonal to that
+range is unavoidable. Conversely any rank-at-most-$r$ matrix $Z$
+with columns in that range equals $X(X^\dagger Z)$ with the factor
+of rank at most $r$. The truncated SVD of $\Pi Y$ stays in that
+range. Applying the preceding spectral result with identity weights
+and adding the orthogonal component proves the claim.
+\end{proof}
+For a finite list of \emph{key} candidates and masks, compare these
+scores at the allowed ranks. A pair is globally optimal in this model
+iff its key and mask choice minimizes the conditional score and its
+value map realizes that minimum. A rank factorization implements it
+as a shared encoder and decoder. Quantizing the latent invalidates this
+linear reduction unless encoded rows are fixed first. With an already
+fixed quantized latent, replace $V_j$ by those codes to solve for an
+unconstrained linear decoder, not a jointly quantized encoder.
+
+\topic{Why an independent value fit may fail}
+Take one original uniform query with $v=(0,2)$ and new probabilities
+$(3/4,1/4)$. With scalar rank one, the identity preserves both values
+but yields $1/2$ instead of one. Multiplying both retained values by
+two gives zero output error. The best value map can therefore depend
+on the key error even when the original values have no spectral tail.
+
+\topic{Exact key preservation}
+For a fixed prefix with no deletions, preserving outputs for every
+value matrix is equivalent to preserving probabilities: test a single
+indicator column for each token. For a set of queries this holds iff
+every pairwise key-error difference is orthogonal to their span,
+by taking log probability ratios. Thus full query span allows precisely
+a common row shift. For fixed values alone the exact condition is
+$V^\top(s-p)=0$, which may hold even when attention changes.
+
+\page{What a bit law can and cannot predict}
+\begin{thm}[Conditional isotropic model]\label{conditionalisotropicmodel}
+Use a fixed key moment $A$ and key transport $T$ with $M=T^\top T$.
+Conditionally on the data, suppose the transformed key errors are
+centered, uncorrelated across tokens, and have common covariance
+$\gamma 4^{-b}\tr(AM) I/d$. Put
+\[
+ B=\E_{\rm query}\left[\norm{V^\top\Sigma_p}_F^2 qq^\top/d\right].
+\]
+Then the expected squared key differential output error is exactly
+$\gamma 4^{-b}\tr(AM)\tr(BM^{-1})/d$. In the positive definite
+case the optimal full and folded costs follow by K2. For centered
+uncorrelated value errors of total variance $\tau_b^2$ per token,
+uncorrelated also with the key errors, add
+$\tau_b^2\E_{\rm query}\sum_i p_i^2$.
+\end{thm}
+\begin{proof}
+The transformed query is $T^{-\top}q$. Its squared length is
+$q^\top M^{-1}q$. Each logit error therefore has conditional variance
+$\gamma 4^{-b}\tr(AM)q^\top M^{-1}q/d^2$. Apply K1, sum the
+column norms squared and average. The value contribution follows
+from the same expansion.
+\end{proof}
+Here $4^{-b}$ is a stipulated noise law, not a consequence of a bit
+count. Given an arbitrary conditional logit second moment $S$ (including
+bias), the key-only prediction is exact for the differential iff
+$\E\tr[L(S-S_{\rm model})L^\top]=0$, by expanding its square.
+For equality for every $L$ at fixed data without attention constraints,
+polarization requires $S=S_{\rm model}$. For all values at fixed positive
+$p$, it requires precisely $\Sigma_p(S-S_{\rm model})\Sigma_p=0$.
+
+\topic{Grid counterexamples}
+A two-bit min--max grid on scalar values $0,1$ has zero error, while
+uniform attention on $0,0.1,1$ has absolute value error $1/30$.
+For a key-only example take $q=1$, $k=(0,1)$, $v=(0,1)$.
+Both moments above can be positive, yet every endpoint grid is exact.
+So a positive multiple of the product is not a universal lower bound.
+Nor does the differential control relative error without a remainder.
+
+\topic{An in-distribution failure}
+Repeat the four binary corners of the square eight times in one
+32-key block. Set $V=K$ and use both coordinate queries equally,
+on fit and test. Then $A$ has diagonal $1/2$, off diagonal $1/4$,
+and $B=\beta I>0$ by symmetry. The optimal-to-identity product ratio
+is $(2+\sqrt3)/4<1$ by the eigenvalues $3/4,1/4$.
+Identity has zero error. The symmetric lift is proportional to
+$A^{-1/4}$, with diagonal $t$ and off diagonal $-s$ where
+$s/t=(3^{1/4}-1)/(3^{1/4}+1)<1/5$.
+In either channel the levels $-s,0,t-s,t$ round on the two-bit
+endpoint grid to $-s,-s,t,t$. An anonymous referee identified
+a strict loss but the two opposite corners do \emph{not} collide:
+they separate further. The distinction matters for other bit depths.
+
+\begin{result}[A codec-aware exact failure test]\label{square}
+On this distribution with $0<s<t$ in the displayed lift, a $b$-bit
+channel grid with exact endpoints and no midpoint ties matches the
+untransformed output iff $(2^b-1)s/(t+s)$ is an integer.
+For the BW lift it therefore loses strictly at every finite bit depth.
+\end{result}
+\begin{proof}
+Let $e$ be the rounded image of zero in one channel. Symmetry gives
+$t-s-e$ as the rounded image of $t-s$. After undoing the transform,
+the corners in order $00,01,10,11$ become
+$(-a,-a),(0,1),(1,0),(1+a,1+a)$ with $a=-e/(t-s)$.
+For the first coordinate query and $u=1/\sqrt2$ the second output
+minus $1/2$ is exactly
+\[
+ \frac{1+e^{(1+a)u}-e^{-au}-e^u}
+ {2(e^{-au}+1+e^u+e^{(1+a)u})}.
+\]
+Its numerator is strictly increasing in $a$ with unique zero at zero.
+Exchange coordinates for the other query. Thus exactness requires
+zero to be on the grid, which also suffices. For BW,
+$s/(t+s)=(1-3^{-1/4})/2$ is irrational. At two bits
+$a=(3^{1/4}-1)/2$ and the key-only coordinate MSE is about
+$6.83026\cdot10^{-4}$ against zero. No shift, metadata error or
+value noise is involved. Even a strict trace gain cannot imply a
+finite multiplicative rounding guarantee against identity.
+\end{proof}
+
+\begin{result}[A sharp codec obstruction]\label{obstruction}
+Fix a key-only decoder, including compensation in its effective
+reconstructed keys. Partition the tokens into classes of identical
+decoded keys. Let $\mathcal P$ be the convex hull of the unweighted
+class mean values. For every query the error is at least
+$\operatorname{dist}(o,\mathcal P)$. This is the exact infimum
+over all class logits; for a single query equality with finite logits
+requires and suffices that its projection be representable with
+strictly positive class weights. In particular if every class mean
+lies on $a^\top x=b$, $a\ne0$, the error is at least
+$|a^\top o-b|/\norm a$.
+\end{result}
+\begin{proof}
+Softmax is uniform within a class. Any positive mixture is achieved
+by class logits $\log(\text{weight}/\text{size})$; take limits
+for boundary mixtures and use uniqueness of Euclidean projection.
+This different obstruction is sharp, for example when
+all decoded keys coincide. It does not constrain a changed value map.
+\end{proof}
+\begin{prop}[Scale cancellation]\label{scalecancellation}
+For a row-array key codec $\mathcal Q$ and positive diagonal $D$,
+the decoded logits after $K\mapsto KD$, $q\mapsto D^{-1}q$ agree
+with the original codec for every $q$ iff
+$\mathcal Q(KD)=\mathcal Q(K)D$. For probabilities alone, the
+difference after undoing the scale may have identical rows.
+\end{prop}
+\begin{proof}
+Test all coordinate queries. Softmax equality is equivalent to a
+constant shift by taking log probability ratios. With exact extrema,
+each channel's normalized grid coordinates are unchanged under positive
+scaling, including constant channels by direct reconstruction. Therefore
+asymmetric per-channel min--max keys satisfy the identity. Rounding
+metadata can break it, and arbitrary rotations need not commute with
+the grid.
+\end{proof}
+
+\page{Phase boundaries and a non-identifiability theorem}
+For a specified finite menu $\mathcal A$, let $C_a$ be payload and
+$D_a=\E\norm{f_a}^2$ from (\ref{eq:all}). Consider only budgets $b_0$
+with a feasible choice.
+\begin{thm}[Exact frontier and information criterion]\label{exactfrontierandinformationcriterion}
+At a fixed instance, a code $a$ is optimal exactly for
+\[
+ C_a\le b_0<\min_{j:D_j<D_a} C_j ,
+\]
+with empty minimum $+\infty$. For a statistic $s$ of the instance,
+a deterministic optimal rule depending only on $(s,b_0)$ exists iff
+the optimal sets over each nonempty fiber of $(s,b_0)$ have a common
+element. This condition fails in general even with the entire attention
+vector, both the ordinary and leverage-weighted moments, and the value
+singular spectrum.
+\end{thm}
+\begin{proof}
+A feasible code loses iff a strictly better one is feasible. On a fiber
+a single output must work everywhere; conversely select the first
+common element in a fixed ordering.
+
+Take eight scalar keys all $1$, query $1$, hence uniform $p$. Compare
+one retained FP16 key-value pair with three index bits, a two-bit
+fixed grid $\{0,1,2,3\}$ per scalar for all tokens, and the zero decoder,
+all within 35 bits (FP16 baseline 256). Use nearest rounding. Let
+\[
+ 8v^{(1)}=(0,1,1,1,2,2,3,6),\qquad
+ 8v^{(2)}=(1,1,1,1,1,1,5,5).
+\]
+Both have mean $1/4$ and squared singular value $7/8$. Thus $A=1$,
+the raw query moment is one and $B=(7/8-8/16)/64=3/512$ in both.
+The best squared errors in the three families are respectively
+\[
+ (0,1/64,1/16),\qquad (1/64,0,1/16).
+\]
+Indeed the first has an exact retained value but only one grid one;
+the second has no exact retained value but two grid ones.
+The optimum changes strictly. Even this restricted subproblem defeats
+a universal rule based on the proposed summaries. A particular larger
+menu needs its own fiber test.
+\end{proof}
+
+\topic{Adaptive reversal}
+For the same scalar setup take $(0,0,0,1,3,6,7,7)$ and
+$(0,0,0,2,2,6,6,8)$. Both sum to 24 with squared norm 144.
+At 96 bits compare one FP16 pair plus index with two-bit adaptive
+min--max coding for every scalar and four FP16 extrema (constant K
+is exact). The first grid sum is $70/3$, the second 24; no ties.
+Best retention versus grid squared losses are $(0,1/144)$ and $(1,0)$.
+This is a second specified menu, not an argument against all codecs.
+
+\topic{Additive optimum, possibly on the boundary}
+For any fixed mask and ranks assume expected loss
+$D_0+\sum_i a_i4^{-b_i}$ with $a_i>0$, costs $\sum_i n_i b_i\le L$,
+$n_i>0$, real $b_i\ge0$, $L>0$. The unique optimum has
+$b_i=[\log_4(a_i/(\lambda n_i))]_+$, choosing $\lambda$ for equality.
+The cost is continuous and strictly decreasing where positive, from
+infinity to zero. At active entries the marginal derivative per cost
+is $-\lambda\log4$; at zero it is no smaller. The supporting tangent
+inequality for the strictly convex objective proves global optimality.
+At $L=0$ use zeros. With discrete bits compare feasible integer tuples;
+for equal unit costs take the largest available marginal savings
+$3a_i4^{-b_i}/4$ since each list decreases. Compare the resulting
+losses across masks and ranks. This solves the assumed model only.
+
+
+\clearpage
+\section{Frozen CPU protocol and accounting}\label{protocol}
+Three-bit full BW does not fit a 256-bit budget.
+For $d=d_v=64$, each full grid stores $128b$ code bits and
+$128$ metadata bits per token per physical KV group. Each 32-scalar
+tile needs two FP16 extrema, including for V. Thus
+\[
+ C_{\rm grid}=128(b+1)=384,\ 512,\ 640\quad(b=2,3,4).
+\]
+At one bit this is 256. Channel K uses 32 consecutive tokens;
+token K and V use 32 features, or 64 in tok64 with identical extrema
+replicated in both 32-lane records. A deduplicated tok64 format would
+save 64 bits; we charge both copies. Exact-endpoint controls are
+charged FP64 metadata. These are nearest affine grids with clipping
+after rounding the endpoints. Only the grouping resembles microscaling;
+neither MXFP4 floating levels nor the full KIVI algorithm is implemented.
+
+FP16 payload is 2048; latent FP16 costs $16(r_K+r_V)$.
+Rank-16 four-bit latents with one V tile cost $128+16+32=176$;
+a sign control stores 128 signs, one FP16 magnitude per K channel
+over 32 tokens and one per V row (also 176). A shared mask at cap $c$
+keeps $\lfloor cn/2057\rfloor$ entries, charging nine index bits each;
+we measure both exact and FP16 survivors. Counts for 256 are
+$7,15,\ldots,63$; a bitmap or enumerative index cannot add an eighth
+entry at 64 since its vectors alone exhaust the budget. These are
+payloads, not allocated bytes. Shared factors, search, scratch,
+policy state and decoder work are outside the cap.
+
+\topic{Source documents and withheld outcomes}
+The previous token-only archive is historical. No prior row is reused.
+We locked the design locally at 08:54:12 UTC on 29 December 2026
+(SHA-256 prefix \texttt{e1b383d18148af97}) before token sampling and
+inference. This timestamp is local, not a third-party registration.
+The source is the PSF CPython 3.13.5 XZ release with its license and
+notices. EN denotes English library reference files (including markup
+and examples); PY denotes top-level Python library modules. They
+sample one project, not two independent corpora.
+
+We grouped filenames by lower-case module stem, stripping initial
+underscores and stopping at the first dot or hyphen. Before tokenization,
+the SHA-256 hash of the string \texttt{kv3:} followed by this key, modulo
+100, assigned clusters to fit (0--31), validation (32--49) or reserve
+(50--99). We take complete 512-token windows with stride 512, ordered by
+window start then path hash, PY before EN. We use strict UTF-8, NFC
+and the checkpoint's BPE without chat framing, concatenation, special
+tokens or padding. We reject any window sharing a 12-token run with
+a previous accepted row or the historical archive. Path, content hash,
+module, document ID, token span and split are recorded for every row.
+
+Fit and validation contain respectively 128 and 64 windows, genre-balanced,
+from 75 and 34 module clusters. Each holdout has 32 windows from 32
+distinct reserved clusters; none occurs in any other split. There are
+no shared 12- or 16-grams across accepted rows. Shorter runs remain:
+151 EN and nine PY within-split row pairs share an eight-gram;
+744 EN and 51 PY pairs with fit or validation do too. These are
+counts of row pairs, not distinct phrases. Shared authorship, style,
+dependencies and model pretraining exposure are uncontrolled.
+
+\topic{Two CPU forwards}
+The manifest binds Qwen2.5-0.5B, revision \texttt{060db6499f32},
+BF16 weights and all tokenizer files. NumPy and PyTorch propagate
+FP32 states separately from the same IDs through all 24 blocks, using
+FP64 rotary angles. At layers 0, 11 and 23 we compare rotated Q and K,
+V and pre-projection head output at every position on both holdouts.
+An additional local PyTorch check shares only the incoming layer state
+and parameters with the NumPy run. We retain absolute errors and failing
+IDs. Interventions use FP64 arithmetic on saved FP32 affine projections,
+including biases, in split-half order.
+
+\clearpage
+\topic{Loss and uncertainty}
+We average squared error per pre-projection output coordinate, equally
+over clusters, eight endpoints $64,128,\ldots,512$, three layers, two
+KV groups and seven heads: 10,752 outputs per genre. Each of 4,000 paired
+bootstrap draws resamples whole module clusters with all nested terms
+(seed 62029). The primary family compares weighted minus raw mixed
+lifts at two bits with a fitted decoder and at three bits with balanced
+values, for both genres and both specified orientations. We require
+all eight upper limits to be negative using Bonferroni percentile
+intervals (quantiles .003125 and .996875). The other 95\% intervals
+are descriptive. These summaries measure sensitivity to the sampled
+modules; adjustment does not guarantee independent modules or exact
+finite-sample coverage.
+
+\topic{Selection before scoring}
+Both key energy and leverage moments average the same prefixes:
+first sample the endpoint and query uniformly, then use the uniform
+prefix key second moment for $A$. For $B$ use the centered values
+of Sec.~11. Within each group compare trace-relative ridges
+$0,10^{-4},10^{-3},.01,.1,.5,1,2,5$ for full and raw-query BW separately,
+minimizing validation key MSE averaged over 2--4 channel bits.
+Pair and slow use the selected weighted ridge. For Result~\ref{ball}
+use fit-to-validation BW distances separately on $A,B$, multiplied by
+$.25,1,4$ and selected by the same criterion. No evaluation rows enter
+these decisions. There is no statistical coverage assumption.
+
+Phase-only uses $\pi/4$; the fitted phase minimizes paired channel
+reconstruction error over eight multiples of $\pi/16$ on fit, at two
+bits. Post-rotation controls include a seeded orthogonal map, normalized
+Walsh--Hadamard, symmetric BW, and WUSH-form lifts with Hadamard mixing
+on weighted and raw moments. This is an algebraic control, not the
+published WUSH-KV kernel. For V compare identity, Hadamard and a
+trace-balanced lift with uniform head weights and .01 ridge.
+Projected MSE is one group's contribution through its seven blocks
+of $W_O$, per 896 coordinates, excluding cross-group terms.
+
+\topic{Fixing the lift}
+An eigenvector sign change before Hadamard mixing preserves the metric
+but generally changes the channel grid. In Sec.~7 we set $c=1$,
+use lower Cholesky $L$ and normalized Sylvester $H$, and sort eigenvalues
+in increasing order. Make the largest-magnitude entry in each eigenvector
+positive, using the first index for ties. Within $64$ machine epsilons
+times spectral radius of a block's first eigenvalue, use the block mean
+and project coordinate axes in order onto that subspace. Orthogonalize
+twice, skipping residual norms at most $10^{-10}$, then normalize and
+apply the same pivot rule. For descending rank fits reverse this order.
+We fix positive QR diagonals for the seed-42 orthogonal control.
+The backend is NumPy 2.5.5 with Accelerate, FP64.
+The archive contains actual row operators, inverse compensators,
+rank factors and fitted decoders, not only their metrics.
+
+Both mixed lifts use the weighted ridge to compare the two moments.
+A third arm uses the raw moment's own selected ridge. For sensitivity
+we multiply the canonical columns by one common vector of 64 independent
+sign draws (NumPy default generator, seed 7331), used across all groups
+and both moments. We refit each conditional decoder. The 32 sign-stress
+arms are excluded from selection. The 1,140 candidates comprise
+990 grids, 144 rank codecs, four hybrids, a sign control and FP16.
+The validation rule minimizes mean joint loss within the cap, breaking
+ties lexically. Post hoc minima measure regret only.
+
+\clearpage
+\topic{Rank and decoder controls}
+For ranks we compare ordinary, factorized Fisher and output-weighted
+key Grams (the latter averages $K^\top\Sigma_p VV^\top\Sigma_p K$).
+The factorized fits substitute a product of means for a mean of products;
+we also evaluate the actual correlated quadratic form. Value fits use
+the original Gram or Sec.~10 on decoded keys; for fixed grid codes we
+also refit a full linear decoder. Realized latent rounding is outside
+the exact RRR theorem. The finite rank menu includes asymmetric pairs;
+optimization here means validation selection within the menu.
+
+\topic{Masks and numerics}
+Static mass, squared mass, singleton norm and squared norm are summed
+over heads for shared masks. We compare current-mean recomputation
+and cumulative original-target greedy, using the same keep counts,
+individually and jointly. When subtraction nearly exhausts the mass,
+we sum the surviving probabilities directly and normalize before
+squaring. Invalid masses or nonfinite scores abort the path.
+We sort retained indices in source order,
+use leave-out softmax near saturation and compare errors at absolute
+$10^{-15}$ plus relative $10^{-10}$ tolerance. For a separate H$_2$O-style
+history, update cumulative attention only over surviving rows and the new
+arrival; protect the first survivor at capacity at least three and up to
+eight recent tokens (half the capacity). Keep at least one while warming
+up. This irreversible policy is not a full-cache oracle. A chunked
+approximation could score a candidate shortlist at block boundaries;
+we do not infer its quality from the greedy path.
+
+
+\topic{When a surviving mass underflows on squaring}
+Take two heads with logits $(0,-400,-400)$ and $(\log 2,0,0)$
+and a single value column $(0,1,-1)^\top$. Both means are zero.
+Keeping the last two tokens costs zero; either alternative has loss
+at least $1/18$ averaged over the heads. The first head's retained
+mass after deleting token zero is about $3.83\times10^{-174}$.
+It is representable in binary64 but its square rounds to zero.
+The compiled path checks this case with both targets. It returns
+index zero and loss zero. This protects the normalization step, not
+against logits so extreme that all survivor probabilities have
+already rounded to zero; those masses are rejected.
+
+\topic{Replaying the decisions}
+The input manifest identifies each original file, its SHA-256 digest,
+the half-open token span and its place in the split. The activation
+archive stores pre-rotation affine outputs in the order fit, validation,
+EN, PY. Each per-group entry in the paired archive uses EN then PY,
+prefix then head. The projected contribution is repeated over heads
+for indexing only. No pooled fit or historical rows enter test
+diagnostics. Per-genre cluster losses reproduce the same endpoint
+as the nested arrays.
+
+The stored operators act on row vectors. For instance, the archived
+mixed key map is $T^\top$, its query compensator $T^{-1}$, and an
+equilibrated value map $S^\top$ has inverse $S^{-\top}$. The primary
+cross-check reconstructs orientations from the fitted moments, uses
+a separate affine-grid decoder and compares fixed-code least squares
+against the stored regression. It covers 48 group validation scores
+and 172,032 individual held-out losses, with maximum absolute
+discrepancies below $1.4\times10^{-17}$ and $1.2\times10^{-15}$
+respectively. These checks concern the declared arithmetic, not
+bitwise invariance to a different numerical backend.
+
+\clearpage
+\section{What survives the decoder?}\label{results}
+All results use the fresh holdouts in Sec.~\ref{protocol}.
+EN precedes PY in paired summaries. Costs are bits per token per KV
+group. Lower MSE is better. Loss is joint unless stated otherwise.
+
+\topic{Validation decisions}
+Each row uses one codec name across groups and genres, with
+group-specific fitted matrices. Regret subtracts the smallest realized
+loss in the same eligible menu, which is not used for selection.
+\begin{center}\small\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}rrlrrrr@{}}\hline
+Cap & Eligible & Validation choice & EN & PY & EN regret & PY regret\\
+\hline
+176 & 11 & \texttt{hybridH.decoder} & .092880 & .104339 & .0000000 & .0000000\\
+256 & 209 & \texttt{kivi.1.rawOwn.decoder} & .091231 & .098259 & .0004678 & .0000000\\
+384 & 419 & \texttt{kivi.2.rawOwn.decoder} & .023153 & .025500 & .0000000 & .0000000\\
+512 & 635 & \texttt{kivi.3.rawOwn.H} & .004457 & .004718 & .0001014 & .0000619\\
+\hline\end{tabular}\end{center}
+\noindent The label kivi means the channel layout. Wush and wushraw
+are mixed weighted and matched raw lifts; rawOwn uses its own ridge.
+The suffix decoder means a fixed-code linear refit, H uses Hadamard
+values and V uses equilibrated values. HybridH rotates rank-16 latents.
+At the three larger caps the raw lift with its own ridge wins validation.
+For a descriptive comparison, keep its grid, value treatment and raw
+moment fixed and substitute the weighted arm's ridge, refitting the
+decoder where applicable. At 176 we compare to the sign code.
+\begin{center}\small\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}rllrr@{}}\hline
+Cap & Control & Genre & Chosen minus control & 95\% cluster interval\\
+\hline
+176 & \texttt{sign176} & EN & $-0.031429$ & $[-0.036097,-0.026770]$\\
+176 & \texttt{sign176} & PY & $-0.033511$ & $[-0.038547,-0.028441]$\\
+256 & \texttt{kivi.1.wushraw.decoder} & EN & $+0.000468$ & $[-0.002292,+0.003137]$\\
+256 & \texttt{kivi.1.wushraw.decoder} & PY & $-0.001851$ & $[-0.004995,+0.001308]$\\
+384 & \texttt{kivi.2.wushraw.decoder} & EN & $-0.000870$ & $[-0.001382,-0.000403]$\\
+384 & \texttt{kivi.2.wushraw.decoder} & PY & $-0.000884$ & $[-0.001472,-0.000303]$\\
+512 & \texttt{kivi.3.wushraw.H} & EN & $-0.000249$ & $[-0.000394,-0.000113]$\\
+512 & \texttt{kivi.3.wushraw.H} & PY & $-0.000229$ & $[-0.000335,-0.000127]$\\
+\hline\end{tabular}\end{center}
+The archive also compares the selected method against the best
+validation rank family, plain grid or sign, and all equal-width rank
+candidates. Even at 176 bits, six equal-width entries fit; the
+validation winner among those is \texttt{leverage4.rrr}.
+The observed minimum at 512 used balanced values in both genres.
+For the 512-bit decision, the 95th percentile of module MSE is .006017 / .005907 and the largest group mean is .017516 / .018088.
+\topic{Forward agreement}
+Maximum absolute differences in rotated Q, rotated K, V and head output
+were respectively $4.070\times10^{-4}$, $9.527\times10^{-4}$, $2.027\times10^{-4}$, $1.585\times10^{-4}$ for the independently propagated CPU reference and $2.289\times10^{-4}$, $5.798\times10^{-4}$, $1.907\times10^{-5}$, $1.762\times10^{-4}$ for the local check. All 192 row--layer reference comparisons
+and 96 two-row local batches passed thresholds .02 and .002 respectively.
+This tests two implementations of one architecture, not a second model.
+\clearpage
+\topic{Sensitivity of output weighting to orientation}
+Both operands have the same rate, grid axes, ridge, value treatment
+and orientation convention. D denotes two-bit channel K with a
+conditional decoder (384 bits), V three-bit channel K with balanced
+values (512 bits). Differences are weighted minus raw joint MSE.
+The primary intervals adjust for eight contrasts. Wins count negative
+module differences out of 32. Errors count groups out of six in which
+linearized and measured joint differences disagree in sign.
+\begin{center}\small\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}llllrrrr@{}}\hline
+Arm & Signs & Set & Tune gap & Test gap & Adjusted interval & Wins & Errors\\
+\hline
+D & pivot & EN & $-0.000046$ & $+0.000488$ & $[-0.000380,+0.001303]$ & 15 & 0\\
+D & pivot & PY & $-0.000046$ & $-0.000350$ & $[-0.001106,+0.000439]$ & 21 & 1\\
+D & 7331 & EN & $+0.000283$ & $-0.000213$ & $[-0.001205,+0.000642]$ & 16 & 1\\
+D & 7331 & PY & $+0.000283$ & $-0.000038$ & $[-0.000914,+0.000852]$ & 20 & 3\\
+V & pivot & EN & $-0.000005$ & $+0.000116$ & $[-0.000085,+0.000347]$ & 16 & 1\\
+V & pivot & PY & $-0.000005$ & $+0.000095$ & $[-0.000138,+0.000401]$ & 16 & 1\\
+V & 7331 & EN & $-0.000021$ & $+0.000069$ & $[-0.000131,+0.000283]$ & 15 & 2\\
+V & 7331 & PY & $-0.000021$ & $+0.000089$ & $[-0.000156,+0.000356]$ & 15 & 0\\
+\hline\end{tabular}\end{center}
+\textbf{The prespecified test does not establish an advantage
+of output weighting.} All eight adjusted intervals include zero.
+For D, even the validation order reverses when the common signs change.
+We restrict performance statements to the archived maps.
+The largest relative entrywise-max change of the metric under the
+common sign flips was $9.014\times10^{-16}$. Small metric change does not imply small changes of the codes.
+Across the eight contrasts, the worst group difference was $+0.001485$.
+For D with pivot signs, deleting one module at a time gives
+ranges $[+0.000393,+0.000599]$ / $[-0.000476,-0.000261]$; omitting layer 23 gives $+0.000048$ / $-0.000292$. All leave-one-group and leave-one-layer contrasts are archived.
+\topic{Calibration and slow planes}
+The selected weighted and raw ridges by layer and group are shown
+with the fixed-moment price and the price after allowing a dense
+block on the ten planes with maximum angle at most .05 radians.
+\begin{center}\small\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}lrrrrrr@{}}\hline
+Group & Weighted & Raw & Ball scale & Price & Relaxed & $\kappa(M)$\\
+\hline
+L00.G0 & 1.0 & 0.5 & 4.0 & 1.250 & 1.076 & 21.7\\
+L00.G1 & 5.0 & 5.0 & 4.0 & 1.083 & 1.021 & 8.7\\
+L11.G0 & 0.001 & 0.01 & 0.25 & 2.367 & 1.647 & 29.9\\
+L11.G1 & 2.0 & 0.01 & 4.0 & 1.118 & 1.086 & 10.8\\
+L23.G0 & 0.5 & 1.0 & 0.25 & 1.914 & 1.222 & 37.4\\
+L23.G1 & 0.001 & 0.1 & 0.25 & 2.394 & 1.351 & 36.1\\
+\hline\end{tabular}\end{center}
+The relaxation removes 65.99\% of summed
+excess price, not of measured error. Slow mixing changes even clean
+logits: output MSE without a grid is $3.028\times10^{-6}$ / $3.748\times10^{-6}$ at the selected ridges, versus $3.315\times10^{-6}$ / $4.094\times10^{-6}$ at .001. A boundary choice does not locate an unconstrained optimum.
+\clearpage
+\topic{Two-bit grids}
+Identity value orientation is held fixed. Key columns leave values
+unrounded; joint columns include the value grid. All joint entries
+cost 384. Exact channel extrema cancel pair scaling algebraically.
+This need not hold for a shared range over different features.
+\begin{center}\small\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}llrrrr@{}}\hline
+Layout & Key map & EN key & PY key & EN joint & PY joint\\
+\hline
+kivi & plain & .014882 & .016314 & .037253 & .039726\\
+kivi & phase & .014457 & .016003 & .036860 & .039586\\
+kivi & phasefit & .014198 & .015426 & .036696 & .038744\\
+kivi & pair & .014899 & .016298 & .037270 & .039699\\
+kivi & full & .010875 & .011790 & .033189 & .035080\\
+kivi & raw & .010772 & .010936 & .033292 & .033911\\
+kivi & ball & .010946 & .012252 & .033330 & .035628\\
+kivi & wush & .008006 & .008032 & .029477 & .031228\\
+kivi & wushraw & .007791 & .009154 & .029879 & .032552\\
+kivi & rawOwn & .006006 & .006925 & .027528 & .029414\\
+tok32 & plain & .092112 & .104495 & .120266 & .133240\\
+tok32 & pair & .062999 & .070785 & .088425 & .098122\\
+tok32 & slow & .027007 & .034532 & .049870 & .058703\\
+tok32 & full & .018013 & .022366 & .040353 & .045973\\
+tok64 & plain & .143573 & .162887 & .191960 & .216367\\
+tok64 & pair & .102069 & .126052 & .140003 & .168714\\
+tok64 & full & .036499 & .042662 & .073167 & .078208\\
+\hline\end{tabular}\end{center}
+Pair scaling versus plain tok32 changes key MSE by -31.61\% / -32.26\% (95\% intervals for absolute changes $[-0.036942,-0.020899]$ / $[-0.041184,-0.027058]$).
+Fixed $\pi/4$ phase versus plain channel changes key MSE by -2.86\% / -1.91\% (95\% intervals for absolute changes $[-0.001798,+0.000957]$ / $[-0.001979,+0.001208]$).
+The tok32 improvement does not close the gap to plain channel keys. Both phase intervals include zero.
+At three bits, across six groups, correlation between price and the tok64 pair/full key loss ratio is 0.557 / 0.563; correlation of the absolute proxy with key loss across the 18 group--map cells is -0.397 / -0.369. Neither is a calibrated predictor.
+\topic{Value effects and finite bounds}
+For the three-bit symmetric weighted channel grid, joint loss equals
+key loss plus reweighted value loss and the signed interaction.
+The value-only column instead uses the original probabilities.
+\begin{center}\small\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}lrrrrrr@{}}\hline
+Genre & Key & Reweighted & Cross & Joint & Value only & Linear\\
+\hline
+EN & .001697 & .003925 & .000019 & .005641 & .003894 & .005612\\
+PY & .001900 & .004001 & .000024 & .005924 & .003953 & .005891\\
+\hline\end{tabular}\end{center}
+For joint loss the sharp first-order and variance upper bounds average 3.190 / 3.141 and .496 / .474, respectively. Worst-case sharpness need not mean tight average predictions. The linearized full-minus-plain sign is wrong in 2 / 0 groups out of six. With the same keys, Hadamard and balanced values give joint MSE .004989 / .005374 and .004891 / .005337, respectively.
+\clearpage
+\topic{Latent baselines}
+The conditional fit changes only value factors given the decoded
+key map. FP16 rounding after fitting is not part of the exact theorem.
+\begin{center}\small\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}lrrr@{}}\hline
+Joint codec & Bits & EN & PY\\
+\hline
+\texttt{svd4} & 128 & .155933 & .170103\\
+\texttt{leverage4.rrr} & 128 & .143076 & .154369\\
+\texttt{svd8} & 256 & .147063 & .161092\\
+\texttt{fisher8} & 256 & .132060 & .146602\\
+\texttt{fisher8.rrr} & 256 & .123166 & .136394\\
+\texttt{svd16} & 512 & .130125 & .145688\\
+\texttt{fisher16} & 512 & .095436 & .107642\\
+\texttt{fisher16.rrr} & 512 & .092768 & .103899\\
+\texttt{hybrid16q4} & 176 & .095745 & .107855\\
+\texttt{hybridH} & 176 & .095610 & .107812\\
+\texttt{sign176} & 176 & .124310 & .137849\\
+\hline\end{tabular}\end{center}
+At rank 16 the Fisher tail correlation with correlated loss is 0.013 / -0.026; the corresponding value correlation is 0.9999 / 0.9985.
+\topic{Shared masks}
+At the 256-bit keep count, we first use ideal survivors. Static sums
+squared singleton errors; current targets the moving mean; cumulative
+targets the original output. Each layer contributes 3,584 head outputs
+per genre. These methods inspect the full cache at the current query.
+\begin{center}\small\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}llrrrr@{}}\hline
+Genre & Layer & Mass & Static & Current & Cumulative\\
+\hline
+EN & 0 & .00001506 & .00001629 & .00001171 & .00000680\\
+EN & 11 & .00306813 & .00292459 & .00275914 & .00248749\\
+EN & 23 & .03393776 & .05717268 & .04429584 & .02075266\\
+EN & all & .01234032 & .02003785 & .01568890 & .00774898\\
+PY & 0 & .00001499 & .00001534 & .00001139 & .00000690\\
+PY & 11 & .00336319 & .00324183 & .00307756 & .00277052\\
+PY & 23 & .03745005 & .06310896 & .04839243 & .02280071\\
+PY & all & .01360941 & .02212204 & .01716046 & .00852604\\
+\hline\end{tabular}\end{center}
+Cumulative minus mass gives -37.21\% / -37.35\% (absolute intervals $[-0.005062,-0.004144]$ / $[-0.005797,-0.004402]$). Omitting layer 23 gives $-0.000294$ / $-0.000300$. On the eight-token, two-survivor enumeration, mean cumulative regret is .000269 / .000983.
+For each cap the best enumerated shared policy, rescored with FP16 survivors, gives 256: .007748 / .008525; 384: .003499 / .004008; 512: .001824 / .002147. These minima do not range over all masks. The irreversible history policy at 256 has ideal loss .054997 / .060877.
+\topic{Propagation check}
+Over all 24 layers on rows 24--27 of each genre (4,088 targets),
+perplexities for reference, plain three-bit and fixed phase with
+Hadamard values were 6.3163, 6.5673, 6.5533, respectively. Unfinished key groups stay FP32.
+These interventions do not evaluate the selected codec, an online
+budget guarantee, throughput or generalization to another checkpoint.
+\clearpage
+\section{Attribution and scope of the comparison}
+The ledger separates prior results from the narrower calculations here.
+An entry indicates overlap, not an implemented reproduction or a claim
+that the cited work used our data. Numbers in the first column refer
+to the joint theorem/proposition counter. 
+\par\medskip
+{\small\raggedright
+\begin{tabular}{@{}p{.29\linewidth}p{.65\linewidth}@{}}
+\hline
+\raggedright Antecedent & \raggedright  What is reused; what is tested or derived here\tabularnewline  \hline
+\raggedright 1--3: AATC \cite{aatc}, Cohen--Fausti \cite{cohen}, runtime bounds \cite{runtime} & \raggedright 
+Joint noise expansion, centered sensitivities, allocation and sharp
+Hilbert-to-TV control have precedents. We bound simultaneous deterministic
+remainders with optimal separate coefficients; perturbation parameters matter.\tabularnewline 
+\raggedright 4: CAOTE \cite{caote}, DropKV \cite{drop} & \raggedright 
+Exact singleton and set deletion are theirs. We compare two distinct
+sequential targets with static scoring and exhibit failures without
+their additional approximation assumptions.\tabularnewline 
+\raggedright Geng et al., LORE-KV, Beyond Sparse Weights, CORE \cite{geng,lore,beyond,core} & \raggedright 
+Subset optimization, projected future-query scoring, cancellation and
+centroid or coverage arguments predate this study. Here the primary mask
+experiment is local, unprojected and shares seven heads.\tabularnewline 
+\raggedright H$_2$O, SnapKV, Keyformer \cite{h2o,snap,keyformer} & \raggedright 
+Accumulated heavy hitters, observation-window clustering and stochastic
+selection differ from a current mass sort. We include a separate
+irreversible heavy-hitter variant, not a reproduction.\tabularnewline 
+\raggedright StreamingLLM, Guo et al., Gu et al. \cite{stream,active,emerge} & \raggedright 
+Sink retention and mechanisms of extreme tokens are prior topics.
+A vanishing local key derivative is not a training explanation.\tabularnewline 
+\raggedright Devoto et al., VATP, OBCache \cite{devoto,vatp,ob} & \raggedright 
+Key norm, raw value-weighted attention and Taylor pruning are different
+from a centered, renormalized multi-deletion objective.\tabularnewline 
+\raggedright 5: Wang--Wang, FPTQuant, WitCert \cite{wang,fpt,wit} & \raggedright 
+Prior gauge groups, foldable phases and discrete intertwining proofs.
+We tabulate repeated, signed and exceptional real characters together
+and quantify one finite-window relaxation.\tabularnewline 
+\raggedright 6--8: Bhatia, Tumpach--Larotonda, Bhatia--Jain--Lim \cite{bhatia,geo,bjl} & \raggedright 
+Classical SPD geometry, Procrustes and trace minima. We compute the
+block-restricted fidelity, equality and singular cases for a fixed
+attention objective.\tabularnewline 
+\raggedright Result 3: Nguyen et al. \cite{nke} & \raggedright
+The single-ball support function is prior. The ridge bounds the
+product for two separate moment balls.\tabularnewline
+\raggedright WUSH, WUSH-KV \cite{wush,wushkv} & \raggedright 
+Unrestricted metric ray, damping, compensation, simple rotary class and
+value folding are prior. See the identity in Sec.~7. We test output weights,
+a symmetric versus mixed lift, the price and a BW-ball upper envelope.\tabularnewline 
+\raggedright QuaRot, SpinQuant, FlatQuant \cite{qua,spin,flat} & \raggedright 
+Hadamard, learned orthogonal and affine reparameterizations precede
+our fixed phase, scale and value tests. Zero extra FLOPs denotes exact
+affine folding only.\tabularnewline 
+\hline
+\end{tabular}\par}
+\clearpage
+{\small\raggedright
+\begin{tabular}{@{}p{.29\linewidth}p{.65\linewidth}@{}}
+\hline
+\raggedright Antecedent & \raggedright  What is reused; what is tested or derived here\tabularnewline  \hline
+\raggedright 9--10: Eckart--Young, Friedland--Torokhti, Izenman \cite{ey,ft,izen} & \raggedright 
+Whitening and regression are classical. The design here uses the actual
+decoded logits and the uncompressed target; a rounded encoder must
+be fixed before refitting its decoder.\tabularnewline 
+\raggedright Van Loan--Pitsianis and KroneckerBERT \cite{vl,kron} & \raggedright 
+Rearrangement rank is standard. We give a two-query Fisher witness
+against universal separability, not an impossibility for every spectral
+algorithm.\tabularnewline 
+\raggedright Salfati \cite{salfati}, ReCalKV \cite{recal} & \raggedright 
+The fixed-attention value Gram, GQA and spectral loss, and offline
+value calibration have precedents. We contrast fixed weights with
+conditional regression on changed probabilities.\tabularnewline 
+\raggedright DeepSeek-V2 MLA, ShadowKV, Palu \cite{mla,shadow,palu} & \raggedright 
+Learned joint latents with a separate positional path, retrieval and
+offload, or projection factorization differ from two frozen post-rotary
+maps. We measure no architecture or bandwidth advantage.\tabularnewline 
+\raggedright SVD-LLM, Eigen Attention, KQ-SVD, AttSVD, RAP \cite{svd,eigen,kq,att,rap} & \raggedright 
+Activation whitening, low-dimensional attention, product fidelity,
+prompt-specific bases and rotary pruning use different information.
+Our fixed separable tail is tested against correlated loss.\tabularnewline 
+\raggedright 11--12: KIVI, KVQuant \cite{kivi,kvq} & \raggedright 
+We borrow asymmetric axes. No outlier side channel, nonuniform
+codebook or pre-rotary key storage. Phase folding precedes rotation,
+the key grid follows it.\tabularnewline 
+\raggedright Both PolarQuant papers, QJL \cite{polar1,polar2,qjl} & \raggedright 
+Rotary radius/angle quantization, recursive polar quantization and sign
+sketching are distinct from our affine grid and isotropic noise law.\tabularnewline 
+\raggedright CommVQ, RoPE-aligned rotations \cite{comm,aligned} & \raggedright 
+Commuting codebooks and pair rotations including negative results
+are prior. We test when group scaling cancels and when the full metric
+destroys an exact grid.\tabularnewline 
+\raggedright Spend Bits Where Queries Look, OptR, Argus \cite{spend,optr,argus} & \raggedright 
+High-resolution query-aware design, learned projected loss and
+gradient-based precision anchors are not our categorical Fisher form.
+HeadQ \cite{headq} is withdrawn and not priority evidence.\tabularnewline 
+\raggedright 13: RateQuant, Block-GTQ, Fox \cite{rate,block,fox} & \raggedright 
+Rate mismatch, water filling and marginal allocation are prior. We
+give two explicit same-summary, disjoint-winner examples for fixed
+menus. No general joint codec solver is claimed.\tabularnewline 
+\hline
+\end{tabular}\par}
+\bigskip
+\noindent These are incremental results and falsifiable restrictions.
+Neither the algebra nor this literature comparison establishes priority
+over all other work.
+\clearpage
+\begin{thebibliography}{99}
+\small\raggedright
+\bibitem{caote} Goel et al. CAOTE. arXiv:2504.14051v1, Eq.~(8).
+\bibitem{drop} Zhang et al. DropKV. arXiv:2610.22130v1, Lemma~1.
+\bibitem{aatc} Laus et al. KV Cache Compression Through the Lens of Transform Coding. arXiv:2608.14191, Thm.~1.
+\bibitem{cohen} Cohen and Fausti. Hyperbolic contractivity and the Hilbert metric on probability measures. arXiv:2309.02413, Cor.~5.2.1.
+\bibitem{runtime} Calver. Runtime-Certified Bounded-Error Quantized Attention. arXiv:2605.20868.
+\bibitem{geng} Geng et al. Accurate KV Cache Eviction via Anchor Direction Projection for Efficient LLM Inference. NeurIPS, 2025, Prop.~1.
+\bibitem{lore} Bilal et al. Monte Carlo Estimation for KV Cache Eviction. arXiv:2610.07643.
+\bibitem{beyond} Yang et al. Beyond Sparse Weights. arXiv:2608.21541.
+\bibitem{core} Liu et al. One Distribution, Two Channels. arXiv:2610.02235.
+\bibitem{h2o} Zhang et al. H$_2$O: Heavy-Hitter Oracle. arXiv:2306.14048.
+\bibitem{snap} Li et al. SnapKV. arXiv:2404.14469.
+\bibitem{keyformer} Adnan et al. Keyformer. arXiv:2403.09054.
+\bibitem{stream} Xiao et al. Efficient Streaming Language Models with Attention Sinks. arXiv:2309.17453.
+\bibitem{active} T. Guo et al. Active-Dormant Attention Heads. arXiv:2410.13835.
+\bibitem{emerge} Gu et al. When Attention Sink Emerges in Language Models. arXiv:2410.10781.
+\bibitem{devoto} Devoto et al. A Simple and Effective $L_2$ Norm-Based Strategy for KV Cache Compression. arXiv:2406.11430.
+\bibitem{vatp} Z. Guo et al. Value Also Matters (VATP). arXiv:2406.12335.
+\bibitem{ob} Gu et al. OBCache. arXiv:2510.07651.
+\bibitem{wang} H. Wang and K. Wang. Complete Characterization of Gauge Symmetries in Transformer Architectures. PMLR 282, 2026.
+\bibitem{fpt} van Breugel et al. FPTQuant. arXiv:2506.04985.
+\bibitem{wit} Wei et al. WitCert. arXiv:2607.28699v3, App.~C.
+\bibitem{bhatia} Bhatia. Positive Definite Matrices. Princeton, 2007, Ch.~6.
+\bibitem{geo} Tumpach and Larotonda. Totally geodesic submanifolds in the manifold SPD. arXiv:2405.20784.
+\bibitem{bjl} Bhatia, Jain and Lim. On the Bures--Wasserstein distance between positive definite matrices. arXiv:1712.01504.
+\bibitem{wush} Chen et al. WUSH. arXiv:2512.00956.
+\bibitem{wushkv} Chen et al. WUSH-KV. arXiv:2609.38121v1, Eqs.~(1), (3), (4), App.~A.1.
+\bibitem{qua} Ashkboos et al. QuaRot. arXiv:2404.00456.
+\bibitem{spin} Liu et al. SpinQuant. arXiv:2405.16406.
+\bibitem{flat} Sun et al. FlatQuant. arXiv:2410.09426.
+\bibitem{ey} Eckart and Young. The approximation of one matrix by another of lower rank. Psychometrika, 1936.
+\bibitem{ft} Friedland and Torokhti. Generalized rank-constrained matrix approximations. arXiv:math/0603674.
+\bibitem{izen} Izenman. Reduced-rank regression for the multivariate linear model. J. Multivariate Analysis, 1975.
+\bibitem{vl} Van Loan and Pitsianis. Approximation with Kronecker Products. Linear Algebra for Large Scale and Real-Time Applications, 1993.
+\bibitem{kron} Tahaei et al. KroneckerBERT. NAACL, 2022, Sec.~3.2.1.
+\bibitem{salfati} Salfati. Attention-Weighted Value Projection for KV-Cache Compression. arXiv:2604.11501v2.
+\bibitem{recal} Yan et al. ReCalKV. arXiv:2505.24357.
+\bibitem{mla} DeepSeek-AI. DeepSeek-V2. arXiv:2405.04434, Sec.~2.1.
+\bibitem{shadow} Sun et al. ShadowKV. arXiv:2410.21465.
+\bibitem{palu} Chang et al. Palu. arXiv:2407.21118.
+\bibitem{svd} Wang et al. SVD-LLM. arXiv:2403.07378.
+\bibitem{eigen} Saxena et al. Eigen Attention. arXiv:2408.05646.
+\bibitem{kq} Lesens et al. KQ-SVD. arXiv:2512.05916.
+\bibitem{att} Abdali et al. AttSVD. arXiv:2610.06927.
+\bibitem{rap} Xin et al. RAP. arXiv:2602.02599.
+\bibitem{kivi} Liu et al. KIVI. arXiv:2402.02750.
+\bibitem{kvq} Hooper et al. KVQuant. arXiv:2401.18079.
+\bibitem{polar1} Wu et al. PolarQuant: Leveraging Polar Transformation. arXiv:2502.00527.
+\bibitem{polar2} Han et al. PolarQuant: Quantizing KV Caches with Polar Transformation. arXiv:2502.02617.
+\bibitem{qjl} Zandieh et al. QJL. arXiv:2406.03482.
+\bibitem{comm} Li et al. CommVQ. arXiv:2506.18879.
+\bibitem{aligned} Wang et al. When Local Variance Optimality Is Not Enough. arXiv:2608.13365.
+\bibitem{spend} Fern\'andez-Mendui\~na et al. Spend Bits Where Queries Look. arXiv:2608.04074.
+\bibitem{optr} Yun et al. Output-Aware Rotation for INT2 KV-Cache Quantization. arXiv:2608.02691.
+\bibitem{argus} Tian et al. Argus. arXiv:2611.10511.
+\bibitem{headq} Williams et al. HeadQ. arXiv:2605.03562 (withdrawn).
+\bibitem{rate} Zuo et al. RateQuant. arXiv:2605.06675.
+\bibitem{block} Liang et al. Block-GTQ. arXiv:2606.24033.
+\bibitem{nke} Nguyen, Kuhn and Mohajerin Esfahani.
+Distributionally Robust Inverse Covariance Estimation:
+The Wasserstein Shrinkage Estimator. arXiv:1805.07194, 2018.
+\bibitem{fox} Fox. Discrete Optimization via Marginal Analysis. Management Science, 1966.
+\end{thebibliography}
+\end{document}
+

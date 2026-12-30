@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=70.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tri-quant"
+version = "0.2.1"
+description = "Three-factor gauge balancing and CPU block rounding experiments"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "torch>=2.1"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+bench = ["pyarrow", "transformers>=5", "safetensors"]
+
+[tool.setuptools]
+packages = ["tri_quant"]

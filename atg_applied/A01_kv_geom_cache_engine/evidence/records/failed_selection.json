@@ -1,0 +1,86 @@
+{
+  "model": "88c142557820ccad55bb59756bfcfcf891de9cc6202816bd346445188a0ed342",
+  "train": "e83889baabc497075506f91975be5fac0d45c5290b6b20582c8cd1e853d0c9f7",
+  "fit": [
+    0,
+    1024
+  ],
+  "selection": [
+    1024,
+    1793
+  ],
+  "objective": "minimum sum NLL, 512 prefill then 16 x 16 next labels, train only",
+  "fields": [
+    "sinks",
+    "recent",
+    "peak_weight",
+    "guard"
+  ],
+  "trials": [
+    {
+      "mix": [
+        8,
+        64,
+        0.5,
+        0.0625
+      ],
+      "nll": 878.558209159266,
+      "targets": 256,
+      "ppl": 30.934374362824503
+    },
+    {
+      "mix": [
+        8,
+        128,
+        1.0,
+        0.125
+      ],
+      "nll": 875.2620639192173,
+      "targets": 256,
+      "ppl": 30.538629926744182
+    },
+    {
+      "mix": [
+        12,
+        192,
+        2.0,
+        0.125
+      ],
+      "nll": 877.716170058964,
+      "targets": 256,
+      "ppl": 30.83279170256953
+    },
+    {
+      "mix": [
+        16,
+        256,
+        1.0,
+        0.0625
+      ],
+      "nll": 865.6923808581196,
+      "targets": 256,
+      "ppl": 29.418121521004355
+    }
+  ],
+  "mix": [
+    16,
+    256,
+    1.0,
+    0.0625
+  ],
+  "source": {
+    "kv_geom_cache/__init__.py": "b24cd442c756e41a1de2f16f407d5626108af43e6930e031539c51d15c4f8af7",
+    "kv_geom_cache/build_cpu.py": "1875a4e718c36becbafaf6929a936ba9e55303f51a23de4fd3b18d29931538f3",
+    "kv_geom_cache/calibration.py": "24ce6d5b372bc05c2f0538d65ddf33377f2142ab62efb80b9ae89b1c2b449fc4",
+    "kv_geom_cache/diagnostics.py": "3954b2faa2b6e970466f3bd2611a9d00684de82343af77d48bcf5072cfe12c68",
+    "kv_geom_cache/eviction.py": "cd261fdfff3ef378b20acb3b1f7a5ecca3008dec1b503c561cb61f5a06f2228b",
+    "kv_geom_cache/gauge.py": "7d2d601a0637b642ab6c2eed7550ef2be7c80e79c6b5fc1751a7e803ffaf46a0",
+    "kv_geom_cache/hf_cache.py": "38f13f03f0f6cbcd044ec84548146551652e3241b2b19eccce1262905ed4df05",
+    "kv_geom_cache/native.py": "7f1454195cc5befb7808c509ae3f6c476ff9f9338c3127034c27f93d70d9ca2d",
+    "kv_geom_cache/packed.py": "65d94430c3d8293a2d65920ac3775f97be38279029c327b352922c8adf2bf283",
+    "kv_geom_cache/quant.py": "55ad7d0c55552aa35c09ac685bbae2f1ff16cc5ffae64139ef8f7be9c063ce46",
+    "kv_geom_cache/decode.c": "49df761cf0536b35d2b71334082fe4bca31e8123701ab7af2a95b4efc70952e2",
+    "benchmarks/select.py": "a0f6d9bdfc049f9896134e0c9ab2cc73d2d5ff68c1565f8211da327374c4c2e5",
+    "benchmarks/inputs.py": "e0578ba28671fef49799b17c79762109732a16962b6736a069d7c71ab0ef2b8d"
+  }
+}

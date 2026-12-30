@@ -1,0 +1,25 @@
+Computational protocol | fixed before the first new outcome run
+Primary: total conservative net settlement cash, joint minus joint-vector empirical
+prefix, full limits, separately by generator and exit contract. Report losses, DD,
+sample ratio with skips, completed and residual volume, not only favorable cells.
+No external registration or independent market sampling. Legacy 0:256 fit only,
+256:1280 replication only. Do not extend the legacy index windows. Freeze all four
+prefix histograms (including zeros) and one-lot order statistics at index 47.
+Controls: fee/gross pairs, direct walk, cap four, one with zero allowance, fixed
+four after joint entry, remove partition/radius/toll separately, empirical mean,
+empirical tail-constrained mean (worst quarter net loss <= 0.02), four-lot
+empirical cap, illustrative independent design law on the original suffix.
+Stress test frozen decisions without retraining. Equal-access matched frontier:
+(gross lots, cash collateral, block DD) = (4,2,.25), (8,301,.5), (12,1210,1).
+Include full-lot/funding-only and stop-only sensitivities. Charge same actual fees.
+16 disjoint seeds 0:16, 128 episodes/seed, 32/block. Paired seed contrasts:
+win/tie/loss and mean +/- 2.131*sample SD/4, descriptive reference bands only.
+Sparse independent books (~20 percent positive raw edges), persistent two-state
+bursts with common withdrawals and edge-dependent depletion. Compare burst with
+fixed exit, delayed depth-limited reverse IOC plus capped fallback, failed exit
+and terminal inventory with old and corrected limits. Include zero-entry regimes.
+Reserved benchmark: 48 four-site books indexed 0:48 with duplicate C routes and
+overlapping AB. Compare exact placement against equal subsets, constant 7,
+diameter, tree, width, equivalent lookup and interval minimax regret. Rebill each
+decision under each actual tariff; report regret and failures. Validate against
+generic LP and time separately. No performance threshold for declaring success.

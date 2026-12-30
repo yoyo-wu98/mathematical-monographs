@@ -1,0 +1,21 @@
+{
+  "schema": "paper4-sha256-v1",
+  "files": {
+    "paper4_frontier_ai_principles.tex": {
+      "bytes": 41260,
+      "sha256": "bd7f34280e99a8f4bea6e7c04a490067fd36c2605774d555e1a7b8a7934afee6"
+    },
+    "paper4_frontier_ai_principles.pdf": {
+      "bytes": 155870,
+      "sha256": "5222fda839ddc0eb8f41783453d8f076f5f4c819c8e5f91dbcf8350b5674a6b3"
+    },
+    "paper4_frontier_ai_principles.log": {
+      "bytes": 13580,
+      "sha256": "26da0cf4d8481f3da1413a376c25c0da00e35f0722230d3699308ab9d31060fa"
+    },
+    "verify_paper4.py": {
+      "bytes": 32392,
+      "sha256": "38061a1fee71653fb4fb1b34251905eaf9ec46f3f6b2f0dfb4ff2416e411f5b3"
+    }
+  }
+}

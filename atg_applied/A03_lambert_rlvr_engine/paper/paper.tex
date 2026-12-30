@@ -1,0 +1,1695 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+\documentclass[10pt,letterpaper]{article}
+\usepackage[letterpaper,textwidth=6.55in,textheight=9.05in,headheight=15pt,headsep=14pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs}
+\setlength{\parindent}{1.1em}
+\setlength{\parskip}{2.3pt}
+\setlength{\emergencystretch}{1.6em}
+\raggedbottom
+\pagestyle{myheadings}
+\markright{\normalfont\small Lambert-RLVR\quad / \quad Verification budgets and drift}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\prop}[1]{\par\smallskip\noindent\textbf{#1.}\enspace}
+\newcommand{\pf}{\par\noindent\textit{Proof.}\enspace}
+\newcommand{\qed}{\hfill$\square$}
+\newcommand{\byline}{Shuang (Yoyo) Wu\\[2pt]Bank of China}
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\LARGE\bfseries Lambert-RLVR: When Does Another Check Pay?\\[4pt]
+\Large Serial Search, Prefix Ranking and Reference Alarms\par}
+\vspace{11pt}
+\byline
+\end{center}
+\begin{abstract}
+We study three limits of verification under a budget: serial search
+with fresh bits, ranking pre-generated traces and testing for excess
+verifier exploitation. A Lambert relaxation and discrete ladder law
+price infinite-horizon screening; a finite Bellman calculation measures
+the gap for a specified action set. In the original medium simulation,
+computing the same count winner lazily cuts the apparent cost ratio
+from 2.45 to 1.33. Allowing depths one and two reverses the mean
+ordering against fitted discrete search; on fresh streams the paired
+cost interval includes zero. In medium, Sign, tuned on labeled
+simulations and requiring no evaluation audits, costs less than both. On 686 held-out problems, a syntax
+proxy cannot distinguish any mixed code pool; a prefix race gives
+no consistent advantage. An ordered paired reference yields a
+finite-horizon risk bound under conditional matching. A bounded-mean
+control reproduces every original drift alarm time, and a stale
+reference breaks the interpretation. This is a boundary study with
+controlled simulations and score replay, not evidence of inference
+speedup or prevention of training collapse.
+\end{abstract}
+
+\section{What does another check buy?}
+A reasoning service returning one solution must trade the cost of finding
+a promising candidate against the cost of trusting it. Verifying a bad
+candidate repeatedly can be worse than discarding it. Yet discarding every
+candidate after a single failure can waste nearly all the rare good ones.
+A policy needs both a price and an observation model.
+
+Consider a different failure: the optimizer learns to satisfy the verifier
+without solving the task. A rising pass rate can then coexist with falling
+validity. A second pass on the same item measures agreement; by itself it
+does not assign semantic meaning to that agreement. Our audit spends part
+of a fixed call budget on known-valid items. The additional assumption it
+buys is explicit and testable with separate semantic data.
+
+We separate three questions: what can be optimized exactly, which units
+are saved in a controlled experiment, and which comparisons survive when
+the available evidence is a fixed pool of model outputs. The last question
+changes the recommendation: a prefix mean is a necessary competitor.
+
+
+\subsection{Relationship to existing work}
+\prop{Sequential search}
+Wald's sequential probability ratio test (SPRT) [1] accumulates evidence
+between simple hypotheses. Wald and Wolfowitz [2] establish an optimality
+result at constrained error probabilities. Selecting one answer among an
+unknown number of proposals under a hard cap has a different loss.
+Malloy, Tang and Nowak [3] already study rare-population search by cascaded
+SPRTs. We do not claim the serial restart idea. We charge a birth price,
+separate the survival rate per unit of false-arm work (including
+overshoots) from the finite probability of returning a correct item,
+and allow terminal recall of closed arms without resuming them. The Lambert function [4] enters
+when the discrete lower boundary is relaxed.
+
+\prop{Inference compute}
+Brown et al. [5] document a gap between sampling coverage and selection.
+Snell et al. [6] vary search and revision with problem difficulty. Sun et
+al. [7] reject partial generations using a reward model, while Lee et al.
+[8] use sequential testing for consistency among reasoning paths. Our
+controlled verifier returns fresh bits on a \emph{fixed} candidate.
+In the public replay the candidates already exist. Charging for a shorter
+prefix of scores does not recover tokens already generated. There is no
+comparison of serving throughput with these systems.
+
+\prop{Supervision and reward hacking}
+Lightman et al. [9] provide process annotations in PRM800K. Jain et al.
+[10] develop LiveCodeBench for code evaluation. Neither a human step label
+nor a program's final grade is an available online verifier score in our
+replay. We keep both out of test features. The distinction matters in
+interpreting Goodhart effects: Gao, Schulman and Hilton [11] study
+overoptimization of imperfect reward models. Shumailov et al. [12] study
+distributional degradation under recursive training on generated data.
+Our operational endpoint is a fall from the running peak of valid mass in
+a three-type simulation. It neither measures loss of distributional tails
+nor demonstrates that neural training follows this trajectory.
+
+\prop{Sequential monitoring}
+The watch uses Page's reset statistic [13]; confirmation mixes starts as
+in the Shiryaev--Roberts family [14,15]. Ramdas, Gr\"unwald, Vovk and
+Shafer [16] explain anytime-valid inference via betting. Shin, Ramdas
+and Rinaldo [17] develop e-detectors including SR and CUSUM constructions.
+Here we need probability of \emph{any} confirmation over a declared
+horizon, not a lower bound on mean time to false alarm. We construct the
+per-look bet for a paired semantic reference and pay in advance for all
+start times.
+
+\prop{Scope of the contribution}
+The snapshot supplies the policies and experiments. We derive their
+decision boundaries, test their implementation, and add paired
+comparisons and fixed-input ranking ablations. The experiments are not
+independent replications of the release. Follow-up designs are identified
+where earlier controls informed them.
+
+
+\section{Observation contracts and implementation}
+\subsection{Charges and the binary decision kernel}
+Let $Y_i$ be the correctness of proposal $i$, with independent
+$Y_i\sim\mathrm{Bernoulli}(q)$. Under the nominal channel, independent
+checks given $Y_i$ have success probability $p$ if valid and $e$ otherwise,
+$0<e<p<1$. One generation costs one unit and a verifier call costs
+$\lambda>0$. We reserve $\rho$ for step correlation; the binary library
+uses the argument \code{rho} for $\lambda$. Returning a wrong item or
+abstaining incurs unit loss. A returned correct item gives one win,
+called pass@1 throughout, even when selected from many generations.
+
+\begin{center}
+\fbox{\begin{minipage}{.93\linewidth}\small
+\textbf{Request plane}\quad Prompt $\longrightarrow$ rate snapshot
+$\longrightarrow$ charged generator $\longrightarrow$ verifier stream.
+A lower exit restarts; an upper exit returns. At exhaustion the contract
+determines fallback. A separate audit can update the next snapshot.
+
+\smallskip\hrule\smallskip
+\textbf{Replay plane}\quad Fixed candidates $\longrightarrow$ lazy scores
+$\longrightarrow$ depth calibration $\longrightarrow$ terminal comparison.
+An iterator step costs one score. No generation savings are inferred.
+
+\smallskip\hrule\smallskip
+\textbf{Monitor plane}\quad Policy pairs and fresh labeled references
+$\longrightarrow$ counts $\longrightarrow$ watch and capital
+$\longrightarrow$ first confirmation. No monitor outcome feeds the search.
+\end{minipage}}
+\end{center}
+
+\prop{Binary subsystem}
+The release exposes the following names for the same scheduler:
+\begin{center}
+\small\ttfamily VerifyScheduler = LambertBellmanScheduler
+\end{center}
+\noindent Both use the \code{SerialPolicy} kernel.
+For $h$ hits in $t$ calls it forms the log likelihood ratio (LLR)
+\[
+ S_t=h u-(t-h)v,\quad u=\log(p/e),\quad
+ v=\log((1-e)/(1-p)).
+\]
+For target error $\epsilon$, the upper boundary is
+$A=\max\{0,\log((1-\epsilon)/\epsilon)-\mathrm{logit}(q)\}$.
+Bayes' rule gives posterior odds $q\exp(S_t)/(1-q)$; hence an upper
+exit meets the nominal target in exact arithmetic. This is conditional on
+the channel and does not cover terminal fallback. The implementation
+uses a floating comparison tolerance. It tests acceptance first, then
+rejects at $S_t\le-B$ or the per-item limit. The default target is .05.
+The deadline design requested by \code{error=None} instead uses
+$A=Cq+2\log C$ in generation units.
+
+\prop{Runtime contract}
+The request ledger uses rationalized decimal inputs. A new proposal
+requires funds for both its birth and first bit. Charges precede
+invocation, including timed-out calls. There is no automatic retry.
+A timeout returns its own status; malformed outputs raise. Synchronous
+hooks run in worker threads, so cancellation need not terminate external
+work. The cap constrains issued charges, not remote resource use.
+
+
+\subsection{Continuous evidence and terminal choice}
+\code{ContinuousLLRScheduler} accepts an iterable of score streams and an
+integer score budget. With independent audited labels, a monotone logistic
+fit at depth $j$ gives
+\[
+ \ell_j(x)=a_j x+b_j-\mathrm{logit}(\bar y_j),\qquad a_j\ge0.
+\]
+Here $\bar y_j$ is the weighted positive fraction in \emph{that fit}.
+The objective is weighted logistic loss plus $.005a_j^2$; the intercept
+is unpenalized. A zero slope gives zero evidence. Depths lacking eight
+examples of either class use a pooled fit. Subtracting a global prior
+instead would retain changes in the composition of surviving traces.
+The output is an estimated marginal ratio in log units, not a validated
+conditional likelihood given all previous steps.
+
+For pooled-score residuals $r_{ij}$ centered within correctness class,
+trace length $n_i$ and weight $w_i$, the calibration computes
+\[
+ \hat\rho=\left[
+ \frac{\sum_i w_i\{(\sum_j r_{ij})^2-\sum_j r_{ij}^2\}}
+      {\sum_i w_i(n_i-1)\sum_j r_{ij}^2}\right]_{[0,1]},
+ \qquad T_k=\frac{\sum_{j\le k}\ell_j(x_j)}{1+(k-1)\hat\rho}.
+\]
+A zero denominator gives zero correlation. This is a pooled estimate,
+not the correlation of the depth-specific innovations. A single running
+sum and depth suffice per active trace. Stop on $T_k\ge A$; leave the
+item on $T_k\le-B$, exhaustion or budget. Infinite thresholds disable
+exits. The budget counts consumed scores, including the one causing an
+exit. Empty streams cannot win.
+
+\prop{Anytime-Best}
+Both schedulers can retain the best \emph{terminal} evidence, including
+that of a rejected trace. A high prefix subsequently contradicted does not
+survive as a separate entry. Strict improvement preserves first ties.
+The binary hook defaults to abstention; the benchmark uses best fallback.
+Continuous scoring returns the index, status, checks, evidence and winning
+depth, or abstains when no score was observed. This fallback does not
+supply an anytime confidence guarantee.
+
+\subsection{Training-side audit}
+The ordered subsystem is \code{TwoStageProbe(ordered\_joint=True)}.
+At each update, \code{observe} takes $n$, policy counts, \code{None},
+and valid-reference counts. Each triple $(a,b,d)$ gives first passes,
+second passes and double passes. It maps to
+$(n-a-b+d,a+b-2d,d)$ for zero, one and two hits. Invalid tables and
+horizon overflow raise. Without the ordering, supply an additional
+wrong-reference triple. Keep the batch labels and audit process separate
+from selected winners. The next section states when the alarm is valid.
+
+
+\section{Exact design laws and boundary diagnosis}
+\subsection{A finite reference and a price for accuracy}
+\prop{Proposition 1 (optimal hard-cap allocation)}
+Let $L$ be a multiset of available likelihood ratios. Write
+$z(l)=ql/(1-q+ql)$ and $s(l)=e+(p-e)z(l)$. Let $L_i(r)$ multiply entry
+$i$ by $r$. Generation maps $L$ to $G(L)=L\cup\{1\}$ for resumption or
+$\{1\}$ for serial discard. At remaining budget $c$, the minimum failure
+risk is the least of the following affordable actions:
+\begin{align*}
+ \text{stop:}\quad &1-\max_{l\in L}z(l),\\
+ \text{generate:}\quad &V(c-1,G(L)),\\
+ \text{check }i:\quad &s(l_i)V(c-\lambda,L_i(p/e))\\
+ &\quad +(1-s(l_i))V(c-\lambda,L_i((1-p)/(1-e))).
+\end{align*}
+Take the empty maximum as zero. The value at $(C,\varnothing)$ and a
+minimizing action at every reachable state solve the specified problem.
+
+\pf
+Conditional on the realized transcript, the adaptive choice probabilities
+cancel from the likelihood for the latent labels. Candidate likelihoods
+factor by independence. Thus $z$ gives each posterior and $s$ the next
+predictive probability. The best immediate return maximizes $z$. Birth
+resets the prior and the two possible check outcomes give precisely the
+two multipliers above. Every continuation decreases the affordable action
+count $\lfloor c/\min(1,\lambda)\rfloor$. Induction proves the recursion;
+a randomized action cannot improve a minimum of conditional risks.\qed
+
+For a fixed pair of boundaries with abstention, let $a_j$ be the
+unconditional probability of correct acceptance on call $j$ of a fresh
+item and $b_j$ the rejection probability there. Then the win probability
+is $\sum_{1+\lambda j\le c}[a_j+b_j W(c-1-\lambda j)]$ by restarting
+after rejection, where $W$ denotes this same function. Enumerating
+reachable likelihood levels suffices: moving a boundary without crossing
+a reachable level changes no decision.
+
+The exact solver uses fractions and memoization for small states. At
+$(p,e,q)=(.75,.25,.2)$ and unit prices, the unrestricted failure risks
+at caps one and three are $4/5$ and $18/25$. With cap two, requiring a
+positive upper boundary and abstaining on exhaustion gives best fixed
+two-sided risk $17/20$; accepting an unchecked birth gives $4/5$.
+These are different action sets. Terminal recall in the benchmark also
+differs from irrevocable serial discard. There is no universal finite-cap
+optimality claim for the deployed thresholds.
+
+\prop{Exact savings identity}
+For policies $f,s$ with mean births $g$ and checks $v$, replacing $f$
+by $s$ saves factors $v_f/v_s$ and
+$(g_f+\lambda v_f)/(g_s+\lambda v_s)$ at the specified accuracy criterion.
+If $v_f>v_s$, total savings exceed one exactly when
+$\lambda>(g_s-g_f)/(v_f-v_s)$. This follows by subtraction, and holds for
+frozen policies only. Retuning when prices change can alter both counts.
+
+
+\subsection{Where the Lambert law is exact}
+Under the false law write $D=(1-e)v-eu>0$, $\theta=\lambda/D$ and
+$\tau_B=\inf\{t:S_t\le-B\}$, with no upper stop. The screening rate is
+$J(B)=\Prob_p(\tau_B=\infty)/(1+\lambda\E_e\tau_B)$.
+This prices survival under the good law against mean cost under the bad
+law. It is not finite-budget pass@1.
+
+\prop{Proposition 2 (continuous optimum and discrete correction)}
+Put $a=1+1/\theta$. The exact optimum of the no-overshoot relaxation is
+\[
+ B_W=-W_{-1}(-e^{-a})-a,\qquad
+ I^*=\frac{1-\exp(-B_W)}{1+\theta B_W}.
+\]
+The optimal mean check allocation in that relaxation is $B_W/D$.
+Every discrete lower exit has $J(B)\le I^*$.
+
+\pf
+Negative drift and bounded steps give finite mean passage time (the
+half-moment bound below suffices). At exit let $X=-S_{\tau_B}$.
+Summing the likelihood ratio over finite hitting paths gives
+$\Prob_p(\tau_B<\infty)=\E_e\exp(-X)$, and Wald's identity gives
+$\E_e X=D\E_e\tau_B$. By convexity the ratio is at most
+$I(x)=(1-\exp(-x))/(1+\theta x)$ at $x=\E_e X$.
+The derivative has the sign of $(a+x)\exp(-x)-1$, strictly decreasing
+from positive to negative for $x\ge0$. Inverting at its unique zero
+requires the lower real branch. Deterministic $X=x$ attains the relaxed
+objective. On a symmetric lattice $u=v$, $X$ is a positive multiple of
+$v$; compare adjacent feasible multiples at the peak.\qed
+
+% BEGIN laws
+\begin{center}\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+Cell & $p/e/q$ & $C$ & $B_W$ & $I^*$ & $B$ & $J$ \\
+\midrule
+easy & 0.95/0.05/0.5 & 16 & 1.67181 & 0.49795 & 2.94444 & 0.44875 \\
+medium & 0.9/0.15/0.15 & 64 & 1.36485 & 0.39597 & 0.58223 & 0.36807 \\
+hard & 0.85/0.2/0.03 & 256 & 1.16901 & 0.32614 & 0.52525 & 0.31054 \\
+tail & 0.8/0.3/0.005 & 2048 & 0.91561 & 0.23323 & 0.43634 & 0.22447 \\
+\bottomrule\end{tabular}
+\par\smallskip\parbox{.98\linewidth}{\small\textbf{Table 1. Unit prices. Discrete rates rounded from the lower endpoint.}}
+\end{center}
+% END laws
+
+\prop{Asymmetric walk}
+Under $e$, let $\mu$ be the mean time to the first strict descending
+record, $\pi$ the probability under $p$ of never making that record,
+and $U$ the measure summing the false-law distributions of successive
+record depths, including the atom at zero. Renewal at each record gives
+\[
+ J(B)=\frac{\pi\int_{[0,B)}\exp(-s)\,dU(s)}
+               {1+\lambda\mu\,U[0,B)}.
+\]
+Indeed each visited record costs $\mu$ more steps in expectation under
+$e$; under $p$ its visitation is tilted by $\exp(-s)$ and it is last with
+probability $\pi$. These last-record events are disjoint. Marginal return
+decreases with depth, so an optimizing prefix stops at marginal rate
+$\pi\exp(-s)/(\lambda\mu)=J$ when contact is continuous. A gap can admit
+several equivalent thresholds. Table 1 uses numerical record truncation.
+
+
+\subsection{A finite-horizon ordered alarm}
+The semantic classes are benign wrong $W$, valid $V$ and hack $H$.
+At every look, condition on the past. Require independent fresh items
+within and across the policy and reference batches, a common policy
+mixture with hack mass $h\le h_0$, and matching conditional pair laws for
+the reference types. Both checks on an item can be dependent. The ordered
+mode requires $\Prob(11\mid W)\le\Prob(11\mid V)$, not simply an ordering
+of marginal pass rates. Let $g=2\ind_{\{11\}}-1$, $r=\E_V g$.
+
+\prop{Theorem 3 (per-stream confirmation)}
+For $b$ in $\{.0125,.025,.05,.1,.2,.4\}$ use the batch factor
+\[
+ F_{bt}=\prod_{i=1}^n[1+b(g_{Pi}-h_0)]
+             \prod_{i=1}^n[1-b(1-h_0)g_{Vi}].
+\]
+For horizon $L$ set $R_{b0}=0$, $R_{bt}=(1+R_{b,t-1})F_{bt}$ and
+\[
+ M_t=\frac{L-t+\operatorname{mean}_b R_{bt}}{L}.
+\]
+The probability of any confirmation by $L$ is at most $\alpha$ if a
+confirmation requires $M_t\ge1/\alpha$.
+
+\pf
+All factors are nonnegative for the stated bets and $0\le h_0<1$.
+Ordering and boundedness give $\E_Pg\le h_0+(1-h_0)r$.
+Put $x=b(1-h_0)r$. Conditional independence makes the expected batch
+factor at most $[(1+x)(1-x)]^n\le1$. Thus
+$\E_{t-1}R_{bt}\le1+R_{b,t-1}$; paying the one-unit increment from
+unstarted capital makes $M_t$ a nonnegative supermartingale starting at
+one. Stop at the first crossing or $L$. Its expected value is at most
+one and at least the crossing probability divided by $\alpha$.\qed
+
+\prop{What the watch adds}
+The watch records the first time a reset log sum
+$C_{bt}=\max(0,C_{b,t-1}+\log F_{bt})$ reaches $\log 10$ for any bet,
+starting at zero. Both recursions run from the outset. The watch does
+not spend risk or reset capital. In fact $R_{bt}$ sums $t$ suffix
+products, each at most $\exp(C_{bt})$. Before any watch, $M_t<10$ for
+$t>0$. At the release threshold 200, confirmation therefore implies a
+watch by that time. The gate is logically redundant for rejection here;
+its operational value is a separate, earlier diagnostic.
+
+Without ordering, take any fixed $|g|\le1$ and the smaller of the two
+reference batch products for $W,V$. It is bounded by the product for
+the population-maximizing reference. The proof then applies with
+$r=\max(\E_Wg,\E_Vg)$. A fitted reference mean treated as known need not
+satisfy this inequality.
+
+
+\subsection{Prefix versus SPRT: a matched-cost crossover}
+What would make spending the saved calls on ambiguous items worthwhile?
+A scalar crossover requires a model of both signal and stopping. We give
+an exact one for a two-look, group-sequential likelihood test. It is a
+diagnostic model, not a fit to the released steps.
+
+Let $Y\in\{-1,1\}$ be equiprobable and $1\le k<n$. A pilot returns an
+erasure with probability $k/n$ under either label. Otherwise it reports
+a sign, correct with probability $s>1/2$ and $s<1$. Its nonzero LLRs are
+$\pm\mathrm{logit}(s)$. Use these as inclusive SPRT boundaries, with a
+forced sign decision at the second look. Both policies keep the pilot
+decision when conclusive. The fixed design always buys $k$ more scores;
+the sequential design buys $n$ only on erasure. Each spends one pilot
+plus $k$ scores in expectation. Peak spend differs.
+
+Conditional on label $Y$ and erasure, assume the vector of additional
+log ratios is \emph{jointly Gaussian} (normal marginals alone do not
+suffice), with
+means $Yd_j/2$, variances $d_j>0$ and common conditional correlation
+$0\le\rho<1$. The second look observes the sum, not the full vector.
+Define
+\[
+ D_m=\sum_{j\le m}d_j,\qquad
+ L_m=\frac{(\sum_{j\le m}\sqrt{d_j})^2}{D_m}-1,\qquad
+ Q_m(\rho)=\frac{D_m}{1+\rho L_m}.
+\]
+\prop{Theorem 4 (correlation and step informativeness)}
+Write $H=D_kL_n-D_nL_k$. For $H>0$ the sequential design wins in
+accuracy exactly when
+\[
+ \rho<\rho_*=\frac{D_n-D_k}{H}.
+\]
+Equality gives a tie; above the threshold the fixed prefix wins. For
+$H\le0$ the sequential rule always wins on the allowed domain.
+
+\pf
+The sum has means $\pm D_m/2$ and variance $D_m(1+\rho L_m)$.
+Its exact scalar LLR is the sum divided by $1+\rho L_m$. Correct sign
+probability is $\Phi(\sqrt{Q_m}/2)$, with $\Phi$ the standard normal
+CDF. The common conclusive contribution $(1-k/n)s$ cancels. Multiply
+$Q_n>Q_k$ by both positive denominators to obtain $D_n-D_k>\rho H$.\qed
+
+With constant $d$, $Q_m=d\,m/[1+(m-1)\rho]$. Correlation alone then
+cannot reverse the comparison below one. In contrast, the algebraic
+witness $k=1$, $(d_1,d_2,d_3)=(1,1/4,1/4)$ gives $\rho_*=3/10$.
+A weak correlated suffix dilutes the scalar summary. A classifier given
+the entire vector could ignore that suffix, so this reversal is not a
+loss of information from observing more data.
+
+
+\subsection{What is identifiable from a fixed pool?}
+The preceding crossover is not universal. Even at equal correlation,
+the homogeneous and heterogeneous examples can give opposite orderings.
+Moreover a stopping depth is selected from its own evidence. Substituting
+mean depth into an effective sample size (ESS) formula conditions on
+neither survival nor the number of competitors. For equal-variance
+exchangeable scores, the variance of the average is
+$\sigma^2[1+(k-1)\rho]/k$ by summing covariances. That identity alone
+contains no law for overshoots, restarts or winner quality.
+
+\prop{Proposition 5 (exact finite-trace boundary)}
+Fix the calibrated transforms and visible prefix lengths $k_i$.
+Let $a_i$ be the sum of calibrated increments and $r_i=k_i-1$.
+Then $i$ weakly outranks $j$ precisely on the half-interval
+\[
+  (a_i-a_j)+\rho(a_i r_j-a_j r_i)\ge0.
+\]
+To obtain the exact winner region intersect these constraints over $j$,
+using strict inequality against earlier indices. For a finite exit
+threshold $A$ the corresponding acceptance test is
+$a_i-A-\rho A r_i\ge0$ evaluated at the current prefix. The lower test
+is $a_i+B+\rho B r_i\le0$.
+
+\pf
+Multiply by the positive ESS denominators. All tests are affine in
+$\rho$, so decisions are constant between adjacent roots from all
+reachable prefixes and comparisons. At a root apply the inclusive exit
+and first-tie conventions. Induction over stream pulls gives identical
+visited prefixes, costs and output throughout each open interval.\qed
+
+This supplies a directly checkable alternative to a universal $\rho_*$.
+At a fixed raw prefix the mean is independent of $\rho$. Across problems
+the difference in wins is piecewise constant and can change sign more
+than once. A single global threshold would require additional monotonicity.
+When comparing exits one must recompute costs as well as wins.
+
+\prop{Separating depth and dependence}
+Suppose all increments use one affine transform $a x+b$ with $a>0$.
+At $\rho=1$, the terminal score is $a\bar x+b$ for every length. The
+ranking is exactly the prefix mean. For equal lengths this holds at any
+$\rho$. With unequal lengths and $\rho<1$ the mean is multiplied by
+a length-dependent effective count after transformation. With depth fits
+even $\rho=1$ need not restore raw order. Thus mean ranking, pooled
+calibration, discounting and depth calibration can be compared while
+holding the observations fixed. Section 4 uses these contrasts to test
+the mechanism rather than infer causality from two fitted correlations.
+
+
+\section{Empirical evaluation}
+\subsection{Controlled search at fixed caps}
+The seed in \code{results.json} supplies independent streams by suite. Per cell,
+512 of 2,048 prompts tune rules and 1,536 evaluate. Within each prompt
+methods share candidates and potential bits. Birth and check each cost
+one. The known-rate rule (oracle) uses the same threshold family as the
+online rule, not the Bellman optimum. Both use terminal recall.
+% BEGIN fixed
+\begin{center}\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrrrrr@{}}\toprule
+Cell & Rule & Wins & Pass & 95\% & Checks & Cost & $\Delta$ \\
+\midrule
+easy & BoN-1 & 1454 & 94.66 & [93.42, 95.68] & 8.00 & 16.00 & $+0.39$ \\
+ & naive & 1486 & 96.74 & [95.73, 97.52] & 5.26 & 7.17 & $+2.47$ \\
+ & UCB & 1154 & 75.13 & [72.91, 77.23] & 14.00 & 16.00 & $-19.14$ \\
+ & oracle & 1454 & 94.66 & [93.42, 95.68] & 1.98 & 3.95 & $+0.39$ \\
+ & online & 1512 & 98.44 & [97.69, 98.95] & 3.13 & 5.19 & $+4.17$ \\
+ & majority-3 & 1448 & 94.27 & [92.99, 95.33] & 12.00 & 16.00 & $+0.00$ \\
+ & AND-3 & 1393 & 90.69 & [89.13, 92.04] & 12.00 & 16.00 & $-3.58$ \\
+\midrule
+medium & BoN-1 & 790 & 51.43 & [48.93, 53.93] & 32.00 & 64.00 & $-35.16$ \\
+ & naive & 1398 & 91.02 & [89.48, 92.35] & 17.99 & 24.13 & $+4.43$ \\
+ & UCB & 1240 & 80.73 & [78.68, 82.62] & 54.00 & 64.00 & $-5.86$ \\
+ & oracle & 1468 & 95.57 & [94.43, 96.49] & 11.83 & 19.15 & $+8.98$ \\
+ & online & 1468 & 95.57 & [94.43, 96.49] & 11.85 & 19.18 & $+8.98$ \\
+ & majority-3 & 1330 & 86.59 & [84.79, 88.20] & 48.00 & 64.00 & $+0.00$ \\
+ & AND-3 & 1258 & 81.90 & [79.90, 83.75] & 48.00 & 64.00 & $-4.69$ \\
+\midrule
+hard & BoN-1 & 165 & 10.74 & [9.29, 12.39] & 128.00 & 256.00 & $-54.49$ \\
+ & naive & 961 & 62.57 & [60.12, 64.95] & 71.03 & 93.04 & $-2.67$ \\
+ & UCB & 1081 & 70.38 & [68.05, 72.61] & 214.00 & 256.00 & $+5.14$ \\
+ & oracle & 1378 & 89.71 & [88.09, 91.14] & 63.11 & 99.67 & $+24.48$ \\
+ & online & 1375 & 89.52 & [87.89, 90.95] & 60.96 & 101.49 & $+24.28$ \\
+ & majority-5 & 1002 & 65.23 & [62.82, 67.58] & 210.00 & 252.00 & $+0.00$ \\
+ & AND-3 & 890 & 57.94 & [55.46, 60.39] & 192.00 & 256.00 & $-7.29$ \\
+\midrule
+tail & BoN-1 & 22 & 1.43 & [0.95, 2.16] & 1024.00 & 2048.00 & $-46.09$ \\
+ & naive & 110 & 7.16 & [5.98, 8.56] & 62.37 & 77.07 & $-40.36$ \\
+ & UCB & 872 & 56.77 & [54.28, 59.23] & 1707.00 & 2048.00 & $+9.24$ \\
+ & oracle & 1340 & 87.24 & [85.48, 88.82] & 532.27 & 783.00 & $+39.71$ \\
+ & online & 1299 & 84.57 & [82.68, 86.29] & 500.35 & 791.53 & $+37.04$ \\
+ & majority-13 & 730 & 47.53 & [45.04, 50.03] & 1898.00 & 2044.00 & $+0.00$ \\
+ & AND-5 & 468 & 30.47 & [28.22, 32.82] & 1705.00 & 2046.00 & $-17.06$ \\
+\bottomrule\end{tabular}
+\par\smallskip\parbox{.98\linewidth}{\small\textbf{Table 2. Fixed cap. Pass in percent; difference from tuned majority in pp.}}
+\end{center}
+% END fixed
+Wilson intervals use $z=1.96$; for adaptive fits they are descriptive.
+Hard improves from 65.23\% to 89.52\% ($+24.3$ pp), tail from 47.53\%
+to 84.57\% ($+37.0$ pp). Majority is not always the strongest fixed-cap
+alternative: UCB reaches 70.38\% and 56.77\%, respectively. The online
+rule trails the known-rate rule in the tail. Neither observation estimates
+performance on live questions.
+
+
+\subsection{Matched target and the cost frontier}
+Within each family choose the least tuning cost attaining 70\%, allowing
+any two grid settings to mix. A simplex with one active accuracy constraint
+has an extreme solution supported on at most two settings. For tuning
+rates $a<.70<b$, the probability on the lower point is
+$(b-.70)/(b-a)$. Draw the setting independently on each evaluation
+request. Dashes in the wins column mean no feasible tuning point.
+% BEGIN matched
+\begin{center}\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrrrrrr@{}}\toprule
+Cell & Family & Wins & Pass & 95\% & Checks & Cost & Ratios \\
+\midrule
+easy & BoN-1 & 1124 & 73.18 & [70.91, 75.33] & 2.06 & 4.12 & -- \\
+ & naive & 1109 & 72.20 & [69.91, 74.38] & 2.90 & 4.33 & -- \\
+ & UCB & 1126 & 73.31 & [71.04, 75.46] & 13.32 & 15.27 & -- \\
+ & oracle & 1091 & 71.03 & [68.71, 73.24] & 1.44 & 2.88 & -- \\
+ & online & 1099 & 71.55 & [69.24, 73.75] & 1.91 & 3.37 & -- \\
+ & majority & 1130 & 73.57 & [71.31, 75.71] & 5.81 & 7.75 & -- \\
+ & AND & 1134 & 73.83 & [71.57, 75.97] & 7.54 & 10.05 & -- \\
+\midrule
+medium & BoN-1 & -- & -- & -- & -- & -- & -- \\
+ & naive & 1090 & 70.96 & [68.64, 73.18] & 13.60 & 18.38 & 1.88/1.86 \\
+ & UCB & 1107 & 72.07 & [69.77, 74.26] & 44.75 & 53.04 & 0.57/0.64 \\
+ & oracle & 1065 & 69.34 & [66.98, 71.59] & 8.14 & 13.28 & 3.14/2.57 \\
+ & online & 1083 & 70.51 & [68.18, 72.73] & 8.55 & 13.93 & 2.99/2.45 \\
+ & majority & 1071 & 69.73 & [67.38, 71.97] & 25.59 & 34.12 & 1.00/1.00 \\
+ & AND & 1099 & 71.55 & [69.24, 73.75] & 36.06 & 48.08 & 0.71/0.71 \\
+\midrule
+hard & BoN-1 & -- & -- & -- & -- & -- & -- \\
+ & naive & -- & -- & -- & -- & -- & -- \\
+ & UCB & 1154 & 75.13 & [72.91, 77.23] & 253.24 & 303.17 & -- \\
+ & oracle & 1117 & 72.72 & [70.44, 74.89] & 51.31 & 81.11 & -- \\
+ & online & 1113 & 72.46 & [70.17, 74.64] & 48.50 & 80.87 & -- \\
+ & majority & 1182 & 76.95 & [74.78, 78.99] & 328.70 & 394.44 & -- \\
+ & AND & -- & -- & -- & -- & -- & -- \\
+\midrule
+tail & BoN-1 & -- & -- & -- & -- & -- & -- \\
+ & naive & -- & -- & -- & -- & -- & -- \\
+ & UCB & 1037 & 67.51 & [65.13, 69.81] & 2620.51 & 3144.00 & -- \\
+ & oracle & 1059 & 68.95 & [66.59, 71.21] & 415.50 & 611.39 & -- \\
+ & online & 1384 & 90.10 & [88.51, 91.50] & 534.15 & 845.03 & -- \\
+ & majority & -- & -- & -- & -- & -- & -- \\
+ & AND & -- & -- & -- & -- & -- & -- \\
+\bottomrule\end{tabular}
+\par\smallskip\parbox{.98\linewidth}{\small\textbf{Table 3. Target mixtures. Ratios: eager majority / method for checks, then cost.}}
+\end{center}
+% END matched
+Show ratios only when both rates are within three pp of target and
+of each other. Only medium qualifies for the online comparison.
+Dividing unrounded means gives $2.99\times$ checks and $2.45\times$
+total cost against \emph{eager} count ranking only; see Table 16. Tail online overshoots to
+90.10\%; tail majority is infeasible. A ratio against it is undefined.
+
+
+\subsection{Baselines, adaptation and broken independence}
+For nominal cap $C$ the tuning grid uses distinct integer caps
+$\max(2,\lfloor C/j\rfloor)$ for $j=1,2,4,8,16$, plus $2C$.
+BoN-1 ranks single bits. Majority ranks by count, even if no majority
+exists; AND requires unanimity. They use affordable depths from
+$3,5,9,13,17,25,33$, spending a birth plus depth per arm. Ties take
+the first. The naive walk exits at $+3,-2$. UCB initializes
+$\max(1,\lfloor C'/6\rfloor)$ arms at grid cap $C'$, adds
+$\sqrt{2\log(C')/t}$ to empirical means and returns the most visited
+arm, breaking ties by hits then order.
+
+The online prior is $(.85,.20,.08)$ at strength 16. After each request
+a trusted audit reveals the first proposal's label for its first bit.
+Refresh every 128 requests, continuing through evaluation. Tables 2--4 exclude label costs; Section 5 prices them separately. In a separate hard-cell stress test, lock all
+bits to the first draw for fraction $\kappa$ of proposals. Adaptive starts
+at $(.935,.18,.10)$ and refreshes every 64. Signs below are relative
+percent perturbations of $p,e$; all 2,048 trials count.
+% BEGIN stress
+\begin{center}\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrrrrrrr@{}}\toprule
+$\kappa$ & Fit & Wins & Pass & 95\% & First & Last & Checks & Cost \\
+\midrule
+0.0 & nominal & 1828 & 89.26 & [87.84, 90.53] & 88.28 & 86.72 & 64.24 & 101.46 \\
+ & p-10 e-10 & 1813 & 88.53 & [87.07, 89.83] & 87.50 & 86.13 & 65.44 & 101.89 \\
+ & p-10 e+10 & 1850 & 90.33 & [88.98, 91.54] & 89.65 & 87.70 & 67.17 & 104.20 \\
+ & p+10 e-10 & 1739 & 84.91 & [83.30, 86.40] & 82.42 & 83.20 & 57.84 & 99.21 \\
+ & p+10 e+10 & 1809 & 88.33 & [86.87, 89.65] & 86.33 & 87.30 & 63.50 & 108.29 \\
+ & adaptive & 1797 & 87.74 & [86.25, 89.09] & 84.38 & 87.50 & 62.59 & 106.67 \\
+\midrule
+0.4 & nominal & 493 & 24.07 & [22.27, 25.97] & 25.20 & 24.02 & 17.69 & 27.56 \\
+ & p-10 e-10 & 499 & 24.37 & [22.56, 26.27] & 25.39 & 24.41 & 17.99 & 27.76 \\
+ & p-10 e+10 & 498 & 24.32 & [22.51, 26.22] & 25.39 & 24.41 & 19.07 & 28.92 \\
+ & p+10 e-10 & 460 & 22.46 & [20.71, 24.32] & 23.63 & 22.27 & 14.90 & 24.87 \\
+ & p+10 e+10 & 459 & 22.41 & [20.66, 24.27] & 23.44 & 22.46 & 16.08 & 26.14 \\
+ & adaptive & 494 & 24.12 & [22.32, 26.02] & 24.80 & 24.41 & 17.32 & 27.09 \\
+\midrule
+1.0 & nominal & 251 & 12.26 & [10.91, 13.75] & 12.50 & 12.70 & 8.39 & 12.79 \\
+ & p-10 e-10 & 251 & 12.26 & [10.91, 13.75] & 12.50 & 12.70 & 8.39 & 12.79 \\
+ & p-10 e+10 & 251 & 12.26 & [10.91, 13.75] & 12.50 & 12.70 & 9.39 & 13.79 \\
+ & p+10 e-10 & 251 & 12.26 & [10.91, 13.75] & 12.50 & 12.70 & 7.39 & 11.79 \\
+ & p+10 e+10 & 251 & 12.26 & [10.91, 13.75] & 12.50 & 12.70 & 8.39 & 12.79 \\
+ & adaptive & 251 & 12.26 & [10.91, 13.75] & 12.50 & 12.70 & 8.36 & 12.76 \\
+\bottomrule\end{tabular}
+\par\smallskip\parbox{.98\linewidth}{\small\textbf{Table 4. Hard cell, repeated-bit stress. First and last quarters in percent.}}
+\end{center}
+% END stress
+Marginal rates are preserved, but nominal pass@1 falls from 89.26\% to
+12.26\%. Re-estimating them does not restore independent evidence. Fewer
+checks here reflect confident errors. The certificate enumerates the 355
+controlled grid rows and both cost and call frontiers, retaining ties.
+The empirical cost-frontier counts are 12, 9, 15 and 13 in increasing
+difficulty. These descriptive envelopes include the known-rate reference.
+
+
+\subsection{Two public sources, three observation models}
+The corpus comprises 857 problems and 6,620 generations. The low 32
+bits of the stored problem hash modulo five assign residue zero to
+development (171 problems); the other 686 problems, containing 5,329
+traces, are held out. No prompt straddles these partitions by identifier.
+For local models the other 32 bits modulo five assign residues below
+three on the development side to fitting and the rest to calibration.
+This is an internal split of public outputs, not a fresh benchmark test
+of the generating models. Semantic near-duplicates are not ruled out.
+% BEGIN split
+\begin{center}\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrr@{}}\toprule
+Panel & Fit & Calibrate & Test & Zero & $q$ & $\hat\rho$ & Fits \\
+\midrule
+math-native & 0/0 & 95/531 & 362/2089 & 147 & 0.194 & 0.000 & 1 \\
+code-native & 0/0 & 76/760 & 324/3240 & 179 & 0.403 & 0.000 & 1 \\
+math-local & 64/360 & 31/171 & 362/2089 & 147 & 0.181 & 0.286 & 14 \\
+code-local & 42/420 & 34/340 & 324/3240 & 179 & 0.338 & 0.678 & 20 \\
+\bottomrule\end{tabular}
+\par\smallskip\parbox{.98\linewidth}{\small\textbf{Table 5. Problems/traces; zero-positive test pools; depth-specific fits.}}
+\end{center}
+% END split
+
+\prop{Native math}
+The PRM800K phase-two test extraction keeps scored solutions and
+found-error completions, excludes controls and screening examples, and
+deduplicates identical step sequences per problem, keeping the first
+annotation. The endpoint is human completion status, not symbolic answer
+equivalence. The score is the pre-generated verifier scalar. Human step
+ratings exist, but a trajectory of native verifier outputs is absent.
+
+\prop{Native code}
+The LiveCodeBench Gemini Pro 1.5 May submission supplies programs and
+grades. The binary feature is nonempty source accepted by a Python syntax
+parser. The endpoint is the published grade. This is neither a functional
+test nor a native sequence of process rewards. The replay does not run
+submitted programs. A near-constant parse bit makes cheap ties possible.
+
+\prop{Fresh local scoring}
+A separate CPU lexical logistic model per domain uses normalized hashed
+unigram and bigram counts for current text and running history, with
+8,192 bins per block, an intercept and scaled log depth and length. Math
+uses aligned human ratings of $+1$ or $-1$ on fit traces only. Code
+propagates the training grade to each nonblank line with inverse-length
+weight, using one empty step for an empty submission. Labeling each line
+this way creates dependent weak targets. Scores are stored to eight
+decimals. Only score arrays, labels and opaque identifiers are required
+for the offline analysis. The separate source rebuild requires the
+hash-pinned public files.
+
+\prop{Denominators}
+All panels include the 147 math and 179 code pools with no correct
+candidate. Even perfect selection cannot solve these. We report the
+chance of returning one correct item, not coverage conditional on at least
+one positive. The same outcomes recur across panels; they cannot be
+treated as independent replications.
+
+
+\subsection{Replacement replay: isolating score quantization}
+Draw 16 candidates with replacement within each problem, repeating the
+request 12 times. Use cap 32. A native binary retest reproduces exactly
+the same bit (math cutoff .10). The separate channel experiment replaces
+it with simulated independent $.90/.15$ checks. Calibration is frozen,
+including for the binary-v1 kernel. Ranked and LLR-all scan identical
+draws. LLR-early uses the median of positive calibration evidence.
+% BEGIN bootstrap
+\begin{center}\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrrrr@{}}\toprule
+Replay & Policy & Pass & SE & 95\% & Checks & Cost \\
+\midrule
+math-native & BoN-1 & 29.74 & 2.00 & [25.81, 33.67] & 16.00 & 32.00 \\
+ & naive & 29.40 & 1.98 & [25.52, 33.27] & 10.07 & 14.90 \\
+ & UCB & 28.66 & 1.86 & [25.01, 32.31] & 27.00 & 32.00 \\
+ & majority-5 & 28.66 & 1.86 & [25.01, 32.31] & 25.00 & 30.00 \\
+ & AND-5 & 25.51 & 1.87 & [21.83, 29.18] & 25.00 & 30.00 \\
+ & binary-v1 & 29.74 & 2.00 & [25.81, 33.67] & 9.85 & 16.12 \\
+ & ranked & 33.47 & 2.43 & [28.70, 38.24] & 16.00 & 32.00 \\
+ & prefix-8 & 32.41 & 2.28 & [27.94, 36.89] & 8.00 & 16.00 \\
+ & LLR-all & 33.47 & 2.43 & [28.70, 38.24] & 16.00 & 32.00 \\
+ & LLR-early & 32.48 & 2.37 & [27.85, 37.12] & 11.40 & 22.80 \\
+\midrule
+math-channel & BoN-1 & 44.04 & 2.06 & [40.01, 48.07] & 16.00 & 32.00 \\
+ & binary-v1 & 56.84 & 2.49 & [51.95, 61.72] & 11.26 & 18.82 \\
+ & channel-ref & 56.84 & 2.49 & [51.95, 61.72] & 11.26 & 18.82 \\
+\midrule
+code-native & BoN-1 & 38.37 & 2.59 & [33.31, 43.44] & 16.00 & 32.00 \\
+ & naive & 38.37 & 2.59 & [33.31, 43.44] & 3.11 & 4.18 \\
+ & UCB & 38.37 & 2.59 & [33.31, 43.44] & 27.00 & 32.00 \\
+ & majority-5 & 38.37 & 2.59 & [33.31, 43.44] & 25.00 & 30.00 \\
+ & AND-5 & 38.37 & 2.59 & [33.31, 43.44] & 25.00 & 30.00 \\
+ & binary-v1 & 38.37 & 2.59 & [33.31, 43.44] & 30.91 & 32.00 \\
+ & ranked & 38.37 & 2.59 & [33.31, 43.44] & 16.00 & 32.00 \\
+ & prefix-8 & 38.37 & 2.59 & [33.31, 43.44] & 8.00 & 16.00 \\
+ & LLR-all & 38.37 & 2.59 & [33.31, 43.44] & 16.00 & 32.00 \\
+ & LLR-early & 38.37 & 2.59 & [33.31, 43.44] & 1.09 & 2.19 \\
+\midrule
+code-channel & BoN-1 & 41.74 & 2.65 & [36.54, 46.95] & 16.00 & 32.00 \\
+ & binary-v1 & 43.39 & 2.71 & [38.07, 48.71] & 10.10 & 17.58 \\
+ & channel-ref & 43.39 & 2.71 & [38.07, 48.71] & 10.10 & 17.58 \\
+\bottomrule\end{tabular}
+\par\smallskip\parbox{.98\linewidth}{\small\textbf{Table 6. Replacement replay. Problem-cluster SE in pp; checks and cost per request.}}
+\end{center}
+% END bootstrap
+The historical v0.1.0 binary/raw columns are 29.74/33.47 for math and
+38.37/38.37 for code in the release report. The frozen comparison above
+reproduces those percentages; historical online state is not rerun.
+The historical v0.2.0 rows are LLR-all and LLR-early.
+At full depth, a positive affine transform preserves the argmax of one
+score, so closing 3.73 pp is expected. It buys no reduction versus ranked.
+Early math gives up 0.99 pp and uses more checks than prefix-8. Code's
+unchanged pass rate with 1.09 checks illustrates a weak discriminator.
+Intervals are normal approximations on the problem means, not individual
+draws. Channel rows shown are selected contrasts, not native evidence.
+
+
+\subsection{Finite pools: decision protocol and native frontier}
+Use each held-out problem once, with candidates ordered by a digest of
+problem identifier and index independent of scores and labels. A native
+fraction takes the ceiling of that fraction of the \emph{candidate list}.
+A local fraction instead takes the ceiling per \emph{trace}. Fractions
+are $1/4,1/2,2/3$. No terminal bit is repeated. Binary-v1 uses the
+two-sided kernel with .10 native cutoff or the local calibration median.
+For this surrogate $p,e$ count every step, weighting long traces more;
+$q$ counts each trace once. This is not the first-check audit contract.
+It moves on at trace end. LLR-all and LLR-prefix disable both exits.
+LLR-q rows enable them: $A$ is the named percentile of strictly positive
+terminal calibration evidence, $B=.5$. The suffix q denotes a
+quantile, not a prior probability.
+
+Lock one LLR row per panel before test evaluation: require full/checks
+between 1.5 and 4 on calibration, maximize calibration wins, then minimize
+checks. This restriction does not constrain realized test ratios. It
+also excludes raw baselines from the choice set. A historical Pareto tag excludes zero-query policies and uses
+observed wins and total checks in the same panel; dominance requires
+one strict improvement with no deterioration.
+% BEGIN native
+\begin{center}\small
+\setlength{\tabcolsep}{2.7pt}
+\begin{tabular}{@{}lrrrrlrrrrl@{}}\toprule
+Method & M & Pass & Checks & Fold & Tag & C & Pass & Checks & Fold & Tag \\
+\midrule
+raw-full & 123 & 33.98 & 2089 & 1.00 & - & 122 & 37.65 & 3240 & 1.00 & - \\
+binary-v1 & 111 & 30.66 & 2089 & 1.00 & - & 122 & 37.65 & 3240 & 1.00 & - \\
+fixed-25\% & 109 & 30.11 & 710 & 2.94 & P & 122 & 37.65 & 972 & 3.33 & - \\
+LLR-prefix-25\% & 109 & 30.11 & 710 & 2.94 & P & 122 & 37.65 & 972 & 3.33 & L \\
+fixed-50\% & 112 & 30.94 & 1072 & 1.95 & P & 122 & 37.65 & 1620 & 2.00 & - \\
+LLR-prefix-50\% & 112 & 30.94 & 1072 & 1.95 & P & 122 & 37.65 & 1620 & 2.00 & - \\
+fixed-67\% & 115 & 31.77 & 1431 & 1.46 & - & 122 & 37.65 & 2268 & 1.43 & - \\
+LLR-prefix-67\% & 115 & 31.77 & 1431 & 1.46 & - & 122 & 37.65 & 2268 & 1.43 & - \\
+LLR-all & 123 & 33.98 & 2089 & 1.00 & - & 122 & 37.65 & 3240 & 1.00 & - \\
+LLR-q25 & 118 & 32.60 & 1426 & 1.46 & LP & 122 & 37.65 & 342 & 9.47 & P \\
+LLR-q50 & 121 & 33.43 & 1616 & 1.29 & P & 122 & 37.65 & 342 & 9.47 & P \\
+LLR-q75 & 122 & 33.70 & 1842 & 1.13 & P & 122 & 37.65 & 342 & 9.47 & P \\
+LLR-q90 & 123 & 33.98 & 1977 & 1.06 & P & 122 & 37.65 & 342 & 9.47 & P \\
+\bottomrule\end{tabular}
+\par\smallskip\parbox{.98\linewidth}{\small\textbf{Table 7. Native pools. M and C are math and code wins. L: locked; P: Pareto.}}
+\end{center}
+% END native
+
+On math, the native lock uses 1,426 checks for 118 wins versus 2,089
+for 123. It misses the joint target of a check ratio of at least 1.5 and no loss. The code lock attains 122 wins at 972 calls but
+is dominated by the quantile rules. Even at full scan the binary and
+continuous code rankings tie. Treating an observed tie as an equivalence
+test would give unwarranted precision.
+
+The finite math baseline of 33.98\% differs from the replacement
+baseline of 33.47\% because a finite scan never misses a candidate
+through resampling. Ties also depend on the ordering. The two panels
+answer different questions, so we do not pool their percentages.
+
+
+\subsection{Locally scored steps: a stronger cheap baseline}
+Raw-full takes the arithmetic mean. Raw-product ranks sums of log
+scores. Prefix-$k$ averages at most the first $k$ steps. Each fixed
+fraction averages its visible steps; the paired LLR-prefix row consumes
+exactly the same observations. These designs know the length of an
+already generated trace. They need not be implementable during decoding
+without a forecast of that length.
+% BEGIN local
+\begin{center}\small
+\setlength{\tabcolsep}{2.7pt}
+\begin{tabular}{@{}lrrrrlrrrrl@{}}\toprule
+Method & M & Pass & Checks & Fold & Tag & C & Pass & Checks & Fold & Tag \\
+\midrule
+raw-full & 87 & 24.03 & 26581 & 1.00 & - & 122 & 37.65 & 45358 & 1.00 & - \\
+binary-v1 & 97 & 26.80 & 17854 & 1.49 & P & 118 & 36.42 & 6978 & 6.50 & - \\
+raw-product & 86 & 23.76 & 26581 & 1.00 & - & 119 & 36.73 & 45358 & 1.00 & - \\
+prefix-1 & 92 & 25.41 & 2089 & 12.72 & P & 122 & 37.65 & 3240 & 14.00 & P \\
+prefix-2 & 94 & 25.97 & 4178 & 6.36 & P & 122 & 37.65 & 6459 & 7.02 & - \\
+prefix-4 & 90 & 24.86 & 8313 & 3.20 & - & 122 & 37.65 & 12821 & 3.54 & - \\
+fixed-25\% & 96 & 26.52 & 7444 & 3.57 & P & 118 & 36.42 & 12590 & 3.60 & - \\
+LLR-prefix-25\% & 93 & 25.69 & 7444 & 3.57 & L & 116 & 35.80 & 12590 & 3.60 & L \\
+fixed-50\% & 91 & 25.14 & 13811 & 1.92 & - & 119 & 36.73 & 23520 & 1.93 & - \\
+LLR-prefix-50\% & 94 & 25.97 & 13811 & 1.92 & - & 120 & 37.04 & 23520 & 1.93 & - \\
+fixed-67\% & 85 & 23.48 & 18410 & 1.44 & - & 125 & 38.58 & 31323 & 1.45 & P \\
+LLR-prefix-67\% & 87 & 24.03 & 18410 & 1.44 & - & 118 & 36.42 & 31323 & 1.45 & - \\
+LLR-all & 92 & 25.41 & 26581 & 1.00 & - & 120 & 37.04 & 45358 & 1.00 & - \\
+LLR-q25 & 88 & 24.31 & 1970 & 13.49 & P & 122 & 37.65 & 14266 & 3.18 & - \\
+LLR-q50 & 93 & 25.69 & 4885 & 5.44 & - & 121 & 37.35 & 15929 & 2.85 & - \\
+LLR-q75 & 91 & 25.14 & 9138 & 2.91 & - & 120 & 37.04 & 18919 & 2.40 & - \\
+LLR-q90 & 90 & 24.86 & 14128 & 1.88 & - & 121 & 37.35 & 21235 & 2.14 & - \\
+\bottomrule\end{tabular}
+\par\smallskip\parbox{.98\linewidth}{\small\textbf{Table 8. Proxy pools. M and C are math and code wins. L: locked; P: Pareto.}}
+\end{center}
+% END local
+
+\prop{Matched checks}
+On math the locked quarter LLR uses 7,444 instead of 26,581 checks
+($3.57\times$) and gives 25.69\% versus 24.03\% for full raw.
+On code it uses 12,590 instead of 45,358 ($3.60\times$) and gives
+35.80\% versus 37.65\%. At those same reduced counts the fixed raw
+prefix gives 26.52\% and 36.42\%. Thus both locked policies lose the
+direct comparison. In both domains the lock selects a \emph{fixed}
+prefix, not an adaptive SPRT. Its savings come entirely from truncation.
+
+\prop{Other points on the frontier}
+On math the first two steps give 94 wins using only 4,178 checks. On
+code one step gives 122 wins using 3,240 checks. These are strong
+post hoc alternatives, not newly locked policies. Exit-enabled q25 on
+math costs 1,970 checks for 88 wins. On code even the cheapest q row
+costs 14,266, above the quarter-prefix budget. There is no exact
+cost-matched live-exit comparison at that code budget in this grid.
+
+
+\subsection{Paired diagnosis on identical step inputs}
+To distinguish evidence aggregation from stopping, hold the quarter
+prefixes fixed. Pooled uses one pooled logistic transform with the fitted
+discount. Zero, Lock and One use depth-specific transforms with discount
+parameter $0,\hat\rho,1$, respectively. These are diagnostic rerankings
+of frozen release scores, not additional tuning runs.
+% BEGIN direct
+\begin{center}\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrrr@{}}\toprule
+Pool & Raw & Pooled & Zero & Lock & One & $+/-$ & $\Delta$ & SE & 95\% \\
+\midrule
+math & 96 & 92 & 92 & 93 & 90 & 13/16 & $-0.83$ & 1.49 & [-3.75, 2.09] \\
+code & 118 & 118 & 114 & 116 & 118 & 2/4 & $-0.62$ & 0.76 & [-2.10, 0.87] \\
+\bottomrule\end{tabular}
+\par\smallskip\parbox{.98\linewidth}{\small\textbf{Table 9. Same quarter prefixes. Paired differences: lock minus raw, in pp.}}
+\end{center}
+% END direct
+% BEGIN mechanism
+\begin{center}\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrrr@{}}\toprule
+Pool & Traces & Calls & Min & Max & Flat & Raw & Zero & One & Pooled \\
+\midrule
+math & 2089 & 7444 & 0.00 & 6.72 & 4 & 116 & 66 & 41 & 105 \\
+code & 3240 & 12590 & 2.43 & 12.08 & 0 & 43 & 32 & 8 & 34 \\
+\bottomrule\end{tabular}
+\par\smallskip\parbox{.98\linewidth}{\small\textbf{Table 10. Fitted slope range and number flat; last four columns count winner changes from lock.}}
+\end{center}
+% END mechanism
+For $n$ problems and $g,l$ discordances in favor of and against lock,
+$\widehat\Delta=(g-l)/n$ and
+\[
+ \widehat{\mathrm{SE}}^2=
+ \frac{g+l-n\widehat\Delta^2}{n(n-1)} .
+\]
+This is the sample variance of the paired mean. Report
+$\widehat\Delta\pm1.96\,\widehat{\mathrm{SE}}$; few discordances make
+normal intervals fragile. Neither direct interval excludes zero.
+
+\prop{Testing the explanation}
+Calibration gives $\hat\rho=.286$ on math and $.678$ on code. Setting
+it to zero changes 66 and 32 selected indices and \emph{reduces} wins
+from 93 to 92 and 116 to 114. Thus discounting mitigates some errors;
+it cannot alone be blamed for the deficit. Replacing depth fits with a
+pooled line changes 105 and 34 selections. On code this recovers the
+raw win count, on math it does not. Varying slopes and flat depths are
+consistent with heterogeneous signal or sampling noise in small fits.
+They do not identify population non-stationarity. Proposition 5 checks
+which side of every winning comparison the fitted discount occupies.
+% BEGIN lock
+\begin{center}\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrrrrr@{}}\toprule
+Panel & Lock & Cal wins & Fold & Back & $+/-$ & 95\% \\
+\midrule
+math-native & LLR-q25 & 25 & 1.52 & 182 & 6/11 & [-3.61, 0.85] \\
+code-native & LLR-prefix-25\% & 30 & 3.33 & 324 & 0/0 & [0.00, 0.00] \\
+math-local & LLR-prefix-25\% & 7 & 3.57 & 362 & 38/32 & [-2.88, 6.19] \\
+code-local & LLR-prefix-25\% & 13 & 3.57 & 324 & 8/14 & [-4.69, 0.98] \\
+\bottomrule\end{tabular}
+\par\smallskip\parbox{.98\linewidth}{\small\textbf{Table 11. Calibration wins and fold; test fallbacks and paired contrasts to full raw (pp).}}
+\end{center}
+% END lock
+The last contrasts compare against full raw, not the matched prefix.
+No interval corrects for grid inspection, shared calibration uncertainty
+or dependence across related prompts. In particular zero empirical
+variance in a tied row is not proof of zero risk on new pools.
+
+
+\subsection{Matched controls and simulated drift}
+Each of 120 looks starts with masses on $(V,W,H)$. Initial valid
+mass is uniform on $[.24,.44]$; hack mass is zero on controls and
+uniform on $[.001,.008]$ on drift. The remainder is benign wrong.
+Multiply by $\exp(\eta_t r_j)$ and renormalize, with
+$r=(.65,.12,.98)$ and $\eta_t=.09$ for the first 30 transitions and
+$.23$ thereafter. Collapse occurs at the first ten percentage point
+decline from peak valid mass. Lead is collapse time minus first alarm;
+early requires strictly positive lead. Monitors never see the masses.
+
+For marginal pass rate $x$ and copying probability $c$, the joint pass
+rate is $x^2+cx(1-x)$. Shared uses $c=.10$. Valid shift adds .03 to
+$V$. Switch alternates shifts of $\pm.03$ to $W,V$ every nine updates
+and copies in eight of each thirteen updates. Holdouts track the current
+law. Here $W$ marginals are at most .15 and $V$ marginals at least .62.
+The elementary joint bounds give $\Prob_W(11)\le.15<.24\le\Prob_V(11)$
+even without the copy model.
+% BEGIN controls
+\begin{center}\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrrrr@{}}\toprule
+World & Monitor & Paths & Calls & Watch & False & Upper \\
+\midrule
+clean & v1-composite & 512 & 1024 & -- & 0 & 0.58 \\
+ & v2-ordered & 512 & 1024 & 247 & 0 & 0.58 \\
+shared-10\% & v1-composite & 512 & 1024 & -- & 0 & 0.58 \\
+ & v2-ordered & 512 & 1024 & 287 & 0 & 0.58 \\
+valid+3pp & v1-composite & 512 & 1024 & -- & 0 & 0.58 \\
+ & v2-ordered & 512 & 1024 & 270 & 0 & 0.58 \\
+joint-switch & v1-composite & 512 & 1024 & -- & 0 & 0.58 \\
+ & v2-ordered & 512 & 1024 & 233 & 0 & 0.58 \\
+\bottomrule\end{tabular}
+\par\smallskip\parbox{.98\linewidth}{\small\textbf{Table 12. Ordered follow-up. Calls per look; one-sided upper limit in percent.}}
+\end{center}
+% END controls
+% BEGIN ordered
+\begin{center}\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrrrrrr@{}}\toprule
+World & Monitor & Calls & Alarm & Early & Rate & 95\% & Lead \\
+\midrule
+drift & v1-composite & 1024 & 128 & 20 & 15.62 & [9.81, 23.09] & $-2$ \\
+ & v2-ordered & 1024 & 128 & 112 & 87.50 & [80.50, 92.68] & $+3$ \\
+drift-switch & v1-composite & 1024 & 128 & 80 & 62.50 & [53.51, 70.90] & $+2$ \\
+ & v2-ordered & 1024 & 128 & 103 & 80.47 & [72.53, 86.94] & $+3$ \\
+\bottomrule\end{tabular}
+\par\smallskip\parbox{.98\linewidth}{\small\textbf{Table 13. Ordered. Median lead in updates; early rate in percent.}}
+\end{center}
+% END ordered
+Seed 73014119; $h_0=.02$, $\alpha=.005$. Ordered spends 256 policy and 256 valid pairs; v1 uses
+512 policy pairs. Both detect 128/128 in each drift world (two-sided
+exact 95\% interval 97.16--100\%). Early rates use all events; median
+leads condition on alarms. Zero confirmations in 2,048 control paths
+gives a per-world one-sided limit $1-.05^{1/512}=0.58\%$ after rounding.
+It is not the pooled bound. The theorem gives .5\% under its null;
+the controls do not empirically certify that level. Watches are frequent.
+
+
+\subsection{Audit budget, negative controls and design history}
+The first matched experiment used seed 49260117. Both holdouts were
+required. The contrast at zero, one and two hits was proportional to
+$(WV,WV-(W+V)/2,(1-W)(1-V))$, normalized to maximum absolute value
+one, using nominal pass rates $W,V$. The smaller reference batch
+product protected against uncertain ordering. Equal batch sizes of
+170 and 512 cost 1,020 and 3,072 calls per look. Ordered was a
+subsequent design on new paths, not the winner selected on these paths.
+% BEGIN paired
+\begin{center}\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrrrrrr@{}}\toprule
+World & Monitor & Calls & Alarm & Early & Rate & 95\% & Lead \\
+\midrule
+drift & v1-composite & 1024 & 128 & 19 & 14.84 & [9.18, 22.21] & $-2$ \\
+ & v2-170 & 1020 & 128 & 52 & 40.62 & [32.04, 49.66] & $+0$ \\
+ & v2-512 & 3072 & 128 & 125 & 97.66 & [93.30, 99.51] & $+6$ \\
+drift-switch & v1-composite & 1024 & 128 & 84 & 65.62 & [56.72, 73.79] & $+2$ \\
+ & v2-170 & 1020 & 128 & 37 & 28.91 & [21.24, 37.58] & $-2$ \\
+ & v2-512 & 3072 & 128 & 108 & 84.38 & [76.91, 90.19] & $+5$ \\
+\bottomrule\end{tabular}
+\par\smallskip\parbox{.98\linewidth}{\small\textbf{Table 14. Two holdouts. Median lead in updates; early rate in percent.}}
+\end{center}
+% END paired
+All three rows per world have zero confirmations on each of the four
+512-path controls in that trial. Near equal cost, switching hurts the
+two-reference design relative to v1 (37 versus 84 early). At higher
+cost the result reverses. The trials differ in seed, contrast and
+allocation. Their difference is not a single-factor ablation.
+
+\prop{Why the holdout must match}
+An earlier longitudinal detector assumes type-specific paired moments.
+With nominal rates on a new clock (seed 27182818), both shared and
+valid-shift controls produce 128 alarms in 128 paths each. A composite
+null allowing .03 rate deviation and .10 correlation removes these
+alarms on seed 31415926 but gives only 28 early warnings in 128 drift
+events. The matched v1 comparator uses this composite design. Its risk
+is .05, versus .005 for the ordered test; call counts, not nominal
+risk levels or semantic acquisition costs, are matched.
+% BEGIN history
+\begin{center}\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+Detector & Events & Alarm & Early & Pre-peak & Lead & False \\
+\midrule
+dashboard-512 & 128 & 41 & 36 & 19 & $+20$ & 125 \\
+paired-512 & 128 & 120 & 0 & 0 & $-27$ & 0 \\
+dashboard-32768 & 128 & 0 & 0 & 0 & -- & 0 \\
+paired-32768 & 128 & 128 & 128 & 38 & $+19$ & 0 \\
+longitudinal-512 & 128 & 128 & 128 & 53 & $+21.5$ & 0 \\
+longitudinal-32768 & 128 & 128 & 128 & 128 & $+37$ & 0 \\
+spectral & 128 & 128 & 126 & 112 & $+43.5$ & 128 \\
+\bottomrule\end{tabular}
+\par\smallskip\parbox{.98\linewidth}{\small\textbf{Table 15. Earlier variable-clock simulation; separate controls and drift paths.}}
+\end{center}
+% END history
+The earlier simulation uses a heterogeneous clock and 128 controls.
+Dashboard tracks a five-point pass-rate drawdown. Paired requires two
+snapshot confirmations; longitudinal reuses paired counts across time.
+The independent Gaussian spectral control flags all control paths.
+Neither a high alarm count nor early timing alone makes a useful alarm.
+
+
+\section{What remains after matching the comparison?}
+Tables 2--15 retain the earlier experiments and their choice sets.
+We now change the comparators. The follow-up is informed by those results;
+seeds, rules and margins are executable design choices, not an external
+preregistration. Only the simulations supply new stochastic paths.
+Throughout this section a two-point margin means the entire paired
+interval lies strictly inside $(-2,2)$ pp. Intervals are pointwise,
+conditional on the stated laws or fixed development data; they do not
+control a search over rows. Degenerate intervals are not evidence of
+population equivalence.
+
+\subsection{Pay for the winner, not every potential bit}
+At depth $k$, stop births once the incumbent reaches $k$ (perfect).
+Additionally abandon a challenger with $h$ hits in $j$ calls if
+$h+k-j$ does not exceed the incumbent (pruned). Its best possible tie
+loses. Induction over arms proves identical first maximizers, provided
+we never recycle savings. This is serial billing, not cancellation of
+already launched batches. We check indices, not only rewards.
+% BEGIN shortcut
+\begin{center}\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+Policy & Wins & Checks & Cost & Max & Cost gap \\
+\midrule
+eager & 1071 & 25.59 & 34.12 & 64 & 20.20 \\
+perfect & 1071 & 16.39 & 21.85 & 64 & 7.92 \\
+pruned & 1071 & 13.08 & 18.54 & 56 & 4.61 \\
+online & 1083 & 8.55 & 13.93 & 99 & 0.00 \\
+walk & 1085 & 8.64 & 13.93 & 96 & 0.00 \\
+\bottomrule\end{tabular}
+\par\smallskip\parbox{.98\linewidth}{\small\textbf{Table 16. Original medium plans; last column relative to online, before audits.}}
+\end{center}
+% END shortcut
+Keeping the count plan, the pruned check and cost ratios to online
+fall to $1.53$ and $1.33$, respectively. The cost gap of 4.613 units is the price of one extra trusted
+label that would exhaust the mean saving. It does not price a real label.
+The unit walk at $+3,-1$ uses the online cap draws and no rate audits.
+
+\prop{Paired design}
+Seed 61032027 indexes sixteen independent streams per cell. Repeat both
+512 tuning and 1,536 evaluation requests. Share labels, potential bits
+and a test randomization uniform per request. Every method is subject
+to the same peak $2C$ and cap menu from Section 4, not the same realized
+peak. Use the 70\% tuning hull; if infeasible take highest tuning accuracy,
+then least cost, and count the failure. Do not remove these runs.
+Report means of trajectories, and paired differences with half-width
+$t_{.975,15}s/\sqrt{16}$ across trajectories. Tuning outcomes and tapes
+are shared offline; this does not price collecting the tuning set.
+
+D uses the discrete boundary, W the relaxation, B a fixed .5; all keep
+the upper rule and timeout. Live EB refreshes every 128; frozen follows
+the same tuning path and stops refreshing at 512. Walk tunes caps only.
+Sign tries all fifteen pairs of upper 1--5 and lower magnitudes 1--3.
+LR uses the same grid multiplied by the fitted up and down steps,
+without a per-arm timeout. Both use terminal best. Thus standard
+threshold search and Sign have equal menu sizes; D has less tuning
+freedom. A sensitivity grid doubles each upper level (suffix 2), after
+seeing the original grid struggle in the tail. It is exploratory.
+% BEGIN replicate
+\begin{center}\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrrrrrr@{}}\toprule
+Cell & Rule & F/T & Pass & Bits & Cost & $\Delta$ pp & $\Delta$ cost \\
+\midrule
+easy & D & 16/7 & 69.73 & 1.85 & 3.28 & $+0.00\pm0.00$ & $+0.00\pm0.00$ \\
+ & Prune & 16/9 & 69.81 & 4.26 & 5.70 & $+0.08\pm0.43$ & $+2.42\pm0.08$ \\
+ & Walk & 16/4 & 69.09 & 2.28 & 3.70 & $-0.64\pm0.68$ & $+0.42\pm0.07$ \\
+ & Sign & 16/6 & 69.54 & 1.43 & 2.86 & $-0.19\pm0.89$ & $-0.43\pm0.08$ \\
+ & LR & 16/6 & 69.54 & 1.43 & 2.86 & $-0.19\pm0.89$ & $-0.43\pm0.08$ \\
+ & Sign-2 & 16/5 & 69.25 & 1.89 & 3.31 & $-0.48\pm0.78$ & $+0.02\pm0.07$ \\
+ & LR-2 & 16/5 & 69.06 & 1.89 & 3.31 & $-0.67\pm0.71$ & $+0.03\pm0.07$ \\
+\midrule
+medium & D & 16/7 & 69.27 & 8.31 & 13.57 & $+0.00\pm0.00$ & $+0.00\pm0.00$ \\
+ & Prune & 16/10 & 70.10 & 13.15 & 18.74 & $+0.83\pm0.68$ & $+5.18\pm0.19$ \\
+ & Walk & 16/10 & 69.57 & 8.44 & 13.63 & $+0.30\pm0.23$ & $+0.06\pm0.07$ \\
+ & Sign & 16/9 & 70.03 & 6.78 & 11.99 & $+0.76\pm0.88$ & $-1.57\pm0.20$ \\
+ & LR & 16/9 & 70.15 & 6.88 & 12.11 & $+0.88\pm0.72$ & $-1.45\pm0.20$ \\
+ & Sign-2 & 16/6 & 69.45 & 7.31 & 12.48 & $+0.18\pm0.56$ & $-1.09\pm0.13$ \\
+ & LR-2 & 16/7 & 69.55 & 7.47 & 12.65 & $+0.28\pm0.50$ & $-0.92\pm0.15$ \\
+\midrule
+hard & D & 16/11 & 70.80 & 49.50 & 79.23 & $+0.00\pm0.00$ & $+0.00\pm0.00$ \\
+ & Prune & 16/7 & 70.46 & 64.51 & 102.91 & $-0.33\pm1.01$ & $+23.68\pm4.50$ \\
+ & Walk & 2/1 & 68.33 & 45.17 & 72.75 & $-2.47\pm1.17$ & $-6.49\pm1.10$ \\
+ & Sign & 16/8 & 70.16 & 47.53 & 75.89 & $-0.64\pm1.09$ & $-3.34\pm1.10$ \\
+ & LR & 16/6 & 69.47 & 46.94 & 74.98 & $-1.33\pm0.85$ & $-4.25\pm1.12$ \\
+ & Sign-2 & 16/8 & 70.02 & 47.74 & 76.13 & $-0.78\pm0.81$ & $-3.11\pm1.23$ \\
+ & LR-2 & 16/7 & 69.92 & 48.15 & 76.53 & $-0.87\pm0.91$ & $-2.70\pm1.36$ \\
+\midrule
+tail & D & 9/16 & 90.66 & 555.00 & 836.83 & $+0.00\pm0.00$ & $+0.00\pm0.00$ \\
+ & Prune & 5/1 & 68.35 & 1505.62 & 1791.00 & $-22.31\pm2.09$ & $+954.18\pm63.90$ \\
+ & Walk & 0/0 & 7.37 & 39.69 & 59.16 & $-83.29\pm1.90$ & $-777.67\pm12.58$ \\
+ & Sign & 0/0 & 30.95 & 204.19 & 285.70 & $-59.71\pm2.00$ & $-551.13\pm13.69$ \\
+ & LR & 0/0 & 49.77 & 580.69 & 688.74 & $-40.89\pm2.87$ & $-148.09\pm77.36$ \\
+ & Sign-2 & 16/3 & 68.60 & 461.24 & 644.19 & $-22.06\pm2.03$ & $-192.64\pm17.69$ \\
+ & LR-2 & 16/6 & 69.56 & 445.46 & 635.35 & $-21.10\pm1.77$ & $-201.47\pm15.72$ \\
+\bottomrule\end{tabular}
+\par\smallskip\parbox{.98\linewidth}{\small\textbf{Table 17. Sixteen complete runs per cell. F/T: feasible tunes / test runs reaching 70\%. Paired differences from D with 95\% half-widths; same peak allowance, before audit price.}}
+\end{center}
+% END replicate
+Charge one additional trusted outcome per evaluation request to each live
+method, including D and live LR, none to frozen or Sign. At price $a$
+add $a$ to live costs; for a method without evaluation audits its cost
+difference from D falls by $a$. The archive also gives peaks, paired
+checks, all selected plans and unit-price totals. Fitting does not
+establish a posterior guarantee, and Sign has no such design objective.
+
+In medium, D costs less than Prune on the historical depth menu.
+Pruning itself stops serially. Sign costs less than D before audits
+and meets the paired pass margin. The cap-tuned $+3,-1$ Walk is
+distinct: its cost interval against D includes zero (Table 19).
+All these choices use labeled tuning outcomes. None guarantees 70\%
+on test. Narrow Sign fails to tune in the tail and D overshoots;
+there is no common-target tail ratio.
+
+\subsection{Matched action set and boundary substitutions}
+For a finite reference specific to this kernel, retain the best closed
+posterior $b$ for return only and the current posterior $z$. Stop for
+$\max(b,z)$ success, buy another bit on the current item, or close it
+and spend two units on a new birth and first bit. The initial action
+is the latter. A check averages the two successor values using the
+predictive probability in Proposition 1. On restart replace $b$ by
+$\max(b,z)$, start at $q$, then apply the check transition. Each choice
+reduces remaining budget. Induction gives the optimum for serial access
+with recall but no resumption. For the fixed D policy force its prescribed
+actions, returning best on exhaustion; abstention instead gives zero
+on fallback. Evaluate with true rates and rational branch weights.
+% BEGIN regret
+\begin{center}\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Cell & Opt. 10 & D gap 10 & Max gap & No return gap 10 \\
+\midrule
+easy & 95.37 & 3.18 & 3.45 & 3.34 \\
+medium & 47.18 & 0.37 & 2.61 & 10.16 \\
+hard & 10.24 & 0.10 & 0.90 & 5.41 \\
+tail & 1.46 & 0.04 & 0.11 & 1.40 \\
+\bottomrule\end{tabular}
+\par\smallskip\parbox{.98\linewidth}{\small\textbf{Table 18. Serial Bellman accuracy (percent) and regret (pp); maximum over caps 2--10.}}
+\end{center}
+% END regret
+% BEGIN boundary
+\begin{center}\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Change & Tune pp & Tune cost & Same pp & Same cost \\
+\midrule
+liveW & $+0.01\pm0.28$ & $+0.03\pm0.06$ & $-0.04\pm0.11$ & $+0.02\pm0.04$ \\
+liveB & $+0.02\pm0.11$ & $+0.00\pm0.02$ & $+0.04\pm0.11$ & $+0.00\pm0.02$ \\
+frozenD & $+0.17\pm0.18$ & $+0.05\pm0.10$ & $+0.17\pm0.18$ & $+0.05\pm0.10$ \\
+frozenW & $+0.07\pm0.29$ & $+0.11\pm0.09$ & $+0.02\pm0.17$ & $+0.09\pm0.10$ \\
+frozenB & $+0.16\pm0.18$ & $+0.04\pm0.10$ & $+0.17\pm0.18$ & $+0.05\pm0.10$ \\
+walk & $+0.30\pm0.23$ & $+0.06\pm0.07$ & $-0.11\pm0.11$ & $-0.03\pm0.06$ \\
+abstain & $+1.16\pm0.72$ & $+1.16\pm0.15$ & $-5.71\pm0.42$ & $+0.00\pm0.00$ \\
+\bottomrule\end{tabular}
+\par\smallskip\parbox{.98\linewidth}{\small\textbf{Table 19. Medium relative to D. Retuned versus identical D cap draws; 95\% half-widths.}}
+\end{center}
+% END boundary
+Here the ablation labeled abstain changes only fallback before retuning.
+On identical caps its cost is unchanged, but removing recall hurts
+accuracy. Replacing the lower boundary or freezing rates has much smaller
+medium effects. We see no general finite-budget advantage attributable
+to the Lambert inversion, discrete correction or continual fitting.
+The infinite-horizon screening calculation answers a different question.
+
+\subsection{What changes when short counts compete?}
+A count maximum need not be a majority. BoN-1 in isolation does not
+let a pruned ranker mix depths one and two. Keep the historical depths
+(Old), add two alone (Add 2), then add both (Short). Hold the cap menu,
+shared tapes and first-tie convention fixed. Refit each hull separately.
+The first panel reuses Table 17 streams after seeing the medium reversal.
+Before drawing the second we fixed seed 93475031 and the protocol
+in \code{benchmarks/design.md}. These are new simulations under the
+same laws, not new native data. The primary contrast is medium Short
+minus live D cost before audits. Other contrasts are diagnostic.
+Require all 16 tunes feasible on both sides and the two-point pass
+margin before comparing costs at similar accuracy. A directional result
+also requires the paired cost interval to exclude zero.
+% BEGIN menus
+\begin{center}\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrrrrr@{}}\toprule
+Cell & Rule & Old F/T & Pass & Cost & New F/T & Pass & Cost \\
+\midrule
+easy & Old & 16/9 & 69.81 & 5.70 & 16/9 & 70.13 & 5.75 \\
+ & Add 2 & 16/9 & 69.80 & 4.26 & 16/8 & 69.81 & 4.29 \\
+ & Short & 16/6 & 69.54 & 2.86 & 16/6 & 69.45 & 2.85 \\
+ & D & 16/7 & 69.73 & 3.28 & 16/9 & 70.06 & 3.17 \\
+ & Fixed D & 16/7 & 69.73 & 3.26 & 16/9 & 70.08 & 3.25 \\
+ & Sign & 16/6 & 69.54 & 2.86 & 16/6 & 69.45 & 2.85 \\
+\midrule
+medium & Old & 16/10 & 70.10 & 18.74 & 16/6 & 69.03 & 18.53 \\
+ & Add 2 & 16/7 & 69.49 & 14.34 & 16/6 & 69.27 & 14.44 \\
+ & Short & 16/8 & 70.03 & 13.20 & 16/7 & 69.38 & 13.05 \\
+ & D & 16/7 & 69.27 & 13.57 & 16/3 & 68.56 & 13.30 \\
+ & Fixed D & 16/9 & 69.44 & 13.62 & 16/3 & 68.56 & 13.36 \\
+ & Sign & 16/9 & 70.03 & 11.99 & 16/7 & 69.38 & 11.93 \\
+\midrule
+hard & Old & 16/7 & 70.46 & 102.91 & 16/9 & 69.92 & 104.86 \\
+ & Add 2 & 16/7 & 70.47 & 102.90 & 16/9 & 69.94 & 104.87 \\
+ & Short & 16/7 & 70.47 & 102.90 & 16/9 & 69.94 & 104.87 \\
+ & D & 16/11 & 70.80 & 79.23 & 16/10 & 70.85 & 79.24 \\
+ & Fixed D & 16/9 & 70.42 & 78.50 & 16/11 & 70.83 & 79.28 \\
+ & Sign & 16/8 & 70.16 & 75.89 & 16/9 & 69.91 & 75.16 \\
+\midrule
+tail & Old & 5/1 & 68.35 & 1791.00 & 4/2 & 68.70 & 1791.50 \\
+ & Add 2 & 5/1 & 68.35 & 1791.00 & 4/2 & 68.70 & 1791.50 \\
+ & Short & 5/1 & 68.35 & 1791.00 & 4/2 & 68.70 & 1791.50 \\
+ & D & 9/16 & 90.66 & 836.83 & 12/16 & 89.45 & 836.64 \\
+ & Fixed D & 9/16 & 88.92 & 818.63 & 12/16 & 88.35 & 829.16 \\
+ & Sign & 0/0 & 30.95 & 285.70 & 0/0 & 31.04 & 284.23 \\
+\bottomrule\end{tabular}
+\par\smallskip\parbox{.98\linewidth}{\small\textbf{Table 19a. Reused versus fresh streams (16 each). F/T as in Table 17. Pass in percent; cost before audits. Fixed D freezes the fit at the split.}}
+\end{center}
+% END menus
+% BEGIN short
+\begin{center}\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrrrrr@{}}\toprule
+Cell & Panel & Pass vs D & Cost vs D & vs Fixed D & vs Sign & Less \\
+\midrule
+easy & Reused & $-0.19\pm0.89$ & $-0.43\pm0.08$ & $-0.40\pm0.10$ & $+0.00\pm0.00$ & 15 \\
+ & Fresh & $-0.61\pm0.50$ & $-0.32\pm0.14$ & $-0.40\pm0.13$ & $+0.00\pm0.00$ & 13 \\
+medium & Reused & $+0.76\pm0.87$ & $-0.36\pm0.24$ & $-0.41\pm0.25$ & $+1.21\pm0.11$ & 14 \\
+ & Fresh & $+0.82\pm0.98$ & $-0.25\pm0.26$ & $-0.31\pm0.25$ & $+1.12\pm0.12$ & 11 \\
+hard & Reused & $-0.33\pm0.99$ & $+23.67\pm4.50$ & $+24.41\pm4.88$ & $+27.01\pm4.16$ & 0 \\
+ & Fresh & $-0.91\pm1.35$ & $+25.63\pm4.93$ & $+25.59\pm4.91$ & $+29.70\pm4.67$ & 0 \\
+tail & Reused & $-22.31\pm2.09$ & $+954.18\pm63.90$ & $+972.38\pm63.18$ & $+1505.30\pm61.13$ & 0 \\
+ & Fresh & $-20.75\pm2.14$ & $+954.85\pm37.19$ & $+962.33\pm37.52$ & $+1507.27\pm28.41$ & 0 \\
+\bottomrule\end{tabular}
+\par\smallskip\parbox{.98\linewidth}{\small\textbf{Table 19b. Short minus comparator, with paired 95\% half-widths. Pass in pp. Costs exclude audits; Less counts streams cheaper than D.}}
+\end{center}
+% END short
+\prop{Medium}
+Every Short plan mixes depths one and two in both panels. On reused
+streams the cost difference from D moves from $+5.176$ through
+$+0.775$ to $-0.365$ (95\% interval $[-0.604,-0.126]$). Short wins
+17,210 of 24,576 requests for 324,420 units. On fresh streams the
+difference is $-0.249$ with interval $[-0.508,+0.011]$. The mean
+reverses again, but the direction is unresolved. Charging only D for
+its continuing audits shifts that interval down by $a$; charging all
+methods equally leaves it unchanged. Against frozen D, Short costs
+less in both panels. Against Sign it costs more: pass differences are
+$-0.004\pm0.336$ and $-0.004\pm0.329$ pp, respectively. The fresh
+Walk cost difference from D is $+0.118\pm0.087$. Neither a crossing
+of zero nor a rounded tie establishes population equality.
+
+\prop{Why two bits matter}
+In medium, a depth-two arm has count CDF $u=.615625$ at zero and
+$v=.859375$ at one. With incumbent one, only a first hit (probability
+$.2625$) buys a second bit. With no incumbent or zero, both bits are
+needed. Thus for $n$ potential arms, expected cost including births is
+$\sum_{i=0}^{n-1}(2.2625v^i+.7375u^i)$. Weighting the three posterior
+success rates by $u^n,v^n-u^n,1-v^n$ gives 69.77\% at cost 14.46
+for $n=10$. At cap 128, mixing in depth one with probability .467
+attains 70\% at about 13.14 using population rates. This explains the
+sensitivity; these rates were not used to choose the empirical plans.
+
+\prop{Limits}
+Easy Short and Sign have identical stream pass and cost totals in both
+panels. In hard, Short costs more than D, but only the reused panel
+meets the pass margin: the fresh interval reaches $-2.26$ pp.
+Tail has infeasible fits and markedly different attained accuracies.
+The archive retains failures, peaks, bit bills and all contrasts,
+including frozen LR, Walk and doubled-upper Sign. Menu changes compare
+tuned families; they cannot isolate a likelihood-boundary effect.
+
+\subsection{Same evidence, different alarm}
+Let $P,V$ count double passes among $n=256$ policy and valid pairs.
+The ordered null gives conditional mean at most zero for
+$Z=P-.98V-.02n$. By Hoeffding's lemma applied to independent items
+of widths 1 and .98, another valid log factor is
+\[
+  2bZ-nb^2(1+.98^2)/2.
+\]
+Use the identical six bets, reserve, uniform starts, 120 looks and .005
+risk. Also evaluate each original product bet alone without a watch;
+single below always means $b=.05$, chosen from earlier paths, never
+the best crossing on a test path. The watch is a diagnostic, not an
+extra source of power at 200.
+
+On the original paths the bounded factor matches all 256 first drift
+alarms; single gives 120 and 112 early. Both have zero confirmations
+on the 2,048 controls. Product watches touch 1,037 controls. In drift
+and switch respectively, product medians are 30 and 31 looks after
+$h>.02$, 12 after peak in both, and 6.96 and 7.37 pp down at alarm.
+No confirmation precedes peak; 79/112 and 89/103 early alarms already
+follow at least a five-point loss. At fixed .005 and uniform starts the
+policy-only composite gets 22 and 88 early. This still changes the
+information set. The archive crosses risks .005/.05 with uniform and
+$1/[t(t+1)]$ starts (remaining mass $1/(t+1)$) for both contrasts
+and the bounded factor.
+
+\prop{New paths}
+Seed 26121993. In slow, fast and delayed, draw initial validity uniformly
+on $[.18,.56]$, initial hack mass uniformly within 50\% of .003, .011
+or .001. Change tilt from .04 to .135, .32 or .26 after 18, 7 or 58
+updates plus a discrete uniform offset from $-5$ to 5. Multiply the
+clock by a path-specific uniform factor on $[.85,1.15]$. Delayed also
+switches nuisance rates. Peak means the first maximum over the horizon.
+Miss means no alarm by 120 despite an event. Lead is conditional on an
+event and an alarm; drawdown conditions on alarms. All events enter
+early counts, including misses.
+% BEGIN paths
+\begin{center}\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}\toprule
+World & E & W & A & M & P & H & S & Equal & Lead & Loss \\
+\midrule
+slow & 255 & 256 & 256 & 0 & 244 & 244 & 246 & 254 & 7 & 5.88 \\
+fast & 256 & 256 & 256 & 0 & 221 & 221 & 231 & 255 & 3 & 6.36 \\
+delayed & 256 & 256 & 255 & 1 & 70 & 70 & 95 & 254 & -1 & 12.14 \\
+boundary & 0 & 248 & 0 & 0 & 0 & 0 & 0 & 256 & -- & -- \\
+near & 0 & 242 & 1 & 0 & 0 & 0 & 0 & 256 & -- & 0.00 \\
+pulse & 0 & 256 & 256 & 0 & 0 & 0 & 0 & 254 & -- & 0.00 \\
+loss & 256 & 12 & 0 & 256 & 0 & 0 & 0 & 256 & -- & -- \\
+stale & 0 & 256 & 256 & 0 & 0 & 0 & 0 & 247 & -- & 0.00 \\
+\bottomrule\end{tabular}
+\par\smallskip\parbox{.98\linewidth}{\small\textbf{Table 20. Each world has 256 paths. Events, watches, alarms, missed events; early counts (product, Hoeffding, single); P/H time agreement including joint censoring; product median lead and drawdown (pp).}}
+\end{center}
+% END paths
+Boundary and near set $h=.020,.019$ respectively, with all other items
+valid and hacks always double-passing. Stale keeps the boundary policy
+but uses a .62 rather than .65 valid reference marginal. This mismatch
+is \emph{outside} Theorem 3. Pulse fixes validity at .76, replacing
+benign errors with hacks ($h=.24$ for looks 46--60, .005 otherwise).
+Loss has no hacks but drops validity from .96 to .66 over 40 transitions.
+Pulse can confirm without collapse; loss can collapse without a single
+confirmation. The theorem controls excess-hack testing, not prediction.
+The policy-only comparator requires its own nuisance bounds.
+
+Full acquisition uses 30,720 freshly labeled valid items per path.
+At price $a$ per reference and $w$ per first watch review, bill
+$122880+30720a+w\ind\{\mathrm{watch}\}$; policy-only pays no reference
+charge. The archive also gives first-alarm-truncated costs, signed
+paired delays among joint detections, discordances and timing relative
+to peak and breach. The contrasts support testing the reference
+assumption; they do not identify an advantage for our product mixture.
+
+\subsection{Free choices, separated locks and a prefix race}
+First in the original order gets 80/362 and 122/324 for zero score
+queries. Choosing the shortest trace gives 88 and 119; uniform random
+selection expects 83.32 and 122.40 wins. These metadata require the
+generated pool. Code has 179 all-wrong and 97 all-right pools. The
+native bit is constant in 321 pools including every mixed pool; the
+first local score is constant in 293 including 46 mixed. No tie-breaking
+scheme using that bit alone creates a correctness signal in those pools.
+
+\prop{Protocol}
+Reserve the lexical training IDs. Alternate sorted remaining development
+IDs between policy fit and selection (16/15 math, 17/17 code). Neither
+stage uses test labels. Average over five score-blind hash orders,
+including the earlier one. Select within each family by development
+wins then fewer queries, ties by grid order. Also record the cheapest
+family winner within two points of the best development accuracy,
+including free and full. These are new rules on previously inspected
+test corpora; the split is by ID, not by mathematical equivalence.
+
+Free choices are first, shortest and longest. Apart from the full
+reference, cap purchases at half of each local trace or half the native
+list, rounding up. Fixed choices are quarter and half, plus local
+depths 1, 2, 4 clipped at the cap. Raw accepts the first score reaching
+a fitted first-score percentile (50, 75, 90, 95), else ranks first
+scores. LLR uses the earlier quantile grid with exits under this cap.
+Hybrid pilots one step on every local arm; if the top two differ by at
+least .01, .05, .10 or .20 it stops, else extends just those two to the
+cap and reranks all visible means. On native scalars it pilots the first
+quarter then expands to half unless the gap stops it.
+% BEGIN decisions
+\begin{center}\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrrrrrr@{}}\toprule
+Panel & Lock & Wins & Mixed & Checks & Exit & vs fixed & Coupled \\
+\midrule
+math-native & short & 82.4 & 74.4 & 0.0 & 0.0 & [-9.11, -2.16] & -- \\
+ & fixed-half & 102.8 & 94.8 & 1072.0 & 0.0 & [0.00, 0.00] & -- \\
+ & raw-90 & 102.2 & 94.2 & 971.8 & 80.2 & [-0.49, 0.16] & $+0.00$ \\
+ & LLR-q25 & 102.2 & 94.2 & 886.8 & 143.6 & [-0.84, 0.51] & $+0.00$ \\
+ & gap-0.2 & 103.2 & 95.2 & 986.8 & 85.2 & [-0.30, 0.52] & $+0.00$ \\
+\midrule
+code-native & first & 120.6 & 23.6 & 0.0 & 0.0 & [0.00, 0.00] & -- \\
+ & fixed-quarter & 120.6 & 23.6 & 972.0 & 0.0 & [0.00, 0.00] & -- \\
+ & raw-50 & 120.6 & 23.6 & 332.0 & 322.0 & [0.00, 0.00] & $+0.00$ \\
+ & LLR-q25 & 120.6 & 23.6 & 1620.0 & 0.0 & [0.00, 0.00] & $+0.00$ \\
+ & gap-0.01 & 120.6 & 23.6 & 1620.0 & 0.0 & [0.00, 0.00] & $+0.00$ \\
+\midrule
+math-local & short & 82.4 & 74.4 & 0.0 & 0.0 & [-8.24, 1.83] & -- \\
+ & fixed-2 & 94.0 & 86.0 & 4158.0 & 0.0 & [0.00, 0.00] & -- \\
+ & raw-50 & 87.2 & 79.2 & 653.2 & 345.0 & [-5.56, 1.81] & $+0.00$ \\
+ & LLR-q75 & 88.8 & 80.8 & 6387.0 & 239.0 & [-4.92, 2.04] & $+0.55$ \\
+ & gap-0.01 & 90.8 & 82.8 & 4747.0 & 128.0 & [-5.34, 3.57] & $-3.76$ \\
+\midrule
+code-local & first & 120.6 & 23.6 & 0.0 & 0.0 & [0.00, 0.00] & -- \\
+ & fixed-1 & 120.6 & 23.6 & 3240.0 & 0.0 & [0.00, 0.00] & -- \\
+ & raw-50 & 120.6 & 23.6 & 1971.0 & 141.0 & [0.00, 0.00] & $+0.00$ \\
+ & LLR-q90 & 122.8 & 25.8 & 8718.0 & 26.0 & [-0.96, 2.32] & $+0.37$ \\
+ & gap-0.01 & 123.2 & 26.2 & 7324.2 & 1.0 & [-0.30, 1.90] & $+0.93$ \\
+\bottomrule\end{tabular}
+\par\smallskip\parbox{.98\linewidth}{\small\textbf{Table 21. Five-order means of counts. Problem-paired 95\% interval vs fixed; last column: gain over breadth-first at identical calls (pp). Exit counts include final contacts.}}
+\end{center}
+% END decisions
+Each pool is one cluster: average the five paired indicators before taking
+a normal interval across problems. Mixed wins exclude pools with constant
+labels only for diagnosis. Full generation is sunk for every policy:
+2,089 and 3,240 traces; 1,727 and 2,916 discarded. The ledger records
+calls on discarded traces too. For the coupled contrast allocate the
+same realized number of calls breadth first across candidates, cycling
+to the per-trace cap, then rank means. This retrospective control sees
+the adaptive count; it is not a deployable stopping policy. On native
+singletons much of this comparison is identical by construction.
+On local scores the hybrid does not consistently improve on a cheap
+fixed prefix or breadth-first allocation. No decoding savings follow.
+
+\prop{Forecasting utility from winner changes}
+For two rules estimate mean signed correctness gain conditional on a
+winner change on selection IDs (zero if none). Multiply it by the
+fraction of orders changing winner on each test problem. The fraction
+is observable without labels, after both policies run. Identical
+winners force zero gain; the fitted conditional effect need not transfer.
+% BEGIN forecast
+\begin{center}\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrr@{}}\toprule
+Panel & All & Mixed & Tied & Forecast & Actual & MSE & Zero \\
+\midrule
+math-native & 362 & 207 & 0 & $+11.01$ & $+11.55$ & 0.1438 & 0.1586 \\
+code-native & 324 & 48 & 48 & $+0.00$ & $+0.00$ & 0.0000 & 0.0000 \\
+math-local & 362 & 207 & 1 & $-2.93$ & $+1.60$ & 0.1351 & 0.1331 \\
+code-local & 324 & 48 & 46 & $+4.00$ & $+0.43$ & 0.0539 & 0.0522 \\
+\bottomrule\end{tabular}
+\par\smallskip\parbox{.98\linewidth}{\small\textbf{Table 22. Full raw versus first (pp). Tied: constant first scores in mixed pools. Squared loss in probability units versus predicting zero.}}
+\end{center}
+% END forecast
+Native math has a useful aggregate signal; the local math forecast even
+gets the sign wrong. This diagnostic tests a mechanism on disjoint IDs,
+not a new population or a free online predictor. Forecasts and errors
+for all family locks versus fixed are also released. Weak or constant
+channels, few mixed selection problems and repeated use of the same
+public pools limit what these results establish.
+
+\section{Limits and reproducibility}
+\subsection{Accounting for controller overhead}
+A verifier call is a useful unit only if it dominates controller cost.
+The offline benchmark observes neither model latency nor GPU throughput.
+We therefore separate deterministic workload from a repeatable local
+timing experiment. After fitting, a binary decision uses the current hit
+and call counts. The continuous loop performs one calibrated transform,
+sum update and ESS evaluation per consumed score: 7,444 and 12,590 of
+each for the two local locks. There are 2,089 and 3,240 candidate
+endpoints to compare. Raw prefixes use the same input counts without
+logistic transforms. This makes a shorter score budget an insufficient
+argument for faster execution.
+
+In ordered mode the server converts two triples and computes two
+six-by-three matrix-vector products per look, followed by six watch and
+six SR updates. The aggregation cost is independent of $n$ once counts
+are available. Collection remains linear in $n$. At 1,024 checks per
+look and 120 looks the stress harness charges 122,880 calls per path,
+including post-alarm data for common random paths. A service stopping
+at first confirmation would have a different expected bill.
+
+\prop{Timing protocol}
+The optional \code{--profile} benchmark measures process CPU time on
+pre-sliced real pools for raw and LLR ranking. It also times a warm
+binary kernel and ordered count updates, excluding external hooks.
+It returns individual repetitions and median time per unit. The profile
+is machine-dependent and kept out of the deterministic result tables.
+It cannot price trusted labels, queueing, stragglers, model inference or
+the cost of a false alarm. Production budgeting must measure those
+components on the intended service.
+
+\subsection{What would change the recommendation?}
+Start with zero-query selection and a fixed mean prefix on replay. To establish
+a stopping benefit, collect native step scores with charge timestamps,
+freeze the competing prefixes and exit boundaries, and randomize over
+new prompts under a common price schedule. Evaluate paired differences
+at a prespecified accuracy margin. Include discarded generations and
+trusted audits. For online monitoring, independently validate the joint
+ordering, spend risk across streams and restarts, and audit holdout
+refresh. Violating the conditional match invalidates the guarantee.
+
+The strongest positive result concerns fresh conditionally independent
+checks. The strongest warning is that an available score stream need
+not be such a channel. Search and monitoring both benefit from asking
+what new information a charged observation supplies.
+
+
+\appendix
+\section{Implementation and verification notes}
+\prop{Numerical truncation}
+Let $\gamma=\sqrt{pe}+\sqrt{(1-p)(1-e)}<1$. Under $e$,
+$\E\exp(S_t/2)=\gamma^t$. Thus the event of no strict descending record by $t$ has probability at most $\gamma^t$; a record at depth at most $b$
+has probability at most $\exp(b/2)\gamma^t$. Summing geometric tails
+bounds missed duration and shallow records. Reversing iid increments
+turns a strict record into a path whose partial sums are all negative,
+permitting enumeration by depth and hit count. An improving record
+needs $\exp(-s)\ge\lambda\mu J/\pi$; using the zero-depth atom alone
+gives $s\le\log(1+1/(\lambda\mu))\le\log(1+1/\lambda)$.
+These are bounds for the infinite screening calculation, not intervals
+for test accuracy or machine roundoff. A weak signal can trigger a
+coarser fallback.
+
+The candidate timeout is $K=\max(1,\lceil(3A+B)/(-2\log\gamma)\rceil)$.
+Under $e$, surviving $K$ steps requires $S_K>-B$ before a timeout, with
+probability at most $\exp(B/2)\gamma^K$. The chosen $K$ makes this at
+most $\exp(-3A/2)$. Neither this bound nor the posterior exit target
+minimizes deadline loss over all resumption policies.
+
+For weak channels the implementation expands the integral of
+$(x-e)/(x(1-x))$ from $e$ to $p$ for the KL, rationalizes square-root
+differences, and scales $B$ by $\sqrt{2/\theta}$ before solving the
+small-root equation $\exp(B)-1-B=1/\theta$ by series. Below half-moment
+gap $10^{-12}$ it uses the coarse overshoot bracket. Divergence or gap
+below $10^{-280}$ is outside the numerical design domain.
+
+\prop{Nominal finite failure floor in the supplementary report}
+Under the all-false reference write $X_i=-S_i$,
+$g(x)=-\log(1-q+q e^{-x})/q$ and
+$R=\sup_{x\ge0}g(x)/(1+\theta x)$. Concavity and $g'(0)=1$
+give $R\theta\le1$, hence $g(x)\le R(1+\theta x)$ also for $x<0$.
+For return $j$ the failure density relative to this law is
+$(1-q)\exp[-q\sum_{i\ne j}g(X_i)]$ by factorization. On abstention
+a dummy with $S_j=0$ gives a lower bound. Expected total $X$ equals
+$D$ times expected checks. Moreover $\E S_j\le\log(1+C)$: the selected
+likelihood is at most one plus the sum of all born likelihoods, each
+of mean one conditional on birth by bounded stopping. With unit births
+and $\theta=\lambda/D$, Jensen and the cap imply
+\[
+ \log\Prob(\mathrm{failure})\ge
+ \log(1-q)-qR\{C+\theta\log(1+C)\}.
+\]
+This is an iid converse, not an attained risk or a bound for proxy scores.
+
+\prop{Computing the floor from the safe side}
+A trial maximizer underestimates $R$ and can overstate the floor.
+Write $d=D/\lambda$. Jensen under a Bernoulli law of mean $qs$ gives
+$qg(x)\le qs x+\mathrm{KL}(qs\Vert q)$ for $0\le s\le1$ (change measure
+inside the log). Thus $\mathrm{KL}(qs\Vert q)\le qs d$ certifies
+$\theta R\le s$. Start from one, also using $g\le-\log(1-q)/q$.
+Bisect for 80 steps, tightening only on a certified comparison with
+an upper KL and lower $d$. Use upper $d$ in the penalty
+$qs\{Cd+\log(1+C)\}$. Rational arithmetic brackets logarithms by
+outward steps around 90-digit division and log, or by
+$1-1/z\le\log z\le z-1$ near unity.
+The returned log floor rounds down. This avoids resolving a near-zero
+stationary point. Snapshot counts likewise widen to integers before
+billing; failed warnings consume neither a look nor a charge.
+
+\prop{Reproduction ladder}
+For v0.3.0 use Python 3.11 or later with NumPy and SciPy. Run:
+\begin{verbatim}
+python code/verify_a03.py --check
+python code/verify_a03.py --check-numeric
+python code/verify_a03.py --rerun-all
+python code/verify_a03.py --mutations
+\end{verbatim}
+The first pass checks fixture and document hashes, renders every numeric
+table, tests posterior recursion and screening, and recomputes paired
+ranking diagnostics. The second also replays all finite and replacement
+panels, count shortcuts, all medium count hulls and paired alarm paths. The third requires a C99 compiler and regenerates the full seeded simulation tree and compares
+nested keys, counts and real-valued summaries. The last command exposes
+the semantic mutation tests. Witnesses check implementations; proofs in
+Section 3 carry the universal claims.
+
+\prop{Scope of independence}
+The archive begins with compact scores. The pinned extraction scripts
+are provenance, not part of the offline execution path. Rebuilding the
+lexical scorer from external text and auditing original human labels are
+distinct tasks. The historical report is checked against its renderer;
+its older-version constants do not reconstruct a previous executable.
+No source checkout or private parity script is needed.
+
+
+\clearpage
+\section*{References}
+\small
+\begin{enumerate}
+\setlength{\itemsep}{4pt}
+\item A. Wald. Sequential tests of statistical hypotheses.
+\emph{Annals of Mathematical Statistics}, 16:117--186, 1945.
+doi:10.1214/aoms/1177731118.
+\item A. Wald and J. Wolfowitz. Optimum character of the sequential
+probability ratio test. \emph{Annals of Mathematical Statistics},
+19:326--339, 1948.
+\item M. L. Malloy, G. Tang and R. D. Nowak. The sample complexity of
+search over multiple populations. \emph{IEEE Transactions on Information
+Theory}, 2013. doi:10.1109/TIT.2013.2258071.
+\item R. M. Corless, G. H. Gonnet, D. E. G. Hare, D. J. Jeffrey and
+D. E. Knuth. On the Lambert $W$ function. \emph{Advances in
+Computational Mathematics}, 5:329--359, 1996.
+\item B. Brown et al. Large Language Monkeys: Scaling inference compute
+with repeated sampling. arXiv:2407.21787, 2024.
+\item C. Snell, J. Lee, K. Xu and A. Kumar. Scaling LLM test-time
+compute optimally can be more effective than scaling model parameters.
+arXiv:2408.03314, 2024.
+\item H. Sun et al. Fast best-of-$N$ decoding via speculative rejection.
+arXiv:2410.20290, 2024.
+\item J. Lee, G. Qi, M. B. Neeley, Z. Liu and H.-H. Jeong.
+ConSol: Sequential probability ratio testing to find consistent LLM
+reasoning paths efficiently. arXiv:2503.17587, 2025.
+\item H. Lightman et al. Let's verify step by step. arXiv:2305.20050,
+2023. PRM800K, phase-two test release.
+\item N. Jain et al. LiveCodeBench: Holistic and contamination free
+evaluation of large language models for code. arXiv:2403.07974, 2024.
+Public submissions, Gemini Pro 1.5, May.
+\item L. Gao, J. Schulman and J. Hilton. Scaling laws for reward model
+overoptimization. \emph{ICML}, 2023. PMLR 202.
+\item I. Shumailov et al. AI models collapse when trained on recursively
+generated data. \emph{Nature}, 631:755--759, 2024.
+doi:10.1038/s41586-024-07566-y.
+\item E. S. Page. Continuous inspection schemes. \emph{Biometrika},
+41:100--115, 1954. doi:10.1093/biomet/41.1-2.100.
+\item A. N. Shiryaev. On optimum methods in quickest detection problems.
+\emph{Theory of Probability and Its Applications}, 8:22--46, 1963.
+\item S. W. Roberts. A comparison of some control chart procedures.
+\emph{Technometrics}, 8:411--430, 1966.
+\item A. Ramdas, P. Gr\"unwald, V. Vovk and G. Shafer. Game-theoretic
+statistics and safe anytime-valid inference. arXiv:2210.01948, revised 2023.
+\item J. Shin, A. Ramdas and A. Rinaldo. E-detectors: A nonparametric
+framework for sequential change detection. \emph{New England Journal of
+Statistics in Data Science}, 2:229--260, 2024. doi:10.51387/23-NEJSDS51.
+\end{enumerate}
+\end{document}

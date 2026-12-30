@@ -6,6 +6,7 @@
 \allowdisplaybreaks
 \raggedbottom
 \emergencystretch=1.5em
+% === BEGIN_CUSTOM_MACROS ===
 \newcommand{\pVIE}{\mathbb E}
 \newcommand{\pVIR}{\mathbb R}
 \newcommand{\pVIvar}{\operatorname{Var}}
@@ -15,34 +16,32 @@
 \newtheorem{pVIthm}{Theorem}[section]
 \newtheorem{pVIlem}[pVIthm]{Lemma}
 \newtheorem{pVIprop}[pVIthm]{Proposition}
+% === END_CUSTOM_MACROS ===
 \numberwithin{equation}{section}
-\title[Thin-shell variance in affine position]{Thin-shell variance in affine position:\\
-polygonal minima and simplex face cuts}
+\title[Affine fourth moments of polygons]{Affine fourth moments of polygons\\ and simplex face cuts}
 \author{Shuang (Yoyo) Wu}
 \address{Bank of China}
-\email{wushuang.nji@gmail.com}
 \date{}
 \subjclass[2020]{52A40, 52A10, 52B11, 60D05}
-\keywords{Thin-shell variance, isotropic convex body, centroid body, affine stability}
+\keywords{Thin-shell variance, regular polygon, isotropic position, affine stability, simplex}
 \begin{document}
 \begin{abstract}
-For uniform volume normalized to have mean zero and identity covariance,
-we study the variance of squared distance to the barycenter, divided by
-dimension. Among planar convex polygons with at most $n$ sides, for
-$3\le n\le7$, the minimum occurs precisely on the affine orbit of the regular
-$n$-gon. For centrally symmetric planar bodies the maximum is $4/5$,
-with equality precisely for parallelograms. These conclusions use finite
-coefficient certificates. Steiner symmetrization has no fixed sign.
-At a simplex the first nonzero variation under a parallel cut at a
-nonfacetal face has order equal to its codimension. We compute the
-coefficient after renormalization and compare regular solids and power
-balls. For centered $\alpha$-concave densities we determine the sharp
-concavity threshold for the centroid-body and even-gauge inequalities
-at each order $p>1$. On the line we express the quadratic transport
-cost to the uniform law on $[-\sqrt3,\sqrt3]$ in terms of chord
-residuals.
+For uniform volume with mean zero and identity covariance, consider
+the variance of squared radius divided by dimension. Among convex
+polygons with at most $n$ sides, for every $n\ge3$, precisely the
+affine images of the regular $n$-gon minimize this variance.
+A single cubic inequality for edges gives a quantitative deficit
+for all $n\ge5$. The planar maximum is attained only by triangles;
+under central symmetry the sharp bound is $4/5$, attained only by
+parallelograms. Steiner symmetrization has both signs.
+For at most five sides the loss from the triangular maximum controls
+the squared excess of the simplex sandwich factor over one. We compute the leading loss
+under a cut at any face of a simplex, including the change of
+covariance. Two vertex cuts prove sharpness of the planar exponent
+even among strict pentagons.
 \end{abstract}
 \maketitle
+% === BEGIN_BODY ===
 \section{Introduction}
 
 Let $K\subset\pVIR^d$ be a compact convex body with interior. For
@@ -73,67 +72,77 @@ Translations are free. Since both inclusions are preserved by affine
 changes of coordinates, this distance can be used before or after
 normalization.
 
-\subsection{Results}
-Write $P_n$ for a regular polygon and $T_d$ for a simplex. Our main
-results are as follows.
-\begin{enumerate}
-\item In the plane we give two deficit identities, one radial and one
-directional. They give the bounds $2/3$ and $6/5$. We sharpen the
-upper bound to $4/5$ under central symmetry
-(Theorem~\ref{p6:symm}) and give opposite signs for the change
-under Steiner symmetrization.
-\item Theorem~\ref{p6:polygon} identifies the minimizers for at most
-seven sides without a symmetry assumption. At five sides the opposite
-endpoint has a quantitative loss at least $(D-1)^2/160$.
-\item Section~\ref{p6:models} computes the strict ordering of the
-regular solids and the first dimension correction for $B_p^d$ at
-each fixed finite $p>0$. For $0<p<1$ these sets are star bodies.
-\item Theorem~\ref{p6:cuts} computes the loss at a $k$-face of $T_d$
-for a fixed cut normal. Vertex cuts rule out a uniform lower
-stability estimate with power below $d$. The planar case explains
-the exponent at five sides.
-\item For centered $\alpha$-concave densities, Section~\ref{p6:density}
-gives sharp lower bounds for $L_p$ centroid bodies and even
-$L_p$ gauge moments. These bounds do not compare different orders.
-On the line, Proposition~\ref{p6:chord} expresses the quadratic
-transport cost from an isotropic law to the uniform law on
-$[-\sqrt3,\sqrt3]$ through chord residuals.
-\end{enumerate}
+\subsection{Two ends of the same interval}
+Write $P_n$ for the regular $n$-gon. Theorem~\ref{p6:polygon} gives the
+exact cost of replacing an ellipse by at most $n$ straight sides:
+\[
+ S_2(P_n)-2/3=\frac{32}{15}
+ \left(\frac{\tan^2(\pi/n)}{3+\tan^2(\pi/n)}\right)^2 .
+\]
+The key is to charge each edge for its angular span. The left side
+of the edge comparison is weighted by cone area, so that its term
+linear in squared radius cancels. The right side is unweighted, so
+that the total angle fixes its sign. The resulting deficit also controls
+the vertex positions (Proposition~\ref{p6:angular}).
 
-\subsection{Position relative to concentration and affine inequalities}
-The covariance convention rescales the inertia ellipsoid of
-Milman--Pajor \cite{p6:MP}. The statistic in \eqref{p6:def}
-uses the fourth radial moment rather than the first absolute moment. In particular
-$\pVIE(|X|-\sqrt d)^2\le S_2(K)$ by factoring the difference of squares.
+At the other end, the triangle maximizes the same functional. The
+projection argument proving this gives exactly the support bounds
+needed in the edge comparison. Central symmetry changes the maximizer
+to a parallelogram (Theorem~\ref{p6:symm}); centering chords does
+not order the functional (Proposition~\ref{p6:steiner}).
+For at most five sides we quantify the loss from a triangle.
+What sets its exponent? At a simplex the change in covariance
+contributes at the same order as the removed fourth moment.
+Theorem~\ref{p6:cuts} computes their difference. Proposition~\ref{p6:two}
+uses two disjoint caps to give the matching power in the plane.
 
-\smallskip\noindent\emph{Cited results on concentration.}
-Paouris \cite{p6:Pa} gives an upper tail $\exp(-ct\sqrt d)$ at
-$Ct\sqrt d$ for $t\ge1$. Klartag \cite{p6:Kl} related thin shells
-to Gaussian marginals; Gu\'edon--Milman \cite{p6:GM} interpolated
-between thin-shell and large-deviation scales.
-Chen \cite{p6:Ch} obtained a subpolynomial loss in KLS isoperimetry
-and Klartag--Lehec \cite{p6:KL} a polylogarithmic one. Their work
-on slicing \cite{p6:Slice} and parallel coupling \cite{p6:Parallel}
-addresses dimension-free estimates. None of these asymptotic bounds
-determines the finite-side deficit.
+\subsection{Comparison with earlier results}
+For isotropic $X$, factoring the difference of squares gives
+$\pVIE(|X|-\sqrt d)^2\le S_2(K)$ in \eqref{p6:def}.
+The comparisons below concern the squared radius itself or nearby
+affine functionals. We use no general sharp upper theorem as an input.
+Write $G(d)=4(d+1)^2/((d+3)(d+4))$.
 
-\smallskip\noindent\emph{Sharp comparison in the literature.}
-Chen--Klartag \cite[Cor.~1.3]{p6:CK} state
-$S_2(K)\le 4(d+1)^2/((d+3)(d+4))$ with simplex attainment.
-We cite this unrefereed preprint for comparison only. We need its planar value
-$6/5$, for which Lemma~\ref{p6:tent} gives an independent remainder,
-and the simplex moment, computed directly in Section~\ref{p6:face}.
-No general upper equality classification is assumed or asserted.
-
-Our second comparison is with the $L_p$ centroid inequality
-of Lutwak--Yang--Zhang \cite{p6:LYZ}. For centered laws the $L_2$
-centroid body records covariance. The spherical mean of the fourth
-power of the support function of the $L_4$ centroid body is
-proportional to the fourth radial moment in \eqref{p6:def}.
-Bobkov--Madiman \cite{p6:BM} compare entropy to
-density at a mode; our normalization instead evaluates density at
-the mean. It retains an affine factor even in one of the equality
-cases of the order-two comparison.
+\begin{center}\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.22\linewidth}
+ >{\raggedright\arraybackslash}p{.36\linewidth}
+ >{\raggedright\arraybackslash}p{.37\linewidth}@{}}
+\toprule
+Result & Quantity and normalization & Distinction here\\
+\midrule
+Klartag--Lehec \cite[Thm.~1.1]{p6:Parallel}
+& $\pVIvar |X|^2\le Cd$ for isotropic log-concave laws, $C$ universal.
+& We compute finite planar endpoints, not a dimension-free order bound.\\
+\addlinespace
+Chen--Klartag \cite[Thm.~1.1, Cor.~1.3]{p6:CK}
+& Same normalization: $8d$ for log-concave laws, $dG(d)$ for uniform bodies; simplices attain the latter.
+& The value $6/5$ and attainment are known. Lemma~\ref{p6:tent} gives the planar remainder and rigidity; Theorem~\ref{p6:symm} refines the ceiling.\\
+\addlinespace
+Alonso-Guti\'errez--Bastero \cite[Thm.~1.2, \S5]{p6:AB}
+& Transfer of bounds on $\pVIvar |Y|^2/(\|\pVIcov Y\|_{\rm op}\pVIE|Y|^2)$ from volume-one isotropic $K$ to Steiner images and back.
+& Proposition~\ref{p6:steiner} compares actual values after separate full whitening, not bounds up to constants.\\
+\addlinespace
+L. Fejes T\'oth via Gruber \cite[Theorem]{p6:Gr}
+& On a $3$- to $6$-gon, integrated minimum of nondecreasing radial costs to $N$ sites versus $N$ regular hexagons of equal share of area.
+& Our signed cost is not monotone in radius. We minimize a whitened ratio for every $n$ and bound the deficit (Proposition~\ref{p6:angular}).\\
+\addlinespace
+Meyer--Reisner \cite[Thm.~1, \S3]{p6:MR}
+& Convexity of reciprocal polar volume along shadow systems; volume product for at most $d+3$ vertices, polar at the Santal\'o point.
+& For at most five planar vertices, Theorem~\ref{p6:polygon} gives loss at least $(D-1)^2/160$ for the whitened fourth moment statistic.\\
+\addlinespace
+Kipp \cite[Thms.~1.2--1.4]{p6:KI}
+& Local maximizers under vertex or zone hypotheses for $L_K^{2d}=\det(\pVIcov Y)/|K|^2$, $Y$ uniform.
+& The determinant normalizes our fourth moment; extremality of $L_K$ alone gives neither endpoint.\\
+\addlinespace
+Kipp \cite[Prop.~1.3, Thm.~1.7]{p6:KP}
+& Weak derivatives of unnormalized volume are boundary measures, with negative contributions on lower faces.
+& Section~\ref{p6:face} fixes the depth scale, integrates the rewhitening derivative against the face law, and compares $D-1$.\\
+\bottomrule
+\end{tabular}
+\end{center}
+Separate minima of fixed-area moments do not compare their ratio.
+Appendix~\ref{p6:models} separates model computations and
+related single-order inequalities from the extremal arguments.
 
 \section{Planar deficits and symmetrization}
 
@@ -176,7 +185,7 @@ with these endpoints and random mode $W$. With $L=b-a$,
  =(\pVIvar W)^2+\pVIE[(W+a)(b-W)(W+L)^2].
 \]
 In particular $\sqrt2\le a,b\le2\sqrt2$, and $S_2(K)\le6/5$
-for every planar convex body.
+for every planar convex body, with equality only for triangles.
 \end{pVIlem}
 \begin{proof}
 The section length is piecewise linear and concave. Match each downward
@@ -207,6 +216,26 @@ moment over directions yields $(3/8)\pVIE|X|^4\le12/5$,
 as required. Approximate a general body by inscribed polygons:
 bounded convergence for the moments and continuity of inversion at
 a positive definite matrix pass the bound to the limit.
+
+For rigidity take the approximants in isotropic position (their
+normalizing maps converge to that of the limit). In any fixed
+direction the endpoints converge and a subsequence of the mode laws
+converges weakly by the support bounds. The triangle representation
+passes to the limit by continuity in the three vertex values. Thus
+the directional identity still holds. Equality on averaging implies
+equality in every direction by continuity of the fourth moment.
+In particular $\pVIvar W=0$: each section-length density is a single
+tent, possibly with endpoint mode.
+
+In one direction the upper graph and the negative lower graph are
+concave with affine sum on each linearity interval of the tent.
+Both graphs are therefore affine there. For interior mode the two
+end widths are zero, giving at most four vertices; an endpoint
+mode gives a triangle. A strict quadrilateral projected with four
+distinct vertex values has two interior slope drops: at each
+intermediate vertex one graph bends strictly and the other is
+affine. This excludes a quadrilateral. Conversely, every triangle
+gives a single tent with $W=-L$ in every direction.
 \end{proof}
 
 \subsection{A sharp bound under central symmetry}
@@ -352,7 +381,7 @@ boundary has strict inequality, although smooth approximants to a
 square show that there is no uniform improvement.
 
 \subsection{Failure of Steiner monotonicity}
-\begin{pVIprop}
+\begin{pVIprop}\label{p6:steiner}
 Centering parallel chords can either raise or lower $S_2$.
 \end{pVIprop}
 \begin{proof}
@@ -386,34 +415,33 @@ $A,B,C$ in the order $X^2,XY,Y^2$. The table follows by evaluating
  \frac{\pVIE(CX^2-2BXY+AY^2)^2}{2(AC-B^2)^2}-2 .
 \]
 In particular the decrease of an unnormalized polar moment alone
-cannot justify a monotonicity argument here.
+cannot justify a monotonicity argument here. One may even start
+isotropic: center, scale the horizontal coordinate, subtract the
+linear regression from the vertical coordinate and scale the residual.
+This preserves vertical fibers, changing the symmetral only by
+translation and coordinate scalings.
 \end{proof}
 
-\section{The polygonal minimum through seven sides}\label{p6:sides}
+\section{Polygonal extrema for every side count}\label{p6:sides}
 \begin{pVIthm}\label{p6:polygon}
-Let $3\le n\le7$, and let $P$ be a positive-area convex polygon with
-at most $n$ sides. Put $t_n=\tan^2(\pi/n)$. Then
+For every integer $n\ge3$, let $P$ be a convex polygon of positive
+area with at most $n$ sides. Put $t_n=\tan^2(\pi/n)$. Then
 \[
  \frac23+\frac{32}{15}\left(\frac{t_n}{3+t_n}\right)^2
- =S_2(P_n)\le S_2(P)\le\frac65 .
+ =S_2(P_n)\le S_2(P)\le 6/5 .
 \]
-The lower equality holds precisely for invertible affine images of
-$P_n$. For at most five sides we have, more precisely,
+Lower equality holds exactly for invertible affine images of $P_n$;
+upper equality holds exactly for triangles. For at most five sides,
 \[
  \frac{158-32\sqrt5}{121}\le S_2(P)
  \le\frac65-\frac{(D(P)-1)^2}{160}.
 \]
 The exponent two cannot be reduced, even for strict pentagons.
-The lower endpoint for six sides is $86/125$.
 \end{pVIthm}
 
-The general upper bound follows from Lemma~\ref{p6:tent}. The lower
-problem involves a ratio of moments. Separate lower bounds on
-two moments do not control their ratio. For five sides we
-clear the denominator on an affine chart. For six and seven we
-instead use a supporting affine function of the half-angle tangent
-on each edge; the first moment cancels on summation.
-
+The ceiling and its rigidity follow from Lemma~\ref{p6:tent}.
+We prove the minimum first, then the quantitative ceiling.
+Section~\ref{p6:face} proves sharpness of the exponent.
 \subsection{Regular polygons and the first two cases}
 
 For a centered planar polygon with identity covariance, choose
@@ -432,7 +460,7 @@ Thus $\pVIE Q^2=(1+2t_n/3+t_n^2/5)/(1+t_n/3)^2$.
 This proves the formula; the tangent decreases to zero and
 $t/(3+t)$ is strictly increasing for $t\ge0$. This holds for every $n\ge3$. The first four
 values are $6/5,4/5,(158-32\sqrt5)/121,86/125$, respectively.
-Here $t_5=5-2\sqrt5$. The disk has constant $Q$.
+Here $t_5=5-2\sqrt5$ by $\cos(2\pi/5)=(\sqrt5-1)/4$. The disk has constant $Q$.
 In fact $n^4(S_2(P_n)-2/3)\to32\pi^4/135$.
 
 Every triangle lies in the affine orbit of $P_3$. For four vertices
@@ -442,7 +470,7 @@ give the cyclic list
 \[
  (1+a,0),\ (0,1+b),\ (a-1,0),\ (0,b-1),\qquad 0\le b\le a\le1 .
 \]
-At $a=1$ a vertex is redundant. Set $x=a^2$, $y=b^2$,
+We need only $a<1$; $a=1$, $b<1$ is a redundant label. Set $x=a^2$, $y=b^2$,
 $w=(1-x)(1-y)$ and $q=4-w$. Then
 \[
  \frac65-S_2(P)=\frac{6w(q+4xy)}{5q^2},\qquad
@@ -456,11 +484,172 @@ Centering the fourth moments and contracting as in the section
 test above gives the identities. Since $xy\le1-w$ and $q\ge3$,
 the second brace is at least $3(1-w)^2$, with equality at zero
 deficit only for $a=b=0$. In the triangle omitting $(a-1,0)$
-this point has first barycentric coordinate $-(1-a)/(1+a)$
+the omitted point has first barycentric coordinate $-(1-a)/(1+a)$
 and the other two nonnegative. Relaxing the first inequality thus
 gives $D-1\le(1-a)/(1+a)\le1-x\le\sqrt w$.
 The upper loss is at least $3w/10$, sufficient also for the
 five-side assertion with a redundant vertex.
+
+\subsection{The cost of an edge}
+Now suppose $n\ge5$. Write $b=\pi/n$ and $a=\tan b$. By
+Lemma~\ref{p6:tent} the normalized polygon contains the disk of radius
+$\sqrt2$ and lies in the disk of radius $2\sqrt2$.
+Divide the endpoint vectors of an edge by two; call their lengths
+$R_1,R_2$ and their included angle $\theta=2y$. Each length is in
+$[1/\sqrt2,\sqrt2]$. Each endpoint ray makes angle at most $\pi/3$
+with the outer normal, so $0<\theta\le2\pi/3$. Put
+\[
+ r=R_1R_2,\quad z=1+u=\frac{R_1^2+R_2^2}{2r},\quad
+ x=\tan y,\quad D=1+x^2,\quad N=1-x^2,\quad c=N/D .
+\]
+Here $D$ without argument is local to the edge calculation. Since
+$R_1/R_2\in[1/2,2]$ and $\tan^2(\pi/5)=5-2\sqrt5<9/16$,
+\[
+ 0<x\le\sqrt3<7/4,\quad 0<a\le\tan(\pi/5)<3/4,\quad
+ 0\le u\le1/4,\quad 1/2\le r\le2 .
+\]
+Cone weights are proportional to $w=rx/D$ by the sine formula.
+For uniform $s$ in $[0,1]$ on the edge,
+$Q=R_1^2(1-s)^2+2rcs(1-s)+R_2^2s^2$. Integrating the quadratic
+and its square gives conditional moments
+\[
+ U=r(2z+c)/3,\qquad V=r^2(12z^2+6zc+2c^2-5)/15 .
+\]
+Write $k(t)=1+4t^4/(5(3+t^2)^2)$ and abbreviate $k=k(a)$.
+For $u=0$ we have $V=k(x)U^2$. At the regular edge,
+$x=a$, $r=r_0=3(1+a^2)/(3+a^2)$ and $U=1$. Thus
+$V-2kU+k=k(U-1)^2+(k(x)-k)U^2$ on this face.
+The only first-order term after multiplication by $w$ has slope
+\[
+ \ell=\frac{3a}{3+a^2}k'(a)=\frac{144a^4}{5(3+a^2)^4}>0 .
+\]
+The point of this choice is that no derivative of $w$ survives.
+
+\begin{pVIlem}[Edge support]\label{p6:support}
+For $0<x\le7/4$, $0<a\le3/4$, $0\le u\le1/4$ and $r\ge1/2$,
+both $\eta=0$ and $\eta=1/4$ satisfy
+\[
+ w\{V-2kU+k-\eta[(U-1)^2+u]\}\ge\ell(x-a).
+\]
+In each case equality holds precisely at $(x,u,r)=(a,0,r_0)$.
+\end{pVIlem}
+\begin{proof}
+We verify the supporting inequality and its quantitative refinement
+in parallel; only one of the four control arrays increases in size.
+Put
+\[
+ H=5(3+a^2)^4,\quad K=H+4a^4(3+a^2)^2,\quad
+ L=144a^4,\quad Y=2zD+N .
+\]
+Then $k=K/H$ and $\ell=L/H$. Multiply the difference, left minus
+right, by $15mHD^3$, using $(m,j)=(1,0)$ or $(12,1)$ so
+$\eta=3j/m$. The cubic $f(r)=Ar^3+Br^2+Cr+E$ has coefficients
+\[
+\begin{aligned}
+ A&=xH\big[m\{(12z^2-5)D^2+6zND+2N^2\}-5jY^2\big],\\
+ B&=-10xDY(mK-3jH),\\
+ C&=15xD^2\{mK-3jH(1+u)\},\qquad E=-15mL(x-a)D^3 .
+\end{aligned}
+\]
+Use $T=8f(1/2)=A+2B+4C+8E$. With $\Delta$ the cubic discriminant,
+the following identities are in $\mathbb Z[x,a,u]$:
+\[
+\begin{aligned}
+ -\Delta&=4AC^3+4B^3E+27A^2E^2-B^2C^2-18ABCE=x^2D^4H P,\\
+ P_0&=P(x,a,0)=(x-a)^2 Q_0,\qquad P-P_0=uW .
+\end{aligned}
+\]
+Here are reproducible integer tests for divisibility and signs.
+Divide the first polynomial exactly by $x^2D^4H$ (monic factors
+apart from the constant $5$), retain the terms of $u$-degree zero,
+and divide these by $(x-a)^2$ in $x$. Every remainder is zero.
+Lower each remaining positive $u$-exponent of $P$ by one to form $W$.
+Equivalently check by multiplication before any sign test; no
+division at a point is involved.
+
+For each polynomial in the table start with its power coefficient
+array, filling absent entries with zero. For axes $x,a,u$ in turn,
+with respective $h=7,3,1$ and degree $q$ on that axis, replace each
+line $v$ simultaneously by
+\[
+ \widehat v_l=\sum_{i=0}^l v_i\,4^{q-i}h^i\binom{q-i}{l-i},
+ \qquad 0\le l\le q .
+\]
+Indeed, substituting $ht/4$ and multiplying by $4^q$, expand
+$t^i(t+1-t)^{q-i}$. The resulting basis
+$t^l(1-t)^{q-l}$ needs no binomial normalization for signs.
+Here are the counts of strictly positive entries over all entries:
+\[
+\begin{array}{c|c|cc}
+ &\deg_{x,a,u}&\eta=0&\eta=1/4\\ \hline
+ A&(5,8,2)&135/162&135/162\\
+ T&(7,8,2)&201/216&201/216\\
+ Q_0&(12,22,0)&285/299&285/299\\
+ W\ (\eta=0)&(14,24,3)&1440/1500&\text{--}\\
+ W\ (\eta=1/4)&(14,24,4)&\text{--}&1800/1875
+\end{array}
+\]
+All other entries are zero. At maximal $x,a$ indices the entries
+at both extreme $u$ indices are strictly positive in every array.
+Their basis functions have positive sum for $x,a>0$, even when
+$u=0$ or $u=1/4$. Thus $A,T,Q_0,W$ are strictly positive.
+
+If $u=0$ and $x\ne a$, the term $(x-a)^2Q_0$ suffices.
+If $u>0$, even at $x=a$, the term $uW$ suffices. In either case
+$\Delta<0$. A real cubic with this sign has one simple real root:
+three distinct real roots give a positive product of squared root
+differences, a multiple root gives zero, and a conjugate pair gives
+a negative product. Since $A>0$, $f$ is negative far to the left;
+$T>0$ places its only real root below $1/2$. Thus $f>0$ on the
+whole required half-line. Finally, at $x=a,u=0$ the unscaled
+difference is $w(k-\eta)(U-1)^2$, zero just at $r_0$.
+\end{proof}
+
+\subsection{Summation and quantitative rigidity}
+For $m\le n$ edges put $\Omega=\sum_i w_i$. Then
+$\sum w_i U_i=\Omega$ and $\sum w_i V_i=\Omega\pVIE Q^2$.
+Since the origin is interior, $\sum y_i=\pi$.
+Summing Lemma~\ref{p6:support} with $\eta=0$ gives
+\[
+ \frac{3\Omega}{8}\{S_2(P)-S_2(P_n)\}
+ \ge\ell\sum_{i=1}^m(x_i-a)
+ \ge\ell m\{\tan(\pi/m)-\tan(\pi/n)\}\ge0 .
+\]
+The middle step is unweighted Jensen. The last step is strict for
+$m<n$. Otherwise equality requires $x_i=a,u_i=0,r_i=r_0$ on
+every edge, so the normalized vertices are equally spaced on a circle.
+Conversely, the regular formula gives equality, which is preserved
+by invertible affine maps. This proves the minimum for every $n$.
+
+\begin{pVIprop}\label{p6:angular}
+For $n\ge5$ put $\delta=S_2(P)-S_2(P_n)$. Then
+\[
+ \frac{3\Omega}{8}\delta\ge
+ \frac14\sum_i w_i\{(U_i-1)^2+u_i\}
+ +\ell\left\{\sec^2 b\,(\pi-mb)
+ +\frac13\sum_i(y_i+2b)(y_i-b)^2\right\}.
+\]
+In isotropic position, after a rotation, the Hausdorff distance
+to the isotropic regular $n$-gon is $O_n(\sqrt\delta)$.
+\end{pVIprop}
+\begin{proof}
+Use $\eta=1/4$ and the tangent inequality at $b$ for
+$\tan y-y^3/3$, convex since $\sec^2 y\tan y\ge y$ on $[0,\pi/2)$.
+The cubic remainder is $(y+2b)(y-b)^2/3$.
+
+As $w_i=r_i\sin(2y_i)/2\le1$, we have $\Omega\le n$.
+For sufficiently small $\delta$ at fixed $n$, necessarily $m=n$
+and each $y_i=b+O_n(\sqrt\delta)$. Thus $w_i$ is bounded below
+by a positive constant depending only on $n$, using $r_i\ge1/2$.
+It follows that $u_i=O_n(\delta)$ and $U_i=1+O_n(\sqrt\delta)$.
+Solving for $r_i$ gives $r_0+O_n(\sqrt\delta)$, and
+$(R_1-R_2)^2=2r_i u_i$ on that edge. Both endpoint lengths
+therefore differ from $\sqrt{r_0}$ by $O_n(\sqrt\delta)$.
+Align the first rays and add successive angle errors. Corresponding
+vertices, restoring the factor two, are within $O_n(\sqrt\delta)$,
+hence so are their convex hulls. For larger deficits the outer
+radius bound suffices.
+\end{proof}
 
 \subsection{Five sides: the affine chart and the upper loss}
 
@@ -483,7 +672,7 @@ in these two variables. Put
 The doubled area of $P$ is $L+br=L(1+e)$.
 
 \medskip\noindent\textit{Integer moments.}
-We use a common polynomial for the two endpoints, avoiding
+We clear the covariance denominator once for both endpoints, avoiding
 any interval inversion of a nearly singular covariance matrix.
 For $i+j=n\le4$ put $M_{ij}=360\int_P u^iv^j\pVId u\pVId v$ in Cartesian
 coordinates. Sum over cyclic edges $(p,q),(u,v)$ the terms
@@ -531,7 +720,7 @@ The integer test and counts, omitting zeros, are as follows:
  \end{array}
 \]
 On the union of lifted supports, $5X_0-2Y_0$ has one zero
-coefficient and none negative. These loops suffice without root
+coefficient, at $(0,15,0,0)$, and none negative. These loops suffice without root
 sampling. Divide by $50JL^3$ to get the claim.
 
 \medskip\noindent\textit{A second inscribed triangle.}
@@ -560,17 +749,210 @@ by $2x(1-x)$ and likewise for $y$. Otherwise
  n^2\le m(xs+yt+xy)\le xy(s+t+x)\le4U(s+t+x+y).
 \]
 Thus $(D-1)^2\le8(e^2+n^2)$ proves the upper estimate.
-The denominator is $8\cdot8\cdot(5/2)=160$.
-The sharpness example follows from the vertex variation in
-Section~\ref{p6:face}.
+The denominator in Theorem~\ref{p6:polygon} is $8\cdot8\cdot(5/2)=160$.
+Appendix~\ref{p6:hess} gives a separate curvature certificate
+at the opposite endpoint, using the same $F,J$.
 
-\subsection{Five sides: the isolated minimum}
+\section{Simplex face cuts and sharpness}\label{p6:face}
+To test the upper exponent one must leave the class of triangles.
+We first compute the effect of deleting a neighborhood of a face
+in any dimension. The cut normal is fixed as the depth tends to zero.
+
+\begin{pVIthm}\label{p6:cuts}
+Let $d\ge2$, and let $T$ be a full-dimensional simplex with
+barycentric coordinates $\lambda_i$. Choose a face of dimension
+$0\le k<d$ and write $J$ for its complementary index set,
+$r=|J|=d-k$. Fix $a_j>0$ for $j\in J$, put $A_*=\prod_{j\in J}a_j$ and set
+\[
+ T_h=\{x\in T:\sum_{j\in J}a_j\lambda_j(x)\ge h\},
+ \qquad 0<h<\min_{j\in J}a_j .
+\]
+For fixed dimension and weights, as $h\downarrow0$,
+\[
+ \begin{aligned}
+  1-|T_h|/|T|&=\binom dk h^r/A_*+O_{d,a}(h^{r+1}),\\
+  S_2(T)-S_2(T_h)&=c_{d,k}h^r/A_*+O_{d,a}(h^{r+1}),\\
+  c_{d,k}&=\binom dk
+  \frac{4(d+1)^2(d+2)r(r-1)(dk+6d+8k+36)}
+       {d(d+3)(d+4)(k+2)(k+3)(k+4)} .
+ \end{aligned}
+\]
+Each body is centered and whitened separately. For $r=1$ the gap
+vanishes identically. For $r\ge2$, $D(T_h)-1$ has order $h$,
+so the nonzero orders are precisely $2,\ldots,d$, with the
+largest order only at vertices.
+For $r\ge2$, for all sufficiently small $h$, the largest simplex
+in $T_h$ has volume $|T|(1-h/\max_{j\in J}a_j)^{k+1}$.
+\end{pVIthm}
+\begin{proof}
+\textit{First variation.}
+Write $G(d)=4(d+1)^2/((d+3)(d+4))$. We first compute the
+baseline. Take the vertices $\sqrt{(d+1)(d+2)}(e_i-\bar e)$
+in the zero-sum subspace of $\pVIR^{d+1}$, where $\bar e$ is
+the mean of the coordinate vectors. For uniform barycentric
+coordinates $\lambda$ we have
+$\pVIE\lambda_i\lambda_j=(1+\pVIind_{i=j})/((d+1)(d+2))$,
+so this simplex is isotropic. Its squared radius is
+$s=(d+1)(d+2)\sum_i\lambda_i^2-(d+2)$. The degree-four
+integral below with $k=d$ gives $S_2(T)=G(d)$.
+
+For a fixed isotropic regular simplex let $M=\pVIE|X|^4=d^2+dG(d)$
+and $H_d(s)=s^2-2Ms/d+M$. If a measurable set $E$ of mass $\upsilon \to0$
+is removed and the remainder rewhitened, its loss in $S_2$ is
+\[
+ d^{-1}\pVIE\pVIind_E H_d(|X|^2)+O_d(\upsilon^2).
+\]
+In fact let $A=\pVIE\pVIind_E XX^\top$, $v=\pVIE\pVIind_E X$.
+The new mean is $-v/(1-\upsilon)$ and the covariance inverse is
+$(1-\upsilon)(I+A+O_d(\upsilon^2))$ since both deleted moments are $O_d(\upsilon)$
+on this bounded simplex. With $s=|X|^2$, the new fourth moment
+equals
+\[
+ (1-\upsilon)\pVIE\pVIind_{E^c}
+ [s^2+2sX^\top AX+4s v^\top X]+O_d(\upsilon^2).
+\]
+Extend the two linear terms across the deleted region at the same
+error. Permutation symmetry gives $\pVIE sX=0$ and
+$\pVIE sXX^\top=(M/d)I$: a permutation-invariant matrix on
+the zero-sum subspace is scalar. This proves the formula uniformly
+over the removed sets, for sufficiently small $\upsilon$.
+
+\medskip\noindent\textit{Mass and conditional law.}
+On the regular isotropic representative put $u_j=\lambda_j$ for
+$j\in J$, $t=\sum u_j$. The density of $u$ on its simplex is
+$d!(1-t)^k/k!$ by scaling the other coordinates. Conditional
+on $u$, divide those coordinates by $1-t$ to obtain uniform
+barycentric coordinates on the chosen face, including a point
+mass if $k=0$. For equal unit weights the removed mass is exactly
+\[
+ r\binom dk\int_0^h t^{r-1}(1-t)^k\pVId t.
+\]
+For general weights and $h<\min a_j$, substitute $u_j=h v_j/a_j$.
+On $\sum v_j<1$, $v_j\ge0$, the density factor $(1-t)^k$ is
+$1+O_{d,a}(h)$ and the domain has volume $1/r!$.
+This gives the stated mass.
+In particular, if $U_F$ denotes uniform probability on the face,
+\[
+ \frac{(\pVIind_{T_h}-\pVIind_T)\pVId x}{|T|h^r}
+ \ \rightharpoonup\ -\frac{\binom dk}{A_*}U_F .
+\]
+Indeed a cap point is within $O_{d,a}(h)$ of the conditional
+face point, and continuous tests are uniformly continuous on $T$.
+This is a constant face density in the sense of \cite{p6:KP},
+with time $h^r$. The loss requires testing it against $H_d/d$,
+not just computing its mass.
+
+\medskip\noindent\textit{Average influence.}
+Write $p$ for that mass. A cap point is within $O_{d,a}(h)$
+of the face point with the normalized coordinates above.
+The influence polynomial above is Lipschitz on the
+bounded range of squared radii. Its integral on the cap therefore
+equals $p$ times its face average up to $O_{d,a}(ph)$.
+For face coordinates $\mu$ put $Q=\sum\mu_i^2$. By the vertex
+representation above and integration of barycentric monomials,
+\[
+ s=|X_{\rm face}|^2=AQ-B,\quad A=(d+1)(d+2),\quad B=d+2,
+ \qquad \pVIE Q=\frac2{k+2},
+\]
+\[
+ \pVIE Q^2=\frac{24(k+1)+4k(k+1)}{(k+1)(k+2)(k+3)(k+4)} .
+\]
+Indeed a monomial of total degree $n$ has expectation $k!$
+times the product of the exponent factorials divided by $(k+n)!$,
+by successive beta integrals. The two terms count equal and
+distinct indices. With $m=d+4(d+1)^2/((d+3)(d+4))$, the
+average divided by $d$ is
+\[
+ \frac{A^2\pVIE Q^2-2A(B+m)\pVIE Q+B^2+(2B+d)m}{d}
+ =c_{d,k}/\binom dk .
+\]
+Apply the first variation, since $p^2=O_{d,a}(h^{r+1})$.
+ For an edge,
+\[
+ c_{d,1}=\frac{(d-2)(d-1)(d+1)^2(d+2)(7d+44)}
+                    {15(d+3)(d+4)},\qquad c_{3,1}=1040/63.
+\]
+If $r=1$, the remainder is a homothety about the sole
+complementary vertex with ratio $1-h/a_j$.
+
+\medskip\noindent\textit{Distance for fixed normals.}
+Assume $r\ge2$. A contraction about a vertex of greatest weight
+$M$ by $1-h/M$ lies in the remainder, giving the upper bound
+$D\le(1-h/M)^{-1}$. A largest inscribed simplex may be chosen
+among vertices by separate convexity of absolute volume.
+The available barycentric columns are $e_j$ for $j\in J$ and
+$(1-h/a_j)e_i+(h/a_j)e_j$ for $i\notin J$, $j\in J$,
+since only crossing edges give new vertices.
+The absolute determinant is the volume ratio to $T$.
+The finitely many patterns with repeated limiting columns have
+determinant tending to zero. The others use all $e_j$ and one
+column for each face label, giving the product of the $k+1$
+factors $1-h/a_j$ selected with repetition. Thus for all sufficiently small $h$ the maximum is $(1-h/M)^{k+1}$. In particular
+\[
+ D^d\ge (1-p)/(1-h/M)^{k+1}\ge1+h/(2M),
+\]
+by volume comparison for any sandwich: if the inner simplex is $S$,
+then $|T_h|\le D_{\rm trial}^d|S|$ for the trial dilation. The
+last inequality uses $p=O_{d,a}(h^2)$ for small $h$. This proves the order claim.
+The positivity assertion follows from the factors in $c_{d,k}$.
+This classification is for fixed supporting normals, not
+normals varying with depth or arbitrary multiple cuts.
+\end{proof}
+
+\subsection{The obstruction to a smaller power}
+At a vertex the removed mass is exactly $h^d$ for unit weights, and
+Theorem~\ref{p6:cuts} gives
+\[
+ S_2(T)-S_2(T_h)=c_d h^d+O_d(h^{d+1}),\qquad
+ c_d=\frac{(d-1)(d+1)^2(d+2)(d+6)}{(d+3)(d+4)} .
+\]
+Thus $c_2=48/5$ and $c_3=240/7$. For every $0<\gamma<d$ the
+ratio of this loss to $(D(T_h)-1)^\gamma$ tends to zero.
+No positive lower constant at that power can hold on any
+neighborhood of a simplex, even with dimension fixed. This does
+not supply a lower bound at power $d$ for general perturbations.
+
+\begin{pVIprop}[Two vertex caps]\label{p6:two}
+Let $P(h)$ be the part of a triangle $T$ satisfying
+$\lambda_1,\lambda_2\le1-h$, where $0<h<1/2$. It is a strict
+pentagon. As $h\downarrow0$,
+\[
+ 6/5-S_2(P(h))=\frac{96}{5}h^2+O(h^3),\qquad D(P(h))-1\asymp h .
+\]
+\end{pVIprop}
+\begin{proof}
+The caps are disjoint since $\lambda_1+\lambda_2\le1$.
+All three old sides survive with positive length and the two new
+segments are nondegenerate. Each cap has mass $h^2$. The integrals
+of the influence polynomial add, with total rewhitening remainder
+$O((2h^2)^2)$. Each integral contributes $48h^2/5+O(h^3)$.
+Containment in the first one-cut remainder bounds the area of
+every inscribed triangle by $(1-h)|T|$ for small $h$. Conversely,
+contraction of $T$ by $1-h$ about the third vertex satisfies both
+constraints. Thus
+\[
+ (1-2h^2)/(1-h)\le D(P(h))^2\le (1-h)^{-2}.
+\]
+The lower bound is $1+h+O(h^2)$. Dividing the loss by
+$(D(P(h))-1)^\gamma$ gives a limit of zero for $0<\gamma<2$.
+This proves sharpness in Theorem~\ref{p6:polygon} without
+claiming optimality of $1/160$.
+\end{proof}
+
+\appendix
+\section{Independent pentagon curvature check}\label{p6:hess}
+The lower proof in Section~\ref{p6:sides} does not need subdivision.
+We give a second certificate that also proves positive curvature of
+the normalized loss at the regular point in the least-ear chart.
+Return to the variables $x,y,s,t$ and the polynomials $F,J$ of
+the five-side calculation.
 Put $t=(1-s)z$ to work on the unit cube in $(x,y,s,z)$.
 Test the polynomial
 \[
  G=10^{-5}x^{12}(1-y)^{12}\{(320\sqrt5-128)J-121F\}.
 \]
-Its sign for $0<x,y<1$ tests the lower inequality.
+Indeed the brace is $1210J\{S_2(P)-S_2(P_5)\}$, with
+$J>0$ on the polygon chart.
 For $\rho=(\sqrt5-1)/2$ the regular point is
 $(\rho,\rho,0,0)$. Indeed in the regular pentagon each side
 is parallel to its opposite diagonal. In this chart the two
@@ -605,7 +987,7 @@ unaccepted box. The numbers accepted at depths one through six are
  15,\ 15,\ 13,\ 45,\ 47,\ 15 .
 \]
 The remaining box has lower grid indices $(39,39,0,0)$ in units
-of $1/64$ and contains the regular point. All accumulated
+of $1/64$ and contains the regular point since $39/64<\rho<40/64$. All accumulated
 coefficient errors there are at most $2+48\cdot6=290$.
 
 \medskip\noindent\textit{The last box.}
@@ -627,176 +1009,21 @@ $pB-vv^\top$ for the remaining first column $v$, and repeat
 until empty. Positivity follows by completing squares.
 
 This subtraction covers the error in operator norm since each
-line operator has absolute row sum at most 24. The exact Hessian
-is therefore a convex combination of positive definite matrices.
+line operator has absolute row sum at most 24. Each true control matrix thus dominates its eroded counterpart.
+The tensor Bernstein basis expresses the exact Hessian as a convex
+combination of the true positive definite control matrices.
 Integrate on each segment from the stationary point to get
-strict inequality elsewhere.
-
-\subsection{Six and seven sides: a common edge domain}
-Consider an edge of the normalized polygon. By
-Lemma~\ref{p6:tent}, the disk of radius $\sqrt2$ lies inside
-and the disk of radius $2\sqrt2$ contains the polygon.
-
-On an edge divide both endpoint vectors by two, denote their
-lengths by $A,B$, and their angle at the origin by $\theta$.
-Each length lies in $[1/\sqrt2,\sqrt2]$. Each ray makes an
-angle at most $\pi/3$ with the outer normal, by the lower
-support bound and the upper radius bound. Hence
-$0<\theta\le2\pi/3$. Use
-\[
- x=\sqrt3\tan(\theta/2),\quad r=AB,\quad
- z=\frac{A^2+B^2}{2AB},\quad c=\cos\theta=\frac{3-x^2}{3+x^2}.
-\]
-The full range is contained in
-$[0,3]\times[1/2,2]\times[1,5/4]$, since the length ratio
-is between $1/2$ and $2$. The area weights are proportional
-to $w=rx/(3+x^2)$ by the sine formula. For a uniform edge
-parameter $s$ we have
-$Q=A^2(1-s)^2+2rcs(1-s)+B^2s^2$. Its first two moments are
-\[
- U=r(2z+c)/3,\qquad V=r^2(12z^2+6zc+2c^2-5)/15.
-\]
-
-\subsection{The supporting inequality for six sides}
-On the entire box just specified, with $K=126/125$,
-\[
- w(V-2KU+K)\ge \frac{27}{3125}(x-1),
-\]
-with equality only at $(1,6/5,1)$. We give an exact finite
-certificate. Multiply the left side minus the right side by
-$9375(3+x^2)^3$. With $D_0=3+x^2$, $N=3-x^2$, the result is
-\[
-\begin{aligned}
- G={}&rx\big[625r^2\{(12z^2-5)D_0^2+6zND_0+2N^2\}\\
-     &\hspace{25mm}-6300r(2zD_0+N)D_0+9450D_0^2\big]
-              -81(x-1)D_0^3 .
-\end{aligned}
-\]
-For a box with intervals $[a_i,b_i]$ and any polynomial $F$
-below, form
-\[
- \prod_{i=1}^3(1+y_i)^{n_i}\,
- F\left(\frac{a_1+b_1y_1}{1+y_1},
-        \frac{a_2+b_2y_2}{1+y_2},
-        \frac{a_3+b_3y_3}{1+y_3}\right),\quad n=(7,3,2).
-\]
-Test all $96$ coefficients for strict positivity. Explicitly,
-in each coordinate replace a monomial of degree $j$ by
-$(a_i+b_i y_i)^j(1+y_i)^{n_i-j}$ and expand by the binomial
-rule. This is sufficient also on closed faces: after division
-by the product, one has a Bernstein average of the coefficients
-divided by the corresponding binomial factors.
-
-Start with $G$ on the full box. If the test fails, bisect both
-$x,r$ at their midpoints, leaving $z$ unchanged. Accepted counts
-at depths one through eight are $1,9,11,2,5,9,10,6$.
-The remaining two depth-eight boxes have zero-based indices
-$(84,119),(85,119)$ in the first two coordinates. They lie in
-\[
-              [49/50,51/50]\times[59/50,61/50]\times[1,5/4].
-\]
-On this larger box the same coefficient test passes for
-$G_z-157000$. On its base $z=1$ it passes for all four
-polynomials
-\[
- G_{xx}-35000,\quad G_{rr}-235000,\quad 86500\pm G_{xr}.
-\]
-Since $86500^2<35000\cdot235000$, the base Hessian is positive
-definite. At $(1,6/5,1)$ substitution gives
-$G=G_x=G_r=0$. Integrate along segments on the base and then
-in the $z$ direction. This resolves both boxes, including
-their boundaries.
-
-\medskip\noindent\textit{Summation.}
-With $m\le6$ nonzero edges, the angles sum to $2\pi$. Convexity
-of the tangent on $[0,\pi/3]$ gives
-$\sum x\ge m\sqrt3\tan(\pi/m)\ge m$, strictly for $m<6$.
-Summing the support inequality and using $\pVIE Q=1$ gives
-$\pVIE Q^2\ge K$. Equality forces every edge to have the specified
-triple, so all radii agree and successive angles are $\pi/3$.
-Undoing whitening gives exactly the asserted affine orbit.
-No symmetry restriction entered the argument.
-
-\subsection{The change of angle for seven sides}
-Use the same edge calculation, but now let $x=\tan(\theta/2)$ without the factor $\sqrt3$.
-Write $D=1+x^2$, $N=1-x^2$, $c=N/D$ and $w=rx/D$.
-Keep $r,z$ as above and put $a=\tan(\pi/7)$. Thus the weights are proportional to $w$, and
-\[
- U=r(2z+c)/3,\quad V=r^2(12z^2+6zc+2c^2-5)/15 .
-\]
-Put
-\[
- k=1+\frac{4a^4}{5(3+a^2)^2},\qquad
- l=\frac{144a^4}{5(3+a^2)^4},\qquad r_0=\frac{3(1+a^2)}{3+a^2}.
-\]
-On $[0,7/4]\times[1/2,2]\times[1,5/4]$ we claim
-\[
-                 w(V-2kU+k)\ge l(x-a),
-\]
-strictly except at $(a,r_0,1)$. The angle range obtained above
-is covered since $\sqrt3<7/4$. On $z=1$ the ratio
-$V/U^2=1+4x^4/(5(3+x^2)^2)$; at $x=a,r=r_0$ one has $U=1$.
-Differentiating the ratio and multiplying by $w$ there gives
-$l$, so the difference and its two base derivatives vanish.
-
-\medskip\noindent\textit{Finite sign certificate.}
-Multiply the difference by $15D^3$ and call the polynomial $G$:
-\[
-\begin{aligned}
-G={}&rx\big[r^2\{(12z^2-5)D^2+6zND+2N^2\}\\
-    &\hspace{21mm}-10kr(2zD+N)D+15kD^2\big]-15(lx-la)D^3 .
-\end{aligned}
-\]
-Bracket $10^{14}a$ between $48157461880752$ and $48157461880754$:
-the polynomial $7-35x^2+21x^4-x^6$ has opposite signs
-there, decreasing on $(0,1/2)$. By the imaginary part of
-$(1+ix)^7$, this root is $\tan(\pi/7)$, since
-$0<7\arctan x<2\pi$ there. Evaluate $k,l,la$ at both endpoints;
-all three are increasing on this interval.
-
-Use the coefficient test just used for six sides with multidegree $(7,3,2)$,
-dividing each coefficient by the corresponding product of binomials.
-Each is affine in the three parameters $k,l,la$. Take its lower
-bound by minimizing each weighted parameter separately at its two
-endpoints. Use these lower coefficients at the root and bisect
-the first two axes by midpoint averaging of Bernstein coefficients:
-for each row take its first and last entries, replace the row by
-successive adjacent averages, and repeat to one entry. The first
-entries and the reversed last entries give the two child rows by
-binomial expansion. All averaging weights are nonnegative.
-Accept when all lower coefficients are positive.
-The counts accepted at depths one to fourteen are
-\[
- 2,\ 6,\ 6,\ 4,\ 14,\ 6,\ 5,\ 8,\ 14,\ 6,\ 5,\ 9,\ 10,\ 5 .
-\]
-The three remaining boxes have zero-based index pairs
-$(4508,7028)$, $(4508,7029)$ and $(4509,7029)$.
-Take their rectangular hull, which contains $(a,r_0,1)$ by the
-bracket above. Recompute the same coefficient bounds directly
-on the hull for $G_z$, and on its base $z=1$ for the other derivatives:
-\[
- G_z>11,\qquad G_{xx}>8,\qquad G_{rr}>19,\qquad |G_{xr}|<10.
-\]
-Since $8\cdot19>10^2$, integrate the positive definite Hessian
-from the stationary point on the base and then integrate upwards
-in $z$. This covers all remaining closed boxes.
-
-\medskip\noindent\textit{Summation.}
-With $m\le7$ edges, Jensen gives $\sum x\ge m\tan(\pi/m)\ge ma$.
-Sum the support inequality, using the weighted mean of $U$ equal
-to one. The weighted mean of $V$ is at least $k$, yielding the
-result by the cone calculation. Equality forces $m=7$ and the indicated
-triple on each edge; equal radii and equal successive angles give
-regularity after whitening. The regular polygon attains the bound by
-the explicit edge formula. This completes the minimum and the
-upper estimates of Theorem~\ref{p6:polygon}.
+strict inequality elsewhere in this box. At the anchor the Hessian
+of $G$ is a positive multiple of the Hessian of $S_2$, since the
+loss and gradient vanish. This also gives a local quadratic lower
+bound in these coordinates, even though the anchor is on a cube face.
 
 \section{Regular solids and power balls}\label{p6:models}
 In three dimensions a second use of the planar edge distribution
 computes both moments on a regular face. For power balls the
 corresponding parameters are the exponents of a Dirichlet integral.
 
-\begin{pVIthm}
+\begin{pVIthm}\label{p6:powers}
 For uniform volume in dimension three, the ball and the five
 Platonic solids have strictly increasing $S_2$ in the order
 \[
@@ -820,7 +1047,11 @@ writing $S_2=S_2(B_p^d)$ and extending \eqref{p6:def} to these star bodies when 
  S_2&=A-1-4t+\frac{2+8t+8t^2-4t(A-1)}{d}+O_p(d^{-2})
  \end{aligned}
 \]
-as $d\to\infty$ for fixed finite $p$ in the second line.
+as $d\to\infty$ for each fixed finite $p>0$ in the second line.
+For $d>1$ the function of $p$ is strictly decreasing on $(0,2]$
+and strictly increasing on $[2,\infty)$. For $d=1$ it is constantly
+$4/5$. The cube $B_\infty^d=[-1,1]^d$ is a separate endpoint;
+the expansion is not uniform up to that endpoint.
 At $p=2,\infty,1$ the exact values in that order are
 \[
  \frac4{d+4},\qquad\frac45,\qquad
@@ -949,437 +1180,64 @@ For fixed $d$ the exact formula is continuous at $t=0$ by the
 gamma recurrence, so a uniform $O(d^{-2})$ remainder is impossible.
 \end{proof}
 
-\section{Variation at a simplex}\label{p6:face}
-The tetrahedron in the preceding table and the triangle in
-Theorem~\ref{p6:polygon} are instances of the same moment calculation.
-Here the covariance change is of the same order as the fourth
-moment removed by the cut.
 
-\begin{pVIthm}\label{p6:cuts}
-Let $d\ge2$, and let $T$ be a full-dimensional simplex with
-barycentric coordinates $\lambda_i$. Choose a face of dimension
-$0\le k<d$ and write $J$ for its complementary index set,
-$r=|J|=d-k$. Retain
-$T_h=\{\sum_{j\in J}\lambda_j\ge h\}$, $0<h<1$.
-For fixed dimension, as $h\downarrow0$,
-\[
- \begin{aligned}
-  1-|T_h|/|T|&=\binom dk h^r+O_d(h^{r+1}),\\
-  S_2(T)-S_2(T_h)&=c_{d,k}h^r+O_d(h^{r+1}),\\
-  c_{d,k}&=\binom dk
-  \frac{4(d+1)^2(d+2)r(r-1)(dk+6d+8k+36)}
-       {d(d+3)(d+4)(k+2)(k+3)(k+4)} .
- \end{aligned}
-\]
-Each body is centered and whitened separately. For $r=1$ the gap
-vanishes identically. For $r\ge2$, $D(T_h)-1$ has order $h$,
-so the nonzero orders are precisely $2,\ldots,d$, with the
-largest order only at vertices.
+\subsection{Fluctuation and centroid comparisons}
+The following distinctions concern Theorem~\ref{p6:powers} and the
+boundary between fourth moments and single-order inequalities.
+For a probability density $f$ put
+$h_{Z_p(f)}(\theta)^p=\int|\theta\cdot x|^pf(x)\pVId x$;
+$U_K$ denotes uniform probability and
+$\beta=h_{Z_p(U_{B_2^d})}(e_1)$. The separate note on centroid
+bodies is not an input to any result above.
 
-More generally, use any fixed positive weights $a_j$ on $J$,
-retaining $\sum_{j\in J}a_j\lambda_j\ge h$. Both displayed leading
-coefficients are divided by $\prod_{j\in J}a_j$; the orders and
-distance conclusion are unchanged. Error constants may then
-depend on the weights.
-\end{pVIthm}
-\begin{proof}
-\textit{First variation.}
-Write $G(d)=4(d+1)^2/((d+3)(d+4))$. We first compute the
-baseline. Take the vertices $\sqrt{(d+1)(d+2)}(e_i-\bar e)$
-in the zero-sum subspace of $\pVIR^{d+1}$, where $\bar e$ is
-the mean of the coordinate vectors. For uniform barycentric
-coordinates $\lambda$ we have
-$\pVIE\lambda_i\lambda_j=(1+\pVIind_{i=j})/((d+1)(d+2))$,
-so this simplex is isotropic. Its squared radius is
-$s=(d+1)(d+2)\sum_i\lambda_i^2-(d+2)$. The degree-four
-integral below with $k=d$ gives $S_2(T)=G(d)$.
-
-For a fixed isotropic regular simplex let $M=\pVIE|X|^4=d^2+dG(d)$
-and $H_d(s)=s^2-2Ms/d+M$. If a measurable set $E$ of mass $\upsilon \to0$
-is removed and the remainder rewhitened, its loss in $S_2$ is
-\[
- d^{-1}\pVIE\pVIind_E H_d(|X|^2)+O_d(\upsilon^2).
-\]
-In fact let $A=\pVIE\pVIind_E XX^\top$, $v=\pVIE\pVIind_E X$.
-The new mean is $-v/(1-\upsilon)$ and the covariance inverse is
-$(1-\upsilon)(I+A+O_d(\upsilon^2))$ since both deleted moments are $O_d(\upsilon)$
-on this bounded simplex. With $s=|X|^2$, the new fourth moment
-equals
-\[
- (1-\upsilon)\pVIE\pVIind_{E^c}
- [s^2+2sX^\top AX+4s v^\top X]+O_d(\upsilon^2).
-\]
-Extend the two linear terms across the deleted region at the same
-error. Permutation symmetry gives $\pVIE sX=0$ and
-$\pVIE sXX^\top=(M/d)I$: a permutation-invariant matrix on
-the zero-sum subspace is scalar. This proves the formula uniformly
-over the removed sets, for sufficiently small $\upsilon$.
-
-\medskip\noindent\textit{Mass and conditional law.}
-On the regular isotropic representative put $u_j=\lambda_j$ for
-$j\in J$, $t=\sum u_j$. The density of $u$ on its simplex is
-$d!(1-t)^k/k!$ by scaling the other coordinates. Conditional
-on $u$, divide those coordinates by $1-t$ to obtain uniform
-barycentric coordinates on the chosen face, including a point
-mass if $k=0$. For equal unit weights the removed mass is exactly
-\[
- r\binom dk\int_0^h t^{r-1}(1-t)^k\pVId t.
-\]
-For general weights and $h<\min a_j$, substitute $u_j=h v_j/a_j$.
-On $\sum v_j<1$, $v_j\ge0$, the density factor $(1-t)^k$ is
-$1+O_{d,a}(h)$ and the domain has volume $1/r!$.
-This gives the stated mass.
-
-\medskip\noindent\textit{Average influence.}
-Write $p$ for that mass. A cap point is within $O_{d,a}(h)$
-of the face point with the normalized coordinates above.
-The influence polynomial above is Lipschitz on the
-bounded range of squared radii. Its integral on the cap therefore
-equals $p$ times its face average up to $O_{d,a}(ph)$.
-For face coordinates $\mu$ put $Q=\sum\mu_i^2$. By the vertex
-representation above and integration of barycentric monomials,
-\[
- s=|X_{\rm face}|^2=AQ-B,\quad A=(d+1)(d+2),\quad B=d+2,
- \qquad \pVIE Q=\frac2{k+2},
-\]
-\[
- \pVIE Q^2=\frac{24(k+1)+4k(k+1)}{(k+1)(k+2)(k+3)(k+4)} .
-\]
-Indeed a monomial of total degree $n$ has expectation $k!$
-times the product of the exponent factorials divided by $(k+n)!$,
-by successive beta integrals. The two terms count equal and
-distinct indices. With $m=d+4(d+1)^2/((d+3)(d+4))$, the
-average divided by $d$ is
-\[
- \frac{A^2\pVIE Q^2-2A(B+m)\pVIE Q+B^2+(2B+d)m}{d}
- =c_{d,k}/\binom dk .
-\]
-Apply the first variation, since $p^2=O_{d,a}(h^{r+1})$.
- For an edge,
-\[
- c_{d,1}=\frac{(d-2)(d-1)(d+1)^2(d+2)(7d+44)}
-                    {15(d+3)(d+4)},\qquad c_{3,1}=1040/63.
-\]
-If $r=1$, the remainder is a homothety about the sole
-complementary vertex with ratio $1-h/a_j$.
-
-\medskip\noindent\textit{Distance for fixed normals.}
-Assume $r\ge2$. A contraction about a vertex of greatest weight
-$M$ by $1-h/M$ lies in the remainder, giving the upper bound
-$D\le(1-h/M)^{-1}$. A largest inscribed simplex may be chosen
-among vertices by separate convexity of absolute volume.
-The available barycentric columns are $e_j$ for $j\in J$ and
-$(1-h/a_j)e_i+(h/a_j)e_j$ for $i\notin J$, $j\in J$,
-since only crossing edges give new vertices.
-The absolute determinant is the volume ratio to $T$.
-The finitely many patterns with repeated limiting columns have
-determinant tending to zero. The others use all $e_j$ and one
-column for each face label, giving the product of the $k+1$
-factors $1-h/a_j$ selected with repetition. Thus for sufficiently
-small $h$ the maximum is $(1-h/M)^{k+1}$. In particular
-\[
- D^d\ge (1-p)/(1-h/M)^{k+1}\ge1+h/(2M),
-\]
-since $p=O_{d,a}(h^2)$. This proves the order claim.
-The positivity assertion follows from the factors in $c_{d,k}$.
-This classification is for fixed supporting normals, not
-normals varying with depth or arbitrary multiple cuts.
-\end{proof}
-
-\subsection{The obstruction to a smaller power}
-At a vertex the removed mass is exactly $h^d$ for unit weights, and
-Theorem~\ref{p6:cuts} gives
-\[
- S_2(T)-S_2(T_h)=c_d h^d+O_d(h^{d+1}),\qquad
- c_d=\frac{(d-1)(d+1)^2(d+2)(d+6)}{(d+3)(d+4)} .
-\]
-Thus $c_2=48/5$ and $c_3=240/7$. For every $0<\gamma<d$ the
-ratio of this loss to $(D(T_h)-1)^\gamma$ tends to zero.
-No positive lower constant at that power can hold on any
-neighborhood of a simplex, even with dimension fixed. This does
-not supply a lower bound at power $d$ for general perturbations.
-
-To finish Theorem~\ref{p6:polygon}, cut two vertices of a triangle
-at the same small depth $h$. This gives a strict pentagon of relative
-area $1-2h^2$ and loss $O(h^2)$ by the first variation. It lies in
-a one-vertex remainder, so its largest inscribed triangle has relative
-area at most $1-h$. Hence $D^2\ge(1-2h^2)/(1-h)$, proving sharpness
-of the exponent. No optimality of $1/160$ is needed.
-
-\section{Barycentric moment bounds and quadratic transport}\label{p6:density}
-Let $X$ have a centered probability density $f$, continuous and
-positive in the interior of its convex support and zero elsewhere.
-The origin is interior by separation. Put $c=f(0)$ and
-$\kappa_d=|B_2^d|$. For $p>1$ with finite $p$th moment, set
-\[
- J_p(f)=(c\kappa_d)^{p/d}\frac{d+p}{d}\pVIE|X|^p .
-\]
-For isotropic $X$ with finite fourth moment, extend \eqref{p6:def}
-by setting $S_2(f)=\pVIvar(|X|^2)/d$. Substituting
-$\pVIE|X|^2=d$ and $\pVIE|X|^4=d(d+S_2(f))$ gives
-\begin{equation}\label{p6:bridge}
- \frac{J_4(f)}{J_2(f)^2}-1
- =\frac{(d+4)S_2(f)-4}{(d+2)^2}.
-\end{equation}
-For uniform volume on an isotropic convex body $K$, the cone
-identity \eqref{p6:cone} gives the sign: the left side of
-\eqref{p6:bridge} equals $\pVIvar(|Y|^2)/(d+2)^2\ge0$.
-
-Theorem~\ref{p6:closed} treats one order at a time. In the Euclidean
-case the left side of \eqref{p6:gauge} is $J_p(f)^{d/p}$. Even where
-both orders are admissible, the individual bounds $J_2\ge1$ and
-$J_4\ge1$ alone neither determine the sign of $J_4/J_2^2-1$ nor
-give an upper bound on $S_2(K)$. Sharpness of the concavity
-threshold follows from the small tilt in
-Proposition~\ref{p6:obstacle} for $1<p\le2$ and the cusp family
-in the proof of Theorem~\ref{p6:closed} for $p>2$.
-
-\subsection{Even tests and centroid bodies}
-For $p>1$ put $N=d+p$, and let $U_A$ denote uniform probability
-on $A$. Define $\beta=(\pVIE_{U_{B_2^d}}|X_1|^p)^{1/p}$
-and the centroid body by the support function
-$h_{Z_p(f)}(\theta)=(\pVIE|\theta\cdot X|^p)^{1/p}$.
-In particular $Z_p(U_{B_2^d})=\beta B_2^d$ and
-$|Z_2(f)|=\kappa_d\sqrt{\det\pVIcov X}$. With $\sigma$ uniform
-probability on the sphere, the identity
-\[
- \int h_{Z_4(f)}^4\pVId\sigma=
- \frac{3}{d(d+2)}\pVIE|X|^4
-\]
-follows by rotation and the fourth coordinate moment on the sphere.
-In dimension two this is exactly the average in Lemma~\ref{p6:tent}.
-
-We say that $f$ is $\alpha$-concave if $f^\alpha$ is concave for
-$\alpha>0$, convex for $\alpha<0$, or $\log f$ is concave for
-$\alpha=0$, on the open support. This is a parameter of the
-density. We do not require symmetry of $f$. Consider
-\begin{equation}\label{p6:body}
- c|Z_p(f)|\ge\beta^d,\qquad
- \frac{c}{|Z_p(f)^\circ|}\ge\frac{\beta^d}{\kappa_d^2},
-\end{equation}
-where the polar is at zero. For an even, measurable, nonnegative
-positively homogeneous function $\rho$ of degree one, set
-$K=\{\rho\le1\}$, $0<|K|<\infty$. The corresponding test is
-\begin{equation}\label{p6:gauge}
- c|K|\left(\frac Nd\pVIE\rho(X)^p\right)^{d/p}\ge1 .
-\end{equation}
-
-\begin{pVIthm}\label{p6:closed}
-For $p>1$ both bounds \eqref{p6:body} and the bound
-\eqref{p6:gauge} for even gauges hold throughout the
-$\alpha$-concave class precisely for $\alpha\ge\alpha_*$, where
-\[
- \alpha_*=-1/b_*,\qquad b_*=\max(d+2,d+p)/p.
-\]
-The larger numerator is $d+2$ for $1<p<2$, and $d+p$ for $p>2$.
-Only the test is symmetrized; $f$ need not be even. Assume a finite $p$th moment for the centroid bounds, and finite gauge moment for the gauge test. Below the threshold even the Euclidean gauge can fail. For both volume bounds the equality laws are uniform centered ellipsoids, except that at $p=2,\ \alpha=-2/(d+2)$ they are precisely the normalized densities
-\[
- \Lambda(x)^{-(d+2)/2}\pVIind_{\{x^\top A x<\Lambda(x)\}},\qquad A\succ0,\quad \Lambda(x)=1+v\cdot x .
-\]
-\end{pVIthm}
-\begin{pVIlem}[Paired weights]\label{p6:pair}
-Let $\lambda_*=\lambda_*(a)$ solve $(\lambda_*-1)\lambda_*^{-1/p}=a$ in $(0,\infty)$, and put
-$w(a)=p \lambda_*^{1+N/p-b_*}/(1+(p-1)\lambda_*)$.
-Then $w(a)+w(-a)\le2$, strictly unless $a=0$ or $p=2$.
-\end{pVIlem}
-\begin{proof}
-The defining function increases from $-\infty$ to $\infty$. Write $h=p-1$, $A=\lambda_*(a)$ and $B=\lambda_*(-a)$ for $a>0$.
-With $r=(A/B)^{1/p}=e^{2u}>1$ we have $B=(1+r)/(r^p+r)$ and $A=r^p B$. For $h\ge1$, clearing positive denominators reduces the result to
-$h(r^h-1)/(r^h+1)\ge(r-1)/(r+1)$, with equality precisely at $h=1$.
-
-For $0<h<1$, $AB=(\cosh u/\cosh(hu))^2>1$. With $k=1-h$,
-\[
- w'(a)=ph \lambda_*^{(2h+1)/p}\frac{2-k\lambda_*}{(1+h\lambda_*)^3}.
-\]
-If $kA\ge2$ then $w'(a)<w'(-a)$. Otherwise put
-$G(l)=\log w'((e^l-1)e^{-l/p})$ where $ke^l<2$. Its derivative
-\[
- G'(l)=(2h+1)/p-\frac{ke^l}{2-ke^l}-3\frac{he^l}{1+he^l}
-\]
-is strictly decreasing with $G'(0)=0$. Also $G'(l)+G'(-l)<0$ for $0<l\le\log A$: the first fraction is strictly convex in $l$ and the sum of the second fraction at $\pm l$ exceeds $2h/(1+h)$ by
-$2h(1-h)(\cosh l-1)/[(1+h)(1+2h\cosh l+h^2)]$.
-Integration gives $G(\log A)\le G(-\log B)<G(\log B)$. Thus the paired sum decreases on $a>0$ from two.
-\end{proof}
-
-\begin{proof}[Proof of Theorem~\ref{p6:closed}]
-By nesting of the power means it suffices to use the endpoint
-parameter. Support $(f/c)^{-1/b_*}$ from below by $\Lambda(x)=1+v\cdot x$ at zero. For an even gauge choose
-$t=(N\pVIE\rho^p/d)^{1/p}$ and $W=\Lambda-(\rho/t)^p$. On $\Lambda>0$ use
-$y=x/\Lambda^{1/p}$, a bijection onto $\pVIR^d$ since $\Lambda(x)=\lambda_*(v\cdot y)$ in the notation of Lemma~\ref{p6:pair}. The range at $p=1$ would stop at $v\cdot y=1$ for $v\ne0$.
-The determinant is $\Lambda^{-d/p}(1+(p-1)\Lambda)/(p\Lambda)$. Hence
-\[
- \frac pN=\pVIE W(X)\le\int W_+f
- \le c\int (1-(\rho(y)/t)^p)_+w(v\cdot y)\pVId y
- \le c\,t^d|K|\,p/N .
-\]
-The last step pairs $y$ with $-y$ and uses
-$|\{\rho\le u\}|=u^d|K|$. The positive part in the preceding step
-restricts integration to $\Lambda>0$, where $f\le c\Lambda^{-b_*}$.
-Equality requires saturation $f=c \Lambda^{-b_*}\pVIind_{\{W>0\}}$ almost everywhere and $v=0$ if $p\ne2$; the zero level is null by radial integration. At $p=2$ the weighted first moment after substitution has factor $2\sqrt \Lambda/(1+\Lambda)$, even since $\lambda_*(-a)=1/\lambda_*(a)$. Thus for any ellipsoidal cut the mean vanishes. The cut is bounded and separated from $\Lambda=0$ by completing the square and compactness. For the mass the paired weight is obtained by dividing $w$ by $\Lambda$, still of average one. Hence the cut normalizes with $ct^d|K|=1$ and integration of $W$ forces the stated moment. As $\beta=(d+2)^{-1/2}$ at this order,
-the determinant bound is then attained: integrating $xx^\top$
-after substitution gives the uniform ellipsoid second moment,
-since the mass factor times $\Lambda$ is $w$.
-Stronger concavity excludes any nonconstant saturated power.
-
-For the body step set $M(\theta)=(N/c)\int_0^\infty
-r^{N-1}f(r\theta)\pVId r$ and give $A_e$ radius
-$((M(\theta)+M(-\theta))/2)^{1/N}$.
-The even radial moment is positive and integrable on the sphere,
-so the radius may be made finite everywhere by modification on a
-null set. Write $\rho_{A_e}$ for the reciprocal radius extended
-homogeneously. Polar integration gives $\pVIE\rho_{A_e}^p=cd|A_e|/N$, so the
-gauge test yields $c|A_e|\ge1$. Moreover
-$Z_p(f)=(c|A_e|)^{1/p}Z_p(U_{A_e})$.
-By Lutwak--Yang--Zhang \cite[Thm.~1]{p6:LYZ}, for $p\ge1$ the
-normalized $L_p$ centroid body of a star body about zero has
-volume at least that of the star body, with equality only for
-origin-centered ellipsoids. In our normalization this gives
-$c|Z_p(f)|\ge\beta^d(c|A_e|)^{1+d/p}$.
-The measurable-radius case follows by approximating the even
-moment in $L^1$ by positive continuous functions, since the support
-functions converge uniformly and $d/N<1$. In dimension one $A_e$ is itself a centered interval.
-
-By the Blaschke--Santal\'o inequality \cite{p6:BS},
-$|C|\,|C^\circ|\le |B_2^d|^2$ for every origin-symmetric convex
-body $C$. Applying it to $Z_p(f)$ gives the polar bound. Equality first
-forces equality in the gauge step, hence a uniform symmetric convex
-body for $p\ne2$ (its support agrees almost everywhere with the
-symmetric cut; use the closure of the open convex support), and then an ellipsoid by the centroid theorem.
-For $p=2$ put $\Sigma=\pVIcov X$ and use the covariance ellipsoid directly as the test gauge: for
-$\rho=|\Sigma^{-1/2}\cdot|$, the moment is $d$ and
-$|K|=\kappa_d\sqrt{\det\Sigma}$. Thus equality in the volume
-comparison forces equality in that gauge test.
-For sharpness at $p\le2$ use Proposition~\ref{p6:obstacle}. For $p>2$ take $1<b<N/p$, $a=(b-1)/(N-1)$ and $\epsilon=pa<1$. On the convex body
-\[
- \eta<t<1,\qquad |y|_\infty<t^a,\quad y\in\pVIR^{d-1},
-\]
-use density proportional to $t^{-b}$, then center it. The marginal of $t$ is proportional to $t^{-1-\epsilon}$, so its mean is of order $\eta^\epsilon$ and $c$ of order $\eta^{-\epsilon(b-1)}$. The centered $p$th Euclidean moment is $O_{d,p,b}(\eta^\epsilon\log(1/\eta))$, including $d=1$ (omit the fiber). Thus $Z_p$ lies in the ball of radius the $p$th root of this estimate. All three normalized ratios are
-$O(\eta^{\epsilon(1+d/p-b)}\log^{d/p}(1/\eta))\to0$.
-Nesting of power means covers $0<b\le1$ by using a larger $b$
-below $N/p$.
-\end{proof}
-
-\begin{pVIprop}[The small tilt obstruction]\label{p6:obstacle}
-For $0<b<(d+2)/p$ both volume inequalities and the Euclidean
-gauge inequality can fail for a density of power $-1/b$.
-\end{pVIprop}
-\begin{proof}[Proof of Proposition~\ref{p6:obstacle}]
-Put $b=-1/\alpha>0$. Tilt the unit ball by $(1+t x_1)^{-b}$ for $|t|<1$, then subtract the mean $\mu e_1$. These are $\alpha$-concave. With $Z_t$ the average weight under the uniform ball,
-\begin{align*}
- Z_t&=1+b(b+1)t^2/(2(d+2))+O(t^4),\qquad
- \mu=-bt/(d+2)+O(t^3),\\
- \kappa_d c&=1+b(b-1)t^2/(2(d+2))+O(t^4).
-\end{align*}
-On the ray with $u=\theta_1$ the centered radius is $R=\sqrt{1-\mu^2(1-u^2)}-\mu u$.
-The normalized radial moment factor is
-\[
- F_t(u)=\frac N{Z_t}\int_0^R r^{N-1}(1+t(\mu+ru))^{-b}\pVId r .
-\]
-The expansion is uniform in direction, for fixed $p>1$, by rescaling the integral to $[0,1]$. Up to $O(t^3)$ the numerator before division by $Z_t$ is
-\[
- R^N(1-bt\mu)-bt u\,\frac{N R^{N+1}}{N+1}
- +\frac{b(b+1)}2t^2u^2\frac N{N+2}.
-\]
-The linear term is odd; the spherical average of $F_t$ is $1+r_2t^2+O(t^3)$, where, using $\pVIE_\theta u^2=1/d$,
-\[
- r_2=\frac{b(b+1)}2\left(\frac N{d(N+2)}-\frac1{d+2}\right)
- -\frac{p b^2}{d(d+2)}+\frac{p b^2 N}{2d(d+2)^2}.
-\]
-This average equals $N\pVIE|X|^p/d$. Also $h_{Z_p}(\xi)^p/\beta^p$ is the average of $F_t$ with probability weight proportional to $|\xi\cdot\theta|^p$. Its linear term vanishes pointwise in $\xi$; its second coefficient averages to $r_2$ by rotation invariance. Therefore $h_{Z_p}/\beta=1+t^2g+O(t^3)$ with continuous $g$ of mean $r_2/p$.
-The radial function divided by $\beta$ has the same expansion to $o(t^2)$: minimize $h(\xi)/(\beta\,\xi\cdot\theta)$ over positive denominators. All minimizers tend uniformly to $\theta$, so the upper test $\xi=\theta$ and lower bound $h(\xi)/\beta$ agree to this order. For the polar use the reciprocal support function directly.
-
-Consequently the three left sides of \eqref{p6:body} and \eqref{p6:gauge}, divided by their ball values, all equal
-\[
- 1+\left(\frac{b(b-1)}{2(d+2)}+\frac d p r_2\right)t^2+o(t^2)
- =1+\frac{b(d+p)(bp-d-2)}{2(d+2)^2(d+p+2)}t^2+o(t^2).
-\]
-The coefficient is negative under the stated hypothesis.
-\end{proof}
-
-\subsection{A coupled chord identity}
-Let $P$ have isotropic log-concave density $f$. Put $B=\sqrt{d+2}B_2^d$,
-$U=U_B$, and
-\[
- \delta=|B|f(0)-1=J_2(f)^{d/2}-1\ge0 .
-\]
-The sign and the equality case $P=U$ follow from
-Theorem~\ref{p6:closed} at $p=2$. Only this order enters the
-stability question below. Write $W_2^2$ for the infimum of the
-expected squared displacement over couplings. By monotone quantile
-coupling \cite[Chap.~2]{p6:OT}, on the line this cost for laws with
-finite second moments is the integral of the squared difference of
-their quantiles.
-
-For a density $h$ with finite first moment write
-$\Phi_h(u)=\int |u-v|h(v)\pVId v$ and $G_h=\int\Phi_h h$.
-
-\begin{pVIprop}\label{p6:chord}
-Let $d=1$ and let $P$ have an isotropic density $f$ (centered with
-unit variance). Let $U$ be uniform on $[-\sqrt3,\sqrt3]$. Let $g$
-be any centered probability density supported on a finite interval
-$[a,b]$ with $g\ge f$ there. Write
-$s^2=\int u^2g(u)\pVId u$,
-and $C$ for interpolation by the affine chord through $a,b$.
-On the interior and on each exterior half-line
-put
-\[
- N_i=\int_i (1-C)(\Phi_f+\Phi_g)(f-g),\qquad
- D_i=\int_i (1-C)(u^2)(f-g),
-\]
-where $1-C$ acts on the test function, before multiplication by $f-g$.
-Then $N_i,D_i\ge0$, $\sum D_i=1-s^2$, and
-$W_2^2(P,U)=2-\sqrt3(G_g+\sum N_i)$.
-\end{pVIprop}
-\begin{proof}
-Both tests are convex; their chord residuals are nonpositive
-inside and nonnegative outside, matching $f-g$. Subtraction of
-any affine function integrates to zero. Expanding the remaining
-double integral cancels the two mixed terms, so $\sum N_i=G_f-G_g$.
-For the quantile $Q$ of $P$, integration over ranks $v<u$ gives
-$G_f=2\int_0^1(2u-1)Q(u)\pVId u$. The uniform quantile is
-$\sqrt3(2u-1)$; expanding the squared distance proves the formula.
-\end{proof}
-
-For log-concave $f$, a supporting line to $\log f$ at zero gives
-$f(u)\le c e^{\lambda u}$, with $\lambda\ge0$ after reflection.
-One can restrict this exponential to an interval to obtain a centered probability density $g$ whenever $\lambda<ce$. For $\lambda=0$
-use the centered interval of length $1/c$. Otherwise, for each
-$a<0$, choose $b\in(0,1/\lambda)$ to make the first moment zero.
-Indeed $\int_{-\infty}^{1/\lambda}u e^{\lambda u}\pVId u=0$,
-and the positive moment increases strictly with $b$. As $a$ falls
-from zero to $-\infty$, the resulting mass increases continuously
-from zero to $ce/\lambda$. Also
-$1=\pVIE(1-\lambda X)\le c\int(1-\lambda u)_+e^{\lambda u}\pVId u
-=ce/\lambda$ for $\lambda>0$. At equality the envelope truncated
-on the half-line is already the density; a finite interval is not
-being assumed in that case.
-
-\subsection{Open problem: quadratic transport stability}
-For each $d\ge1$, is there a finite constant $C_d$ such that
-\[
- W_2^2(P,U)\le C_d\delta
-\]
-for every isotropic log-concave law $P$ on $\pVIR^d$? If so, what
-is the sharp value of $C_d$? On the line, whenever a dominating
-density $g$ as in Proposition~\ref{p6:chord} exists, the desired
-estimate is equivalent to
-$G_g+\sum_i N_i\ge(2-C_1\delta)/\sqrt3$.
-The signs of the chord residuals alone do not give this bound.
-
-\appendix
-\section{Reconstruction of the certificates}
-The companion \texttt{verify\_paper6.py} takes no data files of
-precomputed coefficients, partitions or optimizer output. Its SHA-256
-is
-\begin{center}\small\ttfamily
-18f0410b0560e6986afb091a4482de06\allowbreak
-b7ad5742da45cee130ccba7e26fe9b88
+\begin{center}\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.22\linewidth}
+ >{\raggedright\arraybackslash}p{.36\linewidth}
+ >{\raggedright\arraybackslash}p{.37\linewidth}@{}}
+\toprule
+Result & Quantity and normalization & Distinction here\\
+\midrule
+Kabluchko--Prochno--Th\"ale \cite[Thm.~1.1(a)]{p6:KPT}
+& For $Z\sim U_{B_p^d}$, $1\le p<\infty$, $p\ne2$, the Gaussian limit of
+$\sqrt d(d^{1/p-1/2}|Z|/\sqrt{M_p(2)}-1)$ has variance $(A-1)/4-1/p$.
+& Four times this parameter is our leading term. The gamma identity
+gives actual variance convergence, the $1/d$ term, strict branches
+and the extension below one. A weak limit alone would not suffice.\\
+\addlinespace
+Lutwak--Yang--Zhang \cite[Thm.~1]{p6:LYZ}
+& $|Z_p(U_K)/\beta|\ge |K|$ for star bodies, $1\le p<\infty$;
+equality for centered ellipsoids only.
+& This is the geometric input to the separate note. A single-order comparison does not control a moment ratio.\\
+\addlinespace
+Ball bodies via Dafnis--Tsolomitis \cite[\S2.2]{p6:DT}
+& Radial power $\rho_{K_q(f)}^q=(q/f(0))\int_0^\infty
+t^{q-1} f(t\theta)\pVId t$ for log-concave $f$.
+& The note averages opposite powers at $q=d+p$; it does not
+claim a new radial construction.\\
+\addlinespace
+Haddad--Jim\'enez--Silva \cite[Def.~2.4, Thm.~2.5]{p6:HJS}
+& For compactly supported probability densities, $|Z_p(f)|^{p/d}$
+bounded below in terms of $\|f\|_\lambda^{-\lambda p/((\lambda-1)d)}$,
+$\lambda>d/(d+p)$, $\lambda\ne1$.
+& The note uses $f(0)|Z_p(f)|$ at the mean, with a sharp density
+concavity threshold and asymmetric order-two equality, not a first
+functional centroid inequality.\\
+\bottomrule
+\end{tabular}
 \end{center}
-The script is included in the arXiv ancillary directory (\texttt{anc/verify\_paper6.py})
-and archived publicly at
-\href{https://github.com/yoyo-wu98/mathematical-monographs/tree/main/papers/06_affine_thin_shell_variance}{\texttt{github.com/yoyo-wu98/mathematical-monographs}}.
+Here $M_p(2)=p^{2/p}\Gamma(3/p)/\Gamma(1/p)$ in the first row.
+The other rows concern only comparisons with the separate note.
 
-The finite checks have three parts.
+\section{Reproducing the finite calculations}
+The R5 file \texttt{certificate\_manifest.json} records the digests of
+the article source and verifier. Run
+\texttt{python -B verify\_paper6.py} with assertions enabled for
+certificate replay. It checks the statements against fixed data,
+rejects deliberately corrupted statements in memory and
+validates the two file digests. The optional \texttt{--build}
+adds a new PDF and log inspection; no typesetter is needed for
+the mathematics.
+
 \begin{enumerate}
 \item The moment-word calculation forms the tensor by shuffling
 coordinate subsets, then removes determinant products in increasing
@@ -1388,68 +1246,59 @@ absolute sum in each shuffle, checked before multiplication.
 All matching eliminations use arbitrary-precision integers.
 The repeated-slot normalization is also tested against direct
 edge integration with three and four generators.
-\item The pentagon calculation reconstructs the raw moments in an
-integer polynomial ring and uses exact divisions. The tensor
-subdivisions use integer lower bounds with the stated cumulative
-rounding allowance. All $28561$ eroded matrices are tested by
-integer pivots. For six and seven sides the control arrays use
-\texttt{fractions.Fraction}, including rational enclosures of the
-algebraic parameters. The respective numbers of sign and curvature
-leaves are $(150,1)$, $(53,2)$ and $(100,3)$. The subdivision trees
-are traversed from their roots; dyadic volumes, terminal indices and
-curvature inequalities are checked afresh.
-\item Both Steiner comparisons use exact fractions and a separate
-outward interval evaluation of all strip moments with
-\texttt{mpmath.iv} at 110 decimal digits. The script also checks
-the angular enclosure, the solid and power formulas, the symbolic
-face coefficient and the chord cancellations, including a direct
-transport calculation for a nonuniform tent. Direct rewhitening
-of beta slices in dimensions one through ten is an additional
-finite check. The dimension asymptotics, equality arguments and
-limiting passages rely on the proofs in the text.
+
+\item The two Steiner examples are evaluated as fractions and by
+outward interval arithmetic at 110 decimal digits. The uniform edge
+test reconstructs the segment moments, verifies the discriminant
+and both divisions, and tests every control on the full box for each
+remainder. No sampling in $n$ or algebraic root bracketing is used.
+\item The upper loss uses integer polynomial arithmetic. For the
+independent lower check all $150$ sign leaves and one curvature cell
+are regenerated. Its $28561$ eroded matrices are control matrices,
+not sampled Hessians.
+\item The simplex coefficient is checked symbolically; slice tests
+at a single depth and low-dimensional determinant enumerations are
+regressions only. The analytic arguments supply the quantifiers
+and equality cases.
 \end{enumerate}
+
+\noindent\textit{Acknowledgment.}
+An independent review of an earlier version supplied the
+unpenalized cubic certificate in Lemma~\ref{p6:support} and suggested
+the planar rigidity argument. The quantitative remainder and its
+geometric consequence are developed here.
+% === END_BODY ===
 \begin{thebibliography}{99}\raggedright
-\bibitem{p6:BM} S.~G. Bobkov and M. Madiman,
-The entropy per coordinate of a random vector is highly constrained
-under convexity conditions, IEEE Trans. Inform. Theory \textbf{57}
-(2011), 4940--4954.
-\bibitem{p6:Ch} Y. Chen, An almost constant lower bound of the
-isoperimetric coefficient in the KLS conjecture, Geom. Funct. Anal.
-\textbf{31} (2021), 34--61.
+% === BEGIN_BIB ===
+\bibitem{p6:AB} D. Alonso-Guti\'errez and J. Bastero,
+The variance conjecture on hyperplane projections of the $\ell_p^n$ balls,
+\href{https://arxiv.org/abs/1610.04023}{arXiv:1610.04023}.
 \bibitem{p6:CK} Y. Chen and B. Klartag,
 Digesting the proof of the sharp thin-shell inequality,
 preprint, \href{https://arxiv.org/abs/2607.23307}{arXiv:2607.23307} (2026).
-\bibitem{p6:GM} O. Gu\'edon and E. Milman,
-Interpolating thin-shell and sharp large-deviation estimates for
-isotropic log-concave measures, Geom. Funct. Anal. \textbf{21}
-(2011), 1043--1068.
-\bibitem{p6:Kl} B. Klartag, A central limit theorem for convex sets,
-Invent. Math. \textbf{168} (2007), 91--131.
-\bibitem{p6:KL} B. Klartag and J. Lehec,
-Bourgain's slicing problem and KLS isoperimetry up to polylog,
-Geom. Funct. Anal. \textbf{32} (2022), 1134--1159.
-\bibitem{p6:Slice} B. Klartag and J. Lehec,
-Affirmative resolution of Bourgain's slicing problem using Guan's bound,
-Geom. Funct. Anal. \textbf{35} (2025), 1147--1168;
-\href{https://arxiv.org/abs/2412.15044}{arXiv:2412.15044} (2024).
+\bibitem{p6:DT} N. Dafnis and A. Tsolomitis,
+\href{https://myria.math.aegean.gr/~atsol/newpage/publications/files/contoured_log-concave.pdf}{Remarks on the relation of log-concave and contoured distributions in $\pVIR^n$}.
+\bibitem{p6:Gr} P.~M. Gruber,
+\href{https://www.dmg.tuwien.ac.at/gruber/gruber_arbeiten/short1.pdf}{A short analytic proof of Fejes T\'oth's theorem on sums of moments}.
+\bibitem{p6:HJS} J.~E. Haddad, C.~H. Jim\'enez and L.~A. Silva,
+$L_p$ functional Busemann--Petty centroid inequality,
+\href{https://arxiv.org/abs/1906.09599}{arXiv:1906.09599}.
+\bibitem{p6:KPT} Z. Kabluchko, J. Prochno and C. Th\"ale,
+High-dimensional limit theorems for random vectors in $\ell_p^n$-balls,
+\href{https://arxiv.org/abs/1709.09470}{arXiv:1709.09470}.
+\bibitem{p6:KP} C. Kipp, Small perturbations of polytopes,
+\href{https://arxiv.org/abs/2303.18033}{arXiv:2303.18033}.
+\bibitem{p6:KI} C. Kipp, Isotropic constants and regular polytopes,
+\href{https://arxiv.org/abs/2407.01353}{arXiv:2407.01353}.
 \bibitem{p6:Parallel} B. Klartag and J. Lehec,
 Thin-shell bounds via parallel coupling,
 \href{https://arxiv.org/abs/2507.15495}{arXiv:2507.15495} (2025).
 \bibitem{p6:LYZ} E. Lutwak, D. Yang and G. Zhang,
 $L_p$ affine isoperimetric inequalities, J. Differential Geom.
 \textbf{56} (2000), 111--132.
-\bibitem{p6:MP} V.~D. Milman and A. Pajor,
-Isotropic position and inertia ellipsoids and zonoids of the unit
-ball of a normed $n$-dimensional space, in \emph{Geometric Aspects of
-Functional Analysis}, Lecture Notes in Math. \textbf{1376}, Springer,
-1989, 64--104.
-\bibitem{p6:Pa} G. Paouris, Concentration of mass on convex bodies,
-Geom. Funct. Anal. \textbf{16} (2006), 1021--1049.
-\bibitem{p6:BS} L.~A. Santal\'o,
-Un invariante af\'in para los cuerpos convexos del espacio de $n$
-dimensiones, Portugal. Math. \textbf{8} (1949), 155--161.
-\bibitem{p6:OT} F. Santambrogio, \emph{Optimal Transport for Applied
-Mathematicians}, Progress in Nonlinear Differential Equations and
-Their Applications \textbf{87}, Birkh\"auser, 2015.
+\bibitem{p6:MR} M. Meyer and S. Reisner,
+Shadow systems and volume of polar convex bodies,
+\href{https://arxiv.org/abs/math/0606305}{arXiv:math/0606305}.
+% === END_BIB ===
 \end{thebibliography}
 \end{document}

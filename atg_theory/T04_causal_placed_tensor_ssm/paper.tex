@@ -1,0 +1,1625 @@
+\ifx\XeTeXversion\undefined\pdfoutput=1\fi
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1.16in,top=1.04in,bottom=1.09in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array,tikz}
+\definecolor{ink}{RGB}{22,62,102}
+\definecolor{rust}{RGB}{161,65,17}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlength{\emergencystretch}{1.6em}
+\setlength{\parskip}{2pt}
+\setlength{\parindent}{1.3em}
+\raggedbottom
+\allowdisplaybreaks[2]
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{example}{Example}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\F}{\mathbb F}
+\newcommand{\cI}{\mathcal I}
+\newcommand{\cT}{\mathcal T}
+\newcommand{\cC}{\mathcal C}
+\newcommand{\cU}{\mathcal U}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\rk}{\operatorname{rank}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\Span}{\operatorname{span}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\tr}{\mathsf T}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\given}{\,\vert\,}
+\newcommand{\ind}{\mathbf 1}
+\title{\LARGE\bfseries Joint Rank Expansion of Kronecker Powers\\[3pt]
+under a Shared Coordinate Cache}
+\author{Shuang (Yoyo) Wu\\Bank of China}
+\date{}
+\begin{document}
+\maketitle
+\vspace{-2em}
+\begin{abstract}
+How many columns can several matrices keep at once under separate
+rank budgets? For Kronecker powers of matrices without zero columns
+over any field, we characterize the joint exponent region by the
+monotone closure of the convex hull of entropy vectors of
+the represented column matroids. Conditioning on prefixes gives a
+converse for arbitrary sets. A greedy basis bounds the ranks of the
+same type class for every matrix. This distinction from optimizing
+the matrices separately persists even when no two columns are parallel.
+
+In a linear memory model the retained columns are precisely the
+tokens left outside a shared raw cache. An exponentially small cache
+fraction leads to simultaneous marginal optima with explicit plateaus.
+At a fixed positive uncached fraction the second-order region depends
+on the joint Gaussian law of aligned column scores, even for singular
+covariance. We distinguish this single-cut experiment from two changes
+of model: persistent timestamps under interpolation loss and selected
+Jordan columns under spectral loss.
+\end{abstract}
+
+\section{Introduction}
+
+A stream writes four pairs of scalars, one coordinate per reader.
+The first reader requests its first two values as a sum and the
+other two individually. The second reader reverses the roles of
+the two pairs of positions. One cache slot saves a whole token. If two
+slots are available, the first reader would cache the last pair and the
+second would cache the first. Each reader alone then needs one additional
+scalar. No common choice works for both. Does this conflict disappear
+under block coding?
+
+In the tensor-power experiment, each of the $4^n$ words carries an
+independent scalar for each reader. The readers have separate recurrent
+sketches but share slot addresses. Write $U_n$ for the uncached
+words. We choose both the set and its size sequence, subject only to
+$\liminf_n n^{-1}\log|U_n|\ge L$. All logarithms are base two.
+At $L=1$ the minimum achievable exponent of the larger sketch
+is $1/2$, although either reader alone has exponent zero. For
+general $L$ the optimum is
+\[
+                  \max\{L/2,L-1/2\},\qquad 0\le L\le 2.
+\]
+At $L=2$ this gives $3/2$: we may retain $2^{2n+o(n)}$ words
+without retaining them all. Prescribing exactly $4^n$ survivors
+would force both ranks to be $3^n$ and the exponent to be $\log 3$.
+Theorem~\ref{thm:power} explains the distinction for any fixed
+family of matrices without zero columns.
+
+At $L=1$ the cache thus holds nearly all $4^n$ tokens. This
+is a separation in the remaining sketches, not a memory lower bound
+for a stream of length $n$. Nor is the conflict confined to repeated
+labels. On two triples of pairwise independent columns the exact
+common exponent at $L=\log 3$ is $(1+\log 3)/2$, versus $1$
+separately (Proposition~\ref{prop:swapped}). Permuting one matrix's
+columns removes the gap without changing any marginal rank curve.
+
+\paragraph{The same finite optimization.}
+Let $A_1,\ldots,A_s$ share a column alphabet $[N]=\{1,\ldots,N\}$.
+Write $r_a(U)$ for the rank of columns $U$ of $A_a^{\otimes n}$. Invert
+the budget question:
+\[
+ E_n(k_1,\ldots,k_s)=\max\{|U|:U\subseteq[N]^n,\ r_a(U)\le k_a
+                                    \text{ for every }a\}.
+\]
+For the three factor matrices of a bilinear algorithm over the
+complex numbers this is exactly its powered expansion function:
+a selection matrix $P$ picks the \emph{same} columns in each factor,
+and conversely every $U$ gives such a $P$. See the matching
+subalgorithms of Solomonik, Demmel and Hoefler \cite{sdh} and
+Ju, Zhang and Solomonik \cite[Defs.~4, 7 and Sec.~2.4]{jzs}.
+The latter already explain why inverting separate minimum-rank
+bounds can be loose. We take the powers of the given factors; we
+do not minimize tensor rank over decompositions or derive an
+execution-graph communication bound.
+
+Theorem~\ref{thm:power}(1) determines the closed asymptotic tradeoff
+for $E_n$ with subexponential slack in budgets and size. Parts 2
+and 3 distinguish two questions invisible in its size exponent:
+how close the size can be to $N^n$ under a bound on the number
+deleted, and the rank cost at a prescribed limiting fraction.
+
+\paragraph{Why a joint law?}
+For the converse we expose a uniform random survivor, one
+letter at a time. Every reader then faces the same distribution
+of conditional letter laws, even though it assigns them different
+rank costs. For achievability we select the same type classes for
+all readers. Section~\ref{sec:power} proves the resulting frontier;
+Section~\ref{sec:alignment} identifies what is lost by sorting each
+reader's costs separately. Sections~\ref{sec:placed} and~\ref{sec:finite}
+derive the memory interpretation and its limits at successive cuts.
+Appendices~\ref{sec:dyadic} and~\ref{sec:jordan} study independent
+changes of model. Neither result follows from the rank region.
+
+\section{The common-mask power frontier}\label{sec:power}
+
+Fix a field $\F$ and $s\ge1$
+readers indexed by $a=1,\ldots,s$ with matrices $A_a$ indexed by the same column alphabet
+$[N]$, $N\ge2$. Assume no zero columns. For a power $n$ the $N^n$
+tokens are labeled by words $w\in[N]^n$. A token contains one
+independent payload per reader. Reader $a$ must answer the rows
+of $A_a^{\otimes n}$ on its payloads. A slot contains a whole token.
+A common mask leaves a nonempty set $U$ outside the cache. Thus
+\begin{equation}\label{eq:cost}
+ m=N^n-|U|,\qquad r_a(U)=\rk A_a^{\otimes n}[:,U].
+\end{equation}
+Indeed, setting the cached payloads to zero forces each linear
+sketch to carry the image of its remaining columns; storing image
+coordinates suffices. Proposition~\ref{prop:finite} treats this
+reduction with arbitrary write histories. Each reader is charged
+its own sketch; if all independent answers
+must be available, the total linear dimension is $\sum_a r_a(U)$
+by block diagonality, even allowing mixing. Sharing one scalar
+across readers instead and requiring all answers from one state
+would give a vertical stack, not this sum. For fixed $s$ the maximum
+and sum have the same exponent. A row can be indexed by a tuple of
+late controls, so a three-leg coefficient $B_{q,j,i}$ is included by
+grouping $(q,j)$ as the row label.
+
+Equation~\eqref{eq:cost} is an exponential-size block problem,
+not $n$ ordinary streams using $O(n)$ inputs. Cartesian masks
+multiply both the uncached count and each rank. For one reader set
+$f_n(k)=\min_{|U|\ge k}r_1(U)$. Then
+$f_{n+l}(kj)\le f_n(k)f_l(j)$. The product of the \emph{cache}
+counts is not the correct budget: the complement of a rectangle
+is a union. Submultiplicativity alone does not settle the converse
+for nonrectangular sets.
+
+\subsection{The single-letter quantities}
+
+For a matrix $A$ with column vectors $v_i$, let
+\[
+ \cI_A=\conv\{\one_S:S\subseteq[N],\ (v_i)_{i\in S}
+                       \text{ linearly independent}\}.
+\]
+For a probability vector $P$ define $H(P)=-\sum P_i\log P_i$ and
+\begin{equation}\label{eq:h}
+ h_A(P)=H(P)+\max_{p\in\cI_A}\sum_{i:P_i>0} P_i\log p_i .
+\end{equation}
+Terms at zero mass are omitted. Singletons are independent, so
+$P\in\cI_A$ and $0\le h_A(P)\le H(P)$. Full independence gives
+$h_A=H$; a single parallel class gives zero. Entropy splitting
+\cite{corner} identifies $h_A$ with the entropy of the antiblocker
+of $\cI_A$. The elementary argument below supplies the part of
+that duality we need.
+
+A maximizer is positive and unique on the support by strict
+concavity there. It can be taken zero elsewhere by intersecting
+each independent set with the support. The maximum term is
+continuous even at the boundary: replace $p$ by
+$(1-\delta)p+\delta\one/N$. Maximizing over these mixtures gives
+continuous functions uniformly within $-\log(1-\delta)$ of the
+maximum. Thus $h_A$ is continuous on the closed simplex.
+
+Call $(L,R_1,\ldots,R_s)$ attainable if nonempty $U_n$ exist
+with
+\[
+ \liminf_n n^{-1}\log|U_n|\ge L,\qquad
+ \limsup_n n^{-1}\log r_a(U_n)\le R_a\quad(1\le a\le s).
+\]
+The size sequence is optimized under the first inequality, with no
+prescribed finite quota. All rates are nonnegative. We also use $u=\one/N$, a uniform
+letter $X$, the optimizer $p^a$ at $u$, and the random vector
+\[
+ Z_a=\log(Np^a_X),\qquad
+ \gamma_a=\E Z_a=h_{A_a}(u),\qquad
+ \Sigma=\operatorname{Cov}(Z).
+\]
+
+\begin{theorem}[Three cache regimes]\label{thm:power}
+For the problem~\eqref{eq:cost} the following hold.
+\begin{enumerate}
+\item The attainable region consists exactly of the points with
+$L\le l$ and $R_a\ge b_a$ for some
+\begin{equation}\label{eq:hull}
+ (l,b_1,\ldots,b_s)\in
+ \conv\{(H(P),h_{A_1}(P),\ldots,h_{A_s}(P)):P\text{ on }[N]\}.
+\end{equation}
+At most $s+1$ component distributions suffice.
+\item If the cache is limited to $\lfloor 2^{nC}\rfloor$ slots,
+$0\le C<\log N$, the simultaneous minimum first-order sketch
+exponents are
+\begin{equation}\label{eq:rare}
+             B_a(C)=\max_{H(P)\ge C}h_{A_a}(P).
+\end{equation}
+One sequence of masks achieves all these limits.
+\item Fix $0<\alpha<1$. Impose $\liminf |U_n|/N^n\ge\alpha$.
+Then the simultaneous bounds
+\[
+ \limsup_n\frac{\log r_a(U_n)-n\gamma_a}{\sqrt n}\le z_a
+ \quad(1\le a\le s)
+\]
+are feasible exactly when $\Pr\{G_a\le z_a\ \forall a\}\ge\alpha$
+for $G\sim\mathcal N(0,\Sigma)$, allowing singular covariance.
+\end{enumerate}
+\end{theorem}
+
+The rates in the first assertion describe \emph{survivors} of
+coordinate deletion. At $L=\log N$ they permit removal of all
+but a subexponentially small fraction. A tiny cache instead forces
+most words of every sufficiently large type to survive. This
+distinction explains the constraint in~\eqref{eq:rare}.
+
+\subsection{A converse for arbitrary sets of words}
+
+\begin{lemma}[Conditional column rank]\label{lem:chain}
+Let $X^n$ be uniform on a nonempty $U\subseteq[N]^n$. For
+$P_{j,x}$ the distribution of $X_j$ given $X_{<j}=x$,
+\begin{equation}\label{eq:chain}
+ \log\rk A^{\otimes n}[:,U]\ \ge\
+      \sum_{j=1}^n \E\,h_A(P_{j,X_{<j}}).
+\end{equation}
+\end{lemma}
+\begin{proof}
+Split $U$ into first-letter fibers $U_i$. Write $d_i$ for the
+suffix rank of a nonempty fiber and zero for an empty one. For
+any independent $S$, the subspaces
+$v_i\otimes\Span\{v_{w_2}\otimes\cdots\otimes v_{w_n}:
+w_{2:n}\in U_i\}$ for $i\in S$ are in direct sum: dual functionals
+on the first factor separate them. Thus total rank is at least
+$\sum_i p_i d_i$ for every $p\in\cI_A$, by convexity. Put
+$P_i=|U_i|/|U|$. With the maximizing $p$ of~\eqref{eq:h},
+concavity of log gives
+\[
+ \log\sum_i p_i d_i
+ \ \ge\ \sum_{i:P_i>0}P_i\log(p_i d_i/P_i)
+ \ =\ h_A(P)+\sum_{i:P_i>0}P_i\log d_i .
+\]
+Iterate using conditional uniformity in each fiber; a nonempty
+zero-length fiber has rank one.
+\end{proof}
+
+For a common $U$ the weights of all the conditional distributions
+in~\eqref{eq:chain} are identical across readers. The chain rule
+gives $\log|U|=\sum_j\E H(P_{j,X_{<j}})$. Dividing by $n$
+produces a convex combination in~\eqref{eq:hull} with the desired
+inequalities at every finite $n$. Continuity and compactness give
+a limit point along a subsequence, proving necessity. Carath\'eodory in $\R^{s+1}$ gives $s+2$ components.
+The Fenchel--Eggleston refinement \cite{egg} gives $s+1$:
+the simplex $\Delta_N$ is connected and compact, hence so is
+its continuous image in~\eqref{eq:hull}. Applying a separate convexification for each reader
+would incorrectly let the routing law depend on the reader.
+
+\subsection{A matching upper bound from a weighted basis}
+
+For a vector $b$ on letters write $b_w=\prod_{j=1}^n b_{w_j}$.
+Here and below this word subscript denotes a product, not a
+coordinate of the original alphabet.
+
+\begin{lemma}[Two one-shot bounds]\label{lem:oneshot}
+For $p\in\cI_A$ and any set $U$ of words,
+\begin{equation}\label{eq:mass}
+                  \rk A^{\otimes n}[:,U]\ge\sum_{w\in U}p_w .
+\end{equation}
+If $c_i\ge0$ and $\sum_{i\in S}c_i\le1$ for every independent
+$S$, then for $D>0$
+\begin{equation}\label{eq:threshold}
+       U\subseteq\{w:c_w\ge D^{-1}\}
+       \quad\Longrightarrow\quad \rk A^{\otimes n}[:,U]\le D .
+\end{equation}
+For any $P$ the optimizer $p$ in~\eqref{eq:h} admits such a $c$
+with $c_i=P_i/p_i$ on the support of $P$ and zero elsewhere.
+\end{lemma}
+\begin{proof}
+Draw independent sets with inclusion probabilities $p_i$, once
+independently for each position. Their Cartesian product indexes
+independent tensors. Intersect with $U$ and take expected size.
+
+For the upper bound scan columns in decreasing order of $c_i$,
+adding a column whenever it extends the current independent set.
+The resulting basis $B$ expands each $v_i$ using only columns with
+$c_j\ge c_i$, since a rejected column was already in their span.
+Thus each relevant product expands in basis words of weight at
+least $D^{-1}$. The sum of weights of \emph{all} basis words is
+$(\sum_{j\in B}c_j)^n\le1$. There are at most $D$ relevant basis
+words. Finally, the right derivative of the objective at $p$
+toward $\one_S$ is nonpositive. Multiplying by $\ln 2$ yields
+$\sum_{i\in S:P_i>0}P_i/p_i-1\le0$ as required.
+\end{proof}
+
+For an $n$-type $P$ let $\cT_P$ be its class. The preceding lemma
+and the multinomial bounds yield
+\begin{equation}\label{eq:type}
+ (n+1)^{-N}2^{nh_A(P)}
+ \ \le\ \rk A^{\otimes n}[:,\cT_P]\ \le\ 2^{nh_A(P)} .
+\end{equation}
+Indeed all the words have $c_w=2^{-nh_A(P)}$ and
+$p_w=2^{n(h_A(P)-H(P))}$. The size bound
+$(n+1)^{-N}2^{nH(P)}\le|\cT_P|\le2^{nH(P)}$ follows by sampling
+from $P$: its own integer count vector is a mode among at most
+$(n+1)^N$ count vectors (moving one excess count to a deficit
+cannot decrease its probability). Importantly, the \emph{same}
+type class realizes these bounds for all readers.
+
+To finish part 1, realize a convex combination by splitting the
+$n$ positions into blocks of lengths approaching the specified
+proportions, omitting zero proportions. On each block approximate
+the chosen distribution by a type with that denominator. Take the
+Cartesian product of the type classes. Counts and ranks multiply;
+the polynomial size factors cost $o(n)$ in their logarithms.
+Continuity yields all inequalities, including boundary rates.
+
+\subsection{Small caches and fixed fractions}
+
+For part 2 take any $P$ with $H(P)>C$ and approximate it by types.
+Even removing the whole cache from each such class individually
+leaves a fraction tending to one. Applying~\eqref{eq:mass} on its
+remaining words yields a lower exponent $h_{A_a}(P)$ for each
+reader. Mixing with the uniform law approximates points at equality
+from above, since $C<\log N$. Conversely delete every class with
+\[
+            H(P)< C-(N+2)\log(n+1)/n.
+\]
+The count of deleted words is at most $2^{nC}/(n+1)^2$, hence
+fits. Rank of a union is at most the sum of ranks. Apply the upper
+bound in~\eqref{eq:type} and take a convergent subsequence of
+maximizing surviving types. Every such limit has entropy at least
+$C$. This proves~\eqref{eq:rare}, with a single deletion rule.
+
+For part 3 let $S_a(w)=\sum_j\log(Np^a_{w_j})$.
+For any vector of real thresholds $b$, all words satisfying
+$S_a(w)\le b_a$ for all $a$ together have ranks at most $2^{b_a}$
+by~\eqref{eq:threshold} at the uniform law. Conversely if
+$r_a(U)\le 2^{b_a}$ then for every $g>0$
+\begin{equation}\label{eq:squeeze}
+ \frac{|U|}{N^n}
+ \le \Pr\{S_a(X^n)\le b_a+g\ \forall a\}+s2^{-g}
+\end{equation}
+under independent uniform letters. Indeed each word exceeding
+one specified threshold contributes more than $2^{b_a+g}/N^n$
+to that reader's mass in~\eqref{eq:mass}.
+
+Use $g=n^{1/4}$ and center at $n\gamma$ on scale $\sqrt n$.
+The multivariate central limit theorem and the closed-set upper
+bound at $z+\eps\one$ imply necessity after $\eps\downarrow0$.
+For sufficiency take the common threshold set at
+$n\gamma+\sqrt n(z+\eps\one)$. The open box with this upper corner
+contains the closed box at $z$, so its limiting lower probability
+is at least $\alpha$. Let $\eps$ decrease to zero in stages,
+choosing each starting length large enough to lose at most $\eps$
+in fraction at every subsequent length for that fixed threshold
+rule. Start with $\eps<\alpha$ and fill any finite initial
+segment with arbitrary nonempty sets. This handles zero variances without evaluating a discontinuous
+distribution function by pointwise convergence. This completes the
+proof of Theorem~\ref{thm:power}.
+
+\paragraph{A sharp test for alignment.}
+For nonnegative prices $\lambda_a$ and nonempty $U$, put
+\[
+ d(\lambda)=\max_P \left[H(P)-\sum_a\lambda_a h_{A_a}(P)\right].
+\]
+The shared prefix laws in~\eqref{eq:chain} give the finite inequality
+$|U|\le 2^{nd(\lambda)}\prod_a r_a(U)^{\lambda_a}$.
+Types approaching a maximizing $P$ attain its exponent
+by~\eqref{eq:type}. The maximization takes place \emph{after}
+combining the costs. Permuting the letters for just one reader
+can therefore change this sharp constant even when every individual
+rank profile stays fixed.
+
+\section{Finite levels and alignment}\label{sec:alignment}
+
+\subsection{What the marginal densities determine}
+
+\begin{proposition}[Complete levels and the rare plateau]\label{prop:levels}
+For one reader let $q$ maximize~\eqref{eq:h} at uniform input,
+$d=\rk A$, and $F_t=\{w:q_w\le t\}$. Then $\sum_i q_i=d$ and
+\[
+ \rk A^{\otimes n}[:,F_t]=\sum_{w\in F_t}q_w,\qquad
+ B(C)=\min_{0<\theta\le1}
+ \frac{\log\sum_i q_i^\theta-(1-\theta)C}{\theta}.
+\]
+In particular $B(C)=\log d$ exactly for $C\le H(q/d)$ in the
+domain $0\le C<\log N$.
+\end{proposition}
+\begin{proof}
+The supporting inequality at uniform input says $q$ maximizes
+the linear functional with weights $1/q_i$. In increasing order
+of $q_i$ greedy attains the rank of every prefix. Write the weights
+as a sum of prefix indicators times successive drops, ending at
+zero. Since $q$ attains the same total, every prefix ending at a
+strict drop, including the whole alphabet, has $q$-mass equal to
+its rank. Thus on each level the basis count equals the level mass.
+Expansion in this basis only lowers the letter weights $q_i$, so
+the basis words in $F_t$ span it and are independent. Grouping by
+the sequence of levels gives the stated equality. Combined with
+\eqref{eq:mass}, this proves optimality at these cardinalities;
+it need not give equality for a partial tie or a joint intersection.
+
+The same tight prefixes maximize the linear functional with
+weights $q_i^{\theta-1}$. The tangent inequality for $x^\theta$
+therefore gives $\sum p_i^\theta\le\sum q_i^\theta$ on $\cI_A$.
+For $p$ optimal at $P$ the log-sum inequality gives
+\[
+ \theta h_A(P)+(1-\theta)H(P)
+ =H(P)+\theta\sum_{P_i>0}P_i\log p_i\le\log\sum_i q_i^\theta .
+\]
+Take $P_i\propto q_i^\theta$ and use the feasible $p=q$ for the
+reverse bound. At $\theta=1$ this works up to $C=H(q/d)$;
+above it choose $\theta$ by continuity to make $H(P)=C$, since
+the limit at zero is uniform. The bound is then strictly below
+$\log d$: the objective minimized over $\theta$ has derivative
+$C-H(q/d)>0$ at one.
+\end{proof}
+
+For example, constant feasible $q_i=d/N$ gives the semistable
+bound $r(U)\ge |U|(d/N)^n$ directly, and a flat rare curve.
+For $C>0$ even the union of separate optimal deletions at
+$C'<C$ fits eventually; let $C'\uparrow C$ in stages using
+compactness in~\eqref{eq:rare}. At zero no deletion is needed.
+The entropy cutoff in part 2 has the additional advantage of
+being independent of the matrices. In contrast, the next two
+examples require the \emph{alignment} of readers.
+
+\subsection{A solved two-reader conflict}
+
+Take columns $(e_1,e_1,e_2,e_3)$ for reader one and
+$(e_2,e_3,e_1,e_1)$ for reader two. Let a letter consist of
+a group bit $D$ and an internal bit $V$, with group zero the
+first pair. A reader distinguishes the groups but sees $V$ in
+only one group. These are partition matrices, so rank on a subset
+equals its number of distinct column labels. In general, columns
+$e_{f_a(i)}$ give the deterministic image size $|f_a^n(U)|$:
+any positive success requirement for each input forces its unique
+output. Here we optimize $U$ freely, unlike source partition
+questions \cite{images}. The converse then follows from
+\[
+ \log |f_a^n(U)|\ge H(f_a^n(X^n))
+ \ge\sum_j H(f_a(X_j)\mid X_{<j}),
+\]
+by conditioning on the full prefix; output types give the upper
+bound. The uniform score is output surprisal. For instance the
+three pair projections on triples recover Loomis--Whitney:
+the sum of the three pair entropies is at least twice the joint
+entropy by the chain rule and conditioning. Thus $|U|^2\le r_1r_2r_3$,
+tight on boxes, as in \cite[Sec.~2.4]{jzs}.
+
+\begin{corollary}\label{cor:conflict}
+For these two readers the minimum common upper exponent of the
+sketches in part 1 is $\max\{L/2,L-1/2\}$, compared with
+zero up to $L=1$ and $L-1+H_2^{-1}(L-1)$ above it for either
+reader alone. Here $H_2^{-1}$ inverts binary entropy on $[0,1/2]$.
+In part 3 the minimum common second-order bound is
+$\frac12\Phi^{-1}((1+\alpha)/2)$ about first order $3/2$,
+where $\Phi$ is the standard normal distribution function.
+\end{corollary}
+\begin{proof}
+For a partition matrix the feasible marginals sum to at most one
+in each class, and all such nonnegative vectors are feasible by
+drawing at most one index per class independently. Within a
+positive-mass class the optimizer is its conditional letter law
+by the log-sum inequality. Thus $h_A$ is the entropy of the
+class label. The two costs sum to
+\[
+           2H(D)+H(V\mid D)=H(D,V)+H(D).
+\]
+As $H(D)\ge\max\{0,H(D,V)-1\}$, the same lower inequalities
+hold after convexification. For $L\le1$ time-share equally
+between the two deterministic groups, giving the internal bit
+entropy $L$ in each. For $L\ge1$ take a fair internal bit
+independent of a group bit of entropy $L-1$, time-sharing equally
+with the law interchanging the groups. The costs are equal and
+meet the bound.
+
+For one reader write $q$ for the mass of its visible group.
+The loss of entropy is at most $1-q$. Also $H(D,V)\le1+H_2(q)$.
+Averaging across component laws and using concavity gives
+$L\le1+H_2(\bar q)$ and cost at least $L-1+\bar q$.
+For $L>1$ choose $q=H_2^{-1}(L-1)$ and a fair independent bit.
+Up to one bit use the hidden group alone.
+
+At the uniform input $(Z_1,Z_2)$ takes values $(1,2)$ and
+$(2,1)$ equally often. Hence $G$ has law $(Y/2,-Y/2)$ for a
+standard normal $Y$. The two-sided probability gives the formula.
+\end{proof}
+
+This example also exhibits the threshold in part 2. For one
+reader the largest possible cost at visible mass $q$ is
+$H_2(q)+q$, attained by a fair internal bit. Its input entropy
+is then $1+H_2(q)$. Maximizing subject to $1+H_2(q)\ge C$ gives
+$\log 3$ up to $C=1+H_2(2/3)$, and thereafter
+$H_2(q)+q$ at the larger root of $1+H_2(q)=C$.
+Consequently the cache can contain exponentially many entries
+without saving anything in the first-order rank exponent. At
+$L=1$, on the other hand, each reader on its own can retain a
+single repeated column label, but common routing already forces
+an exponential sketch.
+
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Constraint & One reader & Common mask & No cache\\
+\midrule
+$L=1$ (rank exponent) & $0$ & $1/2$ & $\log 3$\\
+$L=2$ (rank exponent) & $3/2$ & $3/2$ & $\log 3$\\
+$\alpha=1/2$ (second order) & $0$ & $\Phi^{-1}(3/4)/2$ & ---\\
+\bottomrule
+\end{tabular}
+\end{center}
+The no-cache column fixes all $4^n$ words rather than just
+their exponential rate. Its first-order cost precludes a finite
+second-order comparison at center $3n/2$. Aligning the second
+partition with the first preserves both sorted density profiles.
+It changes the covariance from $-1/4$ to $+1/4$ off diagonal
+and removes both the $L=1$ gap and the half-mass penalty.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\footnotesize,>=stealth]
+\begin{scope}[x=2.8cm,y=1.95cm]
+\draw[->] (0,0)--(2.19,0) node[right] {$L$};
+\draw[->] (0,0)--(0,1.78) node[above] {$R$};
+\foreach \x in {0,1,2} \draw (\x,0)--++(0,-.04) node[below] {$\x$};
+\foreach \y/\lab in {.5/{1/2},1.5/{3/2}}
+  \draw[gray!60,densely dotted] (2,\y)--(0,\y) node[left,black] {$\lab$};
+\draw[ink,very thick] (0,0)--(1,.5)--(2,1.5);
+\draw[rust,very thick,dashed] (0,0)--(1,0) -- plot coordinates {
+(1.00000,0.00000) (1.09694,0.10944) (1.16866,0.19366) (1.23071,0.26821)
+(1.28640,0.33640) (1.33729,0.39979) (1.38431,0.45931) (1.42807,0.51557)
+(1.46900,0.56900) (1.50741,0.61991) (1.54356,0.66856) (1.57765,0.71515)
+(1.60984,0.75984) (1.64026,0.80276) (1.66902,0.84402) (1.69621,0.88371)
+(1.72193,0.92193) (1.74623,0.95873) (1.76919,0.99419) (1.79086,1.02836)
+(1.81128,1.06128) (1.83050,1.09300) (1.84855,1.12355) (1.86547,1.15297)
+(1.88129,1.18129) (1.89604,1.20854) (1.90974,1.23474) (1.92241,1.25991)
+(1.93407,1.28407) (1.94474,1.30724) (1.95443,1.32943) (1.96317,1.35067)
+(1.97095,1.37095) (1.97779,1.39029) (1.98371,1.40871) (1.98870,1.42620)
+(1.99277,1.44277) (1.99594,1.45844) (1.99820,1.47320) (1.99955,1.48705)
+(2.00000,1.50000) };
+\node[ink] at (.85,1.04) {Shared mask};
+\draw[ink,->] (1,.95)--(1.25,.77);
+\node[rust] at (1.74,.16) {Alone};
+\draw[rust,->] (1.74,.25)--(1.62,.68);
+\fill[ink] (1,.5) circle (1.6pt);
+\fill[ink] (2,1.5) circle (1.6pt);
+\end{scope}
+\begin{scope}[shift={(8.1cm,0)},x=2.46cm,y=31cm]
+\draw[->] (0,0)--(2.26,0) node[right] {$C$};
+\draw[->] (0,0)--(0,.112) node[above] {$B_a(C)$};
+\draw[gray,densely dotted] (1.91830,0)--(1.91830,.09496);
+\draw[ink,very thick] (0,.09496)--(1.91830,.09496) -- plot coordinates {
+(1.91830,0.09496) (1.92508,0.09481) (1.93156,0.09434) (1.93773,0.09357)
+(1.94360,0.09249) (1.94917,0.09111) (1.95443,0.08943) (1.95940,0.08746)
+(1.96408,0.08519) (1.96846,0.08263) (1.97255,0.07977) (1.97635,0.07663)
+(1.97987,0.07320) (1.98310,0.06949) (1.98604,0.06548) (1.98870,0.06120)
+(1.99108,0.05663) (1.99317,0.05178) (1.99498,0.04665) (1.99652,0.04124)
+(1.99777,0.03555) (1.99875,0.02958) (1.99944,0.02333) (1.99986,0.01681)
+(2.00000,0.01000) };
+\fill[ink] (1.91830,.09496) circle (1.6pt);
+\draw[ink,thick,fill=white] (2,.01) circle (1.8pt);
+\draw[gray,densely dotted] (0,.01) node[left,black] {$3/2$} --(1.97,.01);
+\node[left] at (0,.09496) {$\log 3$};
+\node[below] at (0,0) {$0$};
+\node[below] at (1,0) {$1$};
+\node[below] at (2,0) {$2$};
+\node[ink] at (.92,.073) {Plateau};
+\node at (.95,.042) {$C_* = 1+H_2(2/3)$};
+\draw[->] (1.56,.05)--(1.90,.091);
+\end{scope}
+\end{tikzpicture}
+\caption{Corollary~\ref{cor:conflict}. Left: peak rank exponent
+versus survivor rate. Right: rare-cache exponent for either reader
+(expanded vertical scale). The open point is the limit $C\uparrow2$,
+not the budget $C=2$.}
+\label{fig:rates}
+\end{figure}
+
+\subsection{Conflict without repeated labels}
+
+\begin{proposition}[Swapped uniform blocks]\label{prop:swapped}
+Let $B_r$ represent the uniform rank-$r$ matroid on $k\ge2$
+letters over the given field (assume such representations exist).
+For $1\le u<v\le k$ take $B_u\oplus B_v$ and $B_v\oplus B_u$.
+Put $h=\log k$, $c=(\log u+\log v)/2$. The exact minimum peak
+exponent is
+\[
+ R(L)=
+ \begin{cases}
+ cL/h & 0\le L\le h,\\
+ c+L-h & h\le L\le h+1 .
+ \end{cases}
+\]
+At $L=h$ the separate minima are $\log u$. For exactly $k^n$
+survivors and even $n$, the minimum peak rank is $(uv)^{n/2}$.
+\end{proposition}
+\begin{proof}
+For a uniform block, $h_{B_r}(P)\ge (\log r/h)H(P)$.
+For $r=1$ this is immediate. Otherwise take the dual weights
+$b_i=P_i/p_i$ of Lemma~\ref{lem:oneshot}, zero off support,
+sorted decreasingly. The first $r$ sum to at most one.
+With $b_{k+1}=0$, decompose $b$ into prefix vectors
+$\one_{[j]}/\min(j,r)$ with coefficients
+$(b_j-b_{j+1})\min(j,r)$, adding zero for leftover weight.
+For $\beta=h/\log r$ each vector has sum of $\beta$th powers
+$j/\min(j,r)^\beta\le1$. Convexity gives $\sum b_i^\beta\le1$.
+Log-sum now yields $H(P)\le-\beta\sum_{P_i>0}P_i\log b_i
+=\beta h_{B_r}(P)$.
+
+In a direct sum independent sets are chosen separately, so the
+cost splits as group entropy plus the average conditional block
+cost. Writing $D$ for the group and $V$ for its letter, the mean
+of the two costs is at least
+$H(D)+(c/h)H(V\mid D)$. Since $H(V\mid D)\le h$, this dominates
+both affine branches; mixing preserves the bounds. Up to $h$,
+time-share uniform letters in each fixed group equally, with a
+point mass for the remaining proportion $1-L/h$. Above $h$ use
+uniform internal letters and a group bit of entropy $L-h$, mixing
+equally with its reversal. Uniform block cost is $\log r$ by
+averaging all bases and Jensen. These constructions meet the bounds.
+
+For either reader choose the feasible block marginals $u/k,v/k$
+in the corresponding order. Every word has weight at least
+$(u/k)^n$, so~\eqref{eq:mass} gives, for every nonempty $U_n$,
+\[
+ r_a(U_n)\ge |U_n|(u/k)^n,\qquad
+ \liminf_n n^{-1}\log r_a(U_n)\ge L+\log u-h
+\]
+whenever the size rate is at least $L$. At $L=h$ this forces
+$\log u$ even for $k^{n-o(n)}$ survivors. Taking all words in
+the lower-rank group attains $u^n$ for that reader.
+
+For the exact joint claim, the product of the two word weights
+is $(uv/k^2)^n$, so Cauchy--Schwarz gives
+$r_1r_2\ge |U|^2(uv/k^2)^n$. At $|U|=k^n$ and even $n$, fixing
+one group pattern with $n/2$ positions of each kind attains
+equality and balances the two ranks.
+\end{proof}
+
+Take $T=[e_1,e_2,e_1+e_2]$, $k=3$. With $(B_u,B_v)=(T,I_3)$
+every pair is independent, but the nine words at length two in
+a balanced pattern have ranks $(6,6)$, versus $4$ separately
+and $9$ distinct labels. With $((1,1,1),T)$ the ranks are $(2,2)$
+versus $1$ separately. Both examples work in every characteristic.
+
+The contrast also appears in the price test. At
+$\lambda_1=\lambda_2=1$, the complementary partitions of
+Corollary~\ref{cor:conflict} have $d(\lambda)=0$ since the two
+labels together determine the input and a point mass gives equality.
+If the two partitions agree,
+$d(\lambda)=1$: one label hides at most one bit, attained by a
+uniform letter in the repeated pair.
+
+\section{A directed profile and the price of a late query}
+\label{sec:placed}
+
+\paragraph{Relation to other models.}
+Table~\ref{tab:delta} separates the common-column question from
+the additional assumptions needed for a memory interpretation.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Comparison by hypothesis and conclusion. The first three
+rows concern the same column sets in three different limits.}
+\label{tab:delta}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabular}{@{}P{.168\linewidth}P{.355\linewidth}P{.412\linewidth}@{}}
+\toprule
+Result & Comparison & Conclusion here and boundary\\
+\midrule
+Thm.~\ref{thm:power}(1), Lemmas 1--2 &
+Finite joint expansion \cite{sdh,jzs}; entropy splitting for convex
+corners \cite{corner}; image sizes \cite{images}. &
+For represented dependencies, one conditional law vector and a
+simultaneous type-class rank sandwich~\eqref{eq:type}. Separate
+expansion bounds forget alignment.\\
+\addlinespace
+Thm.~\ref{thm:power}(2), Prop.~\ref{prop:levels} &
+Generalized weights \cite{wei} invert one puncturing problem;
+product-code slopes and semistability \cite[Sec.~4]{hn} describe
+marginal structure. &
+Complete density levels give exact ranks and a plateau endpoint.
+One entropy cutoff attains all rare-cache exponents; simultaneity
+alone also follows by union.\\
+\addlinespace
+Thm.~\ref{thm:power}(3) &
+Vector Gaussian regions, including singular dispersion, occur e.g.\
+in Slepian--Wolf coding \cite[Thm.~1]{tan}. &
+Here a rank sandwich for a common score event yields the fixed-$\alpha$
+law. Separately sorted scores cannot give its covariance.\\
+\midrule
+Thm.~\ref{thm:cut}, line test &
+Strassen and Wigderson--Zuiddam \cite{strassen,wz}; Euclidean
+placement and ATG \cite{euc,atg}; Alp\"oge et al.\ \cite{alp}
+as compared in \cite[Thms.~3.4--3.5]{eto}. &
+A diagonal costs its span times log alphabet. Integrated log ranks
+need no sum law; their normalized exponential fails it. No arithmetic
+two-error comparison or new spectral preorder is inferred.\\
+\addlinespace
+Thm.~\ref{thm:cut}, late reads &
+Yao \cite{yao}; streaming and sketching \cite{nelson,woodruff};
+Sanford--Hsu--Telgarsky \cite{sht23,sht24}; MQAR in Arora et al.\
+\cite{zoo}. &
+Exact deterministic forward dimension per feedback cell with public
+addresses. No randomized space, parallel depth, key-storage or
+softmax simulation bound.\\
+\addlinespace
+Prop.~\ref{prop:finite}, Thm.~\ref{thm:power} &
+Network multicast \cite{net} codes across edges; scalar linear
+index coding \cite{index} minimizes fitting rank with given side
+information. &
+Our columns are fixed. We choose shared raw coordinates and pay for
+independent residual responses, not a broadcast code for different
+side-information graphs.\\
+\addlinespace
+Thm.~\ref{thm:dyadic} &
+Online checkpointing \cite{checkpt} measures discrepancy;
+cycle means are classical \cite{karp}. &
+A Lipschitz minimax loss determines which masks may be observed
+after eviction, hence the graph and its feasible cycles.\\
+\addlinespace
+Thm.~\ref{thm:jordan} &
+Best rank approximation \cite{ey}; full and prefix Jordan exponents
+\emph{and coefficients} \cite[Thm.~2.1]{gkk}. &
+Nonconsecutive rectangular selections require the gap product
+in~\eqref{eq:jordan}. Optimizing these selections gives the eventual
+tie-break and a $t^m$ penalty against dense measurements.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Model boundaries.}
+Unfolding ranks for trains \cite[Thm.~2.1]{tt}, time-varying
+realization \cite{dewilde}, weighted automata \cite{wfa} and
+semiseparable state-space models \cite{dao} motivate our finite
+reduction. A control tree forces a single state before the branch.
+Our late query is two-party, not number-on-forehead \cite{nof}.
+Copying \cite{copy} and private function composition \cite{peng}
+motivate different tests: a public suffix permutation alone does
+not model a private prefix function. Linear fast weights and delta
+updates \cite{fast,kla} constrain the encoder. Identification
+\cite{guo} need not give exact label recall. Our lower bounds apply
+only under the stated linearity and resource conventions, and our
+constructions need not belong to a trained parameter family.
+
+Fix a field $\F$, times $t_1<\cdots<t_T$ and finite-dimensional
+spaces at these sites. We use two typed versions of a causal placed
+tensor. The type records which legs are controls, which are values and
+when the outputs are due. Forgetting it can change the answer.
+
+\paragraph{Scalar train.}
+For $X\in\bigotimes_i V_i$ a run consumes one covector per site and
+returns their contraction against $X$ at the end. At each step the
+incoming state and the current covector are combined bilinearly;
+the boundary states have dimension one. Write
+\[
+ D_i(X)=\rk X_{[1,i]\mid[i+1,T]},\qquad
+ W_\ell(X)=\sum_{i<T}\ell_i\log D_i(X)
+\]
+for $X\ne0$ and nonnegative edge prices $\ell_i$. We call $W_\ell$
+a directed width because the messages are passed to the right. The
+matrix rank itself is invariant under transposition. The natural
+line prices are $\ell_i=t_{i+1}-t_i$. Other choices describe other
+resources, not arbitrary metric embeddings.
+
+\paragraph{Controlled value maps.}
+Consider a finite tree of public control histories, with one level per
+site. A node $v$ receives a fresh vector $x_v$ of independent field
+elements. A path specifies a block lower-triangular map
+\[
+               y_v=\sum_{u\preceq v} A_{vu}x_u .
+\]
+Here $\preceq$ denotes ancestry including equality. Outputs are due
+at the indicated node; the coefficients cannot depend on future
+controls or payloads. A discrete control indexes a slice of a tensor,
+or equivalently enters as a basis vector. Arbitrary multi-query
+outputs are allowed. Public histories and the description of the map
+are not charged. In particular this convention does not pay for
+remembering unknown input keys. The residual matrix $H_v$ stacks all
+rows at strict descendants, retaining just columns for $u\preceq v$.
+Mutually exclusive branches have separate rows. Empty matrices have
+rank zero.
+
+\paragraph{Restrictions and accounting.}
+Local linear substitutions on scalar legs are free. For value maps
+we allow free deletion of branches, sitewise linear input substitutions
+and sitewise output projections. Each residual then undergoes row
+and column maps. With raw slots, free input changes must preserve
+individual cache units (permutations, deletions or rescalings for
+scalar units). Otherwise a dense sketch could be relabeled a raw
+token. A causal processor crossing a cut is a \emph{charged}
+restriction: it may use a state of $r$ field coordinates and $m$
+raw payload slots, with no access to evicted inputs. Its updates and
+reads are linear for fixed controls. Cascading processors can be
+accounted for by retaining both states and both sets of slots.
+A downstream slot holding a transformed value is then charged as
+working memory unless it is itself an original raw input.
+
+Causality alone does not imply free monotonicity. Postprocessing
+the two-site identity by the lower-triangular map with rows $(1,0)$
+and $(1,1)$ changes the off-diagonal rank from zero to one. This
+one-coordinate delay must be paid for. In general the residual of
+a cascade factors through the pair of cut states, so their dimensions
+add as an upper bound (including raw scalar registers). In a scalar
+train a co-running tensor network multiplies bond dimensions. These
+are different units.
+
+\begin{theorem}[Cut profile and feedback price]\label{thm:cut}
+For scalar trains the minimum bond dimensions are simultaneously
+$D_i(X)$. The coordinates are restriction monotones, additive on
+sitewise direct sums and multiplicative on sitewise tensor products.
+For $X\ne0$ the minimum weighted log cost per copy at every positive tensor
+power is $W_\ell(X)$.
+
+For controlled value maps without cache the simultaneous minimum
+dimensions are $\rk H_v$. Fix a finite nonempty query set $Q$
+and an integer $b\ge1$. At a cut with prior data $x$ and a late
+query $q\in Q$ requesting $A_qx$, allow a backward message in $[b]$
+depending only on $q$, then a forward linear message.
+The one-way encoder commits before learning the address;
+the interactive sender retains $x$ until the request. The minimum
+worst-case forward dimension is
+\begin{equation}\label{eq:feedback}
+ \min_{f:Q\to[b]}\ \max_{a\in f(Q)}
+          \rk\begin{bmatrix} A_q\end{bmatrix}_{q:f(q)=a},
+\end{equation}
+where brackets denote vertical stacking. For $g$ disjoint answer
+blocks of $h$ independent scalars each this is $h\lceil g/b\rceil$.
+\end{theorem}
+
+\begin{proof}
+Cutting a train gives a rank factorization. Conversely, after a prefix
+contraction the remaining tensor lies in the space of all such
+residuals spanned by prefixes. This space is the image of the
+flattening, has dimension $D_i$, and contraction with the next
+covector takes it into the next space. Choosing bases realizes all
+cuts at once. A local restriction multiplies each flattening on its
+two sides. Up to zero rows, zero columns and permutations, the
+flattenings of a sum and product are a block sum and Kronecker
+product. This proves the scalar claims, including the power law.
+
+For a history $v$, set future inputs to zero and collect every
+possible future response. This factors $H_v$ through the same state
+at $v$ even when a run visits only one branch. Conversely store the
+vector of these responses in coordinates on $\operatorname{im} H_v$.
+At a child, read its rows, add its direct term, retain just the rows
+of its strict descendants and add the contribution of the fresh input.
+This is a single linear update on each edge.
+
+For a fixed backward symbol all the answer rows in its class must
+factor through the same message. A row basis suffices and is
+necessary. The disjoint case reduces to distributing $g$ objects
+among $b$ classes as evenly as possible.
+\end{proof}
+
+\paragraph{Geometric calibration.}
+For a shared index of size $d$ on any $k\ge2$ active sites, put
+$\Delta_d=\sum_{j=1}^d e_j^{\otimes k}$ there and trivial factors
+elsewhere. Precisely the cuts separating its extreme sites have
+rank $d$. Its line cost is $(t_{\rm last}-t_{\rm first})\log d$,
+the normalized undirected mean-width price. Independent shared
+indices add their costs. For three collinear sites the half-perimeter
+has the same value per bit. Thus there is no universal strict factor
+for sharing a diagonal. Nor is a normalized geometric average of
+cut ranks necessarily additive: profiles $(1,2)$ and $(2,1)$ arise
+from a single two-dimensional wire on opposite adjacent pairs of
+three sites. Equal-weight geometric averaging gives $\sqrt2$ twice,
+whereas their direct sum gives $3$. The individual cuts obey the
+sum law; this aggregate does not.
+
+\paragraph{Separation witnesses.}
+For block lookup take the three-leg coefficient array
+$B_{q,j,i}=\one\{i=(q-1)h+j\}$ with $1\le j\le h$.
+With no feedback the cost is $gh$; with one address among $g$ it
+is $h$, a sharp factor $g$ in \emph{forward payload}. The backward
+message can be sent in $\lceil\log g\rceil$ bits. For the grouped
+$n$th power the respective dimensions are $(gh)^n$ and $h^n$
+with $g^n$ possible addresses. Taking log per copy gives a difference
+$\log g$, not a ratio $g$ of logarithms. Over a finite field even
+unrestricted deterministic encoding needs at least $|\F|^s$
+messages in a class of stacked rank $s$, by counting distinct
+response lists.
+
+Count distinct scalar addresses in a list, or $h$ times the number
+of distinct $h$-scalar block addresses. Take the union of lists
+within each feedback cell (all possible lists without feedback).
+Thus reading every value in one list
+gives no feedback gain. For an induction task with a public prefix
+of distinct labels each followed by a payload, a repeated label in
+the suffix requests the associated successor. Relabeling the data
+reduces this to lookup. With repetitions and a specified last-match
+rule, count the reachable successors instead. Finally a suffix
+permutation $\pi$ followed by an address $q$ requests block $\pi(q)$.
+The tensor slices are $B_{\pi(q),j,i}$. Its range consists of the
+same $g$ blocks, so the same price is exact. Additional suffix
+permutations work by composition. This does not solve composition
+when a private prefix function must also be communicated. The
+comparison presumes a sender retaining its data for a backward
+request, as in an ideal bidirectional read. A causal attention
+mechanism with a full prefix cache already pays for that retention.
+
+\section{Finite hybrid memory: what a raw slot buys}
+\label{sec:finite}
+
+At each history let $P_v$ index all scalar values so far, $I_v$
+the fresh ones. The mask $C_v\subseteq P_v$ is fixed by public
+history. For a parent $u$ put
+\begin{equation}\label{eq:legal}
+ |C_v|\le m,\qquad C_v\subseteq C_u\cup I_v,
+ \qquad U_v=P_v\setminus C_v ,
+\end{equation}
+with empty initial cache. A token can skip the recurrent write at
+birth. It can feed the update on eviction, but never return from the
+sketch to a raw slot. Readout precedes disposal. There are no
+value-dependent indices, free past outputs or hidden side channels.
+The memory bound applies between sites, not to local workspace.
+
+\begin{proposition}[Residual deletion]\label{prop:finite}
+The minimum peak recurrent dimension is
+\begin{equation}\label{eq:finite}
+       r_*(m)=\min_{\text{legal } C}\ \max_v \rk H_v[:,U_v].
+\end{equation}
+Over the reals the upper bound allows recurrent transitions of Euclidean operator norm at
+most any prescribed $\eta>0$ if input and readout norms are free.
+For a single write phase followed by reads of a stacked matrix $A$
+on $N$ scalars, even identity recurrent transitions suffice and
+\[
+       r_*(m)=\min_{|U|\ge N-m}\rk A[:,U]\qquad(0\le m\le N).
+\]
+\end{proposition}
+
+\begin{proof}
+Zero out the cache coordinates at $v$ and all future values. The
+response stack must factor through the recurrent state. For the
+reverse inequality store $H_v[:,U_v]x_{U_v}$ in orthonormal image
+coordinates over the reals, or arbitrary image coordinates over
+another field. At a child recover the relevant output rows, adding
+the old raw and fresh contributions. Project the stored stack onto
+the child's strict descendants. Condition~\eqref{eq:legal} ensures
+that every formerly uncached column is still uncached. Add exactly
+the contributions of evicted and newly uncached values. The new
+stack lies in the indicated image. Old-state transport is restriction
+of coordinates between isometrically represented spaces, so has norm
+at most one. Padding and zero extension preserve this bound. Multiplying
+the stored stack at depth $j$ by $\eta^j$ and compensating at each
+read and injection gives the asserted norm bound.
+
+In the phased problem, choose a minimizing mask before the stream
+starts. Factor $A[:,U]=DE$ through its rank. Accumulate
+$\sum_{i\in U}E[:,i]x_i$ with identity transition, cache the other
+values and apply $D$ and the raw columns at read time. The last
+write cut supplies the matching lower bound.
+\end{proof}
+
+The contraction statement is about exact dimension; the scaling can
+have unacceptable numerical range. It cannot turn a projection
+into a unitary. For example, at three successive sites write $x$,
+then output $x$ and write $y$, then output $y$. The two ranks are
+one. Without cache a one-dimensional orthogonal transition cannot
+erase the nonzero encoding of $x$ while retaining $y$ for the last
+nonzero read. An unconstrained reset suffices. Thus unitary
+attainability for the phased model does not extend to every tree.
+
+\begin{example}[A clairvoyant cache undercounts]\label{ex:tree}
+After $x,y$ a public bit selects one of two continuations. Write $z$
+and at the following site read either
+\[
+ A_0=\begin{pmatrix}1&0&0\\0&1&1\end{pmatrix}
+ \quad\text{or}\quad
+ A_1=\begin{pmatrix}1&0&1\\0&1&0\end{pmatrix}
+\]
+on $(x,y,z)$. With $m=1$, rank one after the new write requires
+caching $x$ in branch zero and $y$ in branch one. The earlier
+stack on $x,y$ has rank two and either old slot drops it to one.
+Each branch alone has optimum one. A common policy needs two:
+the required old slot cannot be installed after the bit arrives.
+This gap would be lost by minimizing independently at each cut.
+\end{example}
+
+\paragraph{From simultaneous readers to histories.}
+If a single scalar per word is followed by a public choice of
+one reader, with no new writes, the pre-choice residual is the
+vertical stack. Its rank lies between the maximum and the sum of
+the ranks on the same $U$. Thus the optimum peak exponent is
+unchanged, including Proposition~\ref{prop:swapped}. Local
+post-choice optima alone would miss the conflict.
+
+\paragraph{Two banks with fresh writes.}
+Fresh writes can make even the maximum of \emph{all} local
+minima too small. Write two banks of $K=2^n$ independent scalars
+($n\ge1$), with $m=K$. A public bit selects one bank. At the
+next node write $K^2$ fresh scalars; at a final node request the
+old vector plus the fresh contribution $[I_2\ I_2]^{\otimes n}$
+in the selected bank only (the other bank is copied unchanged).
+The first residual stacks two identities. Each selected direction
+later has $K$ fresh copies and one old column, so cannot be
+deleted entirely. Each cut separately costs $K$: at the second,
+cache the unselected bank. But if $a,b$ old coordinates were
+uncached in the two banks before the bit, $a+b\ge K$, and
+irreversibility forces worst second rank at least $K+\max(a,b)$.
+Keeping half of each bank and discarding selected slots after
+the bit attains $3K/2$ by Proposition~\ref{prop:finite}. This
+is a dimension gap, not an exponent gap.
+
+\paragraph{Coherence is insufficient.}
+For normalized real keys $k_i$ let $G$ be their Gram matrix and
+$\mu=\max_{i\ne j}|G_{ij}|$. In kernel recall $A=G$, the rank on
+$u$ retained columns is the dimension of their key span: the full
+key transpose is injective on that span. For $u>0$,
+\[
+ \rk G[:,U]\ \ge\ \frac{u}{1+(u-1)\mu^2}.
+\]
+Indeed apply Cauchy--Schwarz to the nonzero eigenvalues of the
+principal Gram matrix, whose trace is $u$ and squared Frobenius
+norm is at most $u+u(u-1)\mu^2$. This familiar trace bound cannot
+give an exact frontier. With $J$ the three-by-three all-ones matrix,
+take
+\[
+ G_-=\diag((3I-J)/2,1),\qquad G_+=\diag((I+J)/2,1).
+\]
+Both are positive semidefinite with unit diagonal and $\mu=1/2$.
+Their optimal ranks for $m=0,1,2,3,4$ are respectively
+$(3,2,2,1,0)$ and $(4,3,2,1,0)$. The first three negative-correlation
+keys sum to zero and every pair is independent; the positive example
+is nonsingular. With orthogonal keys the answer is just $N-m$.
+
+A normalized delta projection writes
+$w\leftarrow w+k(v-k^\tr w)$ for $\|k\|=1$.
+Its old-state map $I-kk^\tr$ loses one direction. Starting at zero
+with keys $(1,0)^\tr,(3/5,4/5)^\tr$ and labels $x,y$, now request
+the labels themselves. For key matrix $K$ the error
+$K^\tr w-(x,y)^\tr$ is $(3y/5-9x/25,0)^\tr$. The dual-key state
+$K(K^\tr K)^{-1}(x,y)^\tr$ would interpolate exactly. Relative
+to the earlier Gram target $G(x,y)^\tr$ the delta errors instead
+are $(-9x/25,-3x/5)^\tr$. This is why we do not identify trainable
+Kaczmarz-style dynamics with arbitrary rank factorizations.
+
+\paragraph{Coding interpretation.}
+If $\cC$ is the row code of $A$ of dimension $d$, the kernel of
+puncturing to $U$ consists of codewords supported in its complement.
+Writing $d_j$ for the smallest support of a $j$-dimensional subcode
+and $d_0=0$, we have $r_*(m)=d-\max\{j:d_j\le m\}$. For several
+codes, their optimal supports need not agree. This gives a coding
+formulation of the routing question.
+
+\section{Checks, limitations and open questions}
+
+The accompanying program \texttt{verify\_t04.py} reproduces finite
+witnesses. Tested versions: Python 3.13.5, SymPy 1.14.0,
+NumPy 2.5.5 and mpmath 1.3.0, CPU only.
+Both \texttt{--check} and \texttt{--check-numeric} run the same
+tests and compare the complete canonical certificate, including the
+checker digest. They are not independent implementations.
+
+Use exactly one row of the following list. Paths are relative to
+the checker, independent of its directory name and the working directory.
+\begin{verbatim}
+paper.tex           t04_certificate.json
+../blind/paper.tex  ../evidence/t04_certificate.json
+\end{verbatim}
+The anonymous TeX is mandatory. A release \texttt{paper.pdf} beside
+it is optional but must match byte for byte if present. The program
+prints the selected paths and rejects symbolic links, split sets and
+even one extra file in the other row, including a PDF. A local build
+may differ. From the TeX directory, send it elsewhere:
+\begin{verbatim}
+tectonic --outdir "$(mktemp -d)" paper.tex
+\end{verbatim}
+Only \texttt{--check-numeric} accepts the extra flag
+\texttt{--standalone}. If the certificate is absent, this replay
+reports \texttt{WITNESSES\_ONLY}. Any present certificate must
+still match (\texttt{MATCH}). Use \texttt{--write} to create a missing
+certificate (\texttt{CREATED}); it never replaces differing bytes.
+These comparisons test consistency, not authorship.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{.22\linewidth}p{.69\linewidth}@{}}
+\toprule
+Object & Finite challenge\\
+\midrule
+Cut and feedback & Test log cost on full and interior diagonals,
+construct the wire sum and enumerate assignments of three two-scalar
+blocks to one, two or three feedback symbols.\\
+Hybrid routing & Compare the two branches of Example~\ref{ex:tree};
+enumerate all $511$ nonempty masks for each of two length-two
+ternary products, one with a nonparallel dependence.\\
+Common powers & Enumerate all $65{,}535$ nonempty masks of the
+two-reader square. Compare the central binomial band with its
+two-sided normal limit; check ordered density costs, swapped
+triples and a rank-three circuit over two fields.\\
+Time placement & Compare greedy and exhaustive terminal covers
+on $210$ level profiles through length eight. Sweep all ten thresholds
+in Example~\ref{ex:rolling} under both observation rules and test
+the uniform rolling formula.\\
+Propagation & Check $31$ symbolic leading minors and compare all
+column subsets in dimension four at $t=20{,}000$ with the
+predicted constants using 75 decimal digits of working precision.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Why test a fourth power? For $[e_1,e_2,e_3,e_1+e_2+e_3]$ every
+two-letter support is independent. In contrast, the type $(1,1,1,1)$
+has $24$ columns but rank $23$ over both $\mathbb Q$ and $\mathbb F_2$.
+Expanding letter four, each occupied basis word contains one repeated
+symbol. Its two preimages differ by swapping that symbol with four,
+so their kernel coefficients must be negatives of one another.
+These swaps generate all permutations. Parity gives one relation
+(constant in characteristic two), and connectivity rules out another.
+
+For the symbolic entropy checks the program constructs candidate
+marginals by successive minimum rank-increment per probability
+mass. It verifies all independent-set rank inequalities on these
+small alphabets and the supporting inequalities of
+Lemma~\ref{lem:oneshot}. Feasibility also follows directly by
+the greedy characterization: a nonnegative vector satisfying
+$\sum_{i\in S}p_i\le\rk A[:,S]$ for every $S$ has dot product
+against any nonnegative weight vector at most the greedy basis
+weight, by decomposing weights into nested level sets. Negative
+weights can be discarded since independent sets are hereditary.
+Separation then places the vector in $\cI_A$. The test does not
+assume a numerical optimizer is exact. Floating checks have fixed
+tolerances; neither these checks nor the symbolic examples certify
+the universal proofs.
+
+Three extensions would require new arguments. First,
+Theorem~\ref{thm:power} gives a single-cut block frontier.
+Imposing~\eqref{eq:legal} simultaneously on powers at many
+histories may introduce additional rate constraints, even when
+each local rank is understood. Second, charging keys and finite
+precision would remove the freedom to rescale a contractive state
+without cost. Third, a joint rolling and sketching theorem would
+have to account for information left by evictions. The distance
+adversary in Appendix~\ref{sec:dyadic} need not vanish on a
+recurrent sketch. These distinctions delimit the operational
+meaning of the four results.
+
+\clearpage
+\appendix
+\section{Independent scope test: rolling raw memory}
+\label{sec:dyadic}
+
+Here we keep the no-resurrection constraint~\eqref{eq:legal} of
+Section~\ref{sec:finite} at every time, but remove the sketch and
+change both the signal class and the observation time.
+With arbitrary independent, unbounded values even one missed copy
+would have infinite loss. We replace the exact linear queries by
+interpolation on a regular class. In a window of $W$ observations, use ages
+$i=0,\ldots,W-1$ (newest first), the metric and levels
+\[
+ d(i,j)=\log(1+|i-j|),\qquad \lambda(i)=\lfloor\log(1+i)\rfloor.
+\]
+The triangle inequality follows from
+$1+|i-k|\le(1+|i-j|)(1+|j-k|)$. A scalar signal $f$ satisfies
+$|f(i)-f(j)|\le d(i,j)$. For positive weights $w_l$, the loss is
+the maximum, over ages and admissible signals, of
+$w_{\lambda(i)}|\widehat f(i)-f(i)|$. Equivalently this is a
+weighted worst-row error of the copy operator on the Lipschitz
+ball. The signal lives on
+the integer timeline and these distances are translation invariant.
+
+\paragraph{Observation protocol (both horizons).}
+In contrast to the pre-disposal read in Section~\ref{sec:finite},
+each step is arrival, update and eviction, exposure of the new mask,
+then answer. If the previous mask is $S$, choose
+\[
+ S'\subseteq V(S)=(\{0\}\cup(S+1))\cap\{0,\ldots,W-1\},
+ \qquad |S'|\le m,\qquad S+1=\{j+1:j\in S\}.
+\]
+The decoder sees exactly the timestamps in $S'$ and their raw
+values. Even the fresh value is unavailable if $0\notin S'$.
+Masks are fixed independently of values. No expired sample, past
+estimate, or auxiliary state is available.
+
+A terminal policy plans for one specified full window. A rolling
+policy must answer every full window. It may run on a bi-infinite
+timeline or start empty at time zero: memory is capped throughout,
+including initialization, and the error bound starts at arrival
+$W$. A bi-infinite schedule is assessed over all windows, with
+averages taken forward from any fixed origin. For a threshold $e\ge0$ define
+\[
+ h_i(e)=\left\lfloor 2^{e/w_{\lambda(i)}}-1\right\rfloor,\qquad
+ J_i(e)=[i-h_i(e),i+h_i(e)]\cap\{0,\ldots,W-1\}.
+\]
+Call a set $S$ feasible at $e$ if it meets every $J_i(e)$. Write
+$d_l(S)=|S\cap\lambda^{-1}(l)|/|\lambda^{-1}(l)|$ for nonempty
+levels.
+
+\begin{theorem}[Allocation at one cut and on a rolling stream]
+\label{thm:dyadic}
+Let $1\le m\le W$. Under the post-update protocol with cross-level
+access and no compulsory ages, both optimal errors occur among the numbers
+$w_{\lambda(i)}d(i,j)$.
+\begin{enumerate}
+\item For a terminal read, sort $J_i(e)$ by right endpoint and
+select the right endpoint of each interval missed so far.
+The first threshold for which this uses at most $m$ slots is
+optimal. Its set realizes the level densities $d_l(S)$ of an
+error-optimal allocation; they need not be unique.
+\item For rolling reads form a graph on feasible masks of size
+at most $m$, with edges
+\[
+                   S\longrightarrow S'
+            \quad\text{if}\quad S'\subseteq\{0\}\cup(S+1).
+\]
+The first threshold admitting a directed cycle is optimal.
+At that threshold an optimal periodic allocation has average
+density $|C|^{-1}\sum_{S\in C}d_l(S)$ along a simple cycle $C$.
+For any linear secondary price on these densities, minimizing
+its cycle mean attains the smallest limiting average price over
+all schedules satisfying the primary threshold for which the
+average exists.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Fix a nonempty mask $S$. Write $d(i,S)=\min_{j\in S}d(i,j)$.
+The nearest stored value gives an upper bound on the weighted error:
+\[
+      E(S)=\max_i w_{\lambda(i)}d(i,S).
+\]
+For the matching lower bound use the two functions
+$f_\pm(i)=\pm d(i,S)$. They are admissible by the triangle
+inequality and agree on the entire cache. At each target at least
+one gives error at least $d(i,S)$ before weighting. These functions
+extend to the entire timeline by taking distance to the same set
+of timestamps. Thus the lower bound applies at any selected window,
+even with a global Lipschitz condition. An empty mask fails already
+on arbitrary constants. This proves the threshold reduction and
+the finite candidate list.
+
+At a terminal cut the intervals triggering selections are disjoint:
+the next one ends no earlier and misses the previous right endpoint,
+so must begin strictly to its right. Every solution needs as many
+points as these disjoint intervals, and the construction meets
+them all. The chosen timestamps can be retained when they arrive.
+
+For rolling reads an edge encodes exactly the operations insert
+current sample, retain and evict. An infinite walk in a finite
+graph contains a cycle, and a repeated cycle is legal indefinitely.
+For phases $S_t$ of a repeated cycle, use
+$\widetilde S_t=S_t\cap\{0,\ldots,t-1\}$ at arrival $t\ge1$.
+Every positive age has its predecessor in the truncated previous
+mask, and age zero may be inserted. Size never increases under
+truncation and $\widetilde S_t=S_t$ from $t=W$ on.
+Charge each vertex price to its outgoing edge. Removing cycles from a finite
+walk leaves fewer vertices than the graph size, up to one endpoint.
+The bounded total price of this remainder divided by walk length
+vanishes. The remaining average is a weighted average of cycle
+means, each at least the minimum simple-cycle mean.
+\end{proof}
+
+This is an exact finite algorithm, exponential in $W$ in the
+rolling case. It does not assert uniqueness or a universal geometric
+density. For level-isolated terminal reads (each target may access
+only its own level), the level length $b_l$ and radius
+$h_l=\lfloor 2^{e/w_l}-1\rfloor$ give the simpler exact count
+\[
+                  m_l(e)=\left\lceil b_l/(2h_l+1)\right\rceil .
+\]
+One sample covers at most $2h_l+1$ sites, and consecutive chunks
+of at most that size can be represented by their middle sites.
+The optimum is $+\infty$ if $m$ is below the number of nonempty
+levels: some target sees nothing even on arbitrary constants.
+Otherwise the smallest feasible $e$ has $\sum_l m_l(e)\le m$. Allowing
+cross-level interpolation invalidates this sum; a sample can
+then serve two adjacent levels. These are different access rules
+from exponential histograms for stream statistics \cite{dgim}.
+For compulsory ages $F$, impose $F\subseteq S$ on each full
+read mask by adding singleton intervals and restricting the graph.
+No cover or no cycle means $+\infty$. For $W=3,m=1,F=\{2\}$,
+a terminal read is possible but the sole allowed mask cannot repeat.
+
+\begin{example}[A terminal cover need not roll]\label{ex:rolling}
+Take $W=5$, $m=2$ and weights $(2,1,1/\log 3)$. At $e=1$ the
+radii are $(0,1,1,2,2)$. The only feasible masks are
+$\{0,2\}$ and $\{0,3\}$. Below one the first three sites already
+require three slots. The terminal optimum is one. The first mask
+can lead to the second, but neither can lead to the first and the
+second cannot repeat. The next radius change is at $2/\log 3$,
+strictly below $\log 3$. At that threshold $\{0,1\}$ repeats.
+Thus the exact rolling optimum is $2/\log 3$. Both $\{0,1\}$ and
+$\{0,2\}$ have the same level counts. A count constraint alone
+cannot certify a rolling schedule.
+\end{example}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,>=stealth,
+ mask/.style={draw=ink,fill=ink!5,rounded corners=3pt,minimum width=12mm,
+ minimum height=7mm,text=ink},edge/.style={->,thick,ink}]
+\node at (2.3,1.7) {$e=1$};
+\node[mask] (a) at (1,.35) {$02$};
+\node[mask] (b) at (3.6,.35) {$03$};
+\draw[edge] (a)--(b);
+\node at (2.3,-.72) {\footnotesize No return path};
+\draw[gray!45] (5.45,-1)--(5.45,2);
+\node at (9.2,1.7) {$e=2/\log 3$};
+\node[mask,draw=rust,text=rust,fill=rust!5] (c) at (7.45,.28) {$01$};
+\node[mask] (d) at (10.95,1.02) {$02$};
+\node[mask] (f) at (10.95,-.5) {$03$};
+\draw[edge] (c) to[bend left=13] (d);
+\draw[edge] (d) to[bend left=13] (c);
+\draw[edge] (d)--(f);
+\draw[edge] (f)--(c);
+\draw[edge,rust] (c) to[out=145,in=215,looseness=5] (c);
+\end{tikzpicture}
+\caption{All feasible post-update masks and transitions in
+Example~\ref{ex:rolling}; $ij$ means $\{i,j\}$.
+The additional mask $01$ permits a stationary policy.}
+\label{fig:graph}
+\end{figure}
+
+\paragraph{Why read timing matters.}
+For pre-disposal access keep all masks of size at most $m$
+and the same update edges, but test coverage on $V(S)$
+before choosing $S'$. In Example~\ref{ex:rolling}, retaining
+$01$ exposes $012$ with error one. Below one all three ages
+are necessary, exhausting the visible budget while age four
+still incurs error one. Thus the pre-disposal rolling optimum
+is exactly one. With $W=2,m=1$ and unit weights the pre/post
+rolling optima are already $0$ and $1$.
+
+\begin{proposition}[Persistent gap at growing windows]\label{prop:uniform}
+With unit weights under post-update access the minimum terminal
+and rolling integer radii, respectively, are
+\[
+ h_{\rm end}=\left\lceil\frac{W-m}{2m}\right\rceil,\qquad
+ h_{\rm roll}=\lceil W/m\rceil-1 .
+\]
+Thus at fixed $m$ the additive error gap tends to one bit.
+\end{proposition}
+\begin{proof}
+Terminal chunks have length at most $2h+1$ and middle samples
+suffice. For rolling let $0\le h<W$ and $D=W-1-h$.
+At an insertion after warm-up (there must be infinitely many),
+the oldest target over the next $D$ reads, starting now, needs
+ages at least $D$. Neither this insertion nor a later one can
+help. Each of the other at most $m-1$ samples can help for at
+most $h+1$ reads before expiration. Hence $D\le(m-1)(h+1)$,
+or $W\le m(h+1)$. Conversely insert every $h+1$ steps and keep
+the last $m$ unexpired insertions, dropping the oldest as needed.
+At phase $0\le j\le h$ the ages $j+i(h+1)$, $0\le i<m$,
+clipped to the window, cover it: each target at least $j$ is
+within $h$ of the preceding grid point in age order. Younger
+targets use $j$. The gap follows by taking logs of one plus
+each radius.
+\end{proof}
+
+\section{Independent scope test: selected columns under spectral loss}
+\label{sec:jordan}
+
+Independently of the rolling problem, take the single cut and
+linear sketch of Section~\ref{sec:power},
+but keep a fixed input dimension and vary the propagation time.
+Exact rank is blind to the choice of a fixed number of columns
+of an invertible map. We measure Euclidean operator error instead. Write $x\in\R^d$ at the left and request $Mx$ after
+$t$ steps. This is an impulse-response block with identity injection
+and readout; for arbitrary input and output factors the singular
+values need not be those of the transition power. An auxiliary
+encoder may keep $m$ raw coordinates and $r$ arbitrary linear
+measurements. Both measurements and mask are designed for the target, before seeing the input.
+The decoder is linear. For a fixed uncached set $S$
+the optimal worst-case error on the unit ball equals
+\begin{equation}\label{eq:error}
+                     \sigma_{r+1}(M[:,S]),
+\end{equation}
+with singular values in decreasing order and zero past the rank.
+Set the cached coordinates to zero for the lower bound by the
+best rank-$r$ approximation theorem \cite{ey}; use the truncated
+singular expansion and add the cached columns exactly for the
+upper bound. This is a sketch of the target map, not a claim that
+its optimal encoder is the fixed transition itself.
+
+Let $N_d$ have ones on the first superdiagonal and zeros elsewhere.
+For $J=\rho I+bN_d$, $0<\rho<1$, $b>0$, put $a=b/\rho$.
+Index columns from one. If $S=\{j_1<\cdots<j_s\}$, define for
+$1\le k\le s$ the index $j=j_{s-k+1}$ and
+\[
+          C_k(S)=\frac{\prod_{\ell=s-k+2}^{s}(j_\ell-j)}
+                             {(j-1)!}.
+\]
+Empty products are one. The set $S$ denotes what is left for the
+recurrent sketch, not what the raw cache stores.
+
+\begin{theorem}[Selected-column Jordan law]\label{thm:jordan}
+For fixed $d,S,k$ and integer $t\to\infty$,
+\begin{equation}\label{eq:jordan}
+ \sigma_k(J^t[:,S])\ \sim\ \rho^t C_k(S)(at)^{j_{s-k+1}-k}.
+\end{equation}
+For $s=d-m>r\ge0$, the unique optimal uncached set for all
+sufficiently large $t$ is $\{1,\ldots,s\}$. The minimum error is
+asymptotic to
+\begin{equation}\label{eq:raw}
+             \rho^t \frac{r!}{(s-r-1)!}(at)^{s-2r-1}.
+\end{equation}
+Replacing the $m$ raw slots by arbitrary additional measurements
+improves the power of $t$ by $m$. For an orthogonal transition
+every selected singular value is one at every horizon.
+\end{theorem}
+
+\begin{proof}
+Divide $J^t$ by $\rho^t$. Its $(i,j)$ entry is
+$\binom{t}{j-i}a^{j-i}$ above and on the diagonal, and zero
+below it. A minor with rows $i_1<\cdots<i_k$ and columns
+$q_1<\cdots<q_k$ has degree at most $\sum_\ell(q_\ell-i_\ell)$
+in $t$, or vanishes. There is a unique candidate for maximal
+degree: the first $k$ rows and largest $k$ available columns.
+Its coefficient at that degree in $at$ is
+\begin{equation}\label{eq:vander}
+ D_k=\det\left[\frac1{(q_\ell-i)!}\right]_{i,\ell=1}^k
+     =\frac{\prod_{u<v}(q_v-q_u)}{\prod_\ell(q_\ell-1)!}>0 ,
+\end{equation}
+using zero for negative factorial reciprocals. Multiply column
+$\ell$ by $(q_\ell-1)!$ to obtain monic falling factorials in
+$q_\ell-1$ of row degrees zero through $k-1$, hence the
+Vandermonde determinant. In particular cancellation does not
+lower this degree.
+
+The product of the first $k$ singular values is the operator norm
+of the $k$th exterior power, by singular value decomposition.
+Its matrix consists of the minors. Dividing by the maximal
+power of $at$ leaves only one nonzero limiting entry, of size
+$D_k$. Take the ratio to the corresponding expression for $k-1$
+with $D_0=1$. The extra column is $j_{s-k+1}$, the extra row is
+$k$ and the ratio of constants is $C_k(S)$. Restoring the common
+scale proves~\eqref{eq:jordan}.
+
+For $k=r+1$, the smallest possible $j_{s-r}$ is $s-r$. Equality
+forces all earlier columns to be consecutive starting from one.
+With this index fixed the product of the remaining $r$ gaps is
+uniquely minimized by gaps $1,\ldots,r$. There are finitely many
+sets, so strict comparisons of exponents and then constants imply
+eventual uniqueness. Formula~\eqref{eq:raw} follows.
+With dense measurements the optimum is $\sigma_{r+m+1}(J^t)$
+whose exponent is $d-2(r+m)-1$. The orthogonal claim follows
+from orthonormality of every column subset.
+\end{proof}
+
+\paragraph{What the square-block theorem already gives.}
+For $S=[s]$ the selected matrix is exactly
+$b^t((\rho/b)I_s+N_s)^t$ padded with zero rows. Thus
+Gohberg--Kaashoek--Kos \cite[Eq.~(1.4), Thm.~2.1 and Sec.~4]{gkk}
+already give the coefficient $(k-1)!/(s-k)!$ in the normalization
+of~\eqref{eq:jordan}, including $s=d$. The selection argument
+is needed to rule out other masks. For example, $S=123$ and
+$124$ (digits denote columns) tie in exponent at $k=2$ but the
+latter coefficient is twice as large. In particular
+\[
+ \frac{\text{optimal raw-plus-sketch error}}{\text{optimal dense error}}
+ \sim \frac{r!}{(r+m)!}(at)^m .
+\]
+The optimum need not hold early: at $d=3,t=1,b=\rho=1/2,s=2,r=0$,
+squared errors divided by $\rho^2$ are $(3+\sqrt5)/2$ for $12$
+and $2$ for $13$, by their two-column Gram matrices.
+
+The Cayley transform $(I-K)(I+K)^{-1}$ of a real
+skew-symmetric $K$ is orthogonal: $I+K$ is nonsingular by the
+quadratic form and the two factors commute. This statement does
+not require every orthogonal matrix to have a finite Cayley
+parameter. If $r\ge s$, both cache models have zero error.
+If $\rho=0$, nilpotence gives exact zero after $d$ steps and
+the theorem's scaling is undefined.
+
+\paragraph{Two different limits.}
+At fixed $d$ all singular values decay exponentially times powers
+of $t$. The determinant is $\rho^{td}$, so there is no finite-time
+rank loss. For $d\ge2$ the second-to-first ratio is asymptotic to
+$(d-1)(at)^{-2}$. Thus at any fixed relative singular-value
+threshold strictly between zero and one the effective rank
+eventually equals one. At an absolute positive threshold it
+eventually equals zero. Non-normality alone does not force
+amplification: $\rho+b\le1$ implies contraction in operator norm.
+
+For a growing family with $t\le d-1$, the last column contains
+all binomial coefficients with their weights. Its $\ell_1$ norm
+is $(\rho+b)^t$. The triangle inequality on the matrix expansion
+and Cauchy--Schwarz on that column give
+\[
+ \frac{(\rho+b)^t}{\sqrt{t+1}}\le \|J^t\|_{\op}
+                       \le(\rho+b)^t .
+\]
+So if $\rho+b>1$, transient amplification can indeed be
+exponential along $d=t+1$, despite stability of each fixed
+matrix. This moving-dimension estimate is separate from
+Theorem~\ref{thm:jordan}; the latter has no uniform remainder
+in $d$. The selected-column calculation refines the full-power
+perspective of \cite{gkk} in a coordinate-sensitive direction.
+
+\begin{thebibliography}{99}
+\small
+\raggedright
+\setlength{\itemsep}{2pt}
+\bibitem{net} R. Ahlswede, N. Cai, S.-Y. R. Li and R. W. Yeung.
+Network information flow. \emph{IEEE Trans. Inform. Theory} 46, 1204--1216, 2000.
+\bibitem{checkpt} A. Bar-On et al.
+Tight bounds on online checkpointing algorithms. ICALP, 2018, 13:1--13:13.
+\bibitem{index} Z. Bar-Yossef, Y. Birk, T. S. Jayram and T. Kol.
+Index coding with side information. FOCS, 2006.
+\bibitem{egg} H. G. Eggleston. \emph{Convexity}. Cambridge University Press, 1958.
+\bibitem{images} E. Graves and T. F. Wong.
+Equating the achievable exponent region to the achievable entropy region
+by partitioning the source. arXiv:1404.6585, 2014.
+\bibitem{jzs} C. Ju, Y. Zhang and E. Solomonik.
+Communication lower bounds for nested bilinear algorithms via rank
+expansion of Kronecker products. arXiv:2107.09834.
+\bibitem{karp} R. M. Karp.
+A characterization of the minimum cycle mean in a digraph.
+\emph{Discrete Math.} 23, 309--311, 1978.
+\bibitem{sdh} E. Solomonik, J. Demmel and T. Hoefler.
+Communication lower bounds of bilinear algorithms for symmetric
+tensor contractions. arXiv:1707.04618v2.
+\bibitem{tan} V. Y. F. Tan and O. Kosut.
+On the dispersions of three network information theory problems.
+arXiv:1201.3901v3, 2013.
+\bibitem{alp} L. Alp\"oge and collaborators.
+See the public Lean proof
+project \texttt{AndrewVSutherland/alpoge-anon-claude} and the
+source comparison in \cite{eto}.
+\bibitem{zoo} S. Arora, S. Eyuboglu, A. Timalsina et al.
+Zoology: Measuring and improving recall in efficient language models.
+arXiv:2312.04927, 2023.
+\bibitem{nof} A. K. Chandra, M. L. Furst and R. J. Lipton.
+Multi-party protocols. STOC, 1983.
+\bibitem{corner} I. Csisz\'ar, J. K\"orner, L. Lov\'asz,
+K. Marton and G. Simonyi.
+Entropy splitting for antiblocking corners and perfect graphs.
+\emph{Combinatorica} 10, 27--40, 1990.
+\bibitem{dao} T. Dao and A. Gu.
+Transformers are SSMs: Generalized models and efficient algorithms
+through structured state space duality. ICML, 2024.
+\bibitem{dgim} M. Datar, A. Gionis, P. Indyk and R. Motwani.
+Maintaining stream statistics over sliding windows.
+\emph{SIAM J. Comput.} 31, 1794--1813, 2002.
+\bibitem{dewilde} P. Dewilde and A.-J. van der Veen.
+\emph{Time-Varying Systems and Computations}. Kluwer, 1998.
+\bibitem{ey} C. Eckart and G. Young.
+The approximation of one matrix by another of lower rank.
+\emph{Psychometrika} 1, 211--218, 1936.
+\bibitem{eto} T. Eto.
+The integers we thought we knew: Arithmetic tensor geometry
+through the proofs of Alp\"oge and OpenAI. arXiv:2612.39031v1, 2026.
+\bibitem{gkk} I. Gohberg, M. A. Kaashoek and J. Kos.
+The asymptotic behavior of the singular values of matrix powers
+and applications. \emph{Linear Algebra Appl.} 245, 55--76, 1996.
+\bibitem{guo} H. Guo et al.
+Linear attention has superlinear capacity. arXiv:2612.03155, 2026.
+\bibitem{copy} S. Jelassi et al.
+Repeat after me: Transformers are better than state space models
+at copying. ICML, 2024.
+\bibitem{nelson} J. Nelson.
+Sketching and streaming. Lecture notes, TU Munich, 2016.
+\bibitem{euc} OpenAI.
+Euclidean geometry in the asymptotic spectrum of tensors.
+\texttt{openai/math}, preprints, November 24, 2026 edition.
+\bibitem{atg} OpenAI.
+Arithmetic tensor geometry.
+\texttt{openai/math}, preprints, December 11, 2026 edition, commit 0a7d702.
+\bibitem{tt} I. V. Oseledets.
+Tensor-train decomposition.
+\emph{SIAM J. Sci. Comput.} 33, 2295--2317, 2011.
+\bibitem{peng} B. Peng, S. Narayanan and C. Papadimitriou.
+On limitations of the transformer architecture.
+arXiv:2402.08164, 2024.
+\bibitem{wfa} G. Rabusseau, T. Li and D. Precup.
+Connecting weighted automata and recurrent neural networks through
+spectral learning. AISTATS, 2019.
+\bibitem{hn} H. Randriambololona.
+Harder--Narasimhan theory for linear codes. arXiv:1609.00738, 2016.
+\bibitem{sht23} C. Sanford, D. Hsu and M. Telgarsky.
+Representational strengths and limitations of transformers.
+NeurIPS, 2023.
+\bibitem{sht24} C. Sanford, D. Hsu and M. Telgarsky.
+Transformers, parallel computation, and logarithmic depth. ICML, 2024.
+\bibitem{fast} I. Schlag, K. Irie and J. Schmidhuber.
+Linear transformers are secretly fast weight programmers. ICML, 2021.
+\bibitem{strassen} V. Strassen.
+The asymptotic spectrum of tensors.
+\emph{J. Reine Angew. Math.} 384, 102--152, 1988.
+\bibitem{wei} V. K. Wei.
+Generalized Hamming weights for linear codes.
+\emph{IEEE Trans. Inform. Theory} 37, 1412--1418, 1991.
+\bibitem{wz} A. Wigderson and J. Zuiddam.
+\emph{Asymptotic Spectra: Theory, Applications and Extensions}.
+October 2023 draft.
+\bibitem{woodruff} K. L. Clarkson and D. P. Woodruff.
+Numerical linear algebra in the streaming model. STOC, 2009.
+\bibitem{yao} A. C.-C. Yao.
+Some complexity questions related to distributive computing.
+STOC, 1979.
+\bibitem{kla} J. Zou, R. Ren and Y. Liu.
+Kaczmarz linear attention. arXiv:2605.08587, 2026.
+\end{thebibliography}
+\end{document}

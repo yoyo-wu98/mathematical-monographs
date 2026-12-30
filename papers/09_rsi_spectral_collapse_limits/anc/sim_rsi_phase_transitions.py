@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """CPU-only randomized checks; no fitted constants or preloaded results."""
-import os
+import os, sys
+sys.dont_write_bytecode = True
+os.environ["CUDA_VISIBLE_DEVICES"] = ""
 for key in ("OMP_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "OPENBLAS_NUM_THREADS",
             "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
-    os.environ[key] = "2"
+    os.environ[key] = "1"
 import itertools as it
 import json
 import math
@@ -241,7 +243,7 @@ def goodhart():
                          proxy=(np.array(trajectory)@w).tolist(),fixation_mc=v.mean(0).tolist()))
     return dict(N=N,runs=40000,order=["truth","hack","bad"],rows=rows)
 
-def archive():
+def protocols():
     rows=[]
     M=100000
     for ix,(p,e) in enumerate([(.8,.64),(.8,.4),(.7,.61)]):
@@ -262,6 +264,9 @@ def archive():
                 return float(((a>0)&(b==0)).mean())
             a,b=batch(B,u,v)
             thin=(a+b>0)&(rng.random(M)<np.divide(a,a+b,out=np.zeros(M),where=a+b>0))
+            # Same survivor counts: a clean nonempty batch always wins first-pass.
+            if np.any((a>0)&(b==0)&~thin):
+                raise ArithmeticError("paired first-pass dominance")
             mix=np.add(batch(B//2,u,v),batch(B//2,u*p,v*e))
             results=[rate((a,b)),rate(batch(B,u1,v1)),rate(mix),rate(batch(B,q*p,(1-q)*e)),float(thin.mean())]
             rows.append(dict(B=B,p=p,e=e,q=q,beta=j/4,rho=math.log(p)/math.log(e),
@@ -285,7 +290,7 @@ def archive():
                 spectral=dict(n=20,h=1,gamma=gamma,times=[32,128,512],paths_per_seed=1000,
                               diagnostic="continuous log budget only, not observed clean batches",rows=cross))
 
-def shell(g,h,L,eta,sigma,a):
+def sign_model(g,h,L,eta,sigma,a):
     # Uniform signs with exactly h defects relative to a common group sign.
     states=np.array([z for z in it.product((-1,1),repeat=g) if
                      min(z.count(1),z.count(-1))==h])
@@ -309,7 +314,7 @@ def crossover():
     u=grid[:,None]-grid
     F=np.maximum(u+1,0)-2*np.maximum(u,0)+np.maximum(u-1,0)
     for L,h,eta in it.product((1,2),range(4),(0.,.1,.25,.4)):
-        b,states,post,A,D,C=shell(g,h,L,eta,sigma,a)
+        b,states,post,A,D,C=sign_model(g,h,L,eta,sigma,a)
         samples=[]
         ties=0
         for seed in SEEDS:
@@ -342,7 +347,7 @@ def crossover():
                 columns=["forced","tied"]+["P%d"%i for i in range(g,m+1,g)],rows=rows)
 
 def grid_checks():
-    # R3a penalized finite-list LS; R3b actual fixed-feature linear regression.
+    # Penalized finite-list LS; actual fixed-feature linear regression.
     rows=[]
     eta=.2
     d=1-2*eta
@@ -377,10 +382,10 @@ def grid_checks():
     return dict(runs=1024,eta=eta,sigma=sigma,columns=["list","fixed","bsc"],rows=rows)
 
 def simulate():
-    return dict(revision="R2",seeds=SEEDS,numpy=np.__version__,scipy=scipy.__version__,
+    return dict(seeds=SEEDS,numpy=np.__version__,scipy=scipy.__version__,
                 source_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-                R1=slopes(),retention=schedules(),R2=phases(),goodhart=goodhart(),
-                archive=archive(),R3=crossover(),grid=grid_checks())
+                slopes=slopes(),retention=schedules(),fixation=phases(),goodhart=goodhart(),
+                protocols=protocols(),signs=crossover(),grid=grid_checks())
 
 if __name__=="__main__":
     import argparse
@@ -392,7 +397,7 @@ if __name__=="__main__":
     if not args.no_write: path.write_bytes(buf)
     raw=path.read_bytes()
     if buf!=raw: raise RuntimeError("simulation byte mismatch")
-    print(path,raw.splitlines()[0],len(raw),hashlib.sha256(raw).hexdigest())
+    print(path.relative_to(ROOT),raw.splitlines()[0],len(raw),hashlib.sha256(raw).hexdigest())
     for x in json.loads(raw)["retention"]["rows"]:
         z=x["checkpoints"][-1]
         print(x["r"],x["rule"],np.round(z["per_H"],3),z["median_share"])

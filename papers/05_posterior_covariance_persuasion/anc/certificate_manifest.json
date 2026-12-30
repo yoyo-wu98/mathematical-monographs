@@ -1,0 +1,146 @@
+{
+  "command": [
+    "tectonic",
+    "--only-cached",
+    "--keep-logs",
+    "-Z",
+    "deterministic-mode",
+    "paper5_five_crown_foundations.tex"
+  ],
+  "environment": {
+    "BLIS_NUM_THREADS": "1",
+    "CUDA_VISIBLE_DEVICES": "",
+    "MKL_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "RAYON_NUM_THREADS": "1",
+    "SOURCE_DATE_EPOCH": "1704067200",
+    "TZ": "UTC",
+    "VECLIB_MAXIMUM_THREADS": "1"
+  },
+  "inputs": {
+    "paper5_five_crown_foundations.tex": {
+      "bytes": 77513,
+      "sha256": "9551374e021e0643c457d71638175658fb989b60e51f50d0ff6e4c2d74f09aa8"
+    },
+    "verify_paper5.py": {
+      "bytes": 49283,
+      "sha256": "af5c9d9c9cddaab823f2e517003bfd023cc1d322a6e87aa7c645b64108ee3a4e"
+    }
+  },
+  "outputs": {
+    "paper5_five_crown_foundations.log": {
+      "bytes": 10877,
+      "sha256": "3773b73247fda54ef10e632c82db703fc0d19fac1bb479bed58cdf3fe2761050"
+    },
+    "paper5_five_crown_foundations.pdf": {
+      "bytes": 226218,
+      "sha256": "37c4960f911b4c1b8a5cccd2e3a837fe56a7c72f387e72b58759e7d71bfa0621"
+    },
+    "verify_paper5.txt": {
+      "bytes": 3324,
+      "sha256": "9b54aefe12356307700b5d6a87db58a01826e43cd45372aafddc76bebad4bd7b"
+    }
+  },
+  "schema": 1,
+  "statements": {
+    "p5:bits": {
+      "number": "4.4",
+      "poppler_nfkc_compact_sha256": "b2332bac69d8f911298c23a8f45dcf3cb77447c15b365b1dff485158a8dd99f6",
+      "source_sha256": "a2f01e983382e890018fcb0e5bb1451766bca17aeedd94542c21f942bfc587bb"
+    },
+    "p5:blackinput": {
+      "number": "2.2",
+      "poppler_nfkc_compact_sha256": "de4190b0defcaca608d046dff36be7b04c6df8435a615fd7fe22c500285758dc",
+      "source_sha256": "2f8369708b0b3cfd20c4bf11fea8d355a6c9346572cd9f4fef66bf235238496d"
+    },
+    "p5:box": {
+      "number": "5.1",
+      "poppler_nfkc_compact_sha256": "db4d7b815ae52a2ac7b89afdae0fa98dde01ab31e7114165dab744f99fd3ed46",
+      "source_sha256": "8ce89edcf0a75d154fefc7f1afc71ffe0852bdb7992ed1cc4684cb70803e3247"
+    },
+    "p5:contract": {
+      "number": "3.3",
+      "poppler_nfkc_compact_sha256": "2475e78afe82d83215812af311f0c7079869708d10e037a79feb3a4130964b92",
+      "source_sha256": "0c4fd8dfe5df42a23b83f1df12835fe946d8110e3d4aecae8cd819d1dd782dbc"
+    },
+    "p5:cost": {
+      "number": "2.5",
+      "poppler_nfkc_compact_sha256": "40bdfdd7fd18b59954c118ed907417e271626c9649f02b9da9d7c56e4499921b",
+      "source_sha256": "d287c3cdaefb84f48ef80e18012f92477beba8b2fba4e9cf75aa866079ee6f26"
+    },
+    "p5:cross": {
+      "number": "3.6",
+      "poppler_nfkc_compact_sha256": "c6ce8b86f0dce962f450ebf121e739e452efc35035534a8b842bd1a2c39fbc53",
+      "source_sha256": "269039c32ea00b174d3c83782661b12f7af3974f30298c2a40fccb7fec489fec"
+    },
+    "p5:cyclic": {
+      "number": "4.1",
+      "poppler_nfkc_compact_sha256": "d77161f34b455e7a39eb65c227a988278a7508167950e884f862061da201ff98",
+      "source_sha256": "45886f8e47d5c86c23f7c4e2b4a0928ccca2ba006a109d17f3bc9f302ddbb072"
+    },
+    "p5:design": {
+      "number": "2.7",
+      "poppler_nfkc_compact_sha256": "3a88c33b2c28b03df1f709ad036e788a0780623c8f1a3deda965b25ab356f7ec",
+      "source_sha256": "b4e12da509064ab1dfb6fe4b476221e76a613a42b987b4ec0cc08740cd9b56bf"
+    },
+    "p5:face": {
+      "number": "3.2",
+      "poppler_nfkc_compact_sha256": "7087f0d45cbad8fc137fe5467908066358a3acc4646d1f78ad97fc40a8df8a27",
+      "source_sha256": "ec7c0c6a95971eba2e076a25bcdbeffd5885208f574fbcf03a5ba1aa4872c386"
+    },
+    "p5:fibre": {
+      "number": "3.1",
+      "poppler_nfkc_compact_sha256": "cd02a20fffaca76740fd4851a5a960b20943062b8e7992989a84b27c56719db1",
+      "source_sha256": "910c43e7675560c33b1cbe8b6307e90396da7b8e4a0ea089f31367cd7dd01349"
+    },
+    "p5:flag": {
+      "number": "4.2",
+      "poppler_nfkc_compact_sha256": "0a9fbbf18995060b17c9af10635b5f8f2d4728d6166ae696ebcc96d3a1be751b",
+      "source_sha256": "7d7a1a8707846e060cc326e37df7e7badd9a434471c16ea699f67152a0210303"
+    },
+    "p5:four": {
+      "number": "3.5",
+      "poppler_nfkc_compact_sha256": "6a67a4f03592a85125ea10a40de8c75ee0cd16ad005a81913a28f7dc2044598e",
+      "source_sha256": "5274bcd40b4c912f97dcdb01fc5423bc5aea531f540d9f75d6b51812920dd95e"
+    },
+    "p5:joint": {
+      "number": "2.3",
+      "poppler_nfkc_compact_sha256": "1aa475c34fe9b94ba916f66ac540bb16a4877906663880254d4040b2458fd2e6",
+      "source_sha256": "8f32d95402d8919b131e812ecea20525ed4bc1189ff0c386b7a87994ea816530"
+    },
+    "p5:price": {
+      "number": "4.3",
+      "poppler_nfkc_compact_sha256": "8bfe2c2a1bb02e1f82acf914bc20ee572118ca63efbb80aebbb0344eda09dd1b",
+      "source_sha256": "8f83edc826ddb320c135f7c2c9cca85557f8ec456c774baddd569c1bbd946436"
+    },
+    "p5:range": {
+      "number": "2.4",
+      "poppler_nfkc_compact_sha256": "f5cab18f04782db0582bde317742c405c209722a2a5d12f2d71a589881bf5667",
+      "source_sha256": "620a7f8772d0dd3593351171af184babccdacf4810e93b9f39c27be1a1ff8a2e"
+    },
+    "p5:residual": {
+      "number": "2.1",
+      "poppler_nfkc_compact_sha256": "87cd7c8778a5117c10d3b8c8503c3ac5063ee31b18b90159dd2958cde8b35877",
+      "source_sha256": "2cd11e81daa5ccaf32e8e479bd82871d070415cfa11922f24387282d244ac048"
+    },
+    "p5:rockinput": {
+      "number": "2.6",
+      "poppler_nfkc_compact_sha256": "898b12350a8ae9ee2652eae5f3e8051f3412c6b471a734f74c91874cff366d56",
+      "source_sha256": "f2f1065a2b53e926d01eae272ef1af795598cdc77abea24410815a9d195ff9bf"
+    },
+    "p5:width": {
+      "number": "3.4",
+      "poppler_nfkc_compact_sha256": "646cb560f87cb337c20ab511bc2ba28f6df740adf575b5f397d0b7b7ed2b5e95",
+      "source_sha256": "27968f54f29da5e6f20d0a6e8a359b036c25340ffc2b717903a9a810721a1f34"
+    }
+  },
+  "tools": {
+    "pdfinfo": "pdfinfo version 26.08.0",
+    "pdftotext": "pdftotext version 26.08.0",
+    "python": "3.13.5",
+    "tectonic": "Tectonic 0.16.9"
+  }
+}
