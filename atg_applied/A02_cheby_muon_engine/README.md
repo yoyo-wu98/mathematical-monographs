@@ -2,13 +2,23 @@
 
 [**Paper / 论文**](paper/paper.pdf) · [**Showcase / 总览**](../../wheels/README.md#a02) · [**v3.0.0 ↓ Wheel**](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/cheby_muon-0.4.0-py3-none-any.whl) · [**SVG**](docs/benchmark_chart.svg)
 
-## What it does / 核心用途
+## Tier 2 · Conditional Prototype / 特定条件见效的研究原型
 
-Filter noisy matrix gradients before an optimizer step using two gradient estimates.<br>
-利用两份梯度估计，在优化器更新前过滤矩阵梯度中的噪声。
+**Targets / 对标现有工具**<br>
+Muon matrix updates, with AdamW as a training baseline.<br>
+Muon 的矩阵更新步骤，以 AdamW 作训练对照。
 
-**D error²: 0.61776 → 0.23879 (AdamW → Cheby)**<br>
-**D 距离平方：AdamW → Cheby，0.61776 → 0.23879**
+**What Changed / 具体改了什么**<br>
+Split a batch in two and compare the suggested updates. Cheby uses their disagreement to filter out noisy directions before updating the weights.<br>
+把一批样本分成两半，各算一次更新方向。Cheby 根据两次结果的分歧，在更新权重前削弱噪声。
+
+**Real Effect / 实测体感变化**<br>
+On the controlled D problem, Cheby reduced squared error from AdamW’s 0.61776 to 0.23879, but Pure did better at 0.19951.<br>
+在受控问题 D 上，Cheby 将平方误差从 AdamW 的 0.61776 降至 0.23879，但 Pure 更低，为 0.19951。
+
+**Honest Gap / 当前短板与边界**<br>
+On noisy C0, Cheby lost to AdamW (0.13926 vs 0.13323); neither test measures language model training speed.<br>
+含噪任务 C0 上 Cheby 落后于 AdamW（0.13926 对 0.13323），两项测试均未测量语言模型训练速度。
 
 ## Visual benchmark results / 可视化评测结果
 

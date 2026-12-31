@@ -2,13 +2,23 @@
 
 [**Paper / 论文**](paper/paper.pdf) · [**Showcase / 总览**](../../wheels/README.md#a06) · [**v3.0.0 ↓ Wheel**](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/tri_quant-0.2.1-py3-none-any.whl) · [**SVG**](docs/benchmark_chart.svg)
 
-## What it does / 核心用途
+## Tier 3 · Diagnostic & Pitfall Audit / 避坑诊断与负面证伪工具
 
-Balance three matrix factors and isolate which low-bit projection changes break a decoder.<br>
-平衡三个矩阵因子，定位哪些低比特投影改动会破坏解码质量。
+**Targets / 对标现有工具**<br>
+Round-to-nearest (RTN) weight quantization in a Transformer decoder.<br>
+Transformer 解码器的权重就近舍入量化（RTN）。
 
-**PPL: RTN 18.16, Q/K 18.11, V/O 5528.22**<br>
-**困惑度：直接舍入 18.16，Q/K 18.11，V/O 5528.22**
+**What Changed / 具体改了什么**<br>
+Balance three linked weight matrices before rounding. Swap one pair of projections at a time to locate the source of prediction failures.<br>
+舍入前先平衡三个相连的权重矩阵。每次只替换一对投影，查出哪一处使预测失效。
+
+**Real Effect / 实测体感变化**<br>
+Perplexity was 18.16 with RTN and 18.11 after swapping queries and keys. Swapping only values and outputs sent it to 5528.22.<br>
+直接舍入时困惑度为 18.16；只换查询和键投影为 18.11，只换值和输出投影则飙升至 5528.22。
+
+**Honest Gap / 当前短板与边界**<br>
+Preserving the product before rounding did not protect the decoder; this CPU diagnostic does not measure kernel speed.<br>
+舍入前保持矩阵乘积不变仍可能破坏解码，这项 CPU 诊断没有测量内核速度。
 
 ## Visual benchmark results / 可视化评测结果
 

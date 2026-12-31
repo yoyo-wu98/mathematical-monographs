@@ -2,13 +2,23 @@
 
 [**Paper / 论文**](paper/paper.pdf) · [**Showcase / 总览**](../../wheels/README.md#a08) · [**v3.0.0 ↓ Wheel**](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/tt_shampoo-0.3.3-py3-none-any.whl) · [**SVG**](docs/benchmark_chart.svg)
 
-## What it does / 核心用途
+## Tier 3 · Diagnostic & Pitfall Audit / 避坑诊断与负面证伪工具
 
-Precondition a matrix update with tensor factors and check whether recent gradients recover useful curvature.<br>
-用张量因子预处理矩阵更新，并检查近期梯度能否恢复有用的曲率。
+**Targets / 对标现有工具**<br>
+Shampoo, an optimizer that rescales updates using past gradients.<br>
+用历史梯度调整更新幅度的 Shampoo 优化器。
 
-**Hits: supplied 30/40, fitted 0/40**<br>
-**命中：给定因子 30/40，拟合因子 0/40**
+**What Changed / 具体改了什么**<br>
+Break the scaling calculation into smaller factors. Compare factors estimated from recent gradients with factors supplied from the known test problem.<br>
+把缩放计算拆成多个小因子，对比从近期梯度估出的因子和由测试问题直接给出的因子。
+
+**Real Effect / 实测体感变化**<br>
+With supplied factors the solver reached the target in 30 of 40 trials. With fitted factors it reached it in 0 of 40, even after rescaling the step.<br>
+给定因子时，40 次试验有 30 次达标；自行拟合时为 0 次，即使调整步长也没有达标。
+
+**Honest Gap / 当前短板与边界**<br>
+The reference depends on information the fitted method failed to recover, so this is not a demonstrated training improvement.<br>
+参考方案依赖拟合方法未能恢复的信息，尚无神经网络训练收益证据。
 
 ## Visual benchmark results / 可视化评测结果
 

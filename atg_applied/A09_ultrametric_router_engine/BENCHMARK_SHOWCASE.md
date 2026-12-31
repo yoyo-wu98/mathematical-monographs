@@ -2,13 +2,23 @@
 
 [**Paper / 论文**](paper/paper.pdf) · [**Showcase / 总览**](../../wheels/README.md#a09) · [**v3.0.0 ↓ Wheel**](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/ultrametric_router-0.4.0-py3-none-any.whl) · [**SVG**](docs/benchmark_chart.svg)
 
-## What it does / 核心用途
+## Tier 3 · Diagnostic & Pitfall Audit / 避坑诊断与负面证伪工具
 
-Limit prefix reads in attention and measure how evenly a router assigns tokens to experts.<br>
-限制注意力前缀读取量，测量路由器向专家分派词元的均衡度。
+**Targets / 对标现有工具**<br>
+Fixed-budget attention and flat mixture-of-experts routing.<br>
+固定读取预算的注意力和扁平混合专家路由（MoE）。
 
-**Head MSE: fixed 0.00419, adaptive 0.00515; MoE ΔCV +0.07688**<br>
-**头部均方误差：固定 0.00419，自适应 0.00515；MoE ΔCV +0.07688**
+**What Changed / 具体改了什么**<br>
+Let each query choose which earlier tokens to read. Separately, feed expert loads back into a tree router to try to distribute work more evenly.<br>
+让每次查询自行选择要读的历史词元。另在树形路由中反馈各专家的负载，检验能否分配得更均匀。
+
+**Real Effect / 实测体感变化**<br>
+At 64 reads the fixed rule had lower mean squared error than per-query selection (0.00419 vs 0.00515). Three feedback steps increased load variation by 0.07688 vs one.<br>
+同样读取 64 次，固定规则的均方误差低于逐查询选择（0.00419 对 0.00515）。反馈从一步增至三步，负载变异系数反而增加 0.07688。
+
+**Honest Gap / 当前短板与边界**<br>
+The sparse paths did not justify their CPU cost, and extra feedback made the imbalance worse.<br>
+减少读取未抵消额外 CPU 开销，增加反馈还加剧了负载不均。
 
 ## Visual benchmark results / 可视化评测结果
 

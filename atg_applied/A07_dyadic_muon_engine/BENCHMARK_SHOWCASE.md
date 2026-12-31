@@ -2,13 +2,23 @@
 
 [**Paper / 论文**](paper/paper.pdf) · [**Showcase / 总览**](../../wheels/README.md#a07) · [**v3.0.0 ↓ Wheel**](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/dyadic_muon-0.3.0-py3-none-any.whl) · [**SVG**](docs/benchmark_chart.svg)
 
-## What it does / 核心用途
+## Tier 2 · Conditional Prototype / 特定条件见效的研究原型
 
-Simulate low-precision momentum and compare polar-update repairs before choosing an optimizer state format.<br>
-模拟低精度动量，比较极分解更新的修复方法，再选择优化器状态格式。
+**Targets / 对标现有工具**<br>
+Muon with full-precision momentum or a low-cost update (Cheap).<br>
+使用全精度动量的 Muon，以及简化更新方案 Cheap。
 
-**Alice CE: 2.2612 → 2.2478 (Cheap → Full)**<br>
-**Alice 交叉熵：Cheap → Full，2.2612 → 2.2478**
+**What Changed / 具体改了什么**<br>
+Simulate storing the running update in fewer bits. Compare a cheap correction with a fuller one that checks how many independent directions remain.<br>
+模拟用更少的位数保存累积更新，比较简化修正和会检查剩余独立方向数量的完整修正。
+
+**Real Effect / 实测体感变化**<br>
+On Alice, Full lowered prediction loss from 2.2612 to 2.2478 nats vs Cheap. On Austen it raised loss from 2.2390 to 2.2467.<br>
+与 Cheap 相比，Full 在 Alice 上把预测损失从 2.2612 降至 2.2478 纳特，在 Austen 上却从 2.2390 升至 2.2467 纳特。
+
+**Honest Gap / 当前短板与边界**<br>
+Both paired intervals include zero, so the CPU simulation shows neither a reliable win nor a hardware speedup.<br>
+两组配对差值区间都包含零，CPU 模拟未证实稳定优势或硬件提速。
 
 ## Visual benchmark results / 可视化评测结果
 

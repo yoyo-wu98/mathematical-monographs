@@ -2,13 +2,23 @@
 
 [**Paper / 论文**](paper/paper.pdf) · [**Showcase / 总览**](../../wheels/README.md#a01) · [**v3.0.0 ↓ Wheel**](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/kv_geom_cache-0.4.0-py3-none-any.whl) · [**SVG**](docs/benchmark_chart.svg)
 
-## What it does / 核心用途
+## Tier 2 · Conditional Prototype / 特定条件见效的研究原型
 
-Store attention keys and values in fewer bits and measure what changes when the model reads them.<br>
-用更少的位数存储注意力键和值，测量模型读取时产生的误差。
+**Targets / 对标现有工具**<br>
+KIVI4, a 4-bit key and value cache for attention.<br>
+KIVI4 注意力键值缓存的 4 位量化。
 
-**Test MSE: 0.0009585157 → 0.0004520981 (KIVI4 → Geom4)**<br>
-**测试均方误差：KIVI4 → Geom4，0.0009585157 → 0.0004520981**
+**What Changed / 具体改了什么**<br>
+Geom4 rescales keys and refits the range used to store each group of values. It measures the error after attention reads the cache.<br>
+Geom4 调整键的尺度，重新拟合分组量化范围，再检查注意力读取缓存后的输出误差。
+
+**Real Effect / 实测体感变化**<br>
+On the 8,192-token test trace, average squared output error fell from 0.0009585157 with KIVI4 to 0.0004520981 with Geom4.<br>
+在 8,192 个词元的测试轨迹上，注意力输出的均方误差从 KIVI4 的 0.0009585157 降到 Geom4 的 0.0004520981。
+
+**Honest Gap / 当前短板与边界**<br>
+On the earlier trace Geom4 lost (0.001329766 vs 0.001074914); neither faster decoding nor lower memory use follows from this test.<br>
+早期轨迹上 Geom4 误差更高（0.001329766 对 0.001074914），也没有证据表明解码更快或内存更省。
 
 ## Visual benchmark results / 可视化评测结果
 

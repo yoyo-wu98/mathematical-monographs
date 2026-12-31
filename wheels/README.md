@@ -1,28 +1,38 @@
 # 11-Engine Showcase & Evaluation Hub / 十一款引擎用途与实测
 
-![11 Production Engines Overview](engines_overview.svg)
+[Original CPU benchmark index / 原始 CPU 图表索引](engines_overview.svg)
 
-**Choose a workload, then read the comparison within that row.** The charts use locked paper tables and local certificates. Each plot labels its own units and direction; a dot axis may be zoomed. Test counts are archived pytest passes, not new runs or benchmark sample sizes.<br>
-**按工作负载选工具，再看同一行的对照。** 图表来自锁定论文和本地证书，各自标明单位与优劣方向，点图可局部放大。测试数为归档 pytest 通过项数，不是本轮重跑结果或评测样本量。
+**Choose a workload, then read the comparison within that row.** The original CPU charts use locked paper tables and local certificates. Each plot labels its own units and direction; a dot axis may be zoomed. Test counts are archived pytest passes, not new runs or benchmark sample sizes.<br>
+**按工作负载选工具，再看同一行的对照。** 原始 CPU 图表来自锁定论文和本地证书，各自标明单位与优劣方向，点图可局部放大。测试数为归档 pytest 通过项数，不是本轮重跑结果或评测样本量。
 
 The release URLs work once the v3.0.0 assets are published. Before publication use the [local installer and hashes](#install-from-a-checkout). Each example runs on CPU with toy inputs; it checks an API, not the paper result.<br>
 v3.0.0 资产发布后可使用下载链接。此前请用[本地安装与哈希核验](#install-from-a-checkout)。各示例以小型输入检查 CPU 接口，不用于复现论文数值。
 
 ## Engine comparison / 引擎对照
 
-| Engine / 引擎 | What it solves / 用途 | Verified benchmark effect / 实测效果 | Honest limit / 适用边界 | Visual showcase & chart / 评测与图表 | pip install |
-| --- | --- | --- | --- | --- | --- |
-| F01 · [`bw_precond`](../frontier_papers/F01_bures_wasserstein_unified/bw_precond/README.md)<br>v3.10.0 | Calibrate FP4 layers<br>校准 FP4 线性层 | MX error: 0.0132187623 → 0.0126931777 (max → RMS)<br>MX 误差：最大值 → RMS，0.0132187623 → 0.0126931777 | RMS loses on unit-gain NVFP4<br>单位增益 NVFP4 反转 | [Guide / 指南](../frontier_papers/F01_bures_wasserstein_unified/bw_precond/README.md) · [SVG](../frontier_papers/F01_bures_wasserstein_unified/bw_precond/docs/benchmark_chart.svg) · [Code / 示例](#f01) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/bw_precond-3.10.0-py3-none-any.whl) · [pip install ↓](#f01) |
-| A01 · [`kv_geom_cache`](../atg_applied/A01_kv_geom_cache_engine/README.md)<br>v0.4.0 | Compress the KV cache<br>压缩键值缓存 | Test MSE: 0.0009585157 → 0.0004520981 (KIVI4 → Geom4)<br>测试均方误差：KIVI4 → Geom4，0.0009585157 → 0.0004520981 | Earlier validation reverses<br>早期验证反转 | [Guide / 指南](../atg_applied/A01_kv_geom_cache_engine/README.md) · [SVG](../atg_applied/A01_kv_geom_cache_engine/docs/benchmark_chart.svg) · [Code / 示例](#a01) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/kv_geom_cache-0.4.0-py3-none-any.whl) · [pip install ↓](#a01) |
-| A02 · [`cheby_muon`](../atg_applied/A02_cheby_muon_engine/README.md)<br>v0.4.0 | Filter matrix gradients<br>过滤矩阵梯度 | D error²: 0.61776 → 0.23879 (AdamW → Cheby)<br>D 距离平方：AdamW → Cheby，0.61776 → 0.23879 | Gate wins noisy C0<br>含噪 C0 上 Gate 更好 | [Guide / 指南](../atg_applied/A02_cheby_muon_engine/README.md) · [SVG](../atg_applied/A02_cheby_muon_engine/docs/benchmark_chart.svg) · [Code / 示例](#a02) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/cheby_muon-0.4.0-py3-none-any.whl) · [pip install ↓](#a02) |
-| A03 · [`lambert_rlvr`](../atg_applied/A03_lambert_rlvr_engine/BENCHMARK_SHOWCASE.md)<br>v0.3.0 | Budget verifier calls<br>分配验证调用预算 | Checks: 16.00 → 11.40; pass 33.47% → 32.48% (ranked → early)<br>完整排序 → 提前停止：检查 16.00 → 11.40 次，通过率 33.47% → 32.48% | Replay only; weak code proxy<br>仅回放，代码代理弱 | [Guide / 指南](../atg_applied/A03_lambert_rlvr_engine/BENCHMARK_SHOWCASE.md) · [SVG](../atg_applied/A03_lambert_rlvr_engine/docs/benchmark_chart.svg) · [Code / 示例](#a03) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/lambert_rlvr-0.3.0-py3-none-any.whl) · [pip install ↓](#a03) |
-| A04 · [`geom_stabilizer`](../atg_applied/A04_geom_stabilizer_engine/BENCHMARK_SHOWCASE.md)<br>v0.3.0 | Control attention gain<br>控制注意力增益 | Ordinary PPL: 23.6273 → 23.3749 (fixed → learned)<br>常规困惑度：固定 → 可学习，23.6273 → 23.3749 | High gain raises PPL<br>高增益下困惑度升高 | [Guide / 指南](../atg_applied/A04_geom_stabilizer_engine/BENCHMARK_SHOWCASE.md) · [SVG](../atg_applied/A04_geom_stabilizer_engine/docs/benchmark_chart.svg) · [Code / 示例](#a04) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/geom_stabilizer-0.3.0-py3-none-any.whl) · [pip install ↓](#a04) |
-| A05 · [`skip_cayley_ssm`](../atg_applied/A05_skip_cayley_ssm_engine/README.md)<br>v0.3.0 | Split cache and state<br>分配缓存与递归状态 | FP32 MSE: 0.4583 → 0.3181 (KV13 → H8)<br>FP32 均方误差：KV13 → H8，0.4583 → 0.3181 | Finite alphabet only<br>仅有限取值集 | [Guide / 指南](../atg_applied/A05_skip_cayley_ssm_engine/README.md) · [SVG](../atg_applied/A05_skip_cayley_ssm_engine/docs/benchmark_chart.svg) · [Code / 示例](#a05) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/skip_cayley_ssm-0.3.0-py3-none-any.whl) · [pip install ↓](#a05) |
-| A06 · [`tri_quant`](../atg_applied/A06_tri_quant_engine/BENCHMARK_SHOWCASE.md)<br>v0.2.1 | Diagnose low-bit projections<br>诊断低比特投影 | PPL: RTN 18.16, Q/K 18.11, V/O 5528.22<br>困惑度：直接舍入 18.16，Q/K 18.11，V/O 5528.22 | V/O can break the decoder<br>值与输出投影可能失效 | [Guide / 指南](../atg_applied/A06_tri_quant_engine/BENCHMARK_SHOWCASE.md) · [SVG](../atg_applied/A06_tri_quant_engine/docs/benchmark_chart.svg) · [Code / 示例](#a06) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/tri_quant-0.2.1-py3-none-any.whl) · [pip install ↓](#a06) |
-| A07 · [`dyadic_muon`](../atg_applied/A07_dyadic_muon_engine/BENCHMARK_SHOWCASE.md)<br>v0.3.0 | Test low-precision updates<br>测试低精度更新 | Alice CE: 2.2612 → 2.2478 (Cheap → Full)<br>Alice 交叉熵：Cheap → Full，2.2612 → 2.2478 | Full loses on Austen<br>Austen 上 Full 落后 | [Guide / 指南](../atg_applied/A07_dyadic_muon_engine/BENCHMARK_SHOWCASE.md) · [SVG](../atg_applied/A07_dyadic_muon_engine/docs/benchmark_chart.svg) · [Code / 示例](#a07) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/dyadic_muon-0.3.0-py3-none-any.whl) · [pip install ↓](#a07) |
-| A08 · [`tt_shampoo`](../atg_applied/A08_tt_shampoo_engine/BENCHMARK_SHOWCASE.md)<br>v0.3.3 | Fit curvature factors<br>拟合曲率因子 | Hits: supplied 30/40, fitted 0/40<br>命中：给定因子 30/40，拟合因子 0/40 | Fitted arms miss<br>给定因子的优势未迁移 | [Guide / 指南](../atg_applied/A08_tt_shampoo_engine/BENCHMARK_SHOWCASE.md) · [SVG](../atg_applied/A08_tt_shampoo_engine/docs/benchmark_chart.svg) · [Code / 示例](#a08) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/tt_shampoo-0.3.3-py3-none-any.whl) · [pip install ↓](#a08) |
-| A09 · [`ultrametric_router`](../atg_applied/A09_ultrametric_router_engine/BENCHMARK_SHOWCASE.md)<br>v0.4.0 | Budget reads and route experts<br>限制读取并分配专家 | Head MSE: fixed 0.00419, adaptive 0.00515; MoE ΔCV +0.07688<br>头部均方误差：固定 0.00419，自适应 0.00515；MoE ΔCV +0.07688 | MoE balance degrades<br>MoE 均衡度下降 | [Guide / 指南](../atg_applied/A09_ultrametric_router_engine/BENCHMARK_SHOWCASE.md) · [SVG](../atg_applied/A09_ultrametric_router_engine/docs/benchmark_chart.svg) · [Code / 示例](#a09) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/ultrametric_router-0.4.0-py3-none-any.whl) · [pip install ↓](#a09) |
-| A10 · [`arb_tensor_engine`](../atg_applied/A10_arb_tensor_engine/README.md)<br>v0.3.0 | Replay partial fills offline<br>离线回放部分成交 | Base cash: 22.19585 → 22.59440 (joint → empirical)<br>基础现金：联合 → 经验，22.19585 → 22.59440 | Offline; no exchange adapter<br>仅离线，无交易所接口 | [Guide / 指南](../atg_applied/A10_arb_tensor_engine/README.md) · [SVG](../atg_applied/A10_arb_tensor_engine/docs/benchmark_chart.svg) · [Code / 示例](#a10) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/arb_tensor_engine-0.3.0-py3-none-any.whl) · [pip install ↓](#a10) |
+### Practical maturity / 工程成熟度
+
+Tier 1 identifies a measured gain on a named task, not production readiness. Tier 2 depends on the workload. Tier 3 helps diagnose failures.<br>
+一级在指定任务上有明确收益，不代表可直接上线；二级依赖测试条件；三级用于定位失效原因。
+
+**Separate M4 Pro GPU End-to-End W4A4 QDQ Evaluation (Track E, outside locked CPU monograph Table 1)**<br>
+独立 M4 Pro GPU 端到端 W4A4 量化回放（Track E，不属于锁定的 CPU 专著表 1）
+
+[Qwen2.5 · 3B + 0.5B](../frontier_papers/F01_bures_wasserstein_unified/bw_precond/README.md) · [GPU SVG](../frontier_papers/F01_bures_wasserstein_unified/bw_precond/docs/llm_3b_benchmark_chart.svg)
+
+| Tier | Engine / 引擎 | Targets / 对标 | Guide & CPU chart / 指南与 CPU 图表 | Wheel |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | F01 · [`bw_precond`](../frontier_papers/F01_bures_wasserstein_unified/bw_precond/README.md)<br>v3.10.0 | QuaRot and SmoothQuant for 4-bit weights and activations (W4A4); FlatQuant and SpinQuant for layer calibration.<br>QuaRot、SmoothQuant 的权重与激活 4 位量化（W4A4），以及 FlatQuant、SpinQuant 的逐层校准。 | [Guide / 指南](../frontier_papers/F01_bures_wasserstein_unified/bw_precond/README.md) · [SVG](../frontier_papers/F01_bures_wasserstein_unified/bw_precond/docs/benchmark_chart.svg) · [Code / 示例](#f01) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/bw_precond-3.10.0-py3-none-any.whl) · [pip install ↓](#f01) |
+| 2 | A01 · [`kv_geom_cache`](../atg_applied/A01_kv_geom_cache_engine/README.md)<br>v0.4.0 | KIVI4, a 4-bit key and value cache for attention.<br>KIVI4 注意力键值缓存的 4 位量化。 | [Guide / 指南](../atg_applied/A01_kv_geom_cache_engine/README.md) · [SVG](../atg_applied/A01_kv_geom_cache_engine/docs/benchmark_chart.svg) · [Code / 示例](#a01) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/kv_geom_cache-0.4.0-py3-none-any.whl) · [pip install ↓](#a01) |
+| 2 | A02 · [`cheby_muon`](../atg_applied/A02_cheby_muon_engine/README.md)<br>v0.4.0 | Muon matrix updates, with AdamW as a training baseline.<br>Muon 的矩阵更新步骤，以 AdamW 作训练对照。 | [Guide / 指南](../atg_applied/A02_cheby_muon_engine/README.md) · [SVG](../atg_applied/A02_cheby_muon_engine/docs/benchmark_chart.svg) · [Code / 示例](#a02) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/cheby_muon-0.4.0-py3-none-any.whl) · [pip install ↓](#a02) |
+| 1 | A03 · [`lambert_rlvr`](../atg_applied/A03_lambert_rlvr_engine/BENCHMARK_SHOWCASE.md)<br>v0.3.0 | Best-of-N selection with full RLVR verification of candidate answers.<br>Best-of-N 选答及 RLVR 对候选答案的逐一验证。 | [Guide / 指南](../atg_applied/A03_lambert_rlvr_engine/BENCHMARK_SHOWCASE.md) · [SVG](../atg_applied/A03_lambert_rlvr_engine/docs/benchmark_chart.svg) · [Code / 示例](#a03) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/lambert_rlvr-0.3.0-py3-none-any.whl) · [pip install ↓](#a03) |
+| 1 | A04 · [`geom_stabilizer`](../atg_applied/A04_geom_stabilizer_engine/BENCHMARK_SHOWCASE.md)<br>v0.3.0 | Standard Transformer QK-Norm and fixed attention clipping.<br>标准 Transformer 的 QK-Norm 和固定阈值注意力裁剪。 | [Guide / 指南](../atg_applied/A04_geom_stabilizer_engine/BENCHMARK_SHOWCASE.md) · [SVG](../atg_applied/A04_geom_stabilizer_engine/docs/benchmark_chart.svg) · [Code / 示例](#a04) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/geom_stabilizer-0.3.0-py3-none-any.whl) · [pip install ↓](#a04) |
+| 2 | A05 · [`skip_cayley_ssm`](../atg_applied/A05_skip_cayley_ssm_engine/README.md)<br>v0.3.0 | A fixed-size KV cache versus recurrent state-space memory.<br>固定容量的键值缓存与递归状态空间记忆。 | [Guide / 指南](../atg_applied/A05_skip_cayley_ssm_engine/README.md) · [SVG](../atg_applied/A05_skip_cayley_ssm_engine/docs/benchmark_chart.svg) · [Code / 示例](#a05) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/skip_cayley_ssm-0.3.0-py3-none-any.whl) · [pip install ↓](#a05) |
+| 3 | A06 · [`tri_quant`](../atg_applied/A06_tri_quant_engine/BENCHMARK_SHOWCASE.md)<br>v0.2.1 | Round-to-nearest (RTN) weight quantization in a Transformer decoder.<br>Transformer 解码器的权重就近舍入量化（RTN）。 | [Guide / 指南](../atg_applied/A06_tri_quant_engine/BENCHMARK_SHOWCASE.md) · [SVG](../atg_applied/A06_tri_quant_engine/docs/benchmark_chart.svg) · [Code / 示例](#a06) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/tri_quant-0.2.1-py3-none-any.whl) · [pip install ↓](#a06) |
+| 2 | A07 · [`dyadic_muon`](../atg_applied/A07_dyadic_muon_engine/BENCHMARK_SHOWCASE.md)<br>v0.3.0 | Muon with full-precision momentum or a low-cost update (Cheap).<br>使用全精度动量的 Muon，以及简化更新方案 Cheap。 | [Guide / 指南](../atg_applied/A07_dyadic_muon_engine/BENCHMARK_SHOWCASE.md) · [SVG](../atg_applied/A07_dyadic_muon_engine/docs/benchmark_chart.svg) · [Code / 示例](#a07) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/dyadic_muon-0.3.0-py3-none-any.whl) · [pip install ↓](#a07) |
+| 3 | A08 · [`tt_shampoo`](../atg_applied/A08_tt_shampoo_engine/BENCHMARK_SHOWCASE.md)<br>v0.3.3 | Shampoo, an optimizer that rescales updates using past gradients.<br>用历史梯度调整更新幅度的 Shampoo 优化器。 | [Guide / 指南](../atg_applied/A08_tt_shampoo_engine/BENCHMARK_SHOWCASE.md) · [SVG](../atg_applied/A08_tt_shampoo_engine/docs/benchmark_chart.svg) · [Code / 示例](#a08) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/tt_shampoo-0.3.3-py3-none-any.whl) · [pip install ↓](#a08) |
+| 3 | A09 · [`ultrametric_router`](../atg_applied/A09_ultrametric_router_engine/BENCHMARK_SHOWCASE.md)<br>v0.4.0 | Fixed-budget attention and flat mixture-of-experts routing.<br>固定读取预算的注意力和扁平混合专家路由（MoE）。 | [Guide / 指南](../atg_applied/A09_ultrametric_router_engine/BENCHMARK_SHOWCASE.md) · [SVG](../atg_applied/A09_ultrametric_router_engine/docs/benchmark_chart.svg) · [Code / 示例](#a09) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/ultrametric_router-0.4.0-py3-none-any.whl) · [pip install ↓](#a09) |
+| 3 | A10 · [`arb_tensor_engine`](../atg_applied/A10_arb_tensor_engine/README.md)<br>v0.3.0 | Order-book backtests that assume every leg of a hedge fills immediately.<br>假定对冲各笔订单都能立即成交的订单簿回测。 | [Guide / 指南](../atg_applied/A10_arb_tensor_engine/README.md) · [SVG](../atg_applied/A10_arb_tensor_engine/docs/benchmark_chart.svg) · [Code / 示例](#a10) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/arb_tensor_engine-0.3.0-py3-none-any.whl) · [pip install ↓](#a10) |
 
 ## Benchmarks & quick starts / 评测与快速上手
 
@@ -34,8 +44,35 @@ export OMP_NUM_THREADS=1 CUDA_VISIBLE_DEVICES="" PYTORCH_ENABLE_MPS_FALLBACK=0 P
 
 ### F01 · bw_precond v3.10.0
 
-Choose a scale for grouped FP4 rounding before deploying a linear layer.<br>
-在线性层部署前，比较分组 FP4 舍入的缩放策略。
+#### Tier 1 · Practical Gain Verified / 已有明确实测工程增益
+
+**Targets / 对标现有工具**<br>
+QuaRot and SmoothQuant for 4-bit weights and activations (W4A4); FlatQuant and SpinQuant for layer calibration.<br>
+QuaRot、SmoothQuant 的权重与激活 4 位量化（W4A4），以及 FlatQuant、SpinQuant 的逐层校准。
+
+**What Changed / 具体改了什么**<br>
+Before rounding, cs_diag uses sample inputs and weights to calculate a scale for each channel, then rescales the two in opposite directions. bw_dkron balances groups of channels with two small matrices instead of fitting one large matrix.<br>
+cs_diag 根据样本算出各通道的缩放比例，在舍入前反向调整输入和权重。bw_dkron 用两个小矩阵分组调整通道，省去拟合大矩阵的步骤。
+
+**Tangible Gain / 实测体感变化**<br>
+On Qwen2.5-3B MXFP4 (Track E), cs_diag raised five-task accuracy from 57.39% to 60.65% vs QuaRot (+3.26 percentage points, 6.3 s calibration); bw_dkron cut WikiText-2 perplexity from 12.12 to 9.07 and Python from 4.08 to 3.01 (22.8 s). Separately, across six CPU layers (Track D), FlatQuant took 75.09× as long to calibrate as zero-step Kron at the median, but had lower reconstruction error on both splits in every layer.<br>
+Track E 中，Qwen2.5-3B 用 MXFP4 量化时，相比 QuaRot，cs_diag 将五项平均准确率从 57.39% 提至 60.65%（+3.26 个百分点，校准 6.3 秒）；bw_dkron 将维基文本困惑度从 12.12 降至 9.07，Python 代码从 4.08 降至 3.01（校准 22.8 秒）。Track D 另测了六层 CPU 校准：FlatQuant 用时是免训练 Kron 的 75.09 倍（逐层比值的中位数），但两组数据上每一层的重建误差都是 FlatQuant 更低。
+
+**Remaining Hardware Gap / 硬件短板与边界**<br>
+This tests quality after simulated rounding (QDQ), not faster inference; the native MLX/CUDA bridge is in development.<br>
+当前用量化再反量化（QDQ）模拟舍入，测的是质量，尚未验证推理提速，原生 MLX/CUDA 推理接口仍在开发。
+
+**Separate M4 Pro GPU End-to-End W4A4 QDQ Evaluation (Track E, outside locked CPU monograph Table 1)**<br>
+独立 M4 Pro GPU 端到端 W4A4 量化回放（Track E，不属于锁定的 CPU 专著表 1）
+
+![Qwen2.5 · Track E](../frontier_papers/F01_bures_wasserstein_unified/bw_precond/docs/llm_3b_benchmark_chart.svg)
+
+On 3B MXFP4, cs_diag had the highest five-task average accuracy among 4-bit runs. bw_dkron gave the lowest perplexity on both text and code. On 3B NVFP4 it still led 4-bit perplexity, but its 59.16% accuracy trailed both QuaRot and SmoothQuant.<br>
+3B 的 MXFP4 测试中，cs_diag 的五项平均准确率在 4 位方案中最高，bw_dkron 在文本和代码上的困惑度最低。换成 NVFP4 后，bw_dkron 的两项困惑度仍是 4 位方案中最低的，但准确率 59.16% 低于 QuaRot 和 SmoothQuant。
+
+[All 32 rows, including failures / 全部 32 行，含失败方案](../frontier_papers/F01_bures_wasserstein_unified/bw_precond/README.md)
+
+#### Locked CPU monograph Table 1 · Gaussian rounding error / 锁定的 CPU 专著表 1 · 高斯舍入误差
 
 [Full guide / 完整指南](../frontier_papers/F01_bures_wasserstein_unified/bw_precond/README.md) · [Paper / 论文](../frontier_papers/F01_bures_wasserstein_unified/unified_flagship.pdf) · [B3 · Table 1](../frontier_papers/F01_bures_wasserstein_unified/unified_flagship.tex#L1338-L1376) · [unified_certificate.json](../frontier_papers/F01_bures_wasserstein_unified/anc/unified_certificate.json) → `native_table.cells`
 
@@ -77,8 +114,23 @@ for mode in ("ocp", "rms"):
 
 ### A01 · kv_geom_cache v0.4.0
 
-Store attention keys and values in fewer bits and measure what changes when the model reads them.<br>
-用更少的位数存储注意力键和值，测量模型读取时产生的误差。
+#### Tier 2 · Conditional Prototype / 特定条件见效的研究原型
+
+**Targets / 对标现有工具**<br>
+KIVI4, a 4-bit key and value cache for attention.<br>
+KIVI4 注意力键值缓存的 4 位量化。
+
+**What Changed / 具体改了什么**<br>
+Geom4 rescales keys and refits the range used to store each group of values. It measures the error after attention reads the cache.<br>
+Geom4 调整键的尺度，重新拟合分组量化范围，再检查注意力读取缓存后的输出误差。
+
+**Real Effect / 实测体感变化**<br>
+On the 8,192-token test trace, average squared output error fell from 0.0009585157 with KIVI4 to 0.0004520981 with Geom4.<br>
+在 8,192 个词元的测试轨迹上，注意力输出的均方误差从 KIVI4 的 0.0009585157 降到 Geom4 的 0.0004520981。
+
+**Honest Gap / 当前短板与边界**<br>
+On the earlier trace Geom4 lost (0.001329766 vs 0.001074914); neither faster decoding nor lower memory use follows from this test.<br>
+早期轨迹上 Geom4 误差更高（0.001329766 对 0.001074914），也没有证据表明解码更快或内存更省。
 
 [Full guide / 完整指南](../atg_applied/A01_kv_geom_cache_engine/README.md) · [Paper / 论文](../atg_applied/A01_kv_geom_cache_engine/paper/paper.pdf) · [§4 · test / earlier, N = 8192](../atg_applied/A01_kv_geom_cache_engine/paper/paper.tex#L753-L780) · [a01_certificate.json](../atg_applied/A01_kv_geom_cache_engine/evidence/a01_certificate.json) → `tex_rows.test / earlier`
 
@@ -119,8 +171,23 @@ print(keys.shape, cache.storage())
 
 ### A02 · cheby_muon v0.4.0
 
-Filter noisy matrix gradients before an optimizer step using two gradient estimates.<br>
-利用两份梯度估计，在优化器更新前过滤矩阵梯度中的噪声。
+#### Tier 2 · Conditional Prototype / 特定条件见效的研究原型
+
+**Targets / 对标现有工具**<br>
+Muon matrix updates, with AdamW as a training baseline.<br>
+Muon 的矩阵更新步骤，以 AdamW 作训练对照。
+
+**What Changed / 具体改了什么**<br>
+Split a batch in two and compare the suggested updates. Cheby uses their disagreement to filter out noisy directions before updating the weights.<br>
+把一批样本分成两半，各算一次更新方向。Cheby 根据两次结果的分歧，在更新权重前削弱噪声。
+
+**Real Effect / 实测体感变化**<br>
+On the controlled D problem, Cheby reduced squared error from AdamW’s 0.61776 to 0.23879, but Pure did better at 0.19951.<br>
+在受控问题 D 上，Cheby 将平方误差从 AdamW 的 0.61776 降至 0.23879，但 Pure 更低，为 0.19951。
+
+**Honest Gap / 当前短板与边界**<br>
+On noisy C0, Cheby lost to AdamW (0.13926 vs 0.13323); neither test measures language model training speed.<br>
+含噪任务 C0 上 Cheby 落后于 AdamW（0.13926 对 0.13323），两项测试均未测量语言模型训练速度。
 
 [Full guide / 完整指南](../atg_applied/A02_cheby_muon_engine/README.md) · [Paper / 论文](../atg_applied/A02_cheby_muon_engine/paper/paper.pdf) · [Table 16 · C0 and D](../atg_applied/A02_cheby_muon_engine/paper/paper.tex#L1029-L1051) · [a02_certificate.json](../atg_applied/A02_cheby_muon_engine/evidence/a02_certificate.json) → `results.round3.cells`
 
@@ -165,8 +232,23 @@ print(w.detach().norm().item())
 
 ### A03 · lambert_rlvr v0.3.0
 
-Decide how many candidates to check before selecting one answer under a fixed budget.<br>
-在固定预算下决定检查多少个候选，再选出一个答案。
+#### Tier 1 · Practical Gain Verified / 已有明确实测工程增益
+
+**Targets / 对标现有工具**<br>
+Best-of-N selection with full RLVR verification of candidate answers.<br>
+Best-of-N 选答及 RLVR 对候选答案的逐一验证。
+
+**What Changed / 具体改了什么**<br>
+Check answers one at a time. Stop when the verifier scores give enough evidence to choose, instead of always ranking every answer.<br>
+逐个检查候选答案。验证器的分数足以支持选择时就停止，无需每次都给所有答案打分。
+
+**Real Effect / 实测体感变化**<br>
+On replayed math questions, early stopping used 11.40 checks per request instead of 16.00. The pass rate fell from 33.47% to 32.48%.<br>
+回放数学题时，提前停止把每题平均验证次数从 16.00 次降至 11.40 次，通过率从 33.47% 降至 32.48%。
+
+**Honest Gap / 当前短板与边界**<br>
+The saving depends on reliable scores; replay does not establish a speedup or a training gain online.<br>
+节省调用依赖可靠的评分，回放无法证明在线提速或训练效果提升。
 
 [Full guide / 完整指南](../atg_applied/A03_lambert_rlvr_engine/BENCHMARK_SHOWCASE.md) · [Paper / 论文](../atg_applied/A03_lambert_rlvr_engine/paper/paper.pdf) · [Table 6 · math-native](../atg_applied/A03_lambert_rlvr_engine/paper/paper.tex#L723-L764) · [a03_certificate.json](../atg_applied/A03_lambert_rlvr_engine/evidence/a03_certificate.json) → `tables.bootstrap`
 
@@ -205,8 +287,23 @@ print(float(risk), len(actions))
 
 ### A04 · geom_stabilizer v0.3.0
 
-Limit extreme attention weights and check whether the guard helps the model predict the next byte.<br>
-限制极端注意力权重，并检查这种约束能否改善下一字节预测。
+#### Tier 1 · Practical Gain Verified / 已有明确实测工程增益
+
+**Targets / 对标现有工具**<br>
+Standard Transformer QK-Norm and fixed attention clipping.<br>
+标准 Transformer 的 QK-Norm 和固定阈值注意力裁剪。
+
+**What Changed / 具体改了什么**<br>
+Learn how much to limit the strength of attention scores so that one token is less likely to take most of the weight.<br>
+让模型学习该把注意力分数的放大幅度限制到什么程度，减少单个词元拿走大部分权重的情况。
+
+**Real Effect / 实测体感变化**<br>
+Under high gain, one token took over half the weight in 990 of 55,296 rows with the guard, down from 21,096 with QK-Norm.<br>
+高增益压力测试共 55,296 行。单个词元占权重过半的行数从 QK-Norm 的 21,096 行降至 990 行。
+
+**Honest Gap / 当前短板与边界**<br>
+Prediction quality fell under stress (perplexity 25.6828 to 26.9718), and unguarded QK-Norm still won on ordinary data.<br>
+压力下预测变差（困惑度从 25.6828 升至 26.9718），常规数据上也未超过原版 QK-Norm。
 
 [Full guide / 完整指南](../atg_applied/A04_geom_stabilizer_engine/BENCHMARK_SHOWCASE.md) · [Paper / 论文](../atg_applied/A04_geom_stabilizer_engine/paper/paper.pdf) · [Tables 2–3 · N = 2048](../atg_applied/A04_geom_stabilizer_engine/paper/paper.tex#L489-L571) · [a04_certificate.json](../atg_applied/A04_geom_stabilizer_engine/evidence/a04_certificate.json) → `rows.context / stress`
 
@@ -249,8 +346,23 @@ print(y.shape, weights[0, 0, -1].max().item())
 
 ### A05 · skip_cayley_ssm v0.3.0
 
-Keep selected key–value pairs exactly while a recurrent state summarizes other writes.<br>
-精确保留选中的键值对，其他写入由递归状态汇总。
+#### Tier 2 · Conditional Prototype / 特定条件见效的研究原型
+
+**Targets / 对标现有工具**<br>
+A fixed-size KV cache versus recurrent state-space memory.<br>
+固定容量的键值缓存与递归状态空间记忆。
+
+**What Changed / 具体改了什么**<br>
+Keep selected key and value pairs intact. Skip those writes in the recurrent memory, which summarizes the rest within the same byte budget.<br>
+选中的键值对原样保留，不再写入递归状态；其余内容压缩进状态，总字节预算不变。
+
+**Real Effect / 实测体感变化**<br>
+With full-precision values on a finite test alphabet, hybrid H8 reduced mean squared error from 0.4583 for KV13 to 0.3181.<br>
+在取值有限的全精度测试中，混合方案 H8 将均方误差从纯缓存 KV13 的 0.4583 降到 0.3181。
+
+**Honest Gap / 当前短板与边界**<br>
+When lossless indexing fit more entries, pure KV won (0.20833 vs 0.21762 for PH11); continuous values remain untested here.<br>
+无损索引能存更多条目时，纯缓存反超（0.20833，混合 PH11 为 0.21762），结论不能直接用于连续取值。
 
 [Full guide / 完整指南](../atg_applied/A05_skip_cayley_ssm_engine/README.md) · [Paper / 论文](../atg_applied/A05_skip_cayley_ssm_engine/paper/paper.pdf) · [Prefix budget / simplex · N=24, D=0](../atg_applied/A05_skip_cayley_ssm_engine/paper/paper.tex#L846-L929) · [a05_certificate.json](../atg_applied/A05_skip_cayley_ssm_engine/evidence/a05_certificate.json) → `analysis.storage.simplex/24/0/early`
 
@@ -293,8 +405,23 @@ print(y.shape, state.memory.shape)
 
 ### A06 · tri_quant v0.2.1
 
-Balance three matrix factors and isolate which low-bit projection changes break a decoder.<br>
-平衡三个矩阵因子，定位哪些低比特投影改动会破坏解码质量。
+#### Tier 3 · Diagnostic & Pitfall Audit / 避坑诊断与负面证伪工具
+
+**Targets / 对标现有工具**<br>
+Round-to-nearest (RTN) weight quantization in a Transformer decoder.<br>
+Transformer 解码器的权重就近舍入量化（RTN）。
+
+**What Changed / 具体改了什么**<br>
+Balance three linked weight matrices before rounding. Swap one pair of projections at a time to locate the source of prediction failures.<br>
+舍入前先平衡三个相连的权重矩阵。每次只替换一对投影，查出哪一处使预测失效。
+
+**Real Effect / 实测体感变化**<br>
+Perplexity was 18.16 with RTN and 18.11 after swapping queries and keys. Swapping only values and outputs sent it to 5528.22.<br>
+直接舍入时困惑度为 18.16；只换查询和键投影为 18.11，只换值和输出投影则飙升至 5528.22。
+
+**Honest Gap / 当前短板与边界**<br>
+Preserving the product before rounding did not protect the decoder; this CPU diagnostic does not measure kernel speed.<br>
+舍入前保持矩阵乘积不变仍可能破坏解码，这项 CPU 诊断没有测量内核速度。
 
 [Full guide / 完整指南](../atg_applied/A06_tri_quant_engine/BENCHMARK_SHOWCASE.md) · [Paper / 论文](../atg_applied/A06_tri_quant_engine/paper/paper.pdf) · [Table 12 · confirm / joint](../atg_applied/A06_tri_quant_engine/paper/paper.tex#L901-L920) · [a06_certificate.json](../atg_applied/A06_tri_quant_engine/evidence/a06_certificate.json) → `observations.interventions.confirm`
 
@@ -337,8 +464,23 @@ print(np.allclose(a @ b @ c, q @ k.T @ v))
 
 ### A07 · dyadic_muon v0.3.0
 
-Simulate low-precision momentum and compare polar-update repairs before choosing an optimizer state format.<br>
-模拟低精度动量，比较极分解更新的修复方法，再选择优化器状态格式。
+#### Tier 2 · Conditional Prototype / 特定条件见效的研究原型
+
+**Targets / 对标现有工具**<br>
+Muon with full-precision momentum or a low-cost update (Cheap).<br>
+使用全精度动量的 Muon，以及简化更新方案 Cheap。
+
+**What Changed / 具体改了什么**<br>
+Simulate storing the running update in fewer bits. Compare a cheap correction with a fuller one that checks how many independent directions remain.<br>
+模拟用更少的位数保存累积更新，比较简化修正和会检查剩余独立方向数量的完整修正。
+
+**Real Effect / 实测体感变化**<br>
+On Alice, Full lowered prediction loss from 2.2612 to 2.2478 nats vs Cheap. On Austen it raised loss from 2.2390 to 2.2467.<br>
+与 Cheap 相比，Full 在 Alice 上把预测损失从 2.2612 降至 2.2478 纳特，在 Austen 上却从 2.2390 升至 2.2467 纳特。
+
+**Honest Gap / 当前短板与边界**<br>
+Both paired intervals include zero, so the CPU simulation shows neither a reliable win nor a hardware speedup.<br>
+两组配对差值区间都包含零，CPU 模拟未证实稳定优势或硬件提速。
 
 [Full guide / 完整指南](../atg_applied/A07_dyadic_muon_engine/BENCHMARK_SHOWCASE.md) · [Paper / 论文](../atg_applied/A07_dyadic_muon_engine/paper/paper.pdf) · [Held-out Alice / Austen · test](../atg_applied/A07_dyadic_muon_engine/paper/paper.tex#L1376-L1466) · [a07_certificate.json](../atg_applied/A07_dyadic_muon_engine/evidence/a07_certificate.json) → `tables.Alice / Austen`
 
@@ -382,8 +524,23 @@ print(opt.memory())
 
 ### A08 · tt_shampoo v0.3.3
 
-Precondition a matrix update with tensor factors and check whether recent gradients recover useful curvature.<br>
-用张量因子预处理矩阵更新，并检查近期梯度能否恢复有用的曲率。
+#### Tier 3 · Diagnostic & Pitfall Audit / 避坑诊断与负面证伪工具
+
+**Targets / 对标现有工具**<br>
+Shampoo, an optimizer that rescales updates using past gradients.<br>
+用历史梯度调整更新幅度的 Shampoo 优化器。
+
+**What Changed / 具体改了什么**<br>
+Break the scaling calculation into smaller factors. Compare factors estimated from recent gradients with factors supplied from the known test problem.<br>
+把缩放计算拆成多个小因子，对比从近期梯度估出的因子和由测试问题直接给出的因子。
+
+**Real Effect / 实测体感变化**<br>
+With supplied factors the solver reached the target in 30 of 40 trials. With fitted factors it reached it in 0 of 40, even after rescaling the step.<br>
+给定因子时，40 次试验有 30 次达标；自行拟合时为 0 次，即使调整步长也没有达标。
+
+**Honest Gap / 当前短板与边界**<br>
+The reference depends on information the fitted method failed to recover, so this is not a demonstrated training improvement.<br>
+参考方案依赖拟合方法未能恢复的信息，尚无神经网络训练收益证据。
 
 [Full guide / 完整指南](../atg_applied/A08_tt_shampoo_engine/BENCHMARK_SHOWCASE.md) · [Paper / 论文](../atg_applied/A08_tt_shampoo_engine/paper/paper.pdf) · [Terminal selection · matched grid](../atg_applied/A08_tt_shampoo_engine/paper/paper.tex#L1147-L1197) · [certificate.json](../atg_applied/A08_tt_shampoo_engine/evidence/certificate.json) → `tables.sensitivity`
 
@@ -427,8 +584,23 @@ print(w.detach().norm().item())
 
 ### A09 · ultrametric_router v0.4.0
 
-Limit prefix reads in attention and measure how evenly a router assigns tokens to experts.<br>
-限制注意力前缀读取量，测量路由器向专家分派词元的均衡度。
+#### Tier 3 · Diagnostic & Pitfall Audit / 避坑诊断与负面证伪工具
+
+**Targets / 对标现有工具**<br>
+Fixed-budget attention and flat mixture-of-experts routing.<br>
+固定读取预算的注意力和扁平混合专家路由（MoE）。
+
+**What Changed / 具体改了什么**<br>
+Let each query choose which earlier tokens to read. Separately, feed expert loads back into a tree router to try to distribute work more evenly.<br>
+让每次查询自行选择要读的历史词元。另在树形路由中反馈各专家的负载，检验能否分配得更均匀。
+
+**Real Effect / 实测体感变化**<br>
+At 64 reads the fixed rule had lower mean squared error than per-query selection (0.00419 vs 0.00515). Three feedback steps increased load variation by 0.07688 vs one.<br>
+同样读取 64 次，固定规则的均方误差低于逐查询选择（0.00419 对 0.00515）。反馈从一步增至三步，负载变异系数反而增加 0.07688。
+
+**Honest Gap / 当前短板与边界**<br>
+The sparse paths did not justify their CPU cost, and extra feedback made the imbalance worse.<br>
+减少读取未抵消额外 CPU 开销，增加反馈还加剧了负载不均。
 
 [Full guide / 完整指南](../atg_applied/A09_ultrametric_router_engine/BENCHMARK_SHOWCASE.md) · [Paper / 论文](../atg_applied/A09_ultrametric_router_engine/paper/paper.pdf) · [Study A quality / B intervals](../atg_applied/A09_ultrametric_router_engine/paper/paper.tex#L1753-L1785) · [B · ΔCV](../atg_applied/A09_ultrametric_router_engine/paper/paper.tex#L2072-L2095) · [a09_certificate.json](../atg_applied/A09_ultrametric_router_engine/evidence/a09_certificate.json) → `results.decision.A / B`
 
@@ -471,8 +643,23 @@ print(torch.bincount(ids.flatten(), minlength=8))
 
 ### A10 · arb_tensor_engine v0.3.0
 
-Replay partial fills and unmatched hedge legs in a finite-state, offline order book.<br>
-在离线有限状态订单簿中回放部分成交和未配对的对冲腿。
+#### Tier 3 · Diagnostic & Pitfall Audit / 避坑诊断与负面证伪工具
+
+**Targets / 对标现有工具**<br>
+Order-book backtests that assume every leg of a hedge fills immediately.<br>
+假定对冲各笔订单都能立即成交的订单簿回测。
+
+**What Changed / 具体改了什么**<br>
+Replay partial fills and delayed exits. Compare a joint reserve rule with one based on observed fills when one side remains open.<br>
+回放部分成交和延迟退出，检查单边未成交时，联合预留规则和按经验预留的规则各剩多少现金。
+
+**Real Effect / 实测体感变化**<br>
+In the base simulation, final cash was 22.19585 for the joint rule and 22.59440 for the empirical rule. Capped, delayed exits pushed both below zero (−11.654 and −7.385).<br>
+基础模拟中，联合规则和经验规则的期末现金分别为 22.19585 和 22.59440；限量且延迟退出时，两者均转负（−11.654 和 −7.385）。
+
+**Honest Gap / 当前短板与边界**<br>
+These are synthetic cash balances, not market returns; the engine has no live exchange connection.<br>
+这里只报告模拟现金余额，不代表市场收益，也没有接入实盘交易所。
 
 [Full guide / 完整指南](../atg_applied/A10_arb_tensor_engine/README.md) · [Paper / 论文](../atg_applied/A10_arb_tensor_engine/paper/paper.pdf) · [Original suffix / capped burst](../atg_applied/A10_arb_tensor_engine/paper/paper.tex#L1004-L1034) · [Capped burst](../atg_applied/A10_arb_tensor_engine/paper/paper.tex#L1126-L1166) · [a10_certificate.json](../atg_applied/A10_arb_tensor_engine/evidence/a10_certificate.json) → `results.scenarios`
 

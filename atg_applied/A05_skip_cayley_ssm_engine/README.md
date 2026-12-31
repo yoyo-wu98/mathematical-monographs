@@ -2,13 +2,23 @@
 
 [**Paper / 论文**](paper/paper.pdf) · [**Showcase / 总览**](../../wheels/README.md#a05) · [**v3.0.0 ↓ Wheel**](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/skip_cayley_ssm-0.3.0-py3-none-any.whl) · [**SVG**](docs/benchmark_chart.svg)
 
-## What it does / 核心用途
+## Tier 2 · Conditional Prototype / 特定条件见效的研究原型
 
-Keep selected key–value pairs exactly while a recurrent state summarizes other writes.<br>
-精确保留选中的键值对，其他写入由递归状态汇总。
+**Targets / 对标现有工具**<br>
+A fixed-size KV cache versus recurrent state-space memory.<br>
+固定容量的键值缓存与递归状态空间记忆。
 
-**FP32 MSE: 0.4583 → 0.3181 (KV13 → H8)**<br>
-**FP32 均方误差：KV13 → H8，0.4583 → 0.3181**
+**What Changed / 具体改了什么**<br>
+Keep selected key and value pairs intact. Skip those writes in the recurrent memory, which summarizes the rest within the same byte budget.<br>
+选中的键值对原样保留，不再写入递归状态；其余内容压缩进状态，总字节预算不变。
+
+**Real Effect / 实测体感变化**<br>
+With full-precision values on a finite test alphabet, hybrid H8 reduced mean squared error from 0.4583 for KV13 to 0.3181.<br>
+在取值有限的全精度测试中，混合方案 H8 将均方误差从纯缓存 KV13 的 0.4583 降到 0.3181。
+
+**Honest Gap / 当前短板与边界**<br>
+When lossless indexing fit more entries, pure KV won (0.20833 vs 0.21762 for PH11); continuous values remain untested here.<br>
+无损索引能存更多条目时，纯缓存反超（0.20833，混合 PH11 为 0.21762），结论不能直接用于连续取值。
 
 ## Visual benchmark results / 可视化评测结果
 

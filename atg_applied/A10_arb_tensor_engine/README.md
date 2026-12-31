@@ -2,13 +2,23 @@
 
 [**Paper / 论文**](paper/paper.pdf) · [**Showcase / 总览**](../../wheels/README.md#a10) · [**v3.0.0 ↓ Wheel**](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/arb_tensor_engine-0.3.0-py3-none-any.whl) · [**SVG**](docs/benchmark_chart.svg)
 
-## What it does / 核心用途
+## Tier 3 · Diagnostic & Pitfall Audit / 避坑诊断与负面证伪工具
 
-Replay partial fills and unmatched hedge legs in a finite-state, offline order book.<br>
-在离线有限状态订单簿中回放部分成交和未配对的对冲腿。
+**Targets / 对标现有工具**<br>
+Order-book backtests that assume every leg of a hedge fills immediately.<br>
+假定对冲各笔订单都能立即成交的订单簿回测。
 
-**Base cash: 22.19585 → 22.59440 (joint → empirical)**<br>
-**基础现金：联合 → 经验，22.19585 → 22.59440**
+**What Changed / 具体改了什么**<br>
+Replay partial fills and delayed exits. Compare a joint reserve rule with one based on observed fills when one side remains open.<br>
+回放部分成交和延迟退出，检查单边未成交时，联合预留规则和按经验预留的规则各剩多少现金。
+
+**Real Effect / 实测体感变化**<br>
+In the base simulation, final cash was 22.19585 for the joint rule and 22.59440 for the empirical rule. Capped, delayed exits pushed both below zero (−11.654 and −7.385).<br>
+基础模拟中，联合规则和经验规则的期末现金分别为 22.19585 和 22.59440；限量且延迟退出时，两者均转负（−11.654 和 −7.385）。
+
+**Honest Gap / 当前短板与边界**<br>
+These are synthetic cash balances, not market returns; the engine has no live exchange connection.<br>
+这里只报告模拟现金余额，不代表市场收益，也没有接入实盘交易所。
 
 ## Visual benchmark results / 可视化评测结果
 

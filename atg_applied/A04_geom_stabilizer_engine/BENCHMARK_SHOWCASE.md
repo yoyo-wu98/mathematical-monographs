@@ -2,13 +2,23 @@
 
 [**Paper / 论文**](paper/paper.pdf) · [**Showcase / 总览**](../../wheels/README.md#a04) · [**v3.0.0 ↓ Wheel**](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/geom_stabilizer-0.3.0-py3-none-any.whl) · [**SVG**](docs/benchmark_chart.svg)
 
-## What it does / 核心用途
+## Tier 1 · Practical Gain Verified / 已有明确实测工程增益
 
-Limit extreme attention weights and check whether the guard helps the model predict the next byte.<br>
-限制极端注意力权重，并检查这种约束能否改善下一字节预测。
+**Targets / 对标现有工具**<br>
+Standard Transformer QK-Norm and fixed attention clipping.<br>
+标准 Transformer 的 QK-Norm 和固定阈值注意力裁剪。
 
-**Ordinary PPL: 23.6273 → 23.3749 (fixed → learned)**<br>
-**常规困惑度：固定 → 可学习，23.6273 → 23.3749**
+**What Changed / 具体改了什么**<br>
+Learn how much to limit the strength of attention scores so that one token is less likely to take most of the weight.<br>
+让模型学习该把注意力分数的放大幅度限制到什么程度，减少单个词元拿走大部分权重的情况。
+
+**Real Effect / 实测体感变化**<br>
+Under high gain, one token took over half the weight in 990 of 55,296 rows with the guard, down from 21,096 with QK-Norm.<br>
+高增益压力测试共 55,296 行。单个词元占权重过半的行数从 QK-Norm 的 21,096 行降至 990 行。
+
+**Honest Gap / 当前短板与边界**<br>
+Prediction quality fell under stress (perplexity 25.6828 to 26.9718), and unguarded QK-Norm still won on ordinary data.<br>
+压力下预测变差（困惑度从 25.6828 升至 26.9718），常规数据上也未超过原版 QK-Norm。
 
 ## Visual benchmark results / 可视化评测结果
 

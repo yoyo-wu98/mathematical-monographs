@@ -2,13 +2,23 @@
 
 [**Paper / 论文**](paper/paper.pdf) · [**Showcase / 总览**](../../wheels/README.md#a03) · [**v3.0.0 ↓ Wheel**](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/lambert_rlvr-0.3.0-py3-none-any.whl) · [**SVG**](docs/benchmark_chart.svg)
 
-## What it does / 核心用途
+## Tier 1 · Practical Gain Verified / 已有明确实测工程增益
 
-Decide how many candidates to check before selecting one answer under a fixed budget.<br>
-在固定预算下决定检查多少个候选，再选出一个答案。
+**Targets / 对标现有工具**<br>
+Best-of-N selection with full RLVR verification of candidate answers.<br>
+Best-of-N 选答及 RLVR 对候选答案的逐一验证。
 
-**Checks: 16.00 → 11.40; pass 33.47% → 32.48% (ranked → early)**<br>
-**完整排序 → 提前停止：检查 16.00 → 11.40 次，通过率 33.47% → 32.48%**
+**What Changed / 具体改了什么**<br>
+Check answers one at a time. Stop when the verifier scores give enough evidence to choose, instead of always ranking every answer.<br>
+逐个检查候选答案。验证器的分数足以支持选择时就停止，无需每次都给所有答案打分。
+
+**Real Effect / 实测体感变化**<br>
+On replayed math questions, early stopping used 11.40 checks per request instead of 16.00. The pass rate fell from 33.47% to 32.48%.<br>
+回放数学题时，提前停止把每题平均验证次数从 16.00 次降至 11.40 次，通过率从 33.47% 降至 32.48%。
+
+**Honest Gap / 当前短板与边界**<br>
+The saving depends on reliable scores; replay does not establish a speedup or a training gain online.<br>
+节省调用依赖可靠的评分，回放无法证明在线提速或训练效果提升。
 
 ## Visual benchmark results / 可视化评测结果
 
