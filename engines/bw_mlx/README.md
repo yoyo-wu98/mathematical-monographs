@@ -1,6 +1,41 @@
-# bw_mlx 0.1.0
+# bw_mlx 0.2.0
 
 A local Apple Silicon decoder and native MLX weight-only quantizer for Qwen2.5 and Llama 3.2. The runtime depends only on MLX and Python ≥3.11. It does not import Torch, NumPy, Transformers or a tokenizer extension. No model downloads.
+
+## MXFP4 v0.2.0
+
+See the [matched tables](benchmarks/MXFP4_OPT.md), [raw measurements](benchmarks/mxfp4_opt_results.json), [chart](benchmarks/mxfp4_opt_chart.svg) and [layer diagnostics](benchmarks/mxfp4_fold_diagnostic.json). The older tables and demo below are v0.1.0 history. Use a fresh destination.
+
+```sh
+SRC=../02_mxfp4_rotation/.cache/scale_models/qwen2.5-3b
+python3 -B -m bw_mlx quantize --model "$SRC" --method mxfp4_e8m0_clip --out q3_steps
+python3 -B -m bw_mlx benchmark --model "$SRC" --modes mxfp4 --method mxfp4_e8m0 --out q3_local.json
+# Experimental only: CPU BF16 equivalence failed.
+python3 -B -m bw_mlx quantize --model "$SRC" --method bw_mxfp4_opt --allow-bf16-drift --out q3_experiment
+```
+
+All new methods require MXFP4. The exponent search runs offline on Metal. Models use native MLX uint32 packed weights and uint8 scales; the decoder has no rotation, Hessian or fold kernels. A second head increases storage, not the number of projection operations. The Python conversion API is low-level; the CLI requires explicit opt-in for both experimental rotations.
+
+* `mxfp4_rot`: deterministic column signs (seed 41), then normalized Walsh–Hadamard blocks of 128 for width 896 or 2048 for width 2048. For row activations, E becomes EQ, the RMS gain g moves into each consumer as W diag(g) Q, and residual writers become Qᵀ W with bias b Q. Output uses a separate (E diag(g_final)) Q when tied. Keeping EQ tied would be incorrect for nonuniform final gains. The serialized configuration records the untie.
+* `mxfp4_e8m0_clip`: take the actual native exponent and packed codes and score offsets 0, −1, −2 and +1 per row-group. Use mean squared calibration activations as weights. In [MLX 0.32.1 Metal](https://github.com/ml-explore/mlx/blob/v0.32.1/mlx/backend/metal/kernels/fp_quantized.h#L2007-L2037), for ordinary nonzero blocks the maximum magnitude divided by 6 goes to [rounded log2](https://github.com/ml-explore/mlx/blob/v0.32.1/mlx/backend/metal/kernels/fp8.h#L47-L63), not ceiling. A peak of 6.05 still has scale 1. The next FP32 boundary is 6√2. Testing +1 matters when native rounding already saturates the largest weights. E2M1 saturates at ±6 and rounds ties to even. Code 0 scales retain the native result.
+* `mxfp4_e8m0`: after that diagonal screen, perform sequential 32-column feedback at the selected scale. H = XᵀX/n + λI within each group; λ = 0.1 × max(mean diagonal, 1e−12). For UᵀU = H⁻¹, subtract (current − quantized) × U[i,j]/U[i,i] from all remaining columns j. Compare native, screened and feedback candidates by exact damped block quadratic; ties favor native. No inter-block feedback or global Hessian optimum is claimed. Tied embeddings are scored as output heads; standalone input lookup tables use native packing.
+* `bw_mxfp4_opt`: rotation, then the native-projection-error grid on V→O and up→down with dyadic multipliers {½,1,2}, then the guarded E8M0 + GPTQ pass. Calibration runs on the corresponding dense rotated blocks, using folded inputs for the affected consumers. Max/min ≤ 4 on each inserted diagonal and ‖Qv‖₂ = ‖v‖₂ in exact arithmetic. Neither bound controls pretrained gains, activation Jacobians, or final PPL. The legacy `bw_fold` still uses ±6 log2 limits and is **not** a κ ≤ 4 method.
+* `sq_cap4` is a diagnostic: leave the four continuous `sq_fold` directions unchanged and clip each to [c/2,2c] around the nearest power of two to its geometric mean. If X becomes XD and W becomes WD⁻¹, a packed weight error Δ produces XDΔᵀ. A high scale ratio can combine large activation multipliers with severe rounding of small columns. The cap bounds relative stretch, but it does not ensure a good exponent choice. The separate layer diagnostic fixes the dense embedding, evaluates one block at a time with the same dense input, and also propagates packed outputs. It does not reproduce the separate Track E full/low-rank experiment.
+
+**Preflight failure:** before quantization the original seven-token probe on CPU had BF16 max |Δlogit| 2.73046875 / 1.375 (0.5B / 3B). FP32 controls using the same checkpoint values were 0.000392437 / 0.002191782. The 0.02 BF16 gate fails both. FP32 tests the algebra, not the BF16 promise. Non-dyadic mixing and absorbing gains move rounding boundaries. The experimental rows are retained for diagnosis, not certified exports.
+
+### Reproduce v0.2
+
+```sh
+mkdir -p .work
+export TMPDIR="$PWD/.work" HF_HOME="$PWD/.work/hf" HF_HUB_OFFLINE=1 PYTHONDONTWRITEBYTECODE=1
+python3 -B tests/rotation_audit.py .work/preflight.json  # nonzero on BF16 failure
+# Inspect failures. Only for explicit diagnostic replication after the FP32 controls pass:
+python3 -B benchmarks/mxfp4_opt.py --research --audit .work/preflight.json --out .work/replay.json
+python3 -B -m unittest discover -s tests -v
+```
+
+The measured matrix uses all nine methods per checkpoint, including the two extra controls. Source hashes are checked on resume. The report renderer and fold diagnostic read the shipped results path. Serialization uses a temporary directory when free space permits; the benchmark can use an in-memory safetensors stream if a temporary export would consume the 18 GB reserve. Such rows are identified by `serialization` in JSON. No background jobs or online calibration are required.
 
 ## Try it on this Mac
 
@@ -25,7 +60,7 @@ Point `--cache` at the local corpus root if not an ancestor of the dense checkpo
 ## What runs
 
 - Byte-level BPE from the supplied tokenizer JSON. Unicode category splitting follows the two cached split patterns. By default `encode` does not insert special tokens; generation adds the Llama BOS. Qwen's NFC normalization can change decomposed input. Streaming uses incremental UTF-8 decoding.
-- Dense and packed paths share the decoder: RMSNorm, non-interleaved RoPE (including Llama 3 frequency scaling), causal GQA via MLX SDPA, SwiGLU, optional biases and tied embeddings. Cache grows in 128-token increments. The quantized embedding and tied output head are included in every packed variant. Every Linear uses the same native QuantizedLinear or Linear as its respective baseline. No scale tensor or activation transform is read from the search audit at inference.
+- Dense and packed paths share the decoder: RMSNorm, non-interleaved RoPE (including Llama 3 frequency scaling), causal GQA via MLX SDPA, SwiGLU, optional biases and tied embeddings. Cache grows in 128-token increments. Every packed variant includes an embedding and a tied or separate output head. Every Linear uses the same native QuantizedLinear or Linear as its respective baseline. No scale tensor or activation transform is read from the search audit at inference.
 - 4 bits only: MXFP4 groups of 32, NVFP4 groups of 16, affine groups of 32. The model stores packed uint32 plus native scale arrays, affine group offsets and original projection biases. Staging nn.quantize by block avoids simultaneous full packed and dense copies. Reload constructs a matching graph and strictly replaces the parameters with mx.load tensors. Timed reload includes materialization, not tokenizer construction or interpreter startup.
 - No training. The four fold edges are input norm → Q/K/V, post-attention norm → gate/up, up → down, V → O. With activation multiplier s, the producer's output rows and bias multiply by s and consumer columns divide by s. In GQA the same KV-head/channel scale is repeated across its associated contiguous query heads. K/Q are not transformed at the V → O edge. The up edge is linear through multiplication by the unchanged SiLU gate.
 
@@ -41,7 +76,7 @@ First choose downstream scales, then evaluate the upstream producers including t
 
 This guards **local linear projection MSE** for the measured inputs. It does not certify end-to-end attention/MLP error, perplexity, quality on other samples, a globally optimal scale/clip combination, or identical wall-clock latencies. The folded inference graph has no additional operations. Timing differences between same-format methods include noise, scheduling and thermal effects.
 
-## Reproduce
+## Reproduce v0.1 protocol
 
 ```sh
 mkdir -p .work

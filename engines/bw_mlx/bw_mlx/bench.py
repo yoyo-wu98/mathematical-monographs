@@ -1,4 +1,5 @@
 """One resident variant; synchronized timings and fixed contiguous test windows."""
+import io
 import json
 import math
 from pathlib import Path
@@ -11,7 +12,7 @@ import time
 import mlx.core as mx
 import mlx.nn as nn
 
-from .model import (GROUP, load_model, generate_stream, flat, model_bytes, cleanup,
+from .model import (Model, GROUP, load_model, generate_stream, flat, model_bytes, cleanup,
                     memory_policy, shards)
 from .precond import convert, save_quantized, load_quantized, METHODS
 from .data import corpus
@@ -81,36 +82,64 @@ def variant(source, method, mode, tok, cal, ev, manifest, demo, work, repeats, s
     row = dict(method=method,mode=mode,group_size=GROUP.get(mode),
                dense_load_s=time.perf_counter()-t,calibration_s=0.,
                weights_disk_bytes=sum(f.stat().st_size for f in shards(source)))
-    if method != 'bf16':
-        meta = convert(net, cal, method, mode)
-        meta['calibration_sha256'] = manifest['cal_sha']
-        row.update(calibration_s=meta['calibration_s'],search=meta['search'])
-        if demo:
-            row.update(pack_info(net, source, demo, meta))
+    with tempfile.TemporaryDirectory(dir=work) as d:
+        path = source
+        if method != 'bf16':
+            meta = convert(net, cal, method, mode)
+            meta['calibration_sha256'] = manifest['cal_sha']
+            for key in ('calibration_s','search','conditions','blocks','rotation','damping','exponents'):
+                if key in meta:
+                    row[key] = meta[key]
+            path = demo or Path(d)/'pack'
+            if shutil.disk_usage(path.parent).free > 18_150_000_000 + model_bytes(net):
+                row.update(pack_info(net, source, path, meta))
+                row['serialization'] = 'disk'
+                row['free_after_save'] = shutil.disk_usage(path).free
+            elif demo:
+                raise OSError('not enough free space for demo plus 18 GB reserve')
+            else:
+                # A file-like object produces the same safetensors payload.
+                # This is NOT a directory export or a disk throughput test.
+                t = time.perf_counter()
+                buf = io.BytesIO()
+                config = json.dumps(net.config)
+                mx.save_safetensors(buf, flat(net), metadata={'format':'mlx'})
+                row.update(serialization='memory',weights_disk_bytes=buf.tell(),
+                           write_s=time.perf_counter()-t)
+                buf.seek(0)
         else:
-            with tempfile.TemporaryDirectory(dir=work) as d:
-                row.update(pack_info(net, source, Path(d)/'pack', meta))
+            row['serialization'] = 'source disk'
+            row['conditions'] = [dict(qkv=1.,gu=1.,ud=1.,vo=1.) for _ in net.model.layers]
+        row['peak_build_gb'] = mx.get_peak_memory()/1e9
         probe = mx.array([tok.encode(SPEED, add_special_tokens=True)])
         before = net(probe,last=True)
         mx.eval(before)
-        row['peak_build_gb'] = mx.get_peak_memory()/1e9
-        if demo:
-            del net
-            cleanup()
-            t = time.perf_counter()
-            net = load_quantized(demo)
-            row['reload_s'] = time.perf_counter()-t
-            after = net(probe,last=True)
-            row['reload_max_logit_diff'] = mx.abs(before-after).max().item()
-            if row['reload_max_logit_diff'] != 0:
-                raise AssertionError('export changed logits')
-        del before
-    else:
-        row['peak_build_gb'] = mx.get_peak_memory()/1e9
+        del net
+        cleanup()
+        t = time.perf_counter()
+        if row['serialization']=='memory':
+            net = Model(json.loads(config))
+            nn.quantize(net, group_size=meta['group_size'],bits=4,mode=mode)
+            weights = mx.load(buf,format='safetensors')
+            net.load_weights(list(weights.items()),strict=True)
+            net.eval()
+            mx.eval(net.parameters())
+            buf.close()
+            del weights
+        else:
+            net = load_model(path) if method=='bf16' else load_quantized(path)
+        row['reload_s'] = time.perf_counter()-t
+        after = net(probe,last=True)
+        row['reload_max_logit_diff'] = mx.abs(before-after).max().item()
+        if row['reload_max_logit_diff'] != 0:
+            raise AssertionError('export changed logits')
+        row['peak_through_reload_gb'] = mx.get_peak_memory()/1e9
+        del before, after
+    row['max_kappa'] = max(max(site.values()) for site in row['conditions'])
     row['model_bytes'] = model_bytes(net)
     cleanup()
     row.update(measure(net, tok, ev, repeats, steps))
-    if max(row[k] for k in ('peak_build_gb','peak_metal_gb','peak_including_ppl_gb')) >= 9:
+    if max(row[k] for k in ('peak_through_reload_gb','peak_metal_gb','peak_including_ppl_gb')) >= 9:
         raise MemoryError('9 GB measured peak exceeded')
     return row
 

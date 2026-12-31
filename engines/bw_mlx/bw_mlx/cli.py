@@ -8,7 +8,7 @@ import time
 import mlx.core as mx
 
 from .model import GROUP, generate_stream, load_model, memory_policy, model_bytes
-from .precond import METHODS, CONTROLS, convert, save_quantized
+from .precond import ALL_METHODS, ROTATED, convert, save_quantized
 from .tokenizer import Tokenizer
 from .data import corpus
 
@@ -30,11 +30,14 @@ def parser():
         p.add_argument('--model', required=True, type=Path)
         if name in ('quantize','benchmark'):
             p.add_argument('--cache',type=Path,help='directory containing scale_datasets/ and code*.json')
+            p.add_argument('--allow-bf16-drift',action='store_true',
+                           help='explicitly enable experimental rotated models')
         if name == 'quantize':
-            p.add_argument('--method',choices=METHODS+CONTROLS,default='bw_fold')
+            p.add_argument('--method',choices=ALL_METHODS,default='bw_fold')
             p.add_argument('--mode',choices=GROUP,default='mxfp4')
             p.add_argument('--out',type=Path,required=True)
         elif name == 'benchmark':
+            p.add_argument('--method',choices=ALL_METHODS,action='append')
             p.add_argument('--modes',default=','.join(GROUP))
             p.add_argument('--out',default=Path('benchmark.json'),type=Path)
             p.add_argument('--demo',type=Path,help='new directory for the mxfp4 bw_fold variant')
@@ -72,11 +75,18 @@ def stream(net, tok, args, text):
 
 def main(argv=None):
     args=parser().parse_args(argv)
+    selected = getattr(args,'method',None) or []
+    if isinstance(selected,str):
+        selected = [selected]
+    if set(selected).intersection(ROTATED):
+        if not args.allow_bf16_drift:
+            raise SystemExit('Rotation failed CPU BF16 equivalence. Experimental: --allow-bf16-drift')
+        print('WARNING: experimental rotation; CPU BF16 drift exceeds 0.02',file=sys.stderr)
     memory_policy()
     if args.cmd=='benchmark':
         from .bench import benchmark
         benchmark(args.model,find_cache(args.model,args.cache),args.out,
-                  args.modes.split(','),args.demo,args.windows,args.repeats,args.steps)
+                  args.modes.split(','),args.demo,args.windows,args.repeats,args.steps,methods=args.method)
         return
     if args.cmd=='quantize' and args.out.exists():
         raise FileExistsError(args.out)
@@ -95,7 +105,7 @@ def main(argv=None):
             from .data import digest
             meta['calibration_sha256']=digest(cal)
         save_quantized(net,args.model,args.out,meta)
-        print(json.dumps({k:v for k,v in meta.items() if k!='search'}))
+        print(json.dumps({k:v for k,v in meta.items() if k not in ('search','conditions','blocks')}))
     elif args.cmd=='generate':
         stream(net,tok,args,args.prompt)
     else:

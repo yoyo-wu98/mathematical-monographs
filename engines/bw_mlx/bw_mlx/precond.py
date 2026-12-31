@@ -12,6 +12,9 @@ from .tokenizer import tokenizer_dir
 
 METHODS = ('mlx_default', 'sq_fold', 'bw_cs_diag', 'bw_fold')
 CONTROLS = ('sq_weight', 'cs_weight')
+ROTATED = ('mxfp4_rot','bw_mxfp4_opt')
+SPECIAL = ROTATED + ('mxfp4_e8m0_clip','mxfp4_e8m0','sq_cap4')
+ALL_METHODS = METHODS + CONTROLS + SPECIAL
 # Powers of two make the *fold* exact in BF16 (in the normal range). Both
 # directions: bw_precond D multiplies W; the requested explicit s multiplies X.
 GRID = ((0., 0.), (-.25, -.25), (-.5, -.5), (.25, .25), (.5, .5))
@@ -60,11 +63,11 @@ def cs_diagonal(act_rms, weight_rms):
     return mx.sqrt(act_rms / weight_rms)
 
 
-def _scaled(a, w, gamma, beta):
+def _scaled(a, w, gamma, beta, limit=6):
     if gamma == beta == 0:
         return mx.ones_like(a)
     v = gamma * mx.log2(a) - beta * mx.log2(w)
-    return mx.power(2., mx.clip(mx.round(v - mx.mean(v)), -6, 6))
+    return mx.power(2., mx.clip(mx.round(v - mx.mean(v)), -limit, limit))
 
 
 def _simulate(w, mode):
@@ -115,7 +118,7 @@ def _clip(x, w, candidate, s, rows, mode):
     return picked, result.item()
 
 
-def search(b, key, x, mode, row_scale=None, clip=True):
+def search(b, key, x, mode, row_scale=None, clip=True, limit=6):
     """Exact finite scale grid, then greedy group clipping with an exact row guard."""
     attn = b.self_attn if key == 'vo' else None
     layers = sites(b)[key][1]
@@ -130,7 +133,7 @@ def search(b, key, x, mode, row_scale=None, clip=True):
         return cost.item()
     def full(s):
         return expand(s, attn) if attn else s
-    scales = [_scaled(a, w, *power) for power in GRID]
+    scales = [_scaled(a, w, *power, limit=limit) for power in GRID]
     scores = [evaluate(full(s), rows) for s in scales]
     ref = scores[0] if row_scale is None else evaluate(full(scales[0]), [None]*len(ws))
     idx = min(range(len(scores)), key=scores.__getitem__)
@@ -149,16 +152,32 @@ def search(b, key, x, mode, row_scale=None, clip=True):
                                       choice=idx, mse=total/n)
 
 
-def fold_block(b, cap, method, mode, clip=True):
+def condition(s):
+    if s is None:
+        return 1.
+    lo, hi = mx.min(s).item(), mx.max(s).item()
+    if not (0 < lo <= hi < math.inf):
+        raise FloatingPointError('invalid fold scale')
+    return hi/lo
+
+
+def fold_block(b, cap, method, mode, clip=True, conditions=None):
+    if conditions is None:
+        conditions = {}
     audit = {}
     for first, last in [('qkv','vo'), ('gu','ud')]:
         if method != 'bw_fold':
             for key in [first, last]:
                 x = cap[key].reshape(-1, cap[key].shape[-1])
                 a, w = _moments(x, [l.weight for l in sites(b)[key][1]],
-                                b.self_attn if key == 'vo' else None, method in ('sq_fold', 'sq_weight'))
+                                b.self_attn if key == 'vo' else None, method in ('sq_fold', 'sq_weight', 'sq_cap4'))
                 d = cs_diagonal(a, w)
-                apply_site(b, key, 1/d if method in CONTROLS else d)
+                if method=='sq_cap4':
+                    center = mx.power(2., mx.round(mx.mean(mx.log2(d))))
+                    d = mx.clip(d, center/2, center*2)
+                scale = 1/d if method in CONTROLS else d
+                conditions[key] = condition(scale)
+                apply_site(b, key, scale)
             continue
         def choose(k, rows=None):
             return search(b, k, cap[k].reshape(-1, cap[k].shape[-1]), mode, rows, clip)
@@ -174,6 +193,7 @@ def fold_block(b, cap, method, mode, clip=True):
             audit[k] = z
         if fallback:
             continue
+        conditions.update({first:condition(s), last:condition(r)})
         apply_site(b, first, s)
         apply_site(b, last, r)
         for key, winner in [(first, front), (last, tail)]:
@@ -184,23 +204,30 @@ def fold_block(b, cap, method, mode, clip=True):
 
 
 def convert(net, tokens, method='bw_fold', mode='mxfp4', *, pack=True, clip=True):
-    if method not in METHODS + CONTROLS or mode not in GROUP:
+    if method not in ALL_METHODS or mode not in GROUP or (method in SPECIAL and mode!='mxfp4'):
         raise ValueError((method, mode))
     if isinstance(net.model.embed_tokens, nn.QuantizedEmbedding):
         raise ValueError('input is already packed')
     start = time.perf_counter()
     args = dict(bits=4, group_size=GROUP[mode], mode=mode)
     audit = []
-    folding = method != 'mlx_default'
+    conditions = []
+    folding = method not in ('mlx_default','mxfp4_rot')
+    if method in SPECIAL and method!='sq_cap4':
+        return specialized(net,tokens,method,pack,start)
     if folding:
         x = net.model.embed_tokens(mx.array(tokens))
         mx.eval(x)
     for b in net.model.layers:
+        k = dict.fromkeys(sites(b),1.)
+        conditions.append(k)
         if folding:
             cap = {}
             x = b(x, capture=cap)
             mx.eval(x, cap)
-            audit.append(fold_block(b, cap, method, mode, clip=clip and pack))
+            audit.append(fold_block(b, cap, method, mode, clip=clip and pack, conditions=k))
+            if method == "sq_cap4" and max(k.values())>4:
+                raise ArithmeticError(k)
             del cap
         if pack:
             nn.quantize(b, **args)
@@ -211,7 +238,7 @@ def convert(net, tokens, method='bw_fold', mode='mxfp4', *, pack=True, clip=True
         mx.eval(net.parameters())
     return dict(method=method, **args, calibration_s=time.perf_counter()-start,
                 grid=GRID if method=='bw_fold' else [], clips=CLIPS if method=='bw_fold' and clip and pack else [],
-                search=audit, model_bytes=model_bytes(net), mlx=mx.__version__)
+                search=audit, conditions=conditions, model_bytes=model_bytes(net), mlx=mx.__version__)
 
 
 def save_quantized(net, source, out, meta):
@@ -232,6 +259,8 @@ def save_quantized(net, source, out, meta):
             for name in names:
                 if (folder/name).is_file():
                     shutil.copyfile(folder/name, dest/name)
+        if meta['method'] in ROTATED:
+            (dest/'config.json').write_text(json.dumps(net.config,indent=2)+'\n')
         mx.save_safetensors(str(dest/'model.safetensors'), arrays, metadata={'format':'mlx'})
         (dest/'bw_quant_meta.json').write_text(json.dumps(meta, indent=2, allow_nan=False)+'\n')
     except BaseException:
@@ -243,3 +272,79 @@ def load_quantized(path):
     if not (Path(path)/'bw_quant_meta.json').is_file():
         raise ValueError('expected bw_quant_meta.json')
     return load_model(path)
+
+
+def specialized(net, tokens, method, packing, start):
+    """Capture dense, post-rotation inputs. Mutate/pack each block after capture."""
+    from .rotation import rotate_dense
+    from .mxfp4 import pack, MX, DAMP, STEPS
+    rot = rotate_dense(net) if method in ROTATED else None
+    feedback = method != 'mxfp4_e8m0_clip'
+    optimize = method != 'mxfp4_rot'
+    fold = method == 'bw_mxfp4_opt'
+    audit, conditions, reports = [], [], {}
+    if optimize:
+        if not tokens:
+            raise ValueError('calibration tokens required')
+        x = net.model.embed_tokens(mx.array(tokens))
+        mx.eval(x)
+    for i,b in enumerate(net.model.layers):
+        k = dict.fromkeys(sites(b), 1.)
+        conditions.append(k)
+        if not optimize:
+            if packing:
+                nn.quantize(b, **MX)
+                mx.eval(b.parameters())
+            continue
+        cap = {}
+        x = b(x,capture=cap)
+        mx.eval(x,cap)
+        record = {}
+        if fold:
+            for key in ('vo','ud'):
+                # Producer row scaling is dyadic. Only consumer columns mix
+                # scales within a block. Score those on the native quantizer.
+                z = cap[key]
+                s, candidates, record[key] = search(b,key,z.reshape(-1,z.shape[-1]),
+                                           'mxfp4',clip=False,limit=1)
+                del candidates
+                k[key] = condition(s)
+                if k[key]>4 or record[key]['mse']>record[key]['identity_mse']:
+                    raise ArithmeticError('bounded search invariant')
+                apply_site(b,key,s)
+                cap[key] = z * (expand(s,b.self_attn) if key=='vo' else s)
+                mx.eval(b.parameters(),cap[key])
+        audit.append(record)
+        if packing:
+            for key, parent, names in (
+                ('qkv',b.self_attn,('q_proj','k_proj','v_proj')),
+                ('vo',b.self_attn,('o_proj',)),
+                ('gu',b.mlp,('gate_proj','up_proj')),
+                ('ud',b.mlp,('down_proj',)),
+            ):
+                for name in names:
+                    path = f'{i}.{name}'
+                    layer,reports[path] = pack(getattr(parent,name),cap[key],feedback)
+                    setattr(parent,name,layer)
+                    del layer
+        del cap
+    if packing and optimize:
+        z = net.model.norm(x)
+        mx.eval(z)
+        if 'lm_head' in net:
+            net.lm_head, reports['lm_head'] = pack(net.lm_head,z,feedback)
+            # Untied lookup tables have no linear input. Use native MXFP4.
+            net.model.embed_tokens = nn.QuantizedEmbedding.from_embedding(
+                net.model.embed_tokens, **MX)
+        else:
+            net.model.embed_tokens,reports['tied_head'] = pack(
+                net.model.embed_tokens,z,feedback)
+        mx.eval(net.parameters())
+    elif packing:
+        nn.quantize(net,**MX)
+        mx.eval(net.parameters())
+    return dict(method=method, **MX, calibration_s=time.perf_counter()-start,
+                search=audit, conditions=conditions, rotation=rot,
+                grid=GRID if fold else [], clips=[], exponents=STEPS if optimize else [],
+                damping=DAMP if optimize and feedback else None, blocks=reports,
+                model_bytes=model_bytes(net), mlx=mx.__version__)

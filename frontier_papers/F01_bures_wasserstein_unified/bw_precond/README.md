@@ -20,13 +20,21 @@ BF16 是无损 16 位质量天花板，4 位量化的核心收益是大幅省显
 On native MLX NVFP4 (3B), default MLX slightly beat `bw_fold` (`WT2 15.71` vs `15.86`). On 3B MXFP4 QDQ, full/low-rank transforms (`bw_shared_full`, `bw_dlr64`) collapsed while `cs_diag` and `bw_dkron` succeeded. NVIDIA CUDA/Blackwell kernels remain future work.<br>
 在原生 MLX NVFP4（3B）上，默认 MLX 略优于 `bw_fold`（`WT2 15.71` 对 `15.86`）；3B MXFP4 整模回放中全矩阵/低秩方案会崩塌，应选用 `cs_diag` / `bw_dkron` / `bw_fold`；NVIDIA CUDA/Blackwell 内核尚待开发。
 
-## Real Apple Silicon MLX 4-Bit Hardware Runtime (`bw_mlx v0.1.0`)
+## Real Apple Silicon MLX 4-Bit Hardware Runtime (`bw_mlx v0.2.0`)
 
-[`bw_mlx v0.1.0`](../../../engines/bw_mlx/README.md) is the native Apple Silicon MLX 4-bit companion runtime to `bw_precond v3.10.0`. Install separately on Apple Silicon; weights are not included. / Apple 芯片原生 4 位运行时，单独安装，不含权重。
+[`bw_mlx v0.2.0`](../../../engines/bw_mlx/README.md) is the native Apple Silicon MLX 4-bit companion runtime to `bw_precond v3.10.0`. Install separately on Apple Silicon; weights are not included. / Apple 芯片原生 4 位运行时，单独安装，不含权重。
 
-[`wheels/bw_mlx-0.1.0-py3-none-any.whl`](../../../wheels/bw_mlx-0.1.0-py3-none-any.whl) · [M4 Pro results / 实测数据](../../../engines/bw_mlx/benchmarks/RESULTS.md)
+[`wheels/bw_mlx-0.2.0-py3-none-any.whl`](../../../wheels/bw_mlx-0.2.0-py3-none-any.whl) · [M4 Pro v0.1.0 results](../../../engines/bw_mlx/benchmarks/RESULTS.md) · [MXFP4 E8M0 v0.2.0 ablation / 防爆消融实测](../../../engines/bw_mlx/benchmarks/MXFP4_OPT.md)
 
 ![M4 Pro Metal · Qwen2.5 3B and 0.5B](../../../engines/bw_mlx/benchmarks/mlx_benchmark_chart.svg)
+
+### Dedicated MXFP4 Anti-Explosion & E8M0 Optimizer (`mxfp4_e8m0_clip`, v0.2.0)
+
+Capping fold condition number at $\kappa \le 4$ stops the 3B `sq_fold` explosion (`WT2 16,021.96 → 42.46`). More importantly, native MLX MXFP4 rounds `E8M0` scales to the **nearest** power of two, clipping active weights in **24.44%** of all 32-element blocks (`23.57M / 96.43M` blocks on 3B). Testing discrete `E8M0` exponents `{e-2, e-1, e, e+1}` per block with **zero coordinate distortion (`Max κ = 1.0`, zero explosion risk, 0 extra FLOPs, 5.4 s build)** delivers the strongest MXFP4 result on both models:
+- **Qwen2.5-3B MXFP4 (`1.64 GB` disk · `1.71 GB` Metal · `29.06 tok/s` vs `15.32 tok/s` BF16 · `5.4 s` build):** WT2 **`17.04 → 16.10`** (**+28.3%** of MXFP4 gap closed) · Python **`2.87 → 2.66`** (**+37.9%** closed) · `0/8` leave-one-out reversals.
+- **Qwen2.5-0.5B MXFP4 (`0.263 GB` disk · `0.305 GB` Metal · `1.0 s` build):** WT2 **`36.32 → 31.26`** (**+36.5%** closed) · Python **`5.09 → 4.39`** (**+35.6%** closed) · `8/8` window wins, `0/8` reversals.
+
+![MXFP4 Bounded Scaling & E8M0 Optimization](../../../engines/bw_mlx/benchmarks/mxfp4_opt_chart.svg)
 
 **Qwen2.5-3B · BF16 → 4-bit bw_fold.** Peak Metal memory during generation fell from 6.19 GB to 1.71–2.00 GB. Decode rose from 18.27 to 31.59–39.30 tok/s. Calibration and conversion took 23.74–30.35 s, excluding load and save.
 

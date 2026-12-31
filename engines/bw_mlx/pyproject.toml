@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bw_mlx"
-version = "0.1.0"
+version = "0.2.0"
 description = "Offline Qwen2/Llama 3 MLX inference and zero-runtime coordinate folding"
 requires-python = ">=3.11"
 dependencies = ["mlx>=0.32.1"]
