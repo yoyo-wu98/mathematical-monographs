@@ -1,6 +1,20 @@
-# bw_mlx 0.2.0
+# bw_mlx 0.3.0
 
 A local Apple Silicon decoder and native MLX weight-only quantizer for Qwen2.5 and Llama 3.2. The runtime depends only on MLX and Python ≥3.11. It does not import Torch, NumPy, Transformers or a tokenizer extension. No model downloads.
+
+## NVFP4 v0.3.0
+
+See the [matched NVFP4 tables](benchmarks/NVFP4_OPT.md), [raw NVFP4 measurements](benchmarks/nvfp4_opt_results.json) and [NVFP4 chart](benchmarks/nvfp4_opt_chart.svg).
+
+```sh
+SRC=../02_mxfp4_rotation/.cache/scale_models/qwen2.5-3b
+python3 -B -m bw_mlx quantize --model "$SRC" --mode nvfp4 --method nvfp4_e4m3_clip --out q3_nvfp4_e4m3
+python3 -B -m bw_mlx generate --model q3_nvfp4_e4m3 --prompt "The three main differences between a river and a lake are" --max-tokens 128
+```
+
+* **Root finding in native MLX 0.32.1 NVFP4:** MLX stores raw per-16-weight FP8 `E4M3` scales (`0..127`, non-NaN `0.0..480.0`) without an outer per-tensor scale. Over 95% of blocks in Qwen2.5-0.5B and 3B land in the `E4M3` subnormal ramp (`u = 1..7`), and `3.63%` of 3B blocks (`5.96%` in `gate_proj`, `7.39%` in `up_proj`) underflow to exact zero (`u = 0`).
+* **`nvfp4_e4m3_clip` (recommended for NVFP4; `Max κ = 1.0`, zero coordinate fold, zero runtime overhead, exact `1.74 GB` weights on 3B):** searches discrete FP8 `E4M3` scale offsets `{-8..-1, 0, +1, +2}` (plus explicit `0`) per 16-weight block under activation-energy weighting on Metal. On Qwen2.5-3B (`5.5 s` build), it rescues **6.67M / 6.99M** (`95.4%`) zero-wiped blocks, cuts WikiText-2 PPL from **`15.708 → 14.709`** (`+50.1%` gap closed, `8/8` windows won, `0/8` reversals) and Python from **`2.540 → 2.420`** (`+52.1%` gap closed, `7/8` won, `0/8` reversals) — beating both Apple MLX default NVFP4, SmoothQuant (`15.744`), and even larger `1.93 GB` Affine 4-bit (`bw_fold`, `15.065` WT2). On Qwen2.5-0.5B (`1.4 s` build), WT2 drops from **`30.133 → 26.257`** (`+50.4%`) and Python from **`4.116 → 3.600`** (`+52.3%`), `8/8` wins and `0/8` reversals on both domains.
+* **Honest controls:** `nvfp4_lift` (exact bit-for-bit power-of-two scalar fold, `0.0` pre-pack BF16 drift, `Max κ = 1.0`) eliminates subnormals but worsens 3B WT2 (`15.708 → 16.048`) because peak-fitting normal `E4M3` scales removes accidental subnormal clipping. `nvfp4_e4m3` (adding 16-column block-local damped Hessian feedback) takes 3× longer (`16.4 s`) and degrades 3B WT2 (`14.709 → 15.241`), confirming pure diagonal `E4M3` search generalizes better on 128 calibration tokens.
 
 ## MXFP4 v0.2.0
 

@@ -87,7 +87,7 @@ def variant(source, method, mode, tok, cal, ev, manifest, demo, work, repeats, s
         if method != 'bf16':
             meta = convert(net, cal, method, mode)
             meta['calibration_sha256'] = manifest['cal_sha']
-            for key in ('calibration_s','search','conditions','blocks','rotation','damping','exponents'):
+            for key in ('calibration_s','search','conditions','blocks','rotation','damping','exponents','lift','e4m3_range'):
                 if key in meta:
                     row[key] = meta[key]
             path = demo or Path(d)/'pack'

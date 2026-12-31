@@ -60,11 +60,11 @@ Track E 中，Qwen2.5-3B 用 MXFP4 量化时，相比 QuaRot，cs_diag 将五项
 Track E measures quality after simulated rounding (QDQ). The separate MLX runtime measures native 4-bit decoding on M4 Pro. NVIDIA CUDA/Blackwell kernels remain future work.<br>
 Track E 用量化再反量化（QDQ）评估质量。独立的 MLX 运行时已在 M4 Pro 上实测原生 4 位解码。NVIDIA CUDA/Blackwell 内核尚待开发。
 
-[`bw_mlx v0.1.0`](engines/bw_mlx/README.md) is the native Apple Silicon MLX 4-bit companion runtime to `bw_precond v3.10.0`. Install separately on Apple Silicon; weights are not included. / Apple 芯片原生 4 位运行时，单独安装，不含权重。
+[`bw_mlx v0.3.0`](engines/bw_mlx/README.md) is the native Apple Silicon MLX 4-bit companion runtime to `bw_precond v3.10.0`. Across all three native 4-bit storage formats (`MXFP4` `1.64 GB`, `NVFP4` `1.74 GB`, `Affine` `1.93 GB`), our zero-runtime-overhead optimizers now outperform Apple MLX default packing and SmoothQuant on both Qwen2.5-0.5B and Qwen2.5-3B: **NVFP4 `nvfp4_e4m3_clip`** (`Max κ = 1.0`, `5.5 s`, WT2 `15.71 → 14.71`, Py `2.54 → 2.42`, `+50%` gap closed — new overall 4-bit WT2 best), **MXFP4 `mxfp4_e8m0_clip`** (`Max κ = 1.0`, `5.4 s`, WT2 `17.04 → 16.10`, Py `2.87 → 2.66`, `+28%–38%`), and **Affine `bw_fold`** (WT2 `15.78 → 15.06`, Py `2.49 → 2.42`, `+35%–40%`). Install separately on Apple Silicon; weights are not included. / Apple 芯片原生 4 位运行时，覆盖 MXFP4、NVFP4、Affine 三大原生格式且均已反超苹果官方默认与 SmoothQuant，单独安装，不含权重。
 
-[`wheels/bw_mlx-0.1.0-py3-none-any.whl`](wheels/bw_mlx-0.1.0-py3-none-any.whl) · [M4 Pro results / 实测数据](engines/bw_mlx/benchmarks/RESULTS.md)
+[`wheels/bw_mlx-0.3.0-py3-none-any.whl`](wheels/bw_mlx-0.3.0-py3-none-any.whl) · [NVFP4 v0.3.0](engines/bw_mlx/benchmarks/NVFP4_OPT.md) · [MXFP4 v0.2.0](engines/bw_mlx/benchmarks/MXFP4_OPT.md) · [All-format v0.1.0](engines/bw_mlx/benchmarks/RESULTS.md)
 
-SHA-256: `59ca1f377d949b602114ca7e87b2f7f1ffcdb75eacae4a4543253d9d28abacfe`
+SHA-256: `c0773aa14fd426a941fe3745bb1429e8d37d7029c8ea7f1c870d46e613822b8f`
 
 </details>
 

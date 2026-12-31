@@ -8,7 +8,7 @@ import time
 import mlx.core as mx
 
 from .model import GROUP, generate_stream, load_model, memory_policy, model_bytes
-from .precond import ALL_METHODS, ROTATED, convert, save_quantized
+from .precond import ALL_METHODS, NV_SPECIAL, ROTATED, convert, save_quantized
 from .tokenizer import Tokenizer
 from .data import corpus
 
@@ -34,7 +34,7 @@ def parser():
                            help='explicitly enable experimental rotated models')
         if name == 'quantize':
             p.add_argument('--method',choices=ALL_METHODS,default='bw_fold')
-            p.add_argument('--mode',choices=GROUP,default='mxfp4')
+            p.add_argument('--mode',choices=GROUP,default=None)
             p.add_argument('--out',type=Path,required=True)
         elif name == 'benchmark':
             p.add_argument('--method',choices=ALL_METHODS,action='append')
@@ -97,10 +97,11 @@ def main(argv=None):
           file=sys.stderr)
     tok=Tokenizer(args.model)
     if args.cmd=='quantize':
+        mode = args.mode or ('nvfp4' if args.method in NV_SPECIAL else 'mxfp4')
         cal=[]
-        if args.method!='mlx_default':
+        if args.method not in ('mlx_default', 'nvfp4_lift'):
             cal,_,_=corpus(tok,find_cache(args.model,args.cache))
-        meta=convert(net,cal,args.method,args.mode)
+        meta=convert(net,cal,args.method,mode)
         if cal:
             from .data import digest
             meta['calibration_sha256']=digest(cal)

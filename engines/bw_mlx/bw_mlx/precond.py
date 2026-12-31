@@ -14,7 +14,8 @@ METHODS = ('mlx_default', 'sq_fold', 'bw_cs_diag', 'bw_fold')
 CONTROLS = ('sq_weight', 'cs_weight')
 ROTATED = ('mxfp4_rot','bw_mxfp4_opt')
 SPECIAL = ROTATED + ('mxfp4_e8m0_clip','mxfp4_e8m0','sq_cap4')
-ALL_METHODS = METHODS + CONTROLS + SPECIAL
+NV_SPECIAL = ('nvfp4_e4m3_clip', 'nvfp4_e4m3', 'nvfp4_lift', 'nvfp4_lift_e4m3_clip')
+ALL_METHODS = METHODS + CONTROLS + SPECIAL + NV_SPECIAL
 # Powers of two make the *fold* exact in BF16 (in the normal range). Both
 # directions: bw_precond D multiplies W; the requested explicit s multiplies X.
 GRID = ((0., 0.), (-.25, -.25), (-.5, -.5), (.25, .25), (.5, .5))
@@ -204,7 +205,9 @@ def fold_block(b, cap, method, mode, clip=True, conditions=None):
 
 
 def convert(net, tokens, method='bw_fold', mode='mxfp4', *, pack=True, clip=True):
-    if method not in ALL_METHODS or mode not in GROUP or (method in SPECIAL and mode!='mxfp4'):
+    if (method not in ALL_METHODS or mode not in GROUP
+            or (method in SPECIAL and mode != 'mxfp4')
+            or (method in NV_SPECIAL and mode != 'nvfp4')):
         raise ValueError((method, mode))
     if isinstance(net.model.embed_tokens, nn.QuantizedEmbedding):
         raise ValueError('input is already packed')
@@ -215,6 +218,8 @@ def convert(net, tokens, method='bw_fold', mode='mxfp4', *, pack=True, clip=True
     folding = method not in ('mlx_default','mxfp4_rot')
     if method in SPECIAL and method!='sq_cap4':
         return specialized(net,tokens,method,pack,start)
+    if method in NV_SPECIAL:
+        return specialized_nvfp4(net, tokens, method, pack, start)
     if folding:
         x = net.model.embed_tokens(mx.array(tokens))
         mx.eval(x)
@@ -346,5 +351,63 @@ def specialized(net, tokens, method, packing, start):
     return dict(method=method, **MX, calibration_s=time.perf_counter()-start,
                 search=audit, conditions=conditions, rotation=rot,
                 grid=GRID if fold else [], clips=[], exponents=STEPS if optimize else [],
+                damping=DAMP if optimize and feedback else None, blocks=reports,
+                model_bytes=model_bytes(net), mlx=mx.__version__)
+
+
+def specialized_nvfp4(net, tokens, method, packing, start):
+    """Offline NVFP4 FP8 E4M3 scale search and/or exact power-of-two subnormal lift."""
+    from .nvfp4 import pack, lift_nvfp4, NV, DAMP, DOWN_STEPS, UP_STEPS
+    do_lift = method in ('nvfp4_lift', 'nvfp4_lift_e4m3_clip')
+    optimize = method != 'nvfp4_lift'
+    feedback = method == 'nvfp4_e4m3'
+    down_steps = 16 if method == 'nvfp4_lift_e4m3_clip' else DOWN_STEPS
+    lift_exps = lift_nvfp4(net) if do_lift else None
+    conditions = [dict.fromkeys(sites(b), 1.) for b in net.model.layers]
+    reports = {}
+    if optimize:
+        if not tokens:
+            raise ValueError('calibration tokens required')
+        x = net.model.embed_tokens(mx.array(tokens))
+        mx.eval(x)
+        for i, b in enumerate(net.model.layers):
+            cap = {}
+            x = b(x, capture=cap)
+            mx.eval(x, cap)
+            if packing:
+                for key, parent, names in (
+                    ('qkv', b.self_attn, ('q_proj', 'k_proj', 'v_proj')),
+                    ('vo', b.self_attn, ('o_proj',)),
+                    ('gu', b.mlp, ('gate_proj', 'up_proj')),
+                    ('ud', b.mlp, ('down_proj',)),
+                ):
+                    for name in names:
+                        path = f'{i}.{name}'
+                        layer, reports[path] = pack(
+                            getattr(parent, name), cap[key], feedback, down_steps, UP_STEPS)
+                        setattr(parent, name, layer)
+                        del layer
+            del cap
+        if packing:
+            z = net.model.norm(x)
+            mx.eval(z)
+            if 'lm_head' in net:
+                net.lm_head, reports['lm_head'] = pack(
+                    net.lm_head, z, feedback, down_steps, UP_STEPS)
+                net.model.embed_tokens = nn.QuantizedEmbedding.from_embedding(
+                    net.model.embed_tokens, **NV)
+            else:
+                net.model.embed_tokens, reports['tied_head'] = pack(
+                    net.model.embed_tokens, z, feedback, down_steps, UP_STEPS)
+            mx.eval(net.parameters())
+    elif packing:
+        for b in net.model.layers:
+            nn.quantize(b, **NV)
+            mx.eval(b.parameters())
+        nn.quantize(net, **NV)
+        mx.eval(net.parameters())
+    return dict(method=method, **NV, calibration_s=time.perf_counter() - start,
+                search=[], conditions=conditions, lift=lift_exps,
+                e4m3_range=dict(down=down_steps, up=UP_STEPS, zero=True) if optimize else None,
                 damping=DAMP if optimize and feedback else None, blocks=reports,
                 model_bytes=model_bytes(net), mlx=mx.__version__)
