@@ -17,8 +17,22 @@ On Qwen2.5-3B MXFP4 (Track E), cs_diag raised five-task accuracy from 57.39% to 
 Track E 中，Qwen2.5-3B 用 MXFP4 量化时，相比 QuaRot，cs_diag 将五项平均准确率从 57.39% 提至 60.65%（+3.26 个百分点，校准 6.3 秒）；bw_dkron 将维基文本困惑度从 12.12 降至 9.07，Python 代码从 4.08 降至 3.01（校准 22.8 秒）。Track D 另测了六层 CPU 校准：FlatQuant 用时是免训练 Kron 的 75.09 倍（逐层比值的中位数），但两组数据上每一层的重建误差都是 FlatQuant 更低。
 
 **Remaining Hardware Gap / 硬件短板与边界**<br>
-This tests quality after simulated rounding (QDQ), not faster inference; the native MLX/CUDA bridge is in development.<br>
-当前用量化再反量化（QDQ）模拟舍入，测的是质量，尚未验证推理提速，原生 MLX/CUDA 推理接口仍在开发。
+Track E measures quality after simulated rounding (QDQ). The separate MLX runtime measures native 4-bit decoding on M4 Pro. NVIDIA CUDA/Blackwell kernels remain future work.<br>
+Track E 用量化再反量化（QDQ）评估质量。独立的 MLX 运行时已在 M4 Pro 上实测原生 4 位解码。NVIDIA CUDA/Blackwell 内核尚待开发。
+
+## Real Apple Silicon MLX 4-Bit Hardware Runtime (`bw_mlx v0.1.0`)
+
+[`bw_mlx v0.1.0`](../../../engines/bw_mlx/README.md) is the native Apple Silicon MLX 4-bit companion runtime to `bw_precond v3.10.0`. Install separately on Apple Silicon; weights are not included. / Apple 芯片原生 4 位运行时，单独安装，不含权重。
+
+[`wheels/bw_mlx-0.1.0-py3-none-any.whl`](../../../wheels/bw_mlx-0.1.0-py3-none-any.whl) · [M4 Pro results / 实测数据](../../../engines/bw_mlx/benchmarks/RESULTS.md)
+
+![M4 Pro Metal · Qwen2.5 3B and 0.5B](../../../engines/bw_mlx/benchmarks/mlx_benchmark_chart.svg)
+
+**Qwen2.5-3B · BF16 → 4-bit bw_fold.** Peak Metal memory during generation fell from 6.19 GB to 1.71–2.00 GB. Decode rose from 18.27 to 31.59–39.30 tok/s. Calibration and conversion took 23.74–30.35 s, excluding load and save.
+
+**Held-out perplexity · MLX default → bw_fold** (2,040 targets per domain; lower is better). Affine: WT2 15.78 → 15.06, Python 2.49 → 2.42. MXFP4: WT2 17.04 → 16.84, Python 2.87 → 2.82. NVFP4 favored the default: WT2 15.71 → 15.86, Python 2.54 → 2.71. BF16 had the lowest PPL on both sets.
+
+**Qwen2.5-0.5B.** BF16 → bw_fold: peak 1.0020 → 0.3053–0.3528 GB; decode 75.36 → 71.65–99.52 tok/s. Affine improved WT2 (26.33 → 24.78) and Python (3.75 → 3.56) over default; MXFP4 worsened both (36.32 → 37.15 and 5.09 → 5.12). NVFP4 decoded more slowly than BF16. These are local measurements, not guaranteed speedups.
 
 ## Separate M4 Pro GPU End-to-End W4A4 QDQ Evaluation (Track E, outside locked CPU monograph Table 1)
 

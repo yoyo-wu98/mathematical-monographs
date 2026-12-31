@@ -59,8 +59,14 @@ On Qwen2.5-3B MXFP4 (Track E), cs_diag raised five-task accuracy from 57.39% to 
 Track E 中，Qwen2.5-3B 用 MXFP4 量化时，相比 QuaRot，cs_diag 将五项平均准确率从 57.39% 提至 60.65%（+3.26 个百分点，校准 6.3 秒）；bw_dkron 将维基文本困惑度从 12.12 降至 9.07，Python 代码从 4.08 降至 3.01（校准 22.8 秒）。Track D 另测了六层 CPU 校准：FlatQuant 用时是免训练 Kron 的 75.09 倍（逐层比值的中位数），但两组数据上每一层的重建误差都是 FlatQuant 更低。
 
 **Remaining Hardware Gap / 硬件短板与边界**<br>
-This tests quality after simulated rounding (QDQ), not faster inference; the native MLX/CUDA bridge is in development.<br>
-当前用量化再反量化（QDQ）模拟舍入，测的是质量，尚未验证推理提速，原生 MLX/CUDA 推理接口仍在开发。
+Track E measures quality after simulated rounding (QDQ). The separate MLX runtime measures native 4-bit decoding on M4 Pro. NVIDIA CUDA/Blackwell kernels remain future work.<br>
+Track E 用量化再反量化（QDQ）评估质量。独立的 MLX 运行时已在 M4 Pro 上实测原生 4 位解码。NVIDIA CUDA/Blackwell 内核尚待开发。
+
+[`bw_mlx v0.1.0`](../engines/bw_mlx/README.md) is the native Apple Silicon MLX 4-bit companion runtime to `bw_precond v3.10.0`. Install separately on Apple Silicon; weights are not included. / Apple 芯片原生 4 位运行时，单独安装，不含权重。
+
+[`wheels/bw_mlx-0.1.0-py3-none-any.whl`](../wheels/bw_mlx-0.1.0-py3-none-any.whl) · [M4 Pro results / 实测数据](../engines/bw_mlx/benchmarks/RESULTS.md)
+
+SHA-256: `59ca1f377d949b602114ca7e87b2f7f1ffcdb75eacae4a4543253d9d28abacfe`
 
 **Separate M4 Pro GPU End-to-End W4A4 QDQ Evaluation (Track E, outside locked CPU monograph Table 1)**<br>
 独立 M4 Pro GPU 端到端 W4A4 量化回放（Track E，不属于锁定的 CPU 专著表 1）
