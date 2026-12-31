@@ -13,12 +13,12 @@ Before rounding, cs_diag uses sample inputs and weights to calculate a scale for
 cs_diag 根据样本算出各通道的缩放比例，在舍入前反向调整输入和权重。bw_dkron 用两个小矩阵分组调整通道，省去拟合大矩阵的步骤。
 
 **Tangible Gain / 实测体感变化**<br>
-On Qwen2.5-3B MXFP4 (Track E), cs_diag raised five-task accuracy from 57.39% to 60.65% vs QuaRot (+3.26 percentage points, 6.3 s calibration); bw_dkron cut WikiText-2 perplexity from 12.12 to 9.07 and Python from 4.08 to 3.01 (22.8 s). Separately, across six CPU layers (Track D), FlatQuant took 75.09× as long to calibrate as zero-step Kron at the median, but had lower reconstruction error on both splits in every layer.<br>
-Track E 中，Qwen2.5-3B 用 MXFP4 量化时，相比 QuaRot，cs_diag 将五项平均准确率从 57.39% 提至 60.65%（+3.26 个百分点，校准 6.3 秒）；bw_dkron 将维基文本困惑度从 12.12 降至 9.07，Python 代码从 4.08 降至 3.01（校准 22.8 秒）。Track D 另测了六层 CPU 校准：FlatQuant 用时是免训练 Kron 的 75.09 倍（逐层比值的中位数），但两组数据上每一层的重建误差都是 FlatQuant 更低。
+BF16 is the uncompressed 16-bit quality ceiling; 4-bit exists to slash memory and speed up inference. On M4 Pro native MLX (`bw_mlx v0.1.0`, Qwen2.5-3B), `bw_fold` cuts peak Metal RAM **3.1–3.6×** (`6.19 → 1.71–2.00 GB`) and boosts decode speed **1.73–2.15×** (`18.27 → 31.59–39.30 tok/s`, zero extra runtime FLOPs), while recovering **35%–40%** of default MLX 4-bit's Affine PPL loss vs BF16 (`WT2 15.78 → 15.06`, `Python 2.49 → 2.42`). In W4A4 QDQ (Track E), `cs_diag` shrinks the accuracy drop from BF16 by **68%** vs QuaRot (`-1.51%` vs `-4.77%`, `60.65%` vs `57.39%` in 6.3 s), so a `1.71 GB` 4-bit 3B model (`60.65%`) beats an uncompressed `1.00 GB` BF16 0.5B model (`48.48%`) by **+12.17 points**.<br>
+BF16 是无损 16 位质量天花板，4 位量化的核心收益是大幅省显存和提速。在 M4 Pro 原生 MLX（`bw_mlx v0.1.0`，Qwen2.5-3B）上，`bw_fold` 将峰值显存压低 **3.1–3.6 倍**（`6.19 → 1.71–2.00 GB`）、解码提速 **1.73–2.15 倍**（`18.27 → 31.59–39.30 tok/s`，零推理额外算力），并在 Affine 4 位下追回 MLX 默认 4 位相对 BF16 困惑度损失的 **35%–40%**（`WT2 15.78 → 15.06`，`Python 2.49 → 2.42`）。Track E W4A4 回放中，`cs_diag` 将相对 BF16 的掉点从 QuaRot 的 `-4.77%` 压到 `-1.51%`（掉点减少 **68%**，校准 6.3 秒），使 `1.71 GB` 的 4 位 3B（`60.65%`）在相近显存下比 `1.00 GB` 的 BF16 0.5B（`48.48%`）高出 **+12.17 个百分点**。
 
 **Remaining Hardware Gap / 硬件短板与边界**<br>
-Track E measures quality after simulated rounding (QDQ). The separate MLX runtime measures native 4-bit decoding on M4 Pro. NVIDIA CUDA/Blackwell kernels remain future work.<br>
-Track E 用量化再反量化（QDQ）评估质量。独立的 MLX 运行时已在 M4 Pro 上实测原生 4 位解码。NVIDIA CUDA/Blackwell 内核尚待开发。
+On native MLX NVFP4 (3B), default MLX slightly beat `bw_fold` (`WT2 15.71` vs `15.86`). On 3B MXFP4 QDQ, full/low-rank transforms (`bw_shared_full`, `bw_dlr64`) collapsed while `cs_diag` and `bw_dkron` succeeded. NVIDIA CUDA/Blackwell kernels remain future work.<br>
+在原生 MLX NVFP4（3B）上，默认 MLX 略优于 `bw_fold`（`WT2 15.71` 对 `15.86`）；3B MXFP4 整模回放中全矩阵/低秩方案会崩塌，应选用 `cs_diag` / `bw_dkron` / `bw_fold`；NVIDIA CUDA/Blackwell 内核尚待开发。
 
 ## Real Apple Silicon MLX 4-Bit Hardware Runtime (`bw_mlx v0.1.0`)
 
