@@ -53,16 +53,16 @@ Accuracy ↑ is the unweighted mean of ARC-E, ARC-C, HellaSwag, LAMBADA and Wino
 
 #### Qwen2.5-3B · MXFP4
 
-| Method / 方法 | 5-task avg / 五项平均 ↑ | WT2 PPL ↓ | PY PPL ↓ | Calibration / 校准 (s) |
-| :--- | ---: | ---: | ---: | ---: |
-| BF16 | 62.16% | 8.03 | 2.74 | 0.00 |
-| QuaRot | 57.39% | 12.12 | 4.08 | 4.83 |
-| SmoothQuant | 58.63% | 9.37 | 3.10 | 6.59 |
-| bw_dkron | 59.51% | 9.07 | 3.01 | 22.83 |
-| cs_diag | 60.65% | 9.12 | 3.03 | 6.32 |
-| bw_shared_full | 36.25% | 389.38 | 2259.55 | 94.82 |
-| bw_dlr64 | 38.81% | 253.86 | 2020.44 | 41.55 |
-| fisher_bw_shared | 28.36% | 5129.24 | 276548.74 | 100.79 |
+| Method / 方法 | 5-task avg / 五项平均 ↑ | Δ vs BF16 | WT2 PPL ↓ | PY PPL ↓ | Calibration / 校准 (s) |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| BF16 (Uncompressed Ref / 无损参照) | 62.16% | Ref | 8.03 | 2.74 | 0.00 |
+| QuaRot | 57.39% | -4.77% | 12.12 | 4.08 | 4.83 |
+| SmoothQuant | 58.63% | -3.53% | 9.37 | 3.10 | 6.59 |
+| **bw_dkron (Recommended / 推荐)** | 59.51% | -2.65% | **9.07** | **3.01** | 22.83 |
+| **cs_diag (Recommended / 推荐)** | **60.65%** | **-1.51%** | 9.12 | 3.03 | **6.32** |
+| *bw_shared_full (Retired negative control / 淘汰反例)* | 36.25% | -25.91% | 389.38 | 2259.55 | 94.82 |
+| *bw_dlr64 (Retired negative control / 淘汰反例)* | 38.81% | -23.35% | 253.86 | 2020.44 | 41.55 |
+| *fisher_bw_shared (Retired negative control / 淘汰反例)* | 28.36% | -33.80% | 5129.24 | 276548.74 | 100.79 |
 
 #### Qwen2.5-3B · NVFP4
 
