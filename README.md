@@ -3,7 +3,7 @@
 **Shuang (Yoyo) Wu (吴双), Bank of China (中国银行)**  
 [wushuang.nji@gmail.com](mailto:wushuang.nji@gmail.com) · [https://yoyo-wu98.github.io](https://yoyo-wu98.github.io)
 
-**Release v4.0.0** · 51 peer-audited manuscripts (1,149 pages) across six collections — including the new **Nonconvex $d \ge 7$ & Adaptive Geometry** series (7 standalone papers `N01–N07` + 19-page Unified Synthesis Monograph `M01`) — plus 15 CPU Python wheels and the native Apple Silicon MLX runtime `bw_mlx v0.3.0` in [`wheels/`](wheels/). Each manuscript includes a signed PDF, LaTeX source, and verification scripts.
+**Release v4.0.0** contains 51 manuscripts (1,149 pages) in six collections. Each manuscript includes a signed PDF, LaTeX source, and verification scripts. **Nonconvex $d \ge 7$ & Adaptive Geometry** comprises 7 standalone papers (`N01–N07`) and a 19-page monograph (`M01`). See [`wheels/`](wheels/) for 15 CPU Python wheels and the native Apple Silicon MLX runtime `bw_mlx v0.3.0`.
 
 ## Engineering tools and evidence / 工程工具与证据 (`wheels/`)
 
@@ -17,13 +17,13 @@ Compare methods within one workload only. Test counts are archived pytest passes
 Use Python 3.11+ for the full set. Run `pip install wheels/*.whl` locally or [check hashes first](wheels/install_all.sh). Direct links target v4.0.0 assets once published.<br>
 全套使用 Python 3.11+。发布前可先校验哈希并从本地安装，发布后可用下表中的下载链接。
 
-### Practical maturity / 工程成熟度
+### What the tiers mean / 分级说明
 
 Tier 1 identifies a measured gain on a named task, not production readiness. Tier 2 depends on the workload. Tier 3 helps diagnose failures.<br>
 一级在指定任务上有明确收益，不代表可直接上线；二级依赖测试条件；三级用于定位失效原因。
 
-**Separate M4 Pro GPU End-to-End W4A4 QDQ Evaluation (Track E, outside locked CPU monograph Table 1)**<br>
-独立 M4 Pro GPU 端到端 W4A4 量化回放（Track E，不属于锁定的 CPU 专著表 1）
+**M4 Pro GPU: end-to-end W4A4 quality after quantization and dequantization (QDQ, Track E; separate from CPU monograph Table 1)**<br>
+M4 Pro GPU：W4A4 量化再反量化后的端到端质量（Track E，与 CPU 专著表 1 分开报告）
 
 [Qwen2.5 · 3B + 0.5B](frontier_papers/F01_bures_wasserstein_unified/bw_precond/README.md) · [GPU SVG](frontier_papers/F01_bures_wasserstein_unified/bw_precond/docs/llm_3b_benchmark_chart.svg)
 
@@ -40,13 +40,13 @@ Tier 1 identifies a measured gain on a named task, not production readiness. Tie
 | 3 | A08 · [`tt_shampoo`](atg_applied/A08_tt_shampoo_engine/BENCHMARK_SHOWCASE.md)<br>v0.3.3 · [Source](atg_applied/A08_tt_shampoo_engine/tt_shampoo/) | Shampoo, an optimizer that rescales updates using past gradients.<br>用历史梯度调整更新幅度的 Shampoo 优化器。 | [Guide / 指南](atg_applied/A08_tt_shampoo_engine/BENCHMARK_SHOWCASE.md) · [SVG](atg_applied/A08_tt_shampoo_engine/docs/benchmark_chart.svg) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/tt_shampoo-0.3.3-py3-none-any.whl) |
 | 3 | A09 · [`ultrametric_router`](atg_applied/A09_ultrametric_router_engine/BENCHMARK_SHOWCASE.md)<br>v0.4.0 · [Source](atg_applied/A09_ultrametric_router_engine/ultrametric_router/) | Fixed-budget attention and flat mixture-of-experts routing.<br>固定读取预算的注意力和扁平混合专家路由（MoE）。 | [Guide / 指南](atg_applied/A09_ultrametric_router_engine/BENCHMARK_SHOWCASE.md) · [SVG](atg_applied/A09_ultrametric_router_engine/docs/benchmark_chart.svg) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/ultrametric_router-0.4.0-py3-none-any.whl) |
 | 3 | A10 · [`arb_tensor_engine`](atg_applied/A10_arb_tensor_engine/README.md)<br>v0.3.0 · [Source](atg_applied/A10_arb_tensor_engine/arb_tensor_engine/) | Order-book backtests that assume every leg of a hedge fills immediately.<br>假定对冲各笔订单都能立即成交的订单簿回测。 | [Guide / 指南](atg_applied/A10_arb_tensor_engine/README.md) · [SVG](atg_applied/A10_arb_tensor_engine/docs/benchmark_chart.svg) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/arb_tensor_engine-0.3.0-py3-none-any.whl) |
-| 2 | N02 · [`geo_minimax_opt`](nonconvex_d7/N02_noneuclidean_minimax/README.md)<br>v0.2.14 · [Source](nonconvex_d7/N02_noneuclidean_minimax/geo_minimax_opt/) | Euclidean GD, AdamW, PolarMuon, and streaming/frozen BW under FP32 vs BF16 writes.<br>FP32 与 BF16 权重写回下的 SGD-M、AdamW、PolarMuon 与 BW 预条件对照。 | [Guide / 指南](nonconvex_d7/N02_noneuclidean_minimax/README.md) · [SVG](nonconvex_d7/N02_noneuclidean_minimax/benchmarks/geo_opt_chart.svg) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/geo_minimax_opt-0.2.14-py3-none-any.whl) |
-| 2 | N03 · [`varstep_geo_opt`](nonconvex_d7/N03_varstep_polar_muon/README.md)<br>v0.2.17 · [Source](nonconvex_d7/N03_varstep_polar_muon/varstep_geo_opt/) | Per-step PolarMuon vs epoch-frozen spectral He–Jiang and NACC variable-step schedules.<br>逐步行极分解 Muon 对比周期冻结谱 He–Jiang 与 NACC 变步长方案。 | [Guide / 指南](nonconvex_d7/N03_varstep_polar_muon/README.md) · [SVG](nonconvex_d7/N03_varstep_polar_muon/benchmarks/varstep_chart.svg) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/varstep_geo_opt-0.2.17-py3-none-any.whl) |
-| 2 | N04 · [`lattice_opt`](nonconvex_d7/N04_lattice_lowbit_opt/README.md)<br>v0.2.9 · [Source](nonconvex_d7/N04_lattice_lowbit_opt/lattice_opt/) | RTN, stochastic rounding, error feedback, Walsh rotation, and polar steps on BF16/FP8/MXFP4/NVFP4 grids.<br>BF16/FP8/MXFP4/NVFP4 格点上的就近舍入、随机舍入、误差反馈、Walsh 旋转与极步对照。 | [Guide / 指南](nonconvex_d7/N04_lattice_lowbit_opt/README.md) · [SVG](nonconvex_d7/N04_lattice_lowbit_opt/benchmarks/lattice_opt_chart.svg) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/lattice_opt-0.2.9-py3-none-any.whl) |
-| 2 | N05 · [`reff_geo_opt`](nonconvex_d7/N05_reff_routed_opt/README.md)<br>v0.2.11 · [Source](nonconvex_d7/N05_reff_routed_opt/reff_geo_opt/) | Always-on PolarMuon and frozen BW vs SVD-free stable-rank polar skipping and streaming damped BW.<br>全量 PolarMuon 与冻结 BW 对比免 SVD 稳定秩跳步门控与流式阻尼 BW。 | [Guide / 指南](nonconvex_d7/N05_reff_routed_opt/README.md) · [SVG](nonconvex_d7/N05_reff_routed_opt/benchmarks/reff_opt_chart.svg) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/reff_geo_opt-0.2.11-py3-none-any.whl) |
+| 2 | N02 · [`geo_minimax_opt`](nonconvex_d7/N02_noneuclidean_minimax/README.md)<br>v0.2.14 · [Source](nonconvex_d7/N02_noneuclidean_minimax/geo_minimax_opt/) | Compare FP32 and BF16 writes for Euclidean GD, AdamW, PolarMuon, and streaming or frozen BW. The byte-model test also reports SGD-M.<br>比较欧氏梯度下降、AdamW、PolarMuon 和流式或冻结 BW 在 FP32 与 BF16 下的写回结果。字节模型另列 SGD-M 对照。 | [Guide / 指南](nonconvex_d7/N02_noneuclidean_minimax/README.md) · [SVG](nonconvex_d7/N02_noneuclidean_minimax/benchmarks/geo_opt_chart.svg) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/geo_minimax_opt-0.2.14-py3-none-any.whl) |
+| 2 | N03 · [`varstep_geo_opt`](nonconvex_d7/N03_varstep_polar_muon/README.md)<br>v0.2.17 · [Source](nonconvex_d7/N03_varstep_polar_muon/varstep_geo_opt/) | Compare PolarMuon, which recomputes the polar factor at each step, with variable-step He–Jiang and NACC, which hold the spectral metric fixed for each epoch.<br>PolarMuon 每步重算极因子；变步长 He–Jiang 和 NACC 在每个周期内固定谱度量。 | [Guide / 指南](nonconvex_d7/N03_varstep_polar_muon/README.md) · [SVG](nonconvex_d7/N03_varstep_polar_muon/benchmarks/varstep_chart.svg) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/varstep_geo_opt-0.2.17-py3-none-any.whl) |
+| 2 | N04 · [`lattice_opt`](nonconvex_d7/N04_lattice_lowbit_opt/README.md)<br>v0.2.9 · [Source](nonconvex_d7/N04_lattice_lowbit_opt/lattice_opt/) | Test how rounding to nearest (RTN), stochastic rounding, error feedback, Walsh rotation, and polar updates affect stored weights on BF16/FP8/MXFP4/NVFP4 grids.<br>在 BF16/FP8/MXFP4/NVFP4 格点上，比较就近舍入、随机舍入、误差反馈、Walsh 旋转和极分解更新对权重写回的影响。 | [Guide / 指南](nonconvex_d7/N04_lattice_lowbit_opt/README.md) · [SVG](nonconvex_d7/N04_lattice_lowbit_opt/benchmarks/lattice_opt_chart.svg) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/lattice_opt-0.2.9-py3-none-any.whl) |
+| 2 | N05 · [`reff_geo_opt`](nonconvex_d7/N05_reff_routed_opt/README.md)<br>v0.2.11 · [Source](nonconvex_d7/N05_reff_routed_opt/reff_geo_opt/) | Compare PolarMuon at every step with an SVD-free stable-rank test that decides when to skip the polar calculation. Compare frozen BW with streaming damped BW.<br>比较每步计算极因子的 PolarMuon 与用稳定秩判断能否省去极分解的方案，判断过程无需 SVD。另比较冻结 BW 与流式阻尼 BW。 | [Guide / 指南](nonconvex_d7/N05_reff_routed_opt/README.md) · [SVG](nonconvex_d7/N05_reff_routed_opt/benchmarks/reff_opt_chart.svg) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/reff_geo_opt-0.2.11-py3-none-any.whl) |
 
 <details open>
-<summary>Tier 1 · F01 · bw_precond · Practical Gain Verified / 已有明确实测工程增益</summary>
+<summary>Tier 1 · F01 · bw_precond · Measured gain on the stated task / 指定任务上的实测收益</summary>
 
 **Targets / 对标现有工具**<br>
 QuaRot and SmoothQuant for 4-bit weights and activations (W4A4); FlatQuant and SpinQuant for layer calibration.<br>
@@ -56,7 +56,7 @@ QuaRot、SmoothQuant 的权重与激活 4 位量化（W4A4），以及 FlatQuant
 Before rounding, cs_diag uses sample inputs and weights to calculate a scale for each channel, then rescales the two in opposite directions. bw_dkron balances groups of channels with two small matrices instead of fitting one large matrix.<br>
 cs_diag 根据样本算出各通道的缩放比例，在舍入前反向调整输入和权重。bw_dkron 用两个小矩阵分组调整通道，省去拟合大矩阵的步骤。
 
-**Tangible Gain / 实测体感变化**<br>
+**Measured results / 实测结果**<br>
 On Qwen2.5-3B MXFP4 (Track E), cs_diag raised five-task accuracy from 57.39% to 60.65% vs QuaRot (+3.26 percentage points, 6.3 s calibration); bw_dkron cut WikiText-2 perplexity from 12.12 to 9.07 and Python from 4.08 to 3.01 (22.8 s). Separately, across six CPU layers (Track D), FlatQuant took 75.09× as long to calibrate as zero-step Kron at the median, but had lower reconstruction error on both splits in every layer.<br>
 Track E 中，Qwen2.5-3B 用 MXFP4 量化时，相比 QuaRot，cs_diag 将五项平均准确率从 57.39% 提至 60.65%（+3.26 个百分点，校准 6.3 秒）；bw_dkron 将维基文本困惑度从 12.12 降至 9.07，Python 代码从 4.08 降至 3.01（校准 22.8 秒）。Track D 另测了六层 CPU 校准：FlatQuant 用时是免训练 Kron 的 75.09 倍（逐层比值的中位数），但两组数据上每一层的重建误差都是 FlatQuant 更低。
 
@@ -64,7 +64,7 @@ Track E 中，Qwen2.5-3B 用 MXFP4 量化时，相比 QuaRot，cs_diag 将五项
 Track E measures quality after simulated rounding (QDQ). The separate MLX runtime measures native 4-bit decoding on M4 Pro. NVIDIA CUDA/Blackwell kernels remain future work.<br>
 Track E 用量化再反量化（QDQ）评估质量。独立的 MLX 运行时已在 M4 Pro 上实测原生 4 位解码。NVIDIA CUDA/Blackwell 内核尚待开发。
 
-[`bw_mlx v0.3.0`](engines/bw_mlx/README.md) is the native Apple Silicon MLX 4-bit companion runtime to `bw_precond v3.10.0`. Across all three native 4-bit storage formats (`MXFP4` `1.64 GB`, `NVFP4` `1.74 GB`, `Affine` `1.93 GB`), our zero-runtime-overhead optimizers now outperform Apple MLX default packing and SmoothQuant on both Qwen2.5-0.5B and Qwen2.5-3B: **NVFP4 `nvfp4_e4m3_clip`** (`Max κ = 1.0`, `5.5 s`, WT2 `15.71 → 14.71`, Py `2.54 → 2.42`, `+50%` gap closed — new overall 4-bit WT2 best), **MXFP4 `mxfp4_e8m0_clip`** (`Max κ = 1.0`, `5.4 s`, WT2 `17.04 → 16.10`, Py `2.87 → 2.66`, `+28%–38%`), and **Affine `bw_fold`** (WT2 `15.78 → 15.06`, Py `2.49 → 2.42`, `+35%–40%`). Install separately on Apple Silicon; weights are not included. / Apple 芯片原生 4 位运行时，覆盖 MXFP4、NVFP4、Affine 三大原生格式且均已反超苹果官方默认与 SmoothQuant，单独安装，不含权重。
+[`bw_mlx v0.3.0`](engines/bw_mlx/README.md) is the native Apple Silicon MLX 4-bit companion runtime to `bw_precond v3.10.0`. Across all three native 4-bit storage formats (`MXFP4` `1.64 GB`, `NVFP4` `1.74 GB`, `Affine` `1.93 GB`), the tests compared the following methods with default Apple MLX packing and SmoothQuant on Qwen2.5-0.5B and Qwen2.5-3B. Reported text and code perplexities: **NVFP4 `nvfp4_e4m3_clip`** (`Max κ = 1.0`, `5.5 s`, WT2 `15.71 → 14.71`, Py `2.54 → 2.42`, `50%` of the gap to BF16 recovered — lowest 4-bit WT2 perplexity reported here), **MXFP4 `mxfp4_e8m0_clip`** (`Max κ = 1.0`, `5.4 s`, WT2 `17.04 → 16.10`, Py `2.87 → 2.66`, `28%–38%`), and **Affine `bw_fold`** (WT2 `15.78 → 15.06`, Py `2.49 → 2.42`, `35%–40%`). Install separately on Apple Silicon; weights are not included. / Apple 芯片原生 4 位运行时，比较 MXFP4、NVFP4、Affine 三种格式下的困惑度，对照为 Apple MLX 默认打包和 SmoothQuant，单独安装，不含权重。
 
 [`wheels/bw_mlx-0.3.0-py3-none-any.whl`](wheels/bw_mlx-0.3.0-py3-none-any.whl) · [NVFP4 v0.3.0](engines/bw_mlx/benchmarks/NVFP4_OPT.md) · [MXFP4 v0.2.0](engines/bw_mlx/benchmarks/MXFP4_OPT.md) · [All-format v0.1.0](engines/bw_mlx/benchmarks/RESULTS.md)
 
@@ -83,7 +83,7 @@ KIVI4 注意力键值缓存的 4 位量化。
 Geom4 rescales keys and refits the range used to store each group of values. It measures the error after attention reads the cache.<br>
 Geom4 调整键的尺度，重新拟合分组量化范围，再检查注意力读取缓存后的输出误差。
 
-**Real Effect / 实测体感变化**<br>
+**Measured results / 实测结果**<br>
 On the 8,192-token test trace, average squared output error fell from 0.0009585157 with KIVI4 to 0.0004520981 with Geom4.<br>
 在 8,192 个词元的测试轨迹上，注意力输出的均方误差从 KIVI4 的 0.0009585157 降到 Geom4 的 0.0004520981。
 
@@ -104,7 +104,7 @@ Muon 的矩阵更新步骤，以 AdamW 作训练对照。
 Split a batch in two and compare the suggested updates. Cheby uses their disagreement to filter out noisy directions before updating the weights.<br>
 把一批样本分成两半，各算一次更新方向。Cheby 根据两次结果的分歧，在更新权重前削弱噪声。
 
-**Real Effect / 实测体感变化**<br>
+**Measured results / 实测结果**<br>
 On the controlled D problem, Cheby reduced squared error from AdamW’s 0.61776 to 0.23879, but Pure did better at 0.19951.<br>
 在受控问题 D 上，Cheby 将平方误差从 AdamW 的 0.61776 降至 0.23879，但 Pure 更低，为 0.19951。
 
@@ -115,7 +115,7 @@ On noisy C0, Cheby lost to AdamW (0.13926 vs 0.13323); neither test measures lan
 </details>
 
 <details>
-<summary>Tier 1 · A03 · lambert_rlvr · Practical Gain Verified / 已有明确实测工程增益</summary>
+<summary>Tier 1 · A03 · lambert_rlvr · Measured gain on the stated task / 指定任务上的实测收益</summary>
 
 **Targets / 对标现有工具**<br>
 Best-of-N selection with full RLVR verification of candidate answers.<br>
@@ -125,7 +125,7 @@ Best-of-N 选答及 RLVR 对候选答案的逐一验证。
 Check answers one at a time. Stop when the verifier scores give enough evidence to choose, instead of always ranking every answer.<br>
 逐个检查候选答案。验证器的分数足以支持选择时就停止，无需每次都给所有答案打分。
 
-**Real Effect / 实测体感变化**<br>
+**Measured results / 实测结果**<br>
 On replayed math questions, early stopping used 11.40 checks per request instead of 16.00. The pass rate fell from 33.47% to 32.48%.<br>
 回放数学题时，提前停止把每题平均验证次数从 16.00 次降至 11.40 次，通过率从 33.47% 降至 32.48%。
 
@@ -136,7 +136,7 @@ The saving depends on reliable scores; replay does not establish a speedup or a 
 </details>
 
 <details>
-<summary>Tier 1 · A04 · geom_stabilizer · Practical Gain Verified / 已有明确实测工程增益</summary>
+<summary>Tier 1 · A04 · geom_stabilizer · Measured gain on the stated task / 指定任务上的实测收益</summary>
 
 **Targets / 对标现有工具**<br>
 Standard Transformer QK-Norm and fixed attention clipping.<br>
@@ -146,7 +146,7 @@ Standard Transformer QK-Norm and fixed attention clipping.<br>
 Learn how much to limit the strength of attention scores so that one token is less likely to take most of the weight.<br>
 让模型学习该把注意力分数的放大幅度限制到什么程度，减少单个词元拿走大部分权重的情况。
 
-**Real Effect / 实测体感变化**<br>
+**Measured results / 实测结果**<br>
 Under high gain, one token took over half the weight in 990 of 55,296 rows with the guard, down from 21,096 with QK-Norm.<br>
 高增益压力测试共 55,296 行。单个词元占权重过半的行数从 QK-Norm 的 21,096 行降至 990 行。
 
@@ -167,7 +167,7 @@ A fixed-size KV cache versus recurrent state-space memory.<br>
 Keep selected key and value pairs intact. Skip those writes in the recurrent memory, which summarizes the rest within the same byte budget.<br>
 选中的键值对原样保留，不再写入递归状态；其余内容压缩进状态，总字节预算不变。
 
-**Real Effect / 实测体感变化**<br>
+**Measured results / 实测结果**<br>
 With full-precision values on a finite test alphabet, hybrid H8 reduced mean squared error from 0.4583 for KV13 to 0.3181.<br>
 在取值有限的全精度测试中，混合方案 H8 将均方误差从纯缓存 KV13 的 0.4583 降到 0.3181。
 
@@ -178,7 +178,7 @@ When lossless indexing fit more entries, pure KV won (0.20833 vs 0.21762 for PH1
 </details>
 
 <details>
-<summary>Tier 3 · A06 · tri_quant · Diagnostic & Pitfall Audit / 避坑诊断与负面证伪工具</summary>
+<summary>Tier 3 · A06 · tri_quant · Failure diagnostics / 失效诊断</summary>
 
 **Targets / 对标现有工具**<br>
 Round-to-nearest (RTN) weight quantization in a Transformer decoder.<br>
@@ -188,7 +188,7 @@ Transformer 解码器的权重就近舍入量化（RTN）。
 Balance three linked weight matrices before rounding. Swap one pair of projections at a time to locate the source of prediction failures.<br>
 舍入前先平衡三个相连的权重矩阵。每次只替换一对投影，查出哪一处使预测失效。
 
-**Real Effect / 实测体感变化**<br>
+**Measured results / 实测结果**<br>
 Perplexity was 18.16 with RTN and 18.11 after swapping queries and keys. Swapping only values and outputs sent it to 5528.22.<br>
 直接舍入时困惑度为 18.16；只换查询和键投影为 18.11，只换值和输出投影则飙升至 5528.22。
 
@@ -209,7 +209,7 @@ Muon with full-precision momentum or a low-cost update (Cheap).<br>
 Simulate storing the running update in fewer bits. Compare a cheap correction with a fuller one that checks how many independent directions remain.<br>
 模拟用更少的位数保存累积更新，比较简化修正和会检查剩余独立方向数量的完整修正。
 
-**Real Effect / 实测体感变化**<br>
+**Measured results / 实测结果**<br>
 On Alice, Full lowered prediction loss from 2.2612 to 2.2478 nats vs Cheap. On Austen it raised loss from 2.2390 to 2.2467.<br>
 与 Cheap 相比，Full 在 Alice 上把预测损失从 2.2612 降至 2.2478 纳特，在 Austen 上却从 2.2390 升至 2.2467 纳特。
 
@@ -220,7 +220,7 @@ Both paired intervals include zero, so the CPU simulation shows neither a reliab
 </details>
 
 <details>
-<summary>Tier 3 · A08 · tt_shampoo · Diagnostic & Pitfall Audit / 避坑诊断与负面证伪工具</summary>
+<summary>Tier 3 · A08 · tt_shampoo · Failure diagnostics / 失效诊断</summary>
 
 **Targets / 对标现有工具**<br>
 Shampoo, an optimizer that rescales updates using past gradients.<br>
@@ -230,7 +230,7 @@ Shampoo, an optimizer that rescales updates using past gradients.<br>
 Break the scaling calculation into smaller factors. Compare factors estimated from recent gradients with factors supplied from the known test problem.<br>
 把缩放计算拆成多个小因子，对比从近期梯度估出的因子和由测试问题直接给出的因子。
 
-**Real Effect / 实测体感变化**<br>
+**Measured results / 实测结果**<br>
 With supplied factors the solver reached the target in 30 of 40 trials. With fitted factors it reached it in 0 of 40, even after rescaling the step.<br>
 给定因子时，40 次试验有 30 次达标；自行拟合时为 0 次，即使调整步长也没有达标。
 
@@ -241,7 +241,7 @@ The reference depends on information the fitted method failed to recover, so thi
 </details>
 
 <details>
-<summary>Tier 3 · A09 · ultrametric_router · Diagnostic & Pitfall Audit / 避坑诊断与负面证伪工具</summary>
+<summary>Tier 3 · A09 · ultrametric_router · Failure diagnostics / 失效诊断</summary>
 
 **Targets / 对标现有工具**<br>
 Fixed-budget attention and flat mixture-of-experts routing.<br>
@@ -251,7 +251,7 @@ Fixed-budget attention and flat mixture-of-experts routing.<br>
 Let each query choose which earlier tokens to read. Separately, feed expert loads back into a tree router to try to distribute work more evenly.<br>
 让每次查询自行选择要读的历史词元。另在树形路由中反馈各专家的负载，检验能否分配得更均匀。
 
-**Real Effect / 实测体感变化**<br>
+**Measured results / 实测结果**<br>
 At 64 reads the fixed rule had lower mean squared error than per-query selection (0.00419 vs 0.00515). Three feedback steps increased load variation by 0.07688 vs one.<br>
 同样读取 64 次，固定规则的均方误差低于逐查询选择（0.00419 对 0.00515）。反馈从一步增至三步，负载变异系数反而增加 0.07688。
 
@@ -262,7 +262,7 @@ The sparse paths did not justify their CPU cost, and extra feedback made the imb
 </details>
 
 <details>
-<summary>Tier 3 · A10 · arb_tensor_engine · Diagnostic & Pitfall Audit / 避坑诊断与负面证伪工具</summary>
+<summary>Tier 3 · A10 · arb_tensor_engine · Failure diagnostics / 失效诊断</summary>
 
 **Targets / 对标现有工具**<br>
 Order-book backtests that assume every leg of a hedge fills immediately.<br>
@@ -272,7 +272,7 @@ Order-book backtests that assume every leg of a hedge fills immediately.<br>
 Replay partial fills and delayed exits. Compare a joint reserve rule with one based on observed fills when one side remains open.<br>
 回放部分成交和延迟退出，检查单边未成交时，联合预留规则和按经验预留的规则各剩多少现金。
 
-**Real Effect / 实测体感变化**<br>
+**Measured results / 实测结果**<br>
 In the base simulation, final cash was 22.19585 for the joint rule and 22.59440 for the empirical rule. Capped, delayed exits pushed both below zero (−11.654 and −7.385).<br>
 基础模拟中，联合规则和经验规则的期末现金分别为 22.19585 和 22.59440；限量且延迟退出时，两者均转负（−11.654 和 −7.385）。
 
@@ -282,16 +282,16 @@ These are synthetic cash balances, not market returns; the engine has no live ex
 
 </details>
 
-### Apple M4 Pro Companion Hardware Benchmarks (v4.0.0 · Candid Negative Controls Included)
+### Apple M4 Pro benchmarks (v4.0.0)
 
-Separate from the locked CPU theorems, four end-to-end Apple M4 Pro (MPS / MLX / CPU) empirical suites evaluate practical low-bit quantization, non-normal polar training speed, and recurrent fast-weight stability:
+Four Apple M4 Pro suites (MPS / MLX / CPU) measured low-bit quantization error and model quality, polar optimizer training speed, and recurrent fast-weight stability. These results are separate from the mathematical bounds and CPU reference tests.
 
-| Benchmark Suite | Scale & Status | Headline Verified Gains | Candid Tradeoffs & Negative Controls |
+| Benchmark | Test scope | Measured results | Baselines and limitations |
 | :--- | :--- | :--- | :--- |
-| **W4A4 Flagship QDQ (`bw_precond` Track E)** | 48 runs · 336 tasks (Qwen2.5-0.5B/3B, Llama-3.2-3B × MXFP4/NVFP4) | `bw_dkron` leads quantized PPL in **10/12** cells with **0/6** explosions (Qwen2.5-3B MXFP4 WT2 `9.0662` vs QuaRot `12.1170`); `bw_dlr64` wins Llama-3.2-3B NVFP4 WT2 (`8.5069`) & 5-task avg (`59.918%`). | All 42 quantized runs trail BF16; `cs_diag` leads 5-task avg on 3B MXFP4/NVFP4 & Llama MXFP4; `fisher_bw_shared`, `bw_shared_full`, and `bw_dlr64` collapse on Qwen2.5-3B MXFP4. |
-| **Held-Out Calibration Gate (`EntropyStabilityGateV2`)** | 38/38 tests + 16 real Qwen2.5-0.5B MXFP4 sites | Eliminates bimodal MXFP4 collapse (`5.6170× → 1.0000×`), `31W/9T/0L` synthetic vs identity, `-35.04%` mean activation MSE across 16 real Qwen2.5-0.5B sites (`15W/1T/0L` vs identity). | Strict dominance over Hadamard-32 failed: trailed H32 on Layer 8 gate/up (`+10.09%`) and Layer 22 `vo` (`+0.58%`), and Layer 22 weight-only down-proj degraded `+10.02%`. |
-| **Non-Normal Polar Training (`Fast-FlashSpecMuon`, Project #3 v4)** | 44/44 MPS trials (64.3M Transformer, WT103 360 steps / 11.8M tok) | **`1.89×`** rect / **`1.77×`** square step speedup at `d=768`; fastest Muon variant at `T=512..4096` (`+52.3%..+9.0%`); fastest to PPL 200 (`1,364.6 s`) & PPL 170 (`1,802.9 s`) at `6,543 tok/s`, Test PPL `161.02`. | `Muon + QK-Norm` achieves lower final step-360 Test PPL (`147.72`) at slower throughput (`4,808 tok/s`, `1,921.7 s` to PPL 170, `2.64 GB` vs `2.43 GB` peak memory). |
-| **Fast-Weight Stability (`CayleyDeltaNet`, Project #4)** | 80 MPS trials (75 ok + 5 predicted divergences; 103h19m) | **5/5** divergences occur exclusively on unconstrained `AsymRank1`; **`CayleyDeltaNet` 0/16 failures** and leads stable models on MQAR1 (`T=256: 98.6% / 17.4% exact`), MQAR100 (`96.9% / 10.3% exact`), $\mathbb{Z}_5$ (`49.8%..24.1%`), and short $S_3$ (`38.3%/35.6%`). | `GatedDeltaNet` leads WT103 test PPL (`352.20` vs `363.34`), long Parity (`T=256/512: 92.6%/82.9%` vs `87.5%/72.9%`), and long $S_3$ (`34.4%/33.5%` vs `32.8%/26.6%`). |
+| **W4A4 QDQ (`bw_precond` Track E)** | 48 runs · 336 tasks (Qwen2.5-0.5B/3B, Llama-3.2-3B × MXFP4/NVFP4) | `bw_dkron` had the lowest quantized perplexity (PPL) in **10/12** model–format–corpus comparisons (**0/6** runs reached twice the matched baseline PPL). For Qwen2.5-3B MXFP4, WT2 PPL was `9.0662` vs QuaRot's `12.1170`. `bw_dlr64` had the lowest quantized WT2 PPL on Llama-3.2-3B NVFP4 (`8.5069`) and the highest quantized 5-task mean accuracy (`59.918%`). | All 42 quantized runs had higher PPL and lower mean accuracy than the matched BF16 baseline. Among quantized methods, `cs_diag` had the highest 5-task mean accuracy on Qwen 3B MXFP4/NVFP4 and Llama MXFP4; `fisher_bw_shared`, `bw_shared_full`, and `bw_dlr64` each exceeded twice the baseline PPL on Qwen2.5-3B MXFP4. |
+| **Held-Out Calibration Gate (`EntropyStabilityGateV2`)** | 38/38 tests passed; 16 Qwen2.5-0.5B MXFP4 sites | Bimodal MXFP4 ratio: `5.6170× → 1.0000×`. Against identity: `31W/9T/0L` on synthetic cases; `-35.04%` mean activation MSE across 16 Qwen2.5-0.5B sites (`15W/1T/0L`). | Error exceeded that of Hadamard-32 (H32) on Layer 8 gate/up (`+10.09%`) and Layer 22 `vo` (`+0.58%`). Layer 22 weight-only down-projection error also increased (`+10.02%`). |
+| **Non-Normal Polar Training (`Fast-FlashSpecMuon`, Project #3 v4)** | 44/44 MPS trials (64.3M Transformer, WT103 360 steps / 11.8M tok) | Optimizer step speedup over standard Newton–Schulz at `d=768`: **`1.89×`** for rectangular matrices and **`1.77×`** for square matrices. Highest throughput among tested Muon variants at `T=512..4096` (`+52.3%..+9.0%`). Shortest training times to PPL 200 (`1,364.6 s`) and PPL 170 (`1,802.9 s`). Throughput: `6,543 tok/s`; test PPL: `161.02`. | `Muon + QK-Norm` had lower test PPL at step 360 (`147.72`) but lower throughput (`4,808 tok/s`, `1,921.7 s` to PPL 170, `2.64 GB` vs `2.43 GB` peak memory). |
+| **Fast-Weight Stability (`CayleyDeltaNet`, Project #4)** | 80 MPS trials (75 completed + 5 predicted divergences; 103h19m) | **5/5** divergences occurred with unconstrained `AsymRank1`. `CayleyDeltaNet` had **0/16 failures**. Among stable models, it ranked first or tied for first on MQAR1 (`T=256: 98.6% token / 17.4% exact`), MQAR100 (`96.9% token / 10.3% exact`), $\mathbb{Z}_5$ (`49.8%..24.1%`), and short $S_3$ (`38.3%/35.6%`). | `GatedDeltaNet` had lower WT103 test PPL (`352.20` vs `363.34`), higher accuracy on long Parity (`T=256/512: 92.6%/82.9%` vs `87.5%/72.9%`), and higher accuracy on long $S_3$ (`34.4%/33.5%` vs `32.8%/26.6%`). |
 
 ## Manuscripts
 
@@ -301,14 +301,14 @@ Select a title for the signed PDF, **Source** for the local LaTeX source or arch
 
 | ID | Manuscript (PDF) | Pages | Links | Verification scope |
 | --- | --- | --- | --- | --- |
-| M01 | [Geometric Complexity, Variable-Stepsize Acceleration, and Discrete-Lattice Nonconvex Optimization (Unified Synthesis Monograph A–G)](nonconvex_d7/M01_nonconvex_d7_monograph/monograph.pdf) | 19 | [Showcase](https://yoyo-wu98.github.io/papers/m01.html) · [Source](nonconvex_d7/M01_nonconvex_d7_monograph/monograph.tex) | [11/11 byte-identical figures, 0 unembedded fonts, 11/11 SHA-256 digests](nonconvex_d7/M01_nonconvex_d7_monograph/code/verify_monograph.py) |
-| N01 | [Mesoscopic Non-Self-Similar Riverbeds: Randomized First-Order Lower Bounds in Dimensions 4–6, Constrained–Unconstrained Separation, and a Scaling Obstruction for Hessian-Lipschitz Smoothness](nonconvex_d7/N01_mesoscopic_riverbed/paper/paper.pdf) | 18 | [Showcase](https://yoyo-wu98.github.io/papers/n01.html) · [Source](nonconvex_d7/N01_mesoscopic_riverbed/paper/paper.tex) | [Exact mesoscopic LP exponents & 3/3 Codex-locked certificates](nonconvex_d7/N01_mesoscopic_riverbed/code/verify_paper_a.py) |
-| N02 | [What changes under a new gradient geometry? Oracle rates, step restrictions and rounded writes](nonconvex_d7/N02_noneuclidean_minimax/paper/paper.pdf) | 19 | [Showcase](https://yoyo-wu98.github.io/papers/n02.html) · [Source](nonconvex_d7/N02_noneuclidean_minimax/paper/paper.tex) · [`geo_minimax_opt v0.2.14`](nonconvex_d7/N02_noneuclidean_minimax/README.md) | [Schatten 1/3 embedding, 813/813 pytest, 3/3 Codex-locked](nonconvex_d7/N02_noneuclidean_minimax/code/verify_theory_b.py) |
-| N03 | [Epoch-Frozen Spectral Metrics for Variable-Step Nonconvex Matrix Optimization](nonconvex_d7/N03_varstep_polar_muon/paper/paper.pdf) | 14 | [Showcase](https://yoyo-wu98.github.io/papers/n03.html) · [Source](nonconvex_d7/N03_varstep_polar_muon/paper/paper.tex) · [`varstep_geo_opt v0.2.17`](nonconvex_d7/N03_varstep_polar_muon/README.md) | [3,182 trials, 4,565/4,565 pytest, 0C/0M across 5×3 Codex rounds; disposition](nonconvex_d7/N03_varstep_polar_muon/review/round19_disposition.md) |
-| N04 | [Dead Zones and Scale Cliffs in Block-Floating-Point Optimization](nonconvex_d7/N04_lattice_lowbit_opt/paper/paper.pdf) | 12 | [Showcase](https://yoyo-wu98.github.io/papers/n04.html) · [Source](nonconvex_d7/N04_lattice_lowbit_opt/paper/paper.tex) · [`lattice_opt v0.2.9`](nonconvex_d7/N04_lattice_lowbit_opt/README.md) | [Exact MXFP4/NVFP4 dead zones & cliffs, 1,479/1,479 pytest, 3/3 Codex-locked](nonconvex_d7/N04_lattice_lowbit_opt/code/verify_theory_d.py) |
-| N05 | [When Can We Skip the Polar Step? Sharp Stable-Rank Certificates for Adaptive Geometry and Streaming Damped Bures–Wasserstein Transport](nonconvex_d7/N05_reff_routed_opt/paper/paper.pdf) | 11 | [Showcase](https://yoyo-wu98.github.io/papers/n05.html) · [Source](nonconvex_d7/N05_reff_routed_opt/paper/paper.tex) · [`reff_geo_opt v0.2.11`](nonconvex_d7/N05_reff_routed_opt/README.md) | [Stable-rank bounds, 3,352/3,352 pytest, 3/3 Codex-locked](nonconvex_d7/N05_reff_routed_opt/code/verify_theory_e.py) |
-| N06 | [Stochastic Nonconvex Optimization in Constant Dimension: Gaussian Lower Bounds, Mesoscopic Riverbeds and Mean-Squared Smoothness](nonconvex_d7/N06_stochastic_critical_dim/paper/paper.pdf) | 19 | [Showcase](https://yoyo-wu98.github.io/papers/n06.html) · [Source](nonconvex_d7/N06_stochastic_critical_dim/paper/paper.tex) | [Constant-dimension $d_\star = 14$ SGD optimality, 3/3 Codex-locked](nonconvex_d7/N06_stochastic_critical_dim/code/verify_paper_f.py) |
-| N07 | [Stationarity with a Lipschitz Hessian in Six Dimensions: Smooth Riverbeds, Serial Sheets and the Cost of Quadratic Gates](nonconvex_d7/N07_beyond_1d_riverbed/paper/paper.pdf) | 19 | [Showcase](https://yoyo-wu98.github.io/papers/n07.html) · [Source](nonconvex_d7/N07_beyond_1d_riverbed/paper/paper.tex) | [$\R^6$ $\Omega(\eps^{-3/2})$ Lipschitz-Hessian lower bound, 3/3 Codex-locked](nonconvex_d7/N07_beyond_1d_riverbed/code/verify_paper_g.py) |
+| M01 | [Geometric Complexity, Variable-Stepsize Acceleration, and Discrete-Lattice Nonconvex Optimization (Unified Synthesis Monograph A–G)](nonconvex_d7/M01_nonconvex_d7_monograph/monograph.pdf) | 19 | [Showcase](https://yoyo-wu98.github.io/papers/m01.html) · [Source](nonconvex_d7/M01_nonconvex_d7_monograph/monograph.tex) | [11/11 figures byte-identical; 0 unembedded fonts; 11/11 SHA-256 digests](nonconvex_d7/M01_nonconvex_d7_monograph/code/verify_monograph.py) |
+| N01 | [Mesoscopic Non-Self-Similar Riverbeds: Randomized First-Order Lower Bounds in Dimensions 4–6, Constrained–Unconstrained Separation, and a Scaling Obstruction for Hessian-Lipschitz Smoothness](nonconvex_d7/N01_mesoscopic_riverbed/paper/paper.pdf) | 18 | [Showcase](https://yoyo-wu98.github.io/papers/n01.html) · [Source](nonconvex_d7/N01_mesoscopic_riverbed/paper/paper.tex) | [Exact mesoscopic LP exponents; 3/3 Codex reviews of certificates](nonconvex_d7/N01_mesoscopic_riverbed/code/verify_paper_a.py) |
+| N02 | [What changes under a new gradient geometry? Oracle rates, step restrictions and rounded writes](nonconvex_d7/N02_noneuclidean_minimax/paper/paper.pdf) | 19 | [Showcase](https://yoyo-wu98.github.io/papers/n02.html) · [Source](nonconvex_d7/N02_noneuclidean_minimax/paper/paper.tex) · [`geo_minimax_opt v0.2.14`](nonconvex_d7/N02_noneuclidean_minimax/README.md) | [Schatten embedding multiplier at least 1/3; 813/813 pytest cases passed; 3/3 Codex reviews](nonconvex_d7/N02_noneuclidean_minimax/code/verify_theory_b.py) |
+| N03 | [Epoch-Frozen Spectral Metrics for Variable-Step Nonconvex Matrix Optimization](nonconvex_d7/N03_varstep_polar_muon/paper/paper.pdf) | 14 | [Showcase](https://yoyo-wu98.github.io/papers/n03.html) · [Source](nonconvex_d7/N03_varstep_polar_muon/paper/paper.tex) · [`varstep_geo_opt v0.2.17`](nonconvex_d7/N03_varstep_polar_muon/README.md) | [3,182 trials; 4,565/4,565 pytest cases passed; 0 Critical and 0 Major findings in 5×3 Codex reviews; Minor CLI findings](nonconvex_d7/N03_varstep_polar_muon/review/round19_disposition.md) |
+| N04 | [Dead Zones and Scale Cliffs in Block-Floating-Point Optimization](nonconvex_d7/N04_lattice_lowbit_opt/paper/paper.pdf) | 12 | [Showcase](https://yoyo-wu98.github.io/papers/n04.html) · [Source](nonconvex_d7/N04_lattice_lowbit_opt/paper/paper.tex) · [`lattice_opt v0.2.9`](nonconvex_d7/N04_lattice_lowbit_opt/README.md) | [Exact MXFP4/NVFP4 dead zones and scale cliffs; 1,479/1,479 pytest cases passed; 3/3 Codex reviews](nonconvex_d7/N04_lattice_lowbit_opt/code/verify_theory_d.py) |
+| N05 | [When Can We Skip the Polar Step? Sharp Stable-Rank Certificates for Adaptive Geometry and Streaming Damped Bures–Wasserstein Transport](nonconvex_d7/N05_reff_routed_opt/paper/paper.pdf) | 11 | [Showcase](https://yoyo-wu98.github.io/papers/n05.html) · [Source](nonconvex_d7/N05_reff_routed_opt/paper/paper.tex) · [`reff_geo_opt v0.2.11`](nonconvex_d7/N05_reff_routed_opt/README.md) | [Stable-rank bounds; 3,352/3,352 pytest cases passed; 3/3 Codex reviews](nonconvex_d7/N05_reff_routed_opt/code/verify_theory_e.py) |
+| N06 | [Stochastic Nonconvex Optimization in Constant Dimension: Gaussian Lower Bounds, Mesoscopic Riverbeds and Mean-Squared Smoothness](nonconvex_d7/N06_stochastic_critical_dim/paper/paper.pdf) | 19 | [Showcase](https://yoyo-wu98.github.io/papers/n06.html) · [Source](nonconvex_d7/N06_stochastic_critical_dim/paper/paper.tex) | [SGD optimality at $d_\star = 14$ under independent Gaussian noise; 3/3 Codex reviews](nonconvex_d7/N06_stochastic_critical_dim/code/verify_paper_f.py) |
+| N07 | [Stationarity with a Lipschitz Hessian in Six Dimensions: Smooth Riverbeds, Serial Sheets and the Cost of Quadratic Gates](nonconvex_d7/N07_beyond_1d_riverbed/paper/paper.pdf) | 19 | [Showcase](https://yoyo-wu98.github.io/papers/n07.html) · [Source](nonconvex_d7/N07_beyond_1d_riverbed/paper/paper.tex) | [Lipschitz-Hessian lower bound in $\R^6$: $\Omega(\eps^{-3/2})$; 3/3 Codex reviews](nonconvex_d7/N07_beyond_1d_riverbed/code/verify_paper_g.py) |
 
 ### Core Monographs 01–09
 

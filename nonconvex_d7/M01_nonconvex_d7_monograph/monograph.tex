@@ -57,7 +57,7 @@
 
 \thispagestyle{empty}
 \begin{center}
-  {\small\sffamily\bfseries\color{tealink} UNIFIED RESEARCH MONOGRAPH \quad$\cdot$\quad SERIES A--G SYNTHESIS}\\[14pt]
+  {\small\sffamily\bfseries\color{tealink} RESEARCH MONOGRAPH \quad$\cdot$\quad SERIES A--G}\\[14pt]
   {\LARGE\bfseries\color{navy}
     Geometric Complexity, Variable-Stepsize Acceleration,\\[4pt]
     and Discrete-Lattice Nonconvex Optimization\\[8pt]}
@@ -66,20 +66,20 @@
     Adaptive Polar Routing, and Block-Floating-Point Arithmetic}\\[18pt]
   {\large\bfseries Shuang (Yoyo) Wu}\\[3pt]
   {\normalsize Bank of China \quad$\cdot$\quad \texttt{wushuang.nji@gmail.com} \quad$\cdot$\quad \texttt{yoyo-wu98}}\\[8pt]
-  {\small Monograph Synthesis v1.0 \quad$\cdot$\quad Consolidating Locked Standalone Manuscripts A--G and Four Verified CPU Engines}\\[14pt]
+  {\small Monograph v1.0 \quad$\cdot$\quad Papers A--G and Four CPU Reference Implementations}\\[14pt]
   {\color{rulegray}\rule{\textwidth}{0.8pt}}
 \end{center}
 
 \begin{abstract}
 \noindent
-The discovery by Zhou, Liu, and Suzuki (2026) that gradient descent is minimax optimal for smooth nonconvex stationarity search in every fixed dimension $d \ge 7$ opened a crisp geometric program: what happens below the constant-dimension threshold, under stochastic or higher-order smoothness, under non-Euclidean matrix geometries, under variable-stepsize schedules, and when iterates must live on finite block-floating-point lattices?
-This monograph synthesizes seven standalone, independently audited manuscripts (Papers~A--G) and four verified CPU reference libraries (\code{geo\_minimax\_opt~v0.2.14}, \code{varstep\_geo\_opt~v0.2.17}, \code{lattice\_opt~v0.2.9}, and \code{reff\_geo\_opt~v0.2.11}) into a single unified account.
+Zhou, Liu, and Suzuki (2026) showed that gradient descent is minimax optimal for finding stationary points of smooth nonconvex functions in every fixed dimension $d \ge 7$. What changes in lower dimensions, with noisy gradients or higher-order smoothness, or when a matrix optimizer changes the metric or stepsize? Which updates survive rounding to a finite block-floating-point lattice?
+This monograph summarizes seven standalone manuscripts (Papers~A--G) and four CPU reference libraries (\code{geo\_minimax\_opt~v0.2.14}, \code{varstep\_geo\_opt~v0.2.17}, \code{lattice\_opt~v0.2.9}, and \code{reff\_geo\_opt~v0.2.11}).
 
-\textbf{Part~I (Constant-Dimension Complexity, Sections~\ref{sec:paperA}--\ref{sec:paperG})} establishes exact mesoscopic schedule exponents in $d \in \{4,5,6\}$ ($6/5$, $(25+\sqrt{17})/19$, and $(695+15\sqrt{89})/463$) and unconstrained--cube separation in $d \in \{5,6\}$ (Paper~A); proves stochastic gradient descent optimality in constant dimension $d_\star = 14$ under independent Gaussian gradient noise and mean-squared smoothness (Paper~F); and proves $\Omega(\Delta\sqrt{L_2}\,\eps^{-3/2})$ Lipschitz-Hessian complexity already in $\R^6$ along with higher-order $p \ge 2$ thresholds and serial-sheet optimality of rank-$1$ riverbeds (Paper~G).
+\textbf{Part~I (Constant-Dimension Complexity, Sections~\ref{sec:paperA}--\ref{sec:paperG})} reports three results. Paper~A gives exact suprema for the mesoscopic schedule exponents in $d \in \{4,5,6\}$ ($6/5$, $(25+\sqrt{17})/19$, and $(695+15\sqrt{89})/463$) and proves unconstrained--cube separation in $d \in \{5,6\}$. At $d_\star = 14$, Paper~F proves that stochastic gradient descent is optimal under independent Gaussian gradient noise, and gives a separate lower bound for paired queries under mean-squared smoothness. Paper~G proves $\Omega(\Delta\sqrt{L_2}\,\eps^{-3/2})$ Lipschitz-Hessian complexity in $\R^6$ along with higher-order $p \ge 2$ thresholds and serial-sheet optimality of rank-$1$ riverbeds.
 
-\textbf{Part~II (Matrix Geometry, Variable Steps, and Routing, Sections~\ref{sec:paperB}--\ref{sec:paperE})} separates oracle-class invariance from fixed-step restrictions and floating-point write barriers, sharpening rectangular Schatten embedding multipliers from $1/49$ to at least $1/3$ (Paper~B); proves log-free $O(\Delta L^{1/2}\rho^{1/4}\eps^{-7/4})$ transfer for epoch-frozen spectral He--Jiang schedules alongside all-Schatten polar ascent obstructions and exact suffix-gain noise laws (Paper~C); and solves both fixed-stable-rank extremal problems for skipping polar steps via an SVD-free interval gate and a scale-independent streaming Bures--Wasserstein condition ceiling (Paper~E).
+\textbf{Part~II (Matrix Geometry, Variable Steps, and Routing, Sections~\ref{sec:paperB}--\ref{sec:paperE})} examines the choice of metric. Paper~B distinguishes invariance of the oracle class from restrictions on fixed steps and rounding of stored iterates, improving rectangular Schatten embedding multipliers from $1/49$ to at least $1/3$. Paper~C proves a log-free $O(\Delta L^{1/2}\rho^{1/4}\eps^{-7/4})$ transfer for epoch-frozen spectral He--Jiang schedules, gives counterexamples showing ascent for all Schatten scalings, and derives exact suffix-gain noise laws. Paper~E solves both extremal problems at fixed stable rank, gives an SVD-free interval test for skipping a polar step, and proves a scale-independent condition-number bound for streaming Bures--Wasserstein updates.
 
-\textbf{Part~III (Discrete Lattices and Empirical Hardware Bridges, Sections~\ref{sec:paperD}--\ref{sec:bridge})} characterizes covering-scale dead zones, anchor-induced scale cliffs, all-stepsize minimax barriers, error feedback, and aligned polar windows in block-floating-point arithmetic (Paper~D), and concludes with verified finite-precision software contracts, an external crosswalk against contemporary Autumn 2026 optimal-transport, isotropic-constant, and tensor-spectrum preprints, and candid Apple M4~Pro hardware evaluations reporting both verified speed/perplexity gains and explicit negative controls.
+\textbf{Part~III (Discrete Lattices and Hardware Tests, Sections~\ref{sec:paperD}--\ref{sec:bridge})} characterizes covering-scale dead zones, anchor-induced scale cliffs, all-stepsize minimax barriers, error feedback, and aligned polar windows in block-floating-point arithmetic (Paper~D). It also describes the finite-precision software checks and compares the results with Autumn 2026 preprints on optimal transport, isotropic constants, and tensor spectra. Separate Apple M4~Pro tests report speed, perplexity, and cases in which the baseline performed better.
 \end{abstract}
 
 \tableofcontents
@@ -87,17 +87,17 @@ This monograph synthesizes seven standalone, independently audited manuscripts (
 {\color{rulegray}\hrule}
 \vspace{6pt}
 
-\section{Overview and Master Synthesis}\label{sec:intro}
+\section{Overview}\label{sec:intro}
 
 \subsection{Motivation: After Constant-Dimension Gradient Descent Optimality}
 
-In black-box nonconvex optimization, finding an $\eps$-stationary point ($\norm{\nabla f(x)} < \eps$) for a function $f:\R^d\to\R$ with $L$-Lipschitz gradient and bounded initial gap $\Delta = f(x_0) - \inf f$ requires $O(L\Delta\eps^{-2})$ first-order queries via gradient descent.
+In black-box nonconvex optimization, gradient descent finds an $\eps$-stationary point ($\norm{\nabla f(x)} < \eps$) for a function $f:\R^d\to\R$ with $L$-Lipschitz gradient and bounded initial gap $\Delta = f(x_0) - \inf f$ in $O(L\Delta\eps^{-2})$ first-order queries.
 Classical lower bounds matching $\Omega(\eps^{-2})$ required the ambient dimension $d$ to grow polynomially with $1/\eps$.
-Zhou, Liu, and Suzuki~\cite{zls2026} resolved the constant-dimension question for randomized value-and-gradient oracles by showing that $\Omega(\eps^{-2})$ already holds in fixed dimension $d \ge 7$ (and $\Omega(\eps^{-\min\{(d-1)/3,(1+\beta)/\beta\}})$ for $\beta$-H\"older gradients), leaving open seven tightly coupled theoretical and algorithmic questions:
+Zhou, Liu, and Suzuki~\cite{zls2026} resolved the constant-dimension question for randomized value-and-gradient oracles by showing that $\Omega(\eps^{-2})$ already holds in fixed dimension $d \ge 7$ (and $\Omega(\eps^{-\min\{(d-1)/3,(1+\beta)/\beta\}})$ for $\beta$-H\"older gradients), which motivates seven questions:
 
 \begin{enumerate}
   \item \emph{Sub-critical dimensions $d \in \{4,5,6\}$:} Can stopping a descent-channel partition while each leaf retains polynomial length sharpen lower bounds below $d = 7$ and separate unconstrained search from bounded cubes? (Paper~A, Section~\ref{sec:paperA}.)
-  \item \emph{Stochastic noise:} Does stochastic gradient descent attain its $\Omega(\eps^{-4})$ and mean-squared-smooth $\Omega(\eps^{-3})$ rates in constant dimension, and how does the critical dimension shift? (Paper~F, Section~\ref{sec:paperF}.)
+  \item \emph{Stochastic noise:} In constant dimension, when do the $\Omega(\eps^{-4})$ lower bound for fresh samples and the $\Omega(\eps^{-3})$ lower bound for paired queries under mean-squared smoothness hold, and how does the critical dimension change? (Paper~F, Section~\ref{sec:paperF}.)
   \item \emph{Second-order and $C^{p,\beta}$ smoothness:} Can a smooth distribution in constant dimension match the $\Omega(\Delta\sqrt{L_2}\eps^{-3/2})$ Lipschitz-Hessian complexity, and do multi-dimensional descent sheets improve over $1$D riverbeds? (Paper~G, Section~\ref{sec:paperG}.)
   \item \emph{Non-Euclidean and matrix geometries:} When modern optimizers replace Euclidean steps by polar (Muon) or Kronecker/Bures--Wasserstein updates, what actually changes---the minimax oracle rate, fixed-step class constants, or floating-point rounding barriers? (Paper~B, Section~\ref{sec:paperB}.)
   \item \emph{Variable-stepsize acceleration:} Can log-free $O(\eps^{-7/4})$ variable-stepsize schedules (He--Jiang, NACC) be transferred to matrix polar geometry without recomputing an SVD at every inner step, and what breaks under raw polar updates or gradient noise? (Paper~C, Section~\ref{sec:paperC}.)
@@ -105,22 +105,22 @@ Zhou, Liu, and Suzuki~\cite{zls2026} resolved the constant-dimension question fo
   \item \emph{Low-bit block-floating-point lattices:} On shared-exponent formats such as MXFP4/FP4, what exact dead zones and scale cliffs govern parameter updates, and do error feedback, Walsh rotation, or polar conditioning overcome them? (Paper~D, Section~\ref{sec:paperD}.)
 \end{enumerate}
 
-\subsection{Master Cross-Reference of Locked Manuscripts and Software Engines}
+\subsection{Papers and CPU Implementations}
 
-Each chapter below synthesizes a standalone manuscript that has been independently verified on CPU (with proofs, symbolic/interval certificates, and regression suites).
-Standalone Papers~A, B, D, E, F, and G each passed 3/3 unanimous zero-defect blind Codex lock audits; Paper~C (\code{varstep\_geo\_opt~v0.2.17}) passed five consecutive 3$\times$ blind Codex rounds with zero Critical and zero Major defects across its paper, mathematics, and four solver modules (\code{4,565/4,565} pytest, \code{258/258} evaluation parity) and is formally frozen at \code{v0.2.17} with its optional \code{audit} CLI scoped to schema/count sanity checks (full trajectory verification is performed via \code{code/replay\_c.py}).
-Table~\ref{tab:master} indexes all seven manuscripts, their headline theoretical results, their locked figures embedded verbatim in this monograph, and the four packaged Python reference engines.
-Notice a deliberate provenance convention: standalone locked Paper~B retains its original blind-review subtitle (\code{geo\_minimax\_opt~0.2.1}) verbatim so its published PDF digest remains untouched; all chapters here attribute the full series to Shuang (Yoyo) Wu (Bank of China) and cite the final verified wheel versions.
+Each chapter summarizes a paper and identifies the proofs, symbolic or interval certificates, and CPU regression tests that support its results.
+Standalone Papers~A, B, D, E, F, and G each had 3/3 blind Codex reviews with no reported defects. For Paper~C (\code{varstep\_geo\_opt~v0.2.17}), five consecutive 3$\times$ blind Codex review rounds reported zero Critical and zero Major findings in the paper, mathematics, and four solver modules (\code{4,565/4,565} pytest, \code{258/258} evaluation parity). The release is fixed at \code{v0.2.17}: the optional \code{audit} command checks schema, coverage, and aggregate work counts, while \code{code/replay\_c.py} verifies trajectories.
+Table~\ref{tab:master} lists the seven papers, their main results, the figures reproduced unchanged, and the four Python reference packages.
+Notice a deliberate provenance convention: standalone Paper~B retains its original blind-review subtitle (\code{geo\_minimax\_opt~0.2.1}) verbatim so its published PDF digest remains untouched; all chapters here attribute the full series to Shuang (Yoyo) Wu (Bank of China) and cite the final wheel versions.
 
 \begin{table}[t]
 \centering
-\caption{Master synthesis of locked standalone manuscripts A--G and verified CPU packages. PDF digests and figure PDFs are preserved verbatim from the locked standalone trees; test counts reflect verified sequential CPU pytest passes.}
+\caption{Papers A--G and CPU reference packages. PDF digests and figure PDFs are unchanged from the standalone versions. Test counts are passes from sequential CPU pytest runs.}
 \label{tab:master}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
 \begin{tabularx}{\textwidth}{@{}c l >{\raggedright\arraybackslash}X l r@{}}
 \toprule
-\textbf{ID} & \textbf{Part / Sec.} & \textbf{Headline Theorem / Rate / Constant} & \textbf{CPU Engine} & \textbf{Tests} \\
+\textbf{ID} & \textbf{Part / Sec.} & \textbf{Result} & \textbf{CPU Engine} & \textbf{Tests} \\
 \midrule
 A & Part~I, \S\ref{sec:paperA} &
   Mesoscopic riverbeds in $d=4,5,6$: exact LP suprema $6/5$, $(25+\sqrt{17})/19$, $(695+15\sqrt{89})/463$; cube separation in $d\in\{5,6\}$; wall-free ceiling $2000/1089$. &
@@ -147,11 +147,11 @@ D & Part~III, \S\ref{sec:paperD} &
 \end{tabularx}
 \end{table}
 
-\subsection{Scope Discipline and Scientific Honesty}
+\subsection{What the Proofs and Tests Cover}
 
-A central methodological rule governs every chapter of this monograph:
-\emph{mathematical theorems in exact arithmetic, IEEE-754 binary64 CPU solver contracts, and empirical Apple Silicon GPU/MPS benchmarks are strictly separated.}
-Where a negative control appears---such as FP32 Polar beating FP32 AdamW on byte prediction while 4-bit polar variants lose that margin after tuning (Section~\ref{sec:paperD}), fewer SVD factorizations not guaranteeing wall-clock or generalization gains (Section~\ref{sec:paperC}), shared/low-rank BW schemes exploding on Qwen2.5-3B MXFP4 (Section~\ref{sec:bridge}), or \code{Muon+QK-Norm} achieving lower step-360 perplexity than \code{Fast-FlashSpecMuon} despite slower wall-clock time to target perplexity (Section~\ref{sec:bridge})---the negative result is preserved in full without spin.
+We distinguish three kinds of evidence:
+\emph{theorems in exact arithmetic, IEEE-754 binary64 CPU solver checks, and Apple Silicon GPU/MPS measurements.}
+FP32 Polar outperformed FP32 AdamW on byte prediction, but the tuned 4-bit polar variants lost that advantage (Section~\ref{sec:paperD}). Fewer SVDs did not consistently reduce runtime or improve generalization (Section~\ref{sec:paperC}). Some shared and low-rank BW methods had high perplexity on Qwen2.5-3B MXFP4 (Section~\ref{sec:bridge}). At step 360, \code{Muon+QK-Norm} had lower perplexity than \code{Fast-FlashSpecMuon} but took longer to reach the target perplexity (Section~\ref{sec:bridge}).
 
 % =========================================================================
 \clearpage
@@ -169,7 +169,7 @@ Where a negative control appears---such as FP32 Polar beating FP32 AdamW on byte
 In a random descent-channel construction of the Zhou--Liu--Suzuki type~\cite{zls2026}, a query that locates a future segment of the channel bypasses all intervening leaves of the time partition.
 In dimensions $d \ge 7$ with Lipschitz gradients ($\beta=1$), self-similar refinement drives the leaf scale down until full $\Omega(\eps^{-2})$ complexity is recovered.
 In dimensions $d \in \{4,5,6\}$, driving the partition all the way to the terminal scale causes the bypass probability to dominate the leaf count.
-Paper~A resolves this bottleneck by \emph{stopping the partition at a mesoscopic depth $K$} while each leaf still retains polynomial length $\eps^h$, reducing simultaneously the number of leaves to traverse and the geometric opportunities for an adaptive query to skip ahead.
+Paper~A stops the partition at a mesoscopic depth $K$, when each leaf still has polynomial length $\eps^h$. This reduces both the number of leaves to traverse and the opportunities for an adaptive query to skip ahead.
 
 \begin{theorem}[Finite-Depth Lower Bound and Exact Schedule Supremum; Paper~A, Theorems~1--3]\label{thm:A-main}
 Fix ambient dimension $d \ge 4$, transverse codimension $n = d - 1$, and gradient H\"older order $\beta \in (0,1]$ with $\alpha = (1+\beta)/\beta$, $b = \beta/(1+\beta)$, and $a = 1/\beta$.
@@ -210,7 +210,7 @@ Paper~A also proves a \emph{resolved transverse profile scaling obstruction} (Pa
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.94\textwidth]{figures/fig_a1_exponents.pdf}
-  \caption{Paper~A: Powers of $1/\eps$ at integer dimensions for randomized first-order stationarity search. Squares show strict rational schedule witnesses; open diamonds show unit-cube upper bounds up to logarithms (including the H\"older extension in Panel~B); open circles mark the Zhou--Liu--Suzuki threshold regime. Embedded verbatim from locked Paper~A.}
+  \caption{Paper~A: Powers of $1/\eps$ at integer dimensions for randomized first-order stationarity search. Squares show strict rational schedule witnesses; open diamonds show unit-cube upper bounds up to logarithms (including the H\"older extension in Panel~B); open circles mark the Zhou--Liu--Suzuki threshold regime. Reproduced from Paper~A.}
   \label{fig:a1}
 \end{figure}
 
@@ -223,8 +223,8 @@ In stochastic nonconvex optimization, each query returns a noisy gradient $G(x;\
 Standard mini-batch SGD achieves $O(\Delta L_1 \sigma^2 \eps^{-4})$ complexity under Lipschitz gradients, and variance-reduced methods (SPIDER/STORM) achieve $O(\Delta \bar{L}_1 \sigma \eps^{-3})$ under mean-squared smoothness (MSS) with paired queries sharing a common seed $\xi$.
 Paper~F asks: \emph{how many dimensions suffice for these rates to be minimax optimal?}
 
-The technical barrier is that noise prevents an adaptive algorithm from cleanly revealing whether it has hit a channel leaf, while naive union bounds over leaves lose the sharp exponent.
-Paper~F introduces a \emph{per-leaf censored experiment}: for each leaf of the random descent channel, the real transcript is compared separately against a censored experiment that suppresses information about that leaf, and the transcript is halted before a deterministic information budget is exceeded so that leafwise divergence charges remain summable.
+Noise can hide whether a query reached a leaf. A direct union bound over leaves loses the sharp exponent.
+For each leaf, Paper~F compares the actual transcript with a \emph{censored experiment} that hides information about that leaf. Stopping the transcript before it exceeds a deterministic information budget keeps the per-leaf divergence bounds summable.
 
 \begin{theorem}[Constant-Dimension Stochastic Lower Bounds; Paper~F, Theorems~1--3]\label{thm:F-main}
 \leavevmode
@@ -242,11 +242,11 @@ Paper~F introduces a \emph{per-leaf censored experiment}: for each leaf of the r
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.92\textwidth]{figures/fig_f1_stochastic_exponents.pdf}
-  \caption{Paper~F: Smooth stochastic ($\beta=1$) schedule lower powers across ambient dimensions, contrasting fresh-sample variance bounds ($d_\star = 14$ for $\eps^{-4}$) and mean-squared-smooth paired bounds ($d_\star = 14$ for $\eps^{-3}$) against exact-oracle powers and low-dimensional gradient-only upper bounds ($d=1,2$). Embedded verbatim from locked Paper~F.}
+  \caption{Paper~F: Smooth stochastic ($\beta=1$) schedule lower powers across ambient dimensions, contrasting fresh-sample variance bounds ($d_\star = 14$ for $\eps^{-4}$) and mean-squared-smooth paired bounds ($d_\star = 14$ for $\eps^{-3}$) against exact-oracle powers and low-dimensional gradient-only upper bounds ($d=1,2$). Reproduced from Paper~F.}
   \label{fig:f1}
 \end{figure}
 
-As Paper~F candidly emphasizes, $d_\star = 14$ is exact for the censored-leaf schedule program, whereas closing the gap between $d = 3$ and $d = 13$ for the true minimax stochastic dimension remains an open problem.
+In Paper~F, $d_\star = 14$ is exact for the censored-leaf schedule program. The minimax question remains open from $d = 3$ through $d = 13$.
 
 % -------------------------------------------------------------------------
 \section{Stationarity with a Lipschitz Hessian in Six Dimensions (Paper~G)}\label{sec:paperG}
@@ -254,7 +254,7 @@ As Paper~F candidly emphasizes, $d_\star = 14$ is exact for the censored-leaf sc
 \subsection{Six Dimensions Suffice for All Higher-Order Smoothness \texorpdfstring{$p \ge 2$}{p >= 2}}
 
 For objectives with $L_2$-Lipschitz Hessian, cubic regularization and accelerated first-order methods find an $\eps$-stationary point in $O(\Delta \sqrt{L_2}\,\eps^{-3/2})$ queries (and $O(\eps^{-(p+1)/p})$ for $p$-th order smoothness).
-Paper~G shows that---remarkably---the critical dimension drops \emph{below} the first-order threshold $d = 7$: six dimensions already suffice for exact value-and-gradient optimality at every integer order $p \ge 2$.
+Paper~G shows that six dimensions suffice for optimality with exact value-and-gradient queries at every integer order $p \ge 2$, below the first-order threshold $d = 7$.
 To bypass the isotropic scaling obstruction of Paper~A (Theorem~4), Paper~G replaces quadratic transverse walls with a \emph{quartic well} that controls the third derivative while a growing hierarchy with a bounded terminal scale eliminates exponent loss.
 
 \begin{theorem}[Fixed-Dimension $C^{2,1}$ Optimality and Exact Higher-Order Frontier; Paper~G, Theorems~1--3]\label{thm:G-main}
@@ -285,7 +285,7 @@ Paper~G settles this question within serial charging and characterizes hybrid hi
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.92\textwidth]{figures/fig_g1_c21_multisheet.pdf}
-  \caption{Paper~G: Limiting schedule powers. Panel~A varies ambient dimension for a single axial coordinate across $p=1$ (saturating at $d=7$) and $p \ge 2$ (saturating at $d=6$). Panel~B varies the axial sheet rank $r$ under serial routing, illustrating monotonicity in codimension $d-r$. Embedded verbatim from locked Paper~G.}
+  \caption{Paper~G: Limiting schedule powers. Panel~A varies ambient dimension for a single axial coordinate across $p=1$ (saturating at $d=7$) and $p \ge 2$ (saturating at $d=6$). Panel~B varies the axial sheet rank $r$ under serial routing, illustrating monotonicity in codimension $d-r$. Reproduced from Paper~G.}
   \label{fig:g1}
 \end{figure}
 
@@ -302,8 +302,8 @@ Paper~G settles this question within serial charging and characterizes hybrid hi
 
 \subsection{Separating Oracle Complexity from Step Restrictions and Finite Precision}
 
-When matrix optimizers such as Muon (spectral/polar steepest descent) or Bures--Wasserstein/Shampoo preconditioners outperform Euclidean SGD or AdamW in practice, three distinct mechanisms are routinely conflated: (i)~a change in the minimax oracle complexity of the smoothness class, (ii)~the suboptimality of restricted scalar-step rules, and (iii)~floating-point rounding barriers on stored iterates.
-Paper~B separates all three rigorously.
+When comparing Muon (spectral or polar steepest descent) or Bures--Wasserstein/Shampoo preconditioners with Euclidean SGD or AdamW, ask three questions. Does the metric change the minimax oracle complexity for the smoothness class? How much worse can a fixed scalar step be? Which updates disappear when the iterate is rounded for storage?
+Paper~B analyzes these questions separately.
 
 \begin{theorem}[Oracle Transport, Schatten Embeddings, and Fixed Steps; Paper~B, Theorems~1--2]\label{thm:B-oracle}
 \leavevmode
@@ -328,19 +328,19 @@ Paper~B next quantifies two finite-precision and high-dimensional phenomena that
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.92\textwidth]{figures/fig_b1_separation.pdf}
-  \caption{Paper~B: Left---stored FP32 exit counts on the stretched valley illustrating rounded-write trapping under mismatched scaling. Right---first-step decrease ratios on $64\times 64$ square matrices as a function of spectral structure. Embedded verbatim from locked Paper~B.}
+  \caption{Paper~B: Left---stored FP32 exit counts on the stretched valley illustrating rounded-write trapping under mismatched scaling. Right---first-step decrease ratios on $64\times 64$ square matrices as a function of spectral structure. Reproduced from Paper~B.}
   \label{fig:b1}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.92\textwidth]{figures/fig_b2_neural_bit.pdf}
-  \caption{Paper~B: Three-seed byte-level language model comparison (SGD-M, AdamW, PolarMuon with NS6+EMA, refreshed BW, and frozen BW negative control) showing held-out NLL, effective gradient rank, and Python emulation overhead. Embedded verbatim from locked Paper~B.}
+  \caption{Paper~B: Three-seed byte-level language model comparison (SGD-M, AdamW, PolarMuon with NS6+EMA, refreshed BW, and frozen BW negative control) showing held-out NLL, effective gradient rank, and Python emulation overhead. Reproduced from Paper~B.}
   \label{fig:b2}
 \end{figure}
 
-\textbf{Verified CPU Implementation (\code{geo\_minimax\_opt~v0.2.14}):}
-Locked at 3/3 unanimous blind review (\code{10.0/10} across all three referees, 0 defects), the wheel passes 813/813 sequential pytest cases in both checkout and isolated installations, verifies 1,760,000 sparse Newton--Schulz updates with zero forbidden calls, 15,000 constant-$H$ steps, 44,200 arithmetic enclosures, and exact replay of the 120-step byte-LM benchmark.
+\textbf{CPU Tests (\code{geo\_minimax\_opt~v0.2.14}):}
+In 3/3 blind reviews, the score was \code{10.0/10} with 0 reported defects. All 813/813 sequential pytest cases passed in both the checkout and the isolated installation. The checks covered 1,760,000 sparse Newton--Schulz updates with zero forbidden calls, 15,000 constant-$H$ steps, 44,200 arithmetic enclosures, and exact replay of the 120-step byte-LM benchmark.
 
 % -------------------------------------------------------------------------
 \section[Epoch-Frozen Spectral Metrics (Paper~C)]{Epoch-Frozen Spectral Metrics for Variable-Step Matrix Optimization (Paper~C \& \texorpdfstring{\code{varstep\_geo\_opt}}{varstep\_geo\_opt})}\label{sec:paperC}
@@ -349,7 +349,7 @@ Locked at 3/3 unanimous blind review (\code{10.0/10} across all three referees, 
 
 Variable-stepsize first-order methods such as the He--Jiang (HJ) dyadic schedule and clipped Chebyshev descent (NACC) accelerate smooth Hessian-Lipschitz nonconvex optimization from $O(\eps^{-2})$ to $O(\eps^{-7/4})$ (log-free for HJ) without computing Hessians.
 However, applying a fresh polar decomposition at every inner update destroys the linear polynomial identity on which prefix-descent schedules rely.
-Paper~C observes that a damped polar decomposition computed \emph{once at the start of an epoch} defines a fixed SPD linear operator (a spectral metric chart) whose extension to subsequent gradients preserves the entire variable-stepsize algebraic proof.
+Paper~C computes a damped polar decomposition \emph{once at the start of an epoch}. Applying the same symmetric positive definite linear operator (the spectral metric chart) to later gradients preserves the algebra used in the variable-stepsize proof.
 
 \begin{theorem}[Frozen Metric Transfer; Paper~C, Theorem~1]\label{thm:C-transfer}
 Suppose every epoch chart satisfies the stated uniform metric gradient-Lipschitz ($L$), Hessian-Lipschitz ($\rho$), and spectral-clamping bounds.
@@ -364,7 +364,7 @@ For epoch-frozen NACC, preserving the soft rate requires either lazy chart holdi
 \subsection{Polar Obstructions and Exact Suffix-Gain Noise Laws}
 
 Why not simply keep recomputing polar directions inside a variable-stepsize schedule, and how sensitive are long variable-stepsize tables to gradient noise?
-Paper~C gives exact, certified answers to both questions:
+Paper~C gives a counterexample for raw polar updates and quantifies how the remaining steps amplify noise:
 
 \begin{theorem}[All-Schatten Polar Ascent and Exact Noise Response; Paper~C, Theorems~2--3]\label{thm:C-obstruct}
 \leavevmode
@@ -377,21 +377,21 @@ Paper~C gives exact, certified answers to both questions:
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.92\textwidth]{figures/fig_c1_polar_obstruction.pdf}
-  \caption{Paper~C: Signed objective change $Q(X_i)-Q(X_0)$ on the diagonal witness $(x_0,y_0)=(0.1,1)$, $\lambda=10^{-3}$, demonstrating strict ascent across all Schatten scalings (Frobenius, Nuclear, Spectral) for both raw $F_4$ and unclipped half-Chebyshev $A_{4,\pi/2}/2$. Embedded verbatim from locked Paper~C.}
+  \caption{Paper~C: Signed objective change $Q(X_i)-Q(X_0)$ on the diagonal witness $(x_0,y_0)=(0.1,1)$, $\lambda=10^{-3}$, demonstrating strict ascent across all Schatten scalings (Frobenius, Nuclear, Spectral) for both raw $F_4$ and unclipped half-Chebyshev $A_{4,\pi/2}/2$. Reproduced from Paper~C.}
   \label{fig:c1}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.92\textwidth]{figures/fig_c2_noise_boundary.pdf}
-  \caption{Paper~C: Noisy factorization ablation with paired seeds and common validation-selected multipliers, comparing an objective-value guard alone versus a guard plus conservative degree-one noise gate across noise RMS $\sigma \in [10^{-6}, 10^{-1}]$. Embedded verbatim from locked Paper~C.}
+  \caption{Paper~C: Noisy factorization ablation with paired seeds and common validation-selected multipliers, comparing an objective-value guard alone versus a guard plus conservative degree-one noise gate across noise RMS $\sigma \in [10^{-6}, 10^{-1}]$. Reproduced from Paper~C.}
   \label{fig:c2}
 \end{figure}
 
-\textbf{Empirical Summary and Verified Software (\code{varstep\_geo\_opt~v0.2.15}):}
-Across 3,182 paired CPU trials (86 groups, 17-rate grid), frozen relative HJ reduced mean spectral factorizations to $16.2$ (factorization) and $16.1$ (Rosenbrock) versus $80$ for raw polar, with median loss ratios $0.0050$ vs $0.0054$ (factorization) and $0.0145$ vs $0.0139$ (Rosenbrock), while candidly showing that fewer SVDs do not guarantee wall-clock or held-out digits gains (raw polar led full-batch digits at $0.138$ and PolarMuon led mini-batch digits at $0.175$).
+\textbf{CPU Results and Tests (\code{varstep\_geo\_opt~v0.2.17}):}
+The 3,182 paired CPU trials covered 86 groups and a 17-rate grid. Frozen relative HJ averaged $16.2$ spectral factorizations on factorization and $16.1$ on Rosenbrock, compared with $80.0$ for PolarMuon and raw polar. Median loss ratios (frozen relative HJ vs.\ identity relative HJ) were $0.0050$ vs.\ $0.0054$ on factorization and $0.0145$ vs.\ $0.0139$ on Rosenbrock. Fewer SVDs did not consistently reduce runtime or improve held-out digits loss: raw polar led full-batch digits at $0.138$ and PolarMuon led mini-batch digits at $0.175$.
 At noise RMS $0.01$ and $0.1$, the noise gate forced degree-one steps in $237/237$ and $240/240$ attempts versus $0/121$ and $0/69$ for the guard alone.
-The reference wheel \code{varstep\_geo\_opt~v0.2.17} passes 4,565/4,565 sequential pytest cases, exact Kronecker/spectral rational screening, and 388+ negative CLI ledger audits (including exact numeric rate-key matching, nonnegative seed identifiers, loss-predicate hit checks, and repeated-suffix bounds).
+The reference wheel \code{varstep\_geo\_opt~v0.2.17} passed 4,565/4,565 sequential pytest cases, exact Kronecker/spectral rational screening, and 388 negative CLI ledger checks (including exact numeric rate-key matching, nonnegative seed identifiers, loss-predicate hit checks, and repeated-suffix bounds).
 
 % -------------------------------------------------------------------------
 \section[Stable-Rank Polar Skipping and BW Transport (Paper~E)]{Sharp Stable-Rank Certificates for Adaptive Polar Skipping and Streaming BW Transport (Paper~E \& \texorpdfstring{\code{reff\_geo\_opt}}{reff\_geo\_opt})}\label{sec:paperE}
@@ -399,7 +399,7 @@ The reference wheel \code{varstep\_geo\_opt~v0.2.17} passes 4,565/4,565 sequenti
 \subsection{Exact Fixed-Stable-Rank Envelope and SVD-Free Minimax Skip Gate}
 
 A polar step maximizes linearized decrease at fixed spectral norm, yielding a factor $\reff(G) = (\norm{G}_*/\norm{G}_\Fro)^2$ over a rescaled Euclidean gradient step under matched operator smoothness.
-Because computing an SVD solely to decide whether to run an SVD defeats the purpose, Paper~E solves both extremal problems for $\reff(G)$ given only the matrix width $k = \min(m,n)$ and the stable rank $s = \norm{G}_\Fro^2 / \norm{G}_\op^2 \in [1,k]$.
+To decide whether a polar step is needed without first computing an SVD, Paper~E finds the minimum and maximum of $\reff(G)$ given only the matrix width $k = \min(m,n)$ and the stable rank $s = \norm{G}_\Fro^2 / \norm{G}_\op^2 \in [1,k]$.
 
 \begin{theorem}[Fixed-Stable-Rank Envelope and Minimax Skip; Paper~E, Theorem~1 \& Corollary~1]\label{thm:E-sand}
 Let $q = \lfloor s \rfloor$ and $h = s - q \in [0,1)$.
@@ -415,7 +415,7 @@ Consequently, testing $H \le \tau$ certifies skipping the polar step with zero f
 
 \subsection{Zero-Penalty Block Routing and Streaming Damped Bures--Wasserstein Ceiling}
 
-Paper~E proves two further architectural theorems enabling safe hybrid routing across Euclidean, polar, and Kronecker Bures--Wasserstein (BW) updates:
+Paper~E gives conditions for switching between Euclidean, polar, and Kronecker Bures--Wasserstein (BW) updates and bounds the conditioning of the streaming BW update:
 
 \begin{theorem}[Block Routing and Streaming BW Ceiling; Paper~E, Theorems~2--3]\label{thm:E-route}
 \leavevmode
@@ -435,19 +435,19 @@ Paper~E proves two further architectural theorems enabling safe hybrid routing a
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.92\textwidth]{figures/fig_e1_sandwich_regimes.pdf}
-  \caption{Paper~E: Exact stable-rank envelopes for $k=16$. Left: the packed lower bound $B(s)$ touches the diagonal only at integers while $A_k(s)$ peaks at $(1+\sqrt{16})^2/4 = 6.25$ and collapses to $1$ at $s=1, 16$. Right: shaded acceptance regions certifying a worst-case ratio at most $2$. Embedded verbatim from locked Paper~E.}
+  \caption{Paper~E: Exact stable-rank envelopes for $k=16$. Left: the packed lower bound $B(s)$ touches the diagonal only at integers while $A_k(s)$ peaks at $(1+\sqrt{16})^2/4 = 6.25$ and collapses to $1$ at $s=1, 16$. Right: shaded acceptance regions certifying a worst-case ratio at most $2$. Reproduced from Paper~E.}
   \label{fig:e1}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.92\textwidth]{figures/fig_e2_lm_wallclock.pdf}
-  \caption{Paper~E: Shared-CPU WikiText-2 byte-LM means and one sample SD across three paired seeds, contrasting held-out loss, fixed-budget update counts, and matrix-routing bypass fractions. Embedded verbatim from locked Paper~E.}
+  \caption{Paper~E: Shared-CPU WikiText-2 byte-LM means and one sample SD across three paired seeds, contrasting held-out loss, fixed-budget update counts, and matrix-routing bypass fractions. Reproduced from Paper~E.}
   \label{fig:e2}
 \end{figure}
 
-\textbf{Verified CPU Implementation (\code{reff\_geo\_opt~v0.2.11}):}
-Locked at 3/3 unanimous blind review (\code{10.0/10} across all three referees, 0 defects), \code{reff\_geo\_opt~v0.2.11} passes 3,352/3,352 sequential pytest cases, records $0/39{,}936$ false certified polar skips, $760/760$ atomic rejection tests, and exact verification of all $153/153$ theory and table entries.
+\textbf{CPU Tests (\code{reff\_geo\_opt~v0.2.11}):}
+In 3/3 blind reviews, the score was \code{10.0/10} with 0 reported defects. For \code{reff\_geo\_opt~v0.2.11}, 3,352/3,352 sequential pytest cases passed. The results included $0/39{,}936$ false certified polar skips, $760/760$ atomic rejection tests, and exact verification of all $153/153$ theory and table entries.
 
 % =========================================================================
 \clearpage
@@ -463,7 +463,7 @@ Locked at 3/3 unanimous blind review (\code{10.0/10} across all three referees, 
 \subsection{Exact Cells, Anchor Cliffs, and the Anchored Minimax Law}
 
 In block-floating-point formats such as OCP MXFP4 (E2M1 codes with a shared E8M0 power-of-two block scale across $G$ coordinates), rounding a parameter update $w \leftarrow Q_G(w - \eta g)$ couples all $G$ coordinates through the block scale selector.
-Paper~D proves that this coupling creates two sharp geometric pathologies: \emph{dead zones} where an entire block freezes despite a large gradient, and \emph{scale cliffs} where an infinitesimal perturbation of a single anchor entry shifts the shared exponent and moves every companion coordinate simultaneously.
+Paper~D proves that sharing the scale has two effects: \emph{dead zones} where an entire block freezes despite a large gradient, and \emph{scale cliffs} where an infinitesimal perturbation of a single anchor entry shifts the shared exponent and moves every companion coordinate simultaneously.
 
 \begin{theorem}[Dead Zones, Scale Cliffs, and Anchored Minimax Law; Paper~D, Theorem~1]\label{thm:D-cells}
 Under covering block scales and deterministic round-to-nearest-even (RTN):
@@ -489,38 +489,38 @@ Paper~D analyzes four practical remedies and demonstrates that \emph{none is uni
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.92\textwidth]{figures/fig_d1_deadzone_cliff.pdf}
-  \caption{Paper~D: Two sharp block-floating-point transitions. Left: zero-tail displacement under a fixed anchor at $6$. Right: block-wide jump induced by an anchor-only perturbation across the covering-scale cliff, attaining the exact extremal companion coordinates of Theorem~\ref{thm:D-cells}. Embedded verbatim from locked Paper~D.}
+  \caption{Paper~D: Two sharp block-floating-point transitions. Left: zero-tail displacement under a fixed anchor at $6$. Right: block-wide jump induced by an anchor-only perturbation across the covering-scale cliff, attaining the exact extremal companion coordinates of Theorem~\ref{thm:D-cells}. Reproduced from Paper~D.}
   \label{fig:d1}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.92\textwidth]{figures/fig_d2_lowbit_lm.pdf}
-  \caption{Paper~D: Paired three-seed WikiText-2 byte prediction benchmarks contrasting FP32 references against 4-bit block-floating-point optimizers with error feedback, stochastic rounding, Walsh rotation, and polar updates. Arrows label off-axis runs without omitting failed methods. Embedded verbatim from locked Paper~D.}
+  \caption{Paper~D: Paired three-seed WikiText-2 byte prediction benchmarks contrasting FP32 references against 4-bit block-floating-point optimizers with error feedback, stochastic rounding, Walsh rotation, and polar updates. Arrows label off-axis runs without omitting failed methods. Reproduced from Paper~D.}
   \label{fig:d2}
 \end{figure}
 
-\textbf{Candid Empirical Finding and Verified Software (\code{lattice\_opt~v0.2.9}):}
-In paired three-seed WikiText-2 byte prediction, FP32 Polar improves over FP32 AdamW, yet \emph{neither four-bit polar variant retains that advantage after per-method tuning}---a critical negative result showing that aligned-coordinate feasibility advantages do not automatically survive full-model low-bit coupling.
-The reference wheel \code{lattice\_opt~v0.2.9} is locked at 3/3 unanimous blind review (\code{9.3/9.2/9.3}, 0 defects) and passes 1,479/1,479 sequential pytest cases.
+\textbf{Byte Prediction and CPU Tests (\code{lattice\_opt~v0.2.9}):}
+In paired three-seed WikiText-2 byte prediction tests, FP32 Polar outperformed FP32 AdamW. After tuning each method separately, neither four-bit polar variant retained that advantage. The wider stepsize window for aligned coordinates did not predict an advantage for the full low-bit model.
+For \code{lattice\_opt~v0.2.9}, the 3/3 blind reviews reported scores of \code{9.3/9.2/9.3} and 0 defects. All 1,479/1,479 sequential pytest cases passed.
 
 % -------------------------------------------------------------------------
-\section[Software Contracts, Crosswalk, and Hardware Bridge]{Software Contracts, External Crosswalk, and Apple Silicon Bridge}\label{sec:bridge}
+\section[Software, Preprints, and Hardware Tests]{Software Checks, Related Preprints, and Apple Silicon Tests}\label{sec:bridge}
 
-\subsection{Unified Verified CPU Software Ecosystem}
+\subsection{CPU Reference Packages}
 
-All four algorithmic papers (B, C, D, E) ship deterministic pure-Python/NumPy CPU wheels with strict IEEE-754 binary64 finite-precision contracts, exact-rational boundary screening where binary64 rounding can erase or flip discrete predicates, and standalone CLI/release verifiers.
-Table~\ref{tab:wheels} summarizes the verified software suite.
+Papers~B, C, D, and E provide deterministic Python/NumPy CPU wheels. Each specifies IEEE-754 binary64 behavior and uses exact rational checks where binary64 rounding could change a discrete decision. Each includes standalone command-line and release checks.
+Table~\ref{tab:wheels} summarizes the four packages.
 
 \begin{table}[htbp]
 \centering
-\caption{Verified CPU reference wheels accompanying this monograph. Every package runs strictly on CPU with NumPy, zero external network access, and deterministic reproducible wheels.}
+\caption{CPU reference wheels. All packages use NumPy on the CPU, require no external network access, and have reproducible builds.}
 \label{tab:wheels}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
 \begin{tabularx}{\textwidth}{@{}l l r >{\raggedright\arraybackslash}X@{}}
 \toprule
-\textbf{Package} & \textbf{Paper} & \textbf{Pytest} & \textbf{Verified Contract Highlights} \\
+\textbf{Package} & \textbf{Paper} & \textbf{Pytest} & \textbf{Checks} \\
 \midrule
 \code{geo\_minimax\_opt~v0.2.14} & B (\S\ref{sec:paperB}) & 813 &
   Sparse NS updates ($1.76\times 10^6$, 0 forbidden calls); Accelerate NaN screening; scalar whitelist; exact 120-step LM replay. \\
@@ -534,34 +534,34 @@ Table~\ref{tab:wheels} summarizes the verified software suite.
 \end{tabularx}
 \end{table}
 
-\subsection{Crosswalk with Contemporary Preprints (\texorpdfstring{\code{openai/math}}{openai/math}, Autumn 2026)}
+\subsection{Comparison with Contemporary Preprints (\texorpdfstring{\code{openai/math}}{openai/math}, Autumn 2026)}
 
-To position this research series cleanly against contemporary mathematical preprints released under \code{openai/math} (September--December 2026), we performed a 79-asset portfolio triage across all 43 prior repository manuscripts, Papers~A--G, and 23 applied projects (52~keep/finish, 22~crosswalk, 4~applied forks, and 1~freeze on \code{16\_goldbach\_group}).
-Three strict boundary distinctions emerge:
+We compared Papers~A--G against contemporary mathematical preprints released under \code{openai/math} (September--December 2026) along four technical axes.
+The comparison has three main boundaries:
 
 \begin{itemize}
-  \item \textbf{Nonconvex Optimization \& Systems Whitespace (Axis~C4):} Papers~A--G sit squarely in constant-dimension nonconvex query complexity, variable-stepsize spectral transfer, adaptive polar skipping, and block-floating-point optimization, with zero theorem overlap with the external preprints.
-  \item \textbf{Brenier $1/3$-Stability vs.\ Gaussian Bures--Wasserstein Transport (Axis~C2):} Replaying the optimal-transport stability bridge confirms a sharp quantitative separation: moving three-atom Brenier transport exhibits empirical stability slope $0.3341$ (matching the sharp $1/3$ exponent), whereas conditioned shared-source Gaussian Bures--Wasserstein transport exhibits slope $0.9999$ (with fixed-reference and degenerating-source controls at $0.5019$ and $0.5000$). Consequently, Gaussian BW preconditioning bounds must never be conflated with general nonlinear Brenier perturbation exponents.
+  \item \textbf{Nonconvex Optimization and Systems (Axis~C4):} Papers~A--G cover constant-dimension nonconvex query complexity, variable-stepsize spectral transfer, adaptive polar skipping, and block-floating-point optimization. The review identified no overlapping theorems in the preprints examined.
+  \item \textbf{Brenier $1/3$-Stability vs.\ Gaussian Bures--Wasserstein Transport (Axis~C2):} In the replay, the estimated stability slope for moving three-atom Brenier transport was $0.3341$ (consistent with the sharp $1/3$ exponent), whereas the estimate for conditioned shared-source Gaussian Bures--Wasserstein transport was $0.9999$ (with fixed-reference and degenerating-source controls at $0.5019$ and $0.5000$). The Gaussian BW preconditioning bounds do not establish perturbation exponents for general nonlinear Brenier transport.
   \item \textbf{Isotropic Constant / Entropy (Axis~C1) and Asymptotic Tensor Spectra (Axis~C3):} Log-concave entropy bounds do not extend directly to shrinking-power $\ell_p^d$ ($p < 1$) fragmentation (Paper~B/P07), nor do asymptotic algebraic tensor costs remove finite bond-2 preconditioning obstructions or directly predict hardware latency.
 \end{itemize}
 
-\subsection{Empirical Hardware Bridges on Apple M4~Pro (Outside Locked CPU Paper Theorems)}
+\subsection{Apple M4~Pro Benchmarks}
 
-While Papers~A--G deliberately restrict their proofs and reference wheels to deterministic CPU execution, four companion engineering evaluations on an Apple M4~Pro (MPS / MLX / CPU) connect the geometric theory to practical low-bit inference, matrix-optimizer training, and recurrent fast-weight memory.
-All results below are reported with full candid negative controls.
+Four separate Apple M4~Pro evaluations (MPS / MLX / CPU) tested low-bit inference, matrix-optimizer training, and recurrent fast-weight memory.
+These measurements are separate from the proofs in Papers~A--G and the deterministic CPU reference runs.
 
-\subsubsection{W4A4 Flagship Quantization Benchmark (\texorpdfstring{\code{bw\_precond}}{bw\_precond} Track~E, 48 Runs, 336 Tasks)}
+\subsubsection{W4A4 Quantization Benchmark (\texorpdfstring{\code{bw\_precond}}{bw\_precond} Track~E, 48 Runs, 336 Tasks)}
 
-Evaluating eight methods (\code{bf16}, \code{quarot\_h32}, \code{sq\_h32}, \code{cs\_diag}, \code{bw\_dlr64}, \code{bw\_dkron}, \code{bw\_shared\_full}, \code{fisher\_bw\_shared}) across three models (Qwen2.5-0.5B, Qwen2.5-3B, Llama-3.2-3B) and two 4-bit formats (MXFP4, NVFP4) on WikiText-2, Python code perplexity, and five zero-shot tasks (ARC-Easy, ARC-Challenge, HellaSwag, WinoGrande, LAMBADA) yields a nuanced empirical picture (Table~\ref{tab:flagship}):
+We compared eight methods (\code{bf16}, \code{quarot\_h32}, \code{sq\_h32}, \code{cs\_diag}, \code{bw\_dlr64}, \code{bw\_dkron}, \code{bw\_shared\_full}, \code{fisher\_bw\_shared}) across three models (Qwen2.5-0.5B, Qwen2.5-3B, Llama-3.2-3B) and two 4-bit formats (MXFP4, NVFP4). We measured perplexity on WikiText-2 and Python code and accuracy on five zero-shot tasks (ARC-Easy, ARC-Challenge, HellaSwag, WinoGrande, LAMBADA; Table~\ref{tab:flagship}):
 
 \begin{itemize}
-  \item \textbf{Perplexity leadership:} \code{bw\_dkron} achieves the lowest quantized perplexity in \textbf{10/12} model--format--corpus cells with \textbf{0/6} explosions (e.g., Qwen2.5-3B MXFP4 WT2 $9.0662$ vs.\ QuaRot $12.1170$; Python $3.0142$ vs.\ $4.0799$). On Llama-3.2-3B NVFP4, \code{bw\_dlr64} wins both WT2 ($8.5069$) and five-task mean accuracy ($59.918\%$).
-  \item \textbf{Candid negative controls:} All 42 quantized runs trail matched BF16 on both perplexities and five-task mean. On five-task accuracy, \code{cs\_diag} beats \code{bw\_dkron} on Qwen2.5-3B MXFP4 ($60.648\%$ vs.\ $59.507\%$), Qwen2.5-3B NVFP4 ($60.028\%$ vs.\ $59.163\%$), and Llama-3.2-3B MXFP4 ($59.286\%$ vs.\ $59.034\%$). Moreover, \code{fisher\_bw\_shared} ($5129.24 / 276548.74$ PPL), \code{bw\_shared\_full} ($389.38 / 2259.55$), and \code{bw\_dlr64} ($253.86 / 2020.44$) all collapse catastrophically on Qwen2.5-3B MXFP4. Recorded per-run timers sum to $57.30$\,h (distinct from the unlogged $90.6$\,h wall-clock interval).
+  \item \textbf{Quantized perplexity:} \code{bw\_dkron} had the lowest quantized perplexity in \textbf{10/12} model--format--corpus cells with \textbf{0/6} runs meeting the high-perplexity criterion (e.g., Qwen2.5-3B MXFP4 WT2 $9.0662$ vs.\ QuaRot $12.1170$; Python $3.0142$ vs.\ $4.0799$). On Llama-3.2-3B NVFP4, \code{bw\_dlr64} had the lowest quantized WT2 perplexity ($8.5069$) and the highest quantized five-task mean accuracy ($59.918\%$).
+  \item \textbf{Baselines and high-perplexity runs:} All 42 quantized runs had higher perplexity on both corpora and lower five-task mean accuracy than matched BF16 runs. On five-task accuracy, \code{cs\_diag} outscored \code{bw\_dkron} on Qwen2.5-3B MXFP4 ($60.648\%$ vs.\ $59.507\%$), Qwen2.5-3B NVFP4 ($60.028\%$ vs.\ $59.163\%$), and Llama-3.2-3B MXFP4 ($59.286\%$ vs.\ $59.034\%$). On Qwen2.5-3B MXFP4, \code{fisher\_bw\_shared} ($5129.24 / 276548.74$ PPL), \code{bw\_shared\_full} ($389.38 / 2259.55$), and \code{bw\_dlr64} ($253.86 / 2020.44$) each met the high-perplexity criterion on both corpora. Recorded per-run timers sum to $57.30$\,h (distinct from the unlogged $90.6$\,h wall-clock interval).
 \end{itemize}
 
 \begin{table}[htbp]
 \centering
-\caption{Selected Apple M4~Pro W4A4 QDQ flagship results (Track~E, 48 runs, 336 tasks). Bold indicates best quantized value per row; catastrophic collapses ($\ge 2\times$ BF16 PPL) are retained verbatim.}
+\caption{Selected Apple M4~Pro W4A4 QDQ results (Track~E, 48 runs, 336 tasks). Bold indicates best quantized value per row; high-perplexity runs ($\ge 2\times$ BF16 PPL) are included.}
 \label{tab:flagship}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
@@ -591,26 +591,26 @@ Llama-3.2-3B NVFP4 & 63.032 & 57.661 & 59.718          & 59.442          & \text
 \subsubsection{Held-Out MXFP4 Calibration Gate (\texorpdfstring{\code{EntropyStabilityGateV2}}{EntropyStabilityGateV2})}
 
 Inspired by the Axis~C1/C2 crosswalk, \code{EntropyStabilityGateV2} evaluates identity, signed Hadamard-32, and BW-whitened Hadamard-32 on held-out calibration splits (accepting a non-identity map only when validation MSE improves by at least $1\%$).
-Across 38/38 passing unit and regression tests, V2 completely eliminates bimodal MXFP4 collapse ($5.6170\times \to 1.0000\times$), achieves $31\text{W}/9\text{T}/0\text{L}$ against identity across eight synthetic regimes, and lowers mean activation MSE by $35.04\%$ across 16 real Qwen2.5-0.5B sites ($15\text{W}/1\text{T}/0\text{L}$ vs.\ identity).
-Candidly, \emph{strict dominance over Hadamard-32 failed}: on Qwen2.5-0.5B, V2 trailed H32 on Layer~8 gate/up ($+10.09\%$) and Layer~22 \code{vo} ($+0.58\%$), and Layer~22 weight-only down-projection degraded by $+10.02\%$, keeping V2 an offline diagnostic candidate rather than a default deployment rule.
+V2 passed 38/38 unit and regression tests. The ratio fell in the bimodal MXFP4 test ($5.6170\times \to 1.0000\times$). The gate recorded $31\text{W}/9\text{T}/0\text{L}$ against identity across eight synthetic regimes, and relative to identity reduced mean activation MSE by $35.04\%$ across 16 real Qwen2.5-0.5B sites ($15\text{W}/1\text{T}/0\text{L}$).
+On Qwen2.5-0.5B, V2 had higher error than Hadamard-32 (H32) on Layer~8 gate/up ($+10.09\%$) and Layer~22 \code{vo} ($+0.58\%$). The Layer~22 weight-only down-projection also showed higher error ($+10.02\%$). We therefore treat V2 as a candidate for offline diagnosis, not as a deployment default.
 
 \subsubsection{Non-Normal Polar Training Throughput (\texorpdfstring{\code{Fast-FlashSpecMuon}}{Fast-FlashSpecMuon}, Project~\#3 v4)}
 
-Across 44 completed Apple M4~Pro MPS trials (\code{pytest\_exit = 0}), replacing standard 5-step Newton--Schulz with our calibrated polynomial polar step (\code{Fast-FlashSpecMuon}) accelerates standalone optimizer steps at $d = 768$ by $\mathbf{1.89\times}$ on rectangular matrices ($183.7$\,ms vs.\ $347.3$\,ms) and $\mathbf{1.77\times}$ on square matrices ($231.8$\,ms vs.\ $411.3$\,ms), and leads all Muon variants in training throughput across every tested sequence length $T \in \{512, 1024, 2048, 4096\}$ ($1{,}480 / 2{,}186 / 2{,}616 / 2{,}421$\,tok/s; $+52.3\% / +30.2\% / +27.2\% / +9.0\%$ over Muon).
-On a 64.3M-parameter Transformer trained for 360 steps on WikiText-103 ($11.8$M tokens), \code{Fast-FlashSpecMuon} reaches both PPL~200 ($1{,}364.6$\,s train / $1{,}400.2$\,s wall) and PPL~170 ($1{,}802.9$\,s train / $1{,}849.2$\,s wall) fastest among all five optimizers at $6{,}543$\,tok/s with final Test PPL \textbf{161.02} (ahead of Muon $162.62$, Chunked-MuonClip $162.68$, and AdamW $200.52$).
-Candidly, \code{Muon + QK-Norm} attains the lowest final step-360 Test PPL (\textbf{147.72}), at slower throughput ($4{,}808$\,tok/s, $1{,}921.7$\,s to PPL~170, $2.64$\,GB vs.\ $2.43$\,GB peak allocated memory).
+The Apple M4~Pro MPS tests included 44 completed trials (\code{pytest\_exit = 0}). Replacing the standard 5-step Newton--Schulz iteration with the calibrated polynomial polar step (\code{Fast-FlashSpecMuon}) increased standalone optimizer step speed at $d = 768$ by $\mathbf{1.89\times}$ on rectangular matrices ($183.7$\,ms vs.\ $347.3$\,ms) and $\mathbf{1.77\times}$ on square matrices ($231.8$\,ms vs.\ $411.3$\,ms). It had the highest throughput among the Muon variants at each tested sequence length $T \in \{512, 1024, 2048, 4096\}$ ($1{,}480 / 2{,}186 / 2{,}616 / 2{,}421$\,tok/s; $+52.3\% / +30.2\% / +27.2\% / +9.0\%$ over Muon).
+On a 64.3M-parameter Transformer trained for 360 steps on WikiText-103 ($11.8$M tokens), \code{Fast-FlashSpecMuon} was the fastest of the five optimizers to reach both PPL~200 ($1{,}364.6$\,s train / $1{,}400.2$\,s wall) and PPL~170 ($1{,}802.9$\,s train / $1{,}849.2$\,s wall) at $6{,}543$\,tok/s, with final Test PPL \textbf{161.02} (compared with Muon $162.62$, Chunked-MuonClip $162.68$, and AdamW $200.52$).
+At step 360, \code{Muon + QK-Norm} had the lowest test PPL (\textbf{147.72}) but lower throughput ($4{,}808$\,tok/s, $1{,}921.7$\,s to PPL~170, $2.64$\,GB vs.\ $2.43$\,GB peak allocated memory).
 
 \subsubsection{Non-Normal Fast-Weight Stability (\texorpdfstring{\code{CayleyDeltaNet}}{CayleyDeltaNet}, Project~\#4)}
 
-Across 80 scheduled Apple M4~Pro MPS trials spanning WikiText-103 language modeling and five synthetic state-tracking/associative-recall suites (MQAR1, MQAR100, Parity, $S_3$, $\mathbb{Z}_5$; 75 completed + 5 predicted divergences), every divergence (\textbf{5/5}) occurred exclusively on unconstrained non-normal \code{AsymRank1} (WT103 seed~11, $S_3$ seed~11, Parity seeds~11 and~47, MQAR100 seed~47), whereas orthogonalized \code{CayleyDeltaNet} recorded \textbf{0/16} failures (matching the stability of \code{GatedDeltaNet}, \code{EllipseAsymRank1}, and \code{GLA}).
-Among stable architectures, \code{CayleyDeltaNet} leads MQAR1 ($T=256$: $98.6\%$ token / $17.4\%$ exact vs.\ \code{GatedDeltaNet} $97.8\%$ / $10.5\%$; $T=512$: $77.7\%$ vs.\ $76.7\%$), MQAR100 ($T=256$: $96.9\%$ / $10.3\%$ vs.\ $95.5\%$ / $3.6\%$; $T=512$: tied $71.2\%$), $\mathbb{Z}_5$ across all tested lengths ($49.8\% / 36.0\% / 28.0\% / 24.1\%$ vs.\ \code{GatedDeltaNet} $35.5\% / 27.5\% / 23.9\% / 21.9\%$, matching surviving unconstrained \code{AsymRank1} without diverging), and short $S_3$ ($T=64/128$: $38.3\%/35.6\%$ vs.\ $37.6\%/35.2\%$).
-Candidly, \code{GatedDeltaNet} achieves better WikiText-103 test perplexity ($352.20$ at $13{,}605$\,tok/s vs.\ \code{CayleyDeltaNet} $363.34$ at $9{,}496$\,tok/s), stronger long-horizon Parity ($T=256/512$: $92.6\%/82.9\%$ vs.\ $87.5\%/72.9\%$), and stronger long $S_3$ ($T=256/512$: $34.4\%/33.5\%$ vs.\ $32.8\%/26.6\%$).
+The 80 scheduled Apple M4~Pro MPS trials covered WikiText-103 language modeling and five synthetic state-tracking/associative-recall suites (MQAR1, MQAR100, Parity, $S_3$, $\mathbb{Z}_5$; 75 completed + 5 predicted divergences). All divergences (\textbf{5/5}) occurred with unconstrained non-normal \code{AsymRank1} (WT103 seed~11, $S_3$ seed~11, Parity seeds~11 and~47, MQAR100 seed~47). Orthogonalized \code{CayleyDeltaNet} recorded \textbf{0/16} failures (matching the stability of \code{GatedDeltaNet}, \code{EllipseAsymRank1}, and \code{GLA}).
+Among architectures with no failures, \code{CayleyDeltaNet} had the highest or joint-highest scores on MQAR1 ($T=256$: $98.6\%$ token / $17.4\%$ exact vs.\ \code{GatedDeltaNet} $97.8\%$ / $10.5\%$; $T=512$: $77.7\%$ vs.\ $76.7\%$), MQAR100 ($T=256$: $96.9\%$ / $10.3\%$ vs.\ $95.5\%$ / $3.6\%$; $T=512$: tied $71.2\%$), $\mathbb{Z}_5$ across all tested lengths ($49.8\% / 36.0\% / 28.0\% / 24.1\%$ vs.\ \code{GatedDeltaNet} $35.5\% / 27.5\% / 23.9\% / 21.9\%$, matching surviving unconstrained \code{AsymRank1} without diverging), and short $S_3$ ($T=64/128$: $38.3\%/35.6\%$ vs.\ $37.6\%/35.2\%$).
+\code{GatedDeltaNet} had lower WikiText-103 test perplexity ($352.20$ at $13{,}605$\,tok/s vs.\ \code{CayleyDeltaNet} $363.34$ at $9{,}496$\,tok/s), higher accuracy on long-horizon Parity ($T=256/512$: $92.6\%/82.9\%$ vs.\ $87.5\%/72.9\%$), and higher accuracy on long $S_3$ ($T=256/512$: $34.4\%/33.5\%$ vs.\ $32.8\%/26.6\%$).
 
 % =========================================================================
 \appendix
-\section{Locked Artifact Registry and Reproducibility}\label{app:registry}
+\section{Artifact Registry and Reproducibility}\label{app:registry}
 
-Table~\ref{tab:digests} records the exact byte sizes and SHA-256 digests of the seven locked standalone manuscript PDFs and four CPU reference wheels synthesized in this monograph, together with all eleven embedded vector figure files.
+Table~\ref{tab:digests} records the exact byte sizes and SHA-256 digests of the seven standalone manuscript PDFs and four CPU reference wheels. The eleven embedded vector figures are checked separately.
 Every figure embedded in this PDF is copied byte-for-byte from the corresponding locked standalone paper directory and verified to contain zero unembedded fonts via \code{pdffonts}.
 
 \begin{table}[htbp]
