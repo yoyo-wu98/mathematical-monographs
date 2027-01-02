@@ -1,0 +1,832 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=1.05in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx}
+\usepackage{xcolor,float}
+% Keep even second-order math scripts above eight physical PDF points.
+\DeclareMathSizes{10}{10}{9}{9}
+\DeclareMathSizes{9}{9}{9}{9}
+\definecolor{navy}{RGB}{20,67,103}
+\usepackage[colorlinks=true,linkcolor=navy,citecolor=navy,urlcolor=navy]{hyperref}
+\urlstyle{same}
+\newtheorem{theorem}{Theorem}
+\newtheorem*{corollary}{Corollary}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\re}{r_{\mathrm{eff}}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\R}{\mathbb R}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\title{\bfseries When Can We Skip the Polar Step?\\
+\large Sharp Stable-Rank Certificates for Adaptive Geometry\\
+and Streaming Damped Bures--Wasserstein Transport}
+\author{Shuang Wu\\[2pt]\small Bank of China \quad\texttt{yoyo-wu98}}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+A polar update maximizes the linearized decrease at a given spectral norm.
+How much of its smoothness guarantee can a rescaled gradient recover?
+We solve both fixed-stable-rank extremal problems for this comparison.
+The largest possible ratio at matrix width $k$ is $(1+\sqrt{k})^2/4$,
+yet the ratio collapses to one at both endpoints. The exact lower edge
+has a fractional correction. We turn these bounds into a conservative,
+SVD-free gate using a two-sided interval, and exhibit the failure of a
+power estimate alone. The worst rank in the interval gives an
+explicit minimax gradient step without the true spectral norm. A block descent proof quantifies the price of
+switching geometries under explicit angle and step conditions. For a third
+route, we derive a scale-independent condition ceiling for streaming
+Kronecker whitening via Gaussian transport. CPU tests separate
+model gains, kernel cost and held-out losses: none implies the others.
+\end{abstract}
+
+\section{The cost of choosing a geometry}
+For a matrix gradient, a scalar step on the gradient and a scalar step on
+its polar factor generally have different spectral norms. Comparing the
+same scalar confounds direction and scale. Instead, we optimize the
+standard smooth upper model separately along each ray. We ask for the
+worst opportunity cost of using the gradient when the spectrum is known
+only through its stable rank. This is a question about a local guarantee,
+not a forecast of the next training loss.
+
+Muon uses a short polynomial iteration on a momentum matrix
+\cite{jordan}; steepest descent in a matrix norm gives a useful
+memory-free idealization \cite{bernstein}. Davis and Drusvyatskiy
+\cite{davis} study layerwise criteria for spectral updates; Shulgin et
+al.~\cite{shulgin} compare directions on quadratics with line search.
+Our object is instead the entire range of a particular model ratio at
+fixed stable rank, including a computable abstention rule. The rank
+extrema are closely related to sharp comparisons of R\'enyi entropies
+\cite{sakai}: for probabilities proportional to squared singular values,
+$s$ and $\re$ are exponentials of the min-entropy and order-one-half
+entropy. We give an elementary proof and make no priority claim for
+the underlying norm inequalities. Stable rank also appears in matrix
+sampling \cite{rv}.
+
+Our streaming alternative uses two covariance factors, as distinct from
+the statistical approximations and matrix powers of K-FAC and Shampoo
+\cite{kfac,shampoo}. We specify exactly which Gaussian transport is used.
+The iteration bound keeps the usual inverse-square accuracy dependence
+\cite{nesterov,carmon,zhou}; in particular, it does not evade the
+fixed-dimensional oracle lower bound of Zhou, Liu and Suzuki
+\cite{zhou}. The intended saving is computational work within an iteration.
+
+\section{Sharp local certificates}
+For nonzero $G\in\R^{m\times n}$ let $k=\min(m,n)$, and write its compact
+SVD as $U\Sigma V^\top$, padding the ordered singular values with zeros
+to length $k$. Use the trace inner product and write $\norm{\cdot}_2$,
+$\norm{\cdot}_F$, $\norm{\cdot}_*$ for spectral, Frobenius and nuclear
+norms. Put $P=UV^\top$ (zero on the null space),
+$s=\norm{G}_F^2/\norm{G}_2^2$ and $\re=\norm{G}_*^2/\norm{G}_F^2$.
+The case $k=1$ has unit ranks and unit gain throughout.
+
+\begin{theorem}[Fixed-rank envelope and dual endpoints]\label{th:gain}
+Let $q=\lfloor s\rfloor$, $h=s-q$. Then
+\begin{equation}\label{eq:sand}
+ 1\le s\le B(s):=\frac{(q+\sqrt h)^2}{s}
+ \le\re\le A_k(s):=\frac{(1+\sqrt{(k-1)(s-1)})^2}{s}\le k .
+\end{equation}
+Both $B$ and $A_k$ are attained at every admissible $s$.
+Equality $\re=s$ holds precisely for equal nonzero singular values.
+For $k>1$ equality at $A_k$ holds precisely when every trailing singular
+value equals $\sigma_1\sqrt{(s-1)/(k-1)}$.
+
+Suppose $G=\nabla f(X)$ and
+$\norm{\nabla f(X')-\nabla f(Y')}_*\le L_{\op}\norm{X'-Y'}_2$ for all $X',Y'$,
+with $L_{\op}>0$. The best model decreases along $P$ and
+$G/\norm{G}_F$ respectively are
+\[
+ D_P=\frac{\norm{G}_*^2}{2L_{\op}},\qquad
+ D_G=\frac{s\norm{G}_F^2}{2L_{\op}},\qquad
+ \frac{D_P}{D_G}=\frac{\re}{s}\in[B(s)/s,U_k(s)],\quad
+ U_k(s)=A_k(s)/s .
+\]
+For $k>1$, $U_k(1)=U_k(k)=1$; the sole turning point is a strict maximum
+\begin{equation}\label{eq:peak}
+ s_*=\frac{2\sqrt k}{1+\sqrt k},\qquad U_k(s_*)=\frac{(1+\sqrt k)^2}{4}.
+\end{equation}
+\end{theorem}
+\begin{proof}
+Write $x_i=\sigma_i/\sigma_1$, $p_i=x_i^2$.
+Then $p_1=1$, $0\le p_i\le1$, $\sum p_i=s$ and
+$\re=(\sum x_i)^2/s$. Since $x_i\ge p_i$, equality in $\re\ge s$
+requires and suffices that every $x_i$ be binary. To minimize the sum
+of square roots, take any two fractional entries with sum $b$.
+The strictly concave function $\sqrt u+\sqrt{b-u}$ on
+$[\max(0,b-1),\min(1,b)]$ takes its minimum at the two endpoints,
+which have equal values. Moving to either endpoint strictly decreases
+the sum and eliminates at least one fractional entry. Thus precisely the
+packed vector with $q$ ones, a remaining $h$ if positive and zeros
+minimizes it. This proves the fractional correction, including its
+necessity. Cauchy--Schwarz on the last $k-1$ coordinates gives
+$\sum_{i>1}x_i\le\sqrt{(k-1)(s-1)}$, with equality exactly for an
+equal tail. Both spectra fit the unit cap and occur on rectangular
+diagonals. Interpolating their squared entries on a segment keeps
+the first entry one and the sum fixed; continuity realizes every
+intermediate rank value. Cauchy--Schwarz on all coordinates gives $\re\le k$,
+hence also $A_k(s)\le k$ by attainment.
+
+For any direction $Y$, integration along $X-tY$ and spectral--nuclear
+duality give, for $t\ge0$,
+\begin{equation}\label{eq:model}
+ f(X-tY)\le f(X)-t\ip{G}{Y}+\tfrac12 L_{\op}t^2\norm{Y}_2^2 .
+\end{equation}
+Indeed, the absolute gradient error in the integrand at distance
+parameter $u$ is at most $uL_{\op}\norm Y_2^2$.
+For positive pairing the minimizer is
+$t=\ip{G}{Y}/(L_{\op}\norm Y_2^2)$.
+On the spectral unit ball, summing
+$\sigma_i u_i^\top Yv_i\le\sigma_i$ gives the maximum $\norm G_*$,
+attained by $P$. The unit Frobenius gradient has pairing $\norm G_F$
+and squared spectral norm $1/s$. Substitution proves the formulas.
+They are sharp even simultaneously: at the origin use
+$f(H)=\ip G H+(L_{\op}/2)\ip Z H^2$ with $Z=u_1v_1^\top$.
+Here $\norm Z_*=1$, so the stated smoothness holds, and
+$\ip Z Y=\norm Y_2$ on both rays. This local sharpness example does
+not need a lower bound on $f$.
+
+For $k>1$ set $a=\sqrt{k-1}$, $x=\sqrt{s-1}$. On the interior,
+\[
+ U'_k(s)=\frac{(1+ax)(a-2x-ax^2)}{x(1+x^2)^3}.
+\]
+The last numerator factor decreases strictly from $a$ to $-a-a^3$,
+and its positive root is $(\sqrt k-1)/a=a/(1+\sqrt k)$.
+Substitute $s=1+x^2$ to obtain \eqref{eq:peak}. Direct substitution
+gives both endpoint values.
+\end{proof}
+
+\begin{figure}[tb]
+\centering\includegraphics[width=\linewidth]{fig1_sandwich_and_regimes.pdf}
+\caption{Exact envelopes for $k=16$. Left: the packed lower edge touches
+the diagonal only at integers. Right: the shaded regions certify a
+factor of at most two. The horizontal axis on the right is logarithmic.}
+\label{fig:env}
+\end{figure}
+
+Figure~\ref{fig:env} illustrates why a one-sided rank cutoff is
+insufficient. For $1\le\tau<U_k(s_*)$, put $a=\sqrt{k-1}$,
+$x=\sqrt{s-1}$ and $b=\sqrt\tau$.
+The inequality $U_k(s)\le\tau$ is equivalent to
+$bx^2-ax+b-1\ge0$, i.e., $x$ lies outside the open interval between
+$(a\pm\sqrt{a^2-4b(b-1)})/(2b)$.
+The corresponding rank cutoffs are $1+x_\pm^2$ for these roots $x_\pm$. At or above the peak all ranks qualify. Zero excess gain holds at
+the endpoints; nearby the gain may be positive. In particular
+$U_k(1+h)=1+2\sqrt{(k-1)h}+O_k(h)$, so a fixed low-rank tolerance
+does not transfer uniformly across widths. No statement here identifies
+the ratio of actual decreases for a general objective.
+
+\subsection{Power iteration with a refusal to extrapolate}
+For a unit right vector $v$, let $\hat\sigma=\norm{Gv}_2$ and
+$z=\norm G_F^2/\hat\sigma^2$, with $z=\infty$ at zero response.
+Use $u=\min(k,z)$, and $C=\norm{G}_1\norm{G}_\infty$ (maximum
+absolute column and row sums multiplied). Given an independently
+valid $\hat\sigma\ge(1-\rho)\sigma_1$, $0\le\rho\le1$, set
+\[
+ l=\max\{1,\norm G_F^2/C,(1-\rho)^2u\}.
+\]
+Use $\rho=1$ when no accuracy is known. Indeed,
+$\norm{G}_2^2\le C$ by bounding the spectral radius of $G^\top G$
+by its maximum absolute row sum and using submultiplicativity.
+The Rayleigh inequality and $s=z(\hat\sigma/\sigma_1)^2$ for
+positive response show $l\le s\le u$, including clipping. At zero
+response only $\rho=1$ is admissible. Define
+\[
+ H=U_k(\min(u,\max(l,s_*))),\quad J=\min(U_k(l),U_k(u)).
+\]
+Unimodality gives the exact range over this interval:
+\begin{equation}\label{eq:error}
+ U_k(u)-H\le U_k(u)-U_k(s)\le U_k(u)-J .
+\end{equation}
+Every extremum in this scalar interval is realized as a value of the
+function there; additional data about $G$ can narrow the interval.
+For $k=1$ use $H=J=1$. A skip at $H\le\tau$ retains at least
+$D_P/\tau$ and removes all NS products for that block. To avoid
+chatter, re-entry after a nonfast route may require $H\le\tau-w$
+with $0\le w\le\tau-1$; even a retained fast route must obey $H\le\tau$.
+
+Each of a fixed number of normalized $G^\top Gv$ iterations costs
+$O(mn)$ and forms no Gram matrix. Warm starts are not proofs of
+accuracy. For $\operatorname{diag}(1,1/2,1/2,1/2)$ and $v=e_2$,
+all iterates stay in the lower eigenspace; $u=4$ despite $s=7/4$,
+and the true gain is $100/49>1$. Even an isotropic dense matrix
+may lack a cheap high-end certificate if $C$ is loose. The SVD audit is numerical; it is not the certificate. For the
+binary64 gate, the scaled floating-point iteration merely supplies a
+nonzero vector $v$. Re-evaluate the quotient as
+$\norm G_F^2(v^\top v)/\norm{Gv}_2^2$ on the original entries.
+Represent each array by integers times a common power of two:
+the scales cancel in this quotient and in $\norm G_F^2/C$.
+Thus integer reductions and rational comparisons give the endpoints,
+including clipping and any externally guaranteed $\rho$ for this
+$v/\norm v_2$. Round the lower endpoint down and the upper up.
+Compare to $s_*$ by squaring $s\le(2-s)\sqrt k$ only for $s\le2$.
+For radicals use integer square roots on a $2^{-160}$ grid with
+an upward remainder correction, then round the final upper bound
+outward \cite{higham02}. In particular, a tiny tail whose squared
+energy disappears in ordinary summation cannot justify a skip.
+This adds linear passes with nontrivial integer costs.
+
+The following warm-start guarantee assumes exact arithmetic.
+Let $c>0$ be the norm of the initial unit vector's projection onto the
+top right singular subspace. Let $\xi$ be the next distinct singular
+value divided by $\sigma_1$ (include right null directions; use zero
+if there is no complement). After $j\ge1$ power iterations without a
+restart,
+\[
+ \frac{\hat\sigma}{\sigma_1}\ge
+ \left(1+\frac{1-c^2}{c^2}\xi^{4j}\right)^{-1/2}.
+\]
+Indeed, in $(G^\top G)^jv$ the top component has norm
+$c\sigma_1^{2j}$ and its orthogonal complement has norm at most
+$\sqrt{1-c^2}(\xi\sigma_1)^{2j}$. Normalizing and retaining just
+the top component of the response proves the inequality.
+A known lower bound on $c$ and upper bound on $\xi$ would thus
+justify a choice of $\rho$; the experiment assumes neither.
+
+\subsection{Realizing the certificate without an exact norm}
+An apparent obstacle is that the ideal gradient displacement
+$sG/L_{\op}$ itself needs the unknown stable rank. The interval
+maximum identifies a single scalar that removes this obstacle.
+\begin{corollary}[Minimax skip]\label{cor:skip}
+Given only $k$ and $1\le l\le s\le u\le k$, let
+$b=\min(u,\max(l,s_*))$. Subtract $bG/L_{\op}$. Among scalars
+$0<v<2l$ chosen from this interval information (strictly positive
+decrease throughout), the smallest worst-case
+ratio of polar model decrease to achieved model decrease is exactly
+$H=U_k(b)$. Thus the test $H\le\tau$ needs neither a diagnostic SVD
+nor an additional step-size safety factor.
+\end{corollary}
+\begin{proof}
+For scalar $v$ the model decrease is
+$\norm G_F^2(2v-v^2/s)/(2L_{\op})$. Uniform positivity requires
+$0<v<2l$. The proposed $b$ satisfies this: either $b=l$ or
+$b\le s_*<2$. At fixed $s$ the largest ratio over spectra is
+\[
+ R_v(x)=\frac{(1+ax)^2}{v(2+2x^2-v)},\qquad a=\sqrt{k-1},\quad x=\sqrt{s-1},
+\]
+by Theorem~\ref{th:gain}. Its derivative is
+$2(1+ax)[a(2-v)-2x]/[v(2+2x^2-v)^2]$.
+For $v=s_*$ the bracket vanishes at $x_*=\sqrt{s_*-1}$.
+If $u<s_*$, setting $v=u$ moves this zero to the right of $x_*$,
+so the ratio increases throughout the interval. If $l>s_*$, setting
+$v=l$ moves it to the left of $x_*$, so the ratio decreases throughout.
+In all cases the maximum for $v=b$ occurs at $s=b$, including
+singleton intervals and $k=1$. At this same rank the equal-tail
+spectrum forces every admissible $v$ to pay at least $U_k(b)$,
+since $v(2b-v)=b^2-(v-b)^2\le b^2$. This proves optimality using
+only interval information. The actual set consistent with all the
+power iterates could be smaller.
+\end{proof}
+\paragraph{Certifying the returned displacement.}
+The corollary is exact in real arithmetic. With a supplied valid
+$L=L_{\op}$, \texttt{certified\_skip} also checks rounding. Form
+each entry of $W=bG/L$ by rounding a rational once, using the
+represented $b$. For the resulting array write $LW=qG+E$ with
+$\ip G E=0$, computing $q$ and $e^2=\norm E_F^2/\norm G_F^2$
+by exact inner products. Since $\norm E_2\le\sqrt{k}\,e\norm G_2$,
+take $p$ an upper bound on $(q+\sqrt{k}\,e)^2$ for $q>0$.
+The model decrease is at least
+$\norm G_2^2(2qs-p)/(2L)$, so the ratio is at most
+\[
+ \frac{(1+ax)^2}{2q(1+x^2)-p},\qquad a=\sqrt{k-1},\quad x=\sqrt{s-1}.
+\]
+Require $2ql>p$. The derivative has the sign of
+$a(2q-p)-2qx$; clip its nonnegative maximizing argument to the
+interval in $x$ (use zero for a negative root). Its squared value
+is rational. Use the same outward radical and rounding rules as above,
+also checking the represented scalar alone ($q=b,p=b^2$).
+Abstain on lost positivity or an upper bound above $\tau$; an
+out-of-range displacement raises an arithmetic error. This covers
+the returned array, not subsequent parameter subtraction or the
+fixed-rate momentum router.
+
+\section{Switching geometries without a switching penalty}
+Consider finitely many matrix blocks $j$ of widths $k_j\le K$.
+Use either $N_j(Y)=\norm Y_F$ for every block or
+$N_j(Y)=\norm Y_2$ for every block. Equip the product space with
+$N(Y)^2=\sum_jN_j(Y_j)^2$. Assume differentiable $f$ bounded below
+by $f_{\inf}$ and $N^\ast(\nabla f(X)-\nabla f(Y))\le L N(X-Y)$,
+$L>0$. Here $(N^\ast)^2$ is the sum of squared dual norms, by
+block duality and Cauchy--Schwarz (choose maximizing unit blocks
+weighted by the dual norms). This is a joint assumption: separate
+smoothness in each layer alone need not control simultaneous updates.
+Set $\Delta=f(X_0)-f_{\inf}$.
+
+\begin{theorem}[Uniform descent under arbitrary routing]\label{th:global}
+Fix $0\le\delta<1$ and $0<\mu\le\Lambda$ uniformly in time and
+block. Write $G_j=\nabla_j f(X_t)$. Independently at each nonzero block take
+$Y_j=G_j$, a polar approximation with $\norm{Y_j-P_j}_2\le\delta<1$,
+or $Y_j=M_j^{-1}G_j$ for a self-adjoint positive definite map on the
+Frobenius space with $\mu I\preceq M_j\preceq\Lambda I$, $\mu>0$.
+Set $d=(1-\delta)/(1+\delta)$ and
+$c_M=2\sqrt{\mu\Lambda}/(\mu+\Lambda)$. Subtract
+\begin{equation}\label{eq:step}
+ H_j=\frac{\ip{G_j}{Y_j}}{L N_j(Y_j)^2}Y_j
+\end{equation}
+and use zero displacement at zero gradients. For every $T\ge1$,
+\[
+ \min_{0\le t<T}\norm{\nabla f(X_t)}_F^2
+ \le\frac{2L\Delta}{T c^2},\qquad
+ c=\begin{cases}\min(c_M,d/\sqrt K)&\text{Frobenius},\\
+                 \min(c_M,d)&\text{spectral}.\end{cases}
+\]
+Here the full Frobenius norm squares and sums over blocks.
+\end{theorem}
+\begin{proof}
+Bound $\ip G Y/(\norm G_F N_j(Y))$ on each block. For the gradient
+the ratio is at least one. For approximate polar,
+$\ip G Y\ge(1-\delta)\norm G_*$ by duality,
+$\norm Y_2\le1+\delta$ and $\norm Y_F\le\sqrt{k_j}(1+\delta)$.
+For the SPD branch put $A=M^{-1}$ and $a=1/\Lambda$, $b=1/\mu$.
+For a unit Frobenius vector $v$ and $z=\ip v{Av}$, the spectral
+inequality $(A-aI)(A-bI)\preceq0$ gives
+$\norm{Av}_F^2\le(a+b)z-ab$. Since
+$((a+b)z-2ab)^2\ge0$, the squared cosine is at least
+$4ab/(a+b)^2$. Replacing the denominator norm by the spectral norm
+cannot lower this bound.
+
+Integration as in \eqref{eq:model} gives
+$f(X-H)\le f(X)-\sum_j\ip{G_j}{H_j}+(L/2)\sum_j N_j(H_j)^2$.
+Substitution of \eqref{eq:step} certifies, omitting zero blocks, at least
+$\sum_j\ip{G_j}{Y_j}^2/(2LN_j(Y_j)^2)
+\ge c^2\norm{\nabla f(X_t)}_F^2/(2L)$.
+Sum and use $f(X_T)\ge f_{\inf}$. The proof compares no two
+successive metrics.
+\end{proof}
+
+For $\varepsilon>0$, $\lceil 2L\Delta/(c^2\varepsilon^2)\rceil$ gradient evaluations
+suffice for $\norm{\nabla f}_F\le\varepsilon$ at a nonzero gap (a zero gap already implies stationarity).
+The spectral case also bounds squared product dual norm with a factor
+$K$ since $\norm G_*\le\sqrt{k_j}\norm G_F$.
+
+\paragraph{Relative drift.}
+Fix $0\le\gamma<c/\sqrt K$. At each nonzero block and time,
+let $Y$ be an admissible direction above and take any perturbation
+$E$ with $N_j(E)\le\gamma N_j(Y)$. By duality,
+\[
+ \ip G{Y+E}\ge(c-\sqrt K\,\gamma)\norm G_F N_j(Y)>0,
+\]
+since $N_j^\ast(G)\le\sqrt K\norm G_F$. Thus $Y+E\ne0$, and only
+now may we divide this positive lower bound by the upper estimate
+$\norm G_F N_j(Y+E)\le(1+\gamma)\norm G_F N_j(Y)$.
+The theorem applies with alignment $(c-\sqrt K\,\gamma)/(1+\gamma)$
+and $Y+E$ in \eqref{eq:step}, retaining zero steps at zero gradients.
+No such bound is asserted for larger drift.
+A bound on changes of the route label
+alone cannot ensure this. On $f(x)=x^2/2$ a stale direction of opposite
+sign already increases the loss at every positive step.
+
+\paragraph{Finite polynomials.}
+The code iterates $p(x)=(15x-10x^3+3x^5)/8$ on the singular values of
+$G/\norm G_F$. Since $p'(x)=15(1-x^2)^2/8$, $p(0)=0$ and $p(1)=1$,
+it maps $[0,1]$ into itself. Moreover
+$p(x)-x=x(1-x^2)(7-3x^2)/8\ge0$ there. A tiny nonzero singular
+value prevents a uniform residual below one after a fixed number of
+iterations. Nevertheless applying the odd polynomial to the current
+normalized gradient preserves singular vectors by the SVD, and
+$\ip G Y\ge\sum_i\sigma_i^2/\norm G_F=\norm G_F$.
+Thus the proof still applies with $d=1$ for this specific polynomial
+in exact arithmetic, not for arbitrary momentum inputs.
+The research optimizers use tuned fixed rates, unit-RMS directions
+(except where specified), and sometimes momentum and weight decay;
+they are not instances of the theorem by default.
+
+\subsection{An exact conditional cost threshold}
+For two runs to the same stopping rule, let $T_P,T_R>0$ be their actual
+step counts. Under an additive fixed-cost model let $B$ be common
+per-step work, $C$ the sum of all always-on polar costs, $A$ the
+mean gate overhead, and $S$ the mean avoided polar cost \emph{net}
+of replacement work. These are costs, not unweighted layer fractions.
+With $r=T_R/T_P$ and $B+C>0$, strict improvement is equivalent to
+\begin{equation}\label{eq:pareto}
+ r(B+C+A-S)<B+C
+ \quad\Longleftrightarrow\quad S>A+(1-1/r)(B+C).
+\end{equation}
+This follows by dividing total costs by $T_P$ and rearranging;
+equality is a tie. For a common cost-weighted replacement fraction $p$ and
+full replacement cost $F<C$, substitute $S=p(C-F)$ and divide the
+right threshold by $C-F$. With other costs fixed, at $0<r\le\tau$ the corresponding strict
+threshold with $r=\tau$ is necessary and sufficient for savings
+\emph{uniformly over that range}, by monotonicity for positive cost.
+The local bound does not imply $r\le\tau$ on different trajectories.
+Indeed take $f(X)=(X_{11}^2+X_{22}^2/2)/2$ on two-by-two matrices,
+$X_0=I$, $L_{\op}=\tau=3/2$, and stop at
+$\norm{\nabla f}_F\le0.2$. The diagonal Hessian satisfies the
+smoothness bound since each entry is controlled by the spectral norm.
+The polar step reaches zero in one update. With exact $s=5/4$ the
+gate accepts ($H=1.44$); the gradient step leaves diagonal gradient
+$(1/6,7/24)$, so $T_R\ge2$.
+
+For $m\ge n$ one quintic sweep uses, counting two operations per
+multiply-add, $4mn^2+2n^3$ dense product FLOPs before elementwise
+work. The opposite orientation exchanges dimensions. A skip removes
+all these products, not the gradient computation. Apply
+\eqref{eq:pareto} to latency only with additive measured times
+(including synchronization and overhead); overlap, memory traffic
+and unequal shapes can invalidate FLOP-based timing predictions.
+
+\section{Streaming damping as transport}
+Let $G_t$ denote a block observation and initialize $L_{-1}=R_{-1}=0$.
+For $0\le\beta<1$, $\lambda_0,\alpha>0$, define
+\begin{align*}
+ L_t&=\beta L_{t-1}+(1-\beta)G_tG_t^\top,
+ &R_t&=\beta R_{t-1}+(1-\beta)G_t^\top G_t,\\
+ A_t&=L_t+\max(\lambda_0,\alpha\tr L_t/m)I,
+ &B_t&=R_t+\max(\lambda_0,\alpha\tr R_t/n)I .
+\end{align*}
+We call $A_t^{-1/2}G_tB_t^{-1/2}$ the transport action. Indeed, for
+column vectorization the map is $C^{-1/2}$, $C=B_t\otimes A_t$,
+by diagonalizing the two factors. It transports a centered Gaussian
+with covariance $C$ to the standard Gaussian. To see optimality for
+squared Euclidean cost, for any coupling $(X,Y)$ of these marginals
+expand the nonnegative expectation of
+$\norm{C^{-1/4}X-C^{1/4}Y}_2^2$. This gives
+$\mathbb E X^\top Y\le\tr C^{1/2}$, with equality precisely for
+$Y=C^{-1/2}X$. Maximizing this pairing minimizes the cost.
+This is the Gaussian Bures--Wasserstein (BW) transport to identity
+\cite{bw}, not a claim that the Kronecker model equals the true
+covariance or that this is a Riemannian gradient on the SPD cone.
+
+\begin{theorem}[Sparse failure and a uniform ceiling]\label{th:bw}
+Freeze the undamped moments at $G_0G_0^\top,G_0^\top G_0$ and use
+only the fixed floor. For $G_0=e_i g^\top$ with nonzero $g$ and
+$m\ge2$, the damped left condition number is
+$1+\norm g_2^2/\lambda_0$. With streaming damping, at every $t$,
+\[
+ \kappa(A_t)\le1+m/\alpha,\qquad
+ \kappa(B_t)\le1+n/\alpha,\qquad
+ \kappa(C^{1/2})\le\sqrt{(1+m/\alpha)(1+n/\alpha)} .
+\]
+\end{theorem}
+\begin{proof}
+In the frozen example $e_i$ has eigenvalue
+$\lambda_0+\norm g_2^2$ and every unseen coordinate has eigenvalue
+$\lambda_0$. The inverse amplifies unseen rows by $1/\lambda_0$,
+the inverse square root by $1/\sqrt{\lambda_0}$. For $n\ge2$
+an unseen row paired with a unit column direction orthogonal to $g$
+has combined amplification $1/\lambda_0$; the active pair has
+$1/(\lambda_0+\norm g_2^2)$. On a unit quadratic confined to the
+unseen pair, raw fixed-rate iteration multiplies the error by
+$1-\eta/\lambda_0$, unstable when $\eta>2\lambda_0$.
+Sparsity alone therefore permits, but does not force, divergence.
+
+Each streaming moment is positive semidefinite by induction.
+For any such matrix $Q$ of size $p$ and
+$\lambda=\max(\lambda_0,\alpha\tr Q/p)$,
+\[
+ \kappa(Q+\lambda I)
+ \le 1+\lambda_{\max}(Q)/\lambda
+ \le 1+\tr Q/\lambda\le1+p/\alpha.
+\]
+At zero trace the condition is one. Rank-one moments with active
+trace floor and $p>1$ attain this bound. Eigenvalues of a Kronecker
+product are pairwise products, giving the last conclusion.
+\end{proof}
+
+\paragraph{What is invariant.}
+Scaling all observations by $b>0$ scales both moments by $b^2$.
+If both before and after scaling the trace terms control the floors,
+or if $\lambda_0$ is also scaled by $b^2$, the raw action scales by
+$b^{-1}$ and its normalized direction is invariant. A fixed positive
+floor breaks global equivariance: in a scalar first step dominated
+by that floor the action is $G/((1-\beta)G^2+\lambda_0)$,
+approximately $G/\lambda_0$ only when $(1-\beta)G^2\ll\lambda_0$.
+Even direction can change: with $\beta=0$, $\alpha=0.01$,
+$\lambda_0=1$, the inputs $\operatorname{diag}(1,2)$ and its double
+give raw diagonals $(1/2,2/5)$ and $(2/5,4/17)$, not proportional. A condition bound does
+not bound absolute eigenvalues across all histories. For
+Theorem~\ref{th:global} rescale $M=C^{1/2}$ per block by its smallest
+eigenvalue, which cancels in \eqref{eq:step}; then $\mu=1$ and
+$\Lambda$ can be the maximum ceiling over blocks. Thus arbitrary
+drift is allowed for the model step, not for every fixed learning rate.
+The full factors cost quadratic storage and dense eigenanalysis
+\cite{higham08}; the trace argument is not a cheap inverse algorithm.
+
+\section{Experiments on a shared CPU}
+We requested one computational thread on arm64 macOS. The optimizer used
+NumPy float64 arrays with extended-range BW scaling and exact gate reductions. Host contention
+was substantial (one-minute load averages 116.86 at start and
+152.33 at finish). Timings include descheduling and are descriptive,
+not hardware constants. We quote arithmetic means over paired seeds
+17, 29 and 43 unless specified. Each method within a panel gets three candidate
+rates on a separate validation instance (seed 101), with no choice
+based on test loss. All grids are small; several optima lie on a
+boundary. For the controlled and sparse tasks the validation score is
+the final error of a separately generated problem, not another batch
+from an evaluation run.
+
+\subsection{Controlled spectra}
+We fit a single linear layer from zero on
+$\tfrac12\sum_{ij} h_j(W_{ij}-Y_{ij})^2$ with square width 128 and
+target RMS one. With $h_j=1$ the first target is a Gaussian outer
+product plus independent Gaussian noise of scale $10^{-6}$ before
+normalization. The other endpoint is a random signed diagonal with
+magnitudes uniform on $[1,1+10^{-5}]$ before normalization. The middle
+case uses a Gaussian QR orthogonal factor and
+$h_1=1$, $h_{j>1}=1/(1+\sqrt{128})$, so the initial spectrum
+attains the maximum in \eqref{eq:peak}. These are deliberately
+constructed regimes; in particular, a diagonal makes the high-end
+norm cap informative.
+
+We use 16 steps, rates $\{0.01,0.025,0.05\}$, no first-moment memory
+or decay, unit-RMS directions for GD and the two polar variants, and
+$\tau=1.1$. Adam denotes the AdamW implementation (here without decay).
+Routed uses the interval rule; Polar uses five polynomial sweeps.
+Table~\ref{tab:control} reports final over initial loss and total
+loop milliseconds, excluding the initial audit. All validation winners hit the largest rate. At both ends every
+polar call was skipped and losses match to the displayed precision.
+The middle retains polar throughout and improves on GD and Adam
+at these grid points. Identical middle directions do not imply
+identical loop times. Including gate and staging costs, Routed
+was slower on average in every regime, even at full bypass.
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Controlled losses, loop times and percentage of polar calls bypassed.
+P and R denote Polar and Routed.}\label{tab:control}
+\begin{tabular}{lrrrrrrr}\toprule
+Regime & GD & Adam & Polar & Routed & P ms & R ms & Skip (\%)\\\midrule
+% START control
+Near rank one & 0.040000 & 0.435012 & 0.040000 & 0.040000 & 23.90 & 740.74 & 100.0 \\
+Middle & 0.045849 & 0.289570 & 0.038341 & 0.038341 & 104.66 & 910.07 & 0.0 \\
+Near flat & 0.040000 & 0.865783 & 0.040000 & 0.040000 & 117.99 & 532.18 & 100.0 \\
+% STOP
+\bottomrule\end{tabular}
+\end{table}
+
+\subsection{Drifting embedding support}
+One of a hundred rows is observed per step. Eight IDs cycle for 96
+updates, each with eight independently signed targets of magnitude
+uniform on $[0.5,1.5]$. An observed row supplies gradient
+$h_i(W_i-Y_i)$ with $h_i$ geometrically spaced from one to $10^{-3}$
+over the eight IDs. Zero initialization, no first-moment memory,
+and unnormalized GD and BW expose amplification. The two BW variants
+use $\lambda_0=10^{-6}$; Stream uses $\alpha=0.2$, $\beta=0.9$.
+GD and Adam try $\{0.01,0.1,0.5\}$. The original stress panel
+uses $\{0.001,0.01,0.1\}$ for both BW methods. Stop at maximum
+absolute weight above $10^6$. Select minimum MSE among completed
+validation runs, otherwise latest breakdown then smaller rate.
+
+On ID two the frozen error component perpendicular to the first
+target has multiplier $1-\eta h_2/\lambda_0$ per visit. Its
+stability boundary is $2\lambda_0/10^{-3/7}\simeq5.37\,10^{-6}$;
+even the smallest stress rate is about 186 times this value.
+All three Frozen stress rates fail validation (updates 18, 10, 10), and the
+selected one fails on all three evaluation seeds (update 18).
+A separate post-review sensitivity panel replaces only the Frozen
+grid with $\{1,3,5\}\,10^{-6}$, without pooling trials. Seed 101
+MSEs are $0.793439,0.636619,0.563422$ respectively.
+The winner finishes all three runs. It beats Stream and GD on
+unweighted error but loses to both after curvature weighting;
+Adam wins both metrics (Table~\ref{tab:sparse}). The scaled grid
+is exploratory; neither divergence nor superiority is universal.
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Sparse test. Failures out of three; peak is the mean of
+run maxima. Errors at 96 updates only; dashes denote stopped runs.
+Weighted MSE averages curvature times row MSE over the eight IDs.
+Stopped-run errors are retained separately in the evidence.}
+\label{tab:sparse}
+\begin{tabular}{lrrrrr}\toprule
+Method (grid) & Rate & Failures & Peak & MSE & Weighted MSE\\\midrule
+% START sparse
+GD & 0.5 & 0 & 1.33 & 0.589 & 0.00986 \\
+Adam & 0.1 & 0 & 1.44 & 8.48e-05 & 3.04e-05 \\
+Stream & 0.1 & 0 & 4.79 & 0.718 & 0.0576 \\
+Frozen stress & 0.001 & 3 & 7.56e+07 & -- & -- \\
+Frozen scaled & 5e-06 & 0 & 2.74 & 0.487 & 0.123 \\
+% STOP
+\bottomrule\end{tabular}
+\end{table}
+
+\subsection{WikiText byte prediction}
+We concatenate the unmodified text fields within each official
+WikiText-2 raw split \cite{wiki} and encode UTF-8 bytes.
+A causal pre-normalized Transformer has one block, width 32, two
+heads, a width-64 GELU feedforward layer, learned token and position
+tables, final layer normalization, untied output and no dropout.
+PyTorch parameters, gradients and loss were float32; the optimizer
+used NumPy float64 and cast updates back to float32. Each training
+batch has eight windows of 49 bytes for 48 predictions each.
+Validation uses 8 batches of 32 windows and testing 16 batches of 32.
+A dedicated random generator samples starts with replacement;
+training, validation, test and method order use separate streams.
+Every method trains 48 validation-trial steps per rate in
+$\{0.001,0.004,0.012\}$. Select minimum validation NLL on 256 windows.
+Evaluation restarts from paired initial weights and common training
+windows, then scores 512 test windows per seed. Perplexity is
+$\exp(\text{mean byte NLL})$ within seed, averaged across seeds;
+it is not word perplexity or a full-split evaluation.
+
+All matrix weights, including embeddings and readout, receive the
+specified optimizer and decoupled decay $0.01$. Vectors use Adam
+without decay. Adam uses $(0.9,0.999)$ and $10^{-8}$ stabilizer.
+The polar variants take five sweeps on first-moment EMA with decay
+$0.9$; the fast branch uses the same momentum. BW uses the current
+gradient with unit-RMS post-normalization, floor $10^{-8}$, and for
+Stream the same $\alpha,\beta$ as above. Frozen caches the first
+factors. Routed uses three warm power iterations, $\tau=6$, $w=0.05$,
+and no external error assumption. Point is its uncertified $U_k(u)$
+ablation. If the fast test fails and at least three quarters of
+momentum rows are zero, use streaming BW, updating its factors only on
+these calls; otherwise use polar. These are variants of the named
+methods, not tuned reproductions of external training recipes.
+
+For each seed the common budget is the shortest total time of any
+80-step run. We take each method's longest completed prefix fitting
+that budget, without interpolating losses. Training time includes
+gradient clearing, forward, backward and the optimizer, not corpus
+loading, precomputed batches, evaluation or tuning. Optimizer-only
+time brackets the step call, including CPU tensor conversion and
+telemetry. We replay the training sequence outside the timer for
+prefix evaluation and SVD audits, checking final tensors and layer
+counts for equality. For Routed and Point we also store and compare
+the block route map at every step (logged outside the timed step). No diagnostic SVD enters either timer.
+This retrospective budget depends on noisy training times, not losses.
+
+\begin{table}[H]
+\centering\small
+\caption{WikiText-2 byte results. The last column counts updates
+within the common time budget. Lower NLL and perplexity are better.}
+\label{tab:lm}
+\begin{tabular}{lrrrrrr}\toprule
+Method & Rate & Step NLL & Step PPL & Time NLL & Time PPL & Updates\\\midrule
+% START lm
+Adam & 0.012 & 2.605 & 13.531 & 2.606 & 13.546 & 79.3 \\
+Polar & 0.004 & 2.642 & 14.053 & 2.659 & 14.282 & 72.0 \\
+Stream & 0.012 & 2.616 & 13.681 & 3.176 & 24.812 & 16.0 \\
+Frozen & 0.012 & 3.190 & 24.309 & 3.717 & 50.830 & 53.3 \\
+Routed & 0.004 & 2.689 & 14.735 & 3.119 & 24.195 & 19.7 \\
+Point & 0.004 & 2.689 & 14.742 & 3.491 & 47.005 & 16.7 \\
+% STOP
+\bottomrule\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Fixed-step CPU milliseconds per update and matrix routing.
+Skip is relative to polar on all matrices, hence trivially total for
+nonpolar baselines. NS, audited fast calls and ceiling misses are
+pooled counts; BW substitutions also bypass NS.}
+\label{tab:time}
+\begin{tabular}{lrrrrrr}\toprule
+Method & Optimizer & Training & Skip (\%) & NS & Audited & Misses\\\midrule
+% START time
+Adam & 5.269 & 14.287 & 100.0 & 0 & 0 & 0 \\
+Polar & 7.031 & 14.868 & 0.0 & 1680 & 0 & 0 \\
+Stream & 36.903 & 43.667 & 100.0 & 0 & 0 & 0 \\
+Frozen & 8.370 & 19.570 & 100.0 & 0 & 0 & 0 \\
+Routed & 46.132 & 59.218 & 7.1 & 1560 & 110 & 0 \\
+Point & 140.669 & 172.705 & 7.4 & 1556 & 114 & 4 \\
+% STOP
+\bottomrule\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering\includegraphics[width=\linewidth]{fig2_lm_wallclock_and_routing.pdf}
+\caption{Language model means and one sample standard deviation over
+three paired seeds, not confidence intervals. Bypass is shown for
+the polar reference and the two routers.}
+\label{fig:lm}
+\end{figure}
+
+Tables~\ref{tab:lm} and \ref{tab:time} and Figure~\ref{fig:lm}
+show no mean advantage of Routed over Polar on either comparison.
+Adam has the smallest mean NLL on both. Auditing fast momentum
+matrices, a miss means SVD-estimated $U_k(s)>\tau+10^{-8}$, not necessarily
+that the actual model gain exceeds $\tau$. Point incurs four ceiling misses in 114 fast calls;
+Routed incurs none in 110. Neither exceeded the actual gain
+threshold at this tolerance. Each router made ten BW calls across
+1,680 blocks; the momentum support quickly becomes dense. Neither branch selection nor the loss ordering
+constitutes a test of deterministic convergence on stochastic data.
+
+\begin{table}[H]
+\centering\small
+\caption{Square double-precision kernel medians in milliseconds.
+The ratio divides the two medians.}\label{tab:kernels}
+\begin{tabular}{rrrr}\toprule
+Width & Warm power & Polar & Polar / power\\\midrule
+% START kernels
+32 & 1.1975 & 0.1385 & 0.12 \\
+128 & 48.8038 & 0.7539 & 0.02 \\
+512 & 682.1550 & 45.4589 & 0.07 \\
+1024 & 2583.6266 & 388.2213 & 0.15 \\
+% STOP
+\bottomrule\end{tabular}
+\end{table}
+
+
+\paragraph{Paired interpretation.}
+Table~\ref{tab:pairs} gives the contrasts before averaging.
+All three loss differences favor Polar on both comparisons. The
+middle seed contributes most of the matched-clock gap; its budget
+allows just 11 Routed updates against 66 for Polar. The sign of the time
+difference alone does not determine the loss difference. With only
+three pairs, even three signs in agreement would have probability
+$1/4$ in a two-sided independent fair-sign test. We do not infer a
+population ordering. Comparing across seeds also changes the sampled
+test windows, so the pairs, not individual bytes, are the relevant
+replicates here.
+
+\begin{table}[H]
+\centering\small
+\caption{Paired contrasts, Routed minus Polar. Budget is in seconds;
+R and P count completed updates. Loss differences are in nats per
+byte, and the final difference is mean training milliseconds per step.}
+\label{tab:pairs}
+\begin{tabular}{rrrrrrr}\toprule
+Seed & Budget & R & P & $\Delta$ step NLL & $\Delta$ time NLL & $\Delta$ ms\\\midrule
+% START pairs
+17 & 2.336 & 23 & 70 & +0.0865 & +0.2273 & +97.3046 \\
+29 & 0.433 & 11 & 66 & +0.0345 & +0.9888 & +19.0726 \\
+43 & 0.565 & 25 & 80 & +0.0184 & +0.1632 & +16.6712 \\
+% STOP
+\bottomrule\end{tabular}
+\end{table}
+
+\paragraph{Kernel scale and limits.}
+Table~\ref{tab:kernels} uses one warmup and nine alternating-order
+repetitions per Gaussian matrix. Independent child streams keyed by
+width generate the matrix and initial vector. The warm power timer
+includes rescaling, exact integer reductions, the cap and outward
+interval checks but no parameter update. This implementation of the gate
+costs more than the polynomial at every tested width. Python integer
+arithmetic is included even for Point, which changes only the
+decision rule. FLOP counts alone omit those costs. Host load, fixed ordering in
+the controlled tasks, limited grids, three seeds and a short training
+horizon preclude broad timing or quality claims. No accelerators were
+used and no GPU speedup is inferred. The FLOP law is algebraic; this
+timing sample is not a scaling exponent estimate.
+
+\clearpage
+\section{Conclusion}
+The strongest decision available from stable rank alone is about the
+smooth model. The exact lower edge identifies cases where improvement
+is unavoidable in that model. The upper edge can justify skipping a
+polar computation at either end, but only with adequate information
+about the leading singular value. A well-conditioned transport is
+another admissible direction, not a guarantee of good fixed-rate
+performance. The sparse and language tests illustrate the difference.
+Here scale-aware tuning rescues Frozen, while exact reductions
+cost more than the polar products they seek to avoid. Faster
+validated reductions are needed before this route is competitive
+on the tested CPU.
+
+\paragraph{Reproducibility.}
+The accompanying \texttt{reff-geo-opt} 0.2.11 release includes the estimator,
+matrix optimizers, experiment code, raw timing traces, per-layer counts,
+split hashes and an independent symbolic and numerical checker.
+The archived 0.2.0 sources produced the reported measurements.
+The checker binds table headings and rows to the evidence, validates
+schedules and compares split metadata to pinned digests. Consistency
+checks are not independent corpus replay. Repeating timings changes the evidence and can change the
+matched-clock checkpoints.
+
+\begin{thebibliography}{99}\small
+\bibitem{bernstein} J. Bernstein and L. Newhouse.
+Old optimizer, new norm: An anthology. \arx{2409.20325}, 2024.
+\bibitem{bw} R. Bhatia, T. Jain and Y. Lim.
+On the Bures--Wasserstein distance between positive definite matrices.
+\emph{Expositiones Mathematicae}, 37:165--191, 2019. \arx{1712.01504}.
+\bibitem{carmon} Y. Carmon, J. C. Duchi, O. Hinder and A. Sidford.
+Lower bounds for finding stationary points I.
+\emph{Mathematical Programming}, 184:71--120, 2020. \arx{1710.11606}.
+\bibitem{davis} D. Davis and D. Drusvyatskiy.
+When do spectral gradient updates help in deep learning?
+\arx{2512.04299v2}, 2026.
+\bibitem{shampoo} V. Gupta, T. Koren and Y. Singer.
+Shampoo: Preconditioned stochastic tensor optimization.
+\emph{ICML}, PMLR 80:1842--1850, 2018.
+\bibitem{higham02} N. J. Higham.
+\emph{Accuracy and Stability of Numerical Algorithms}. Second edition,
+SIAM, 2002.
+\bibitem{higham08} N. J. Higham.
+\emph{Functions of Matrices: Theory and Computation}. SIAM, 2008.
+\bibitem{jordan} K. Jordan, Y. Jin, V. Boza, J. You, F. Cesista,
+L. Newhouse and J. Bernstein.
+\href{https://kellerjordan.github.io/posts/muon/}{Muon: An optimizer for
+hidden layers in neural networks}. Technical note, December 2024.
+\bibitem{kfac} J. Martens and R. Grosse.
+Optimizing neural networks with Kronecker-factored approximate curvature.
+\emph{ICML}, PMLR 37:2408--2417, 2015.
+\bibitem{wiki} S. Merity, C. Xiong, J. Bradbury and R. Socher.
+Pointer sentinel mixture models. \emph{ICLR}, 2017.
+\href{https://huggingface.co/datasets/Salesforce/wikitext}{WikiText data}.
+\bibitem{nesterov} Y. Nesterov.
+\emph{Lectures on Convex Optimization}. Second edition, Springer, 2018.
+\bibitem{rv} M. Rudelson and R. Vershynin.
+Sampling from large matrices: An approach through geometric functional
+analysis. \emph{Journal of the ACM}, 54(4), Article 21, 2007.
+\bibitem{sakai} Y. Sakai and K. Iwata.
+Sharp bounds between two R\'enyi entropies of distinct positive orders.
+\arx{1605.00019}, 2016.
+\bibitem{shulgin} E. Shulgin, S. Laing, A. Orvieto and P. Richt\'arik.
+A quadratic lens on Muon's polar update: Benefits, pitfalls, and the role
+of Newton--Schulz. \arx{2610.30280}, 2026.
+\bibitem{zhou} H. Zhou, C. Liu and T. Suzuki.
+Gradient descent is optimal for nonconvex optimization when $d\geq7$.
+\arx{2612.39689v1}, 2026.
+\end{thebibliography}
+\end{document}

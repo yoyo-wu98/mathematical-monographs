@@ -1,0 +1,433 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=26mm,headheight=15pt,headsep=6mm,footskip=12mm]{geometry}
+\usepackage{amsmath,unicode-math,booktabs,graphicx,xcolor}
+\definecolor{ink}{HTML}{17314B}
+\definecolor{teal}{HTML}{00736E}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\D}{\Delta}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\pd}{\operatorname{PD}}
+\newcommand{\polar}{\operatorname{polar}}
+\newcommand{\floor}[1]{\lfloor #1\rfloor}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\leadq}[1]{\par{\color{ink}\bfseries #1}\enspace}
+\newcommand{\lead}[1]{\leadq{#1.}}
+
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\makeatletter
+\newcommand{\tabrows}[1]{\@@input #1 }
+\makeatother
+\setlength{\parskip}{3pt plus 1pt}
+\setcounter{topnumber}{4}
+\setcounter{totalnumber}{6}
+\renewcommand{\topfraction}{.9}
+\renewcommand{\textfraction}{.08}
+\renewcommand{\floatpagefraction}{.72}
+\begin{document}
+{\sffamily\small\color{teal} FIRST-ORDER OPTIMIZATION \quad / \quad THEORY AND EXPERIMENTS}\par
+{\LARGE\bfseries\color{ink}\raggedright
+What changes under a new gradient geometry?\\
+Oracle rates, step restrictions and rounded writes\par}
+\smallskip
+{\small Anonymous manuscript B \quad $\cdot$ \quad \code{geo_minimax_opt} 0.2.1}
+\par\medskip\hrule\medskip
+
+\lead{Abstract}
+We distinguish a change of oracle class from a restriction on the update and from rounding the stored iterate. A fixed positive metric preserves randomized query complexity by a two-way simulation. For Lipschitz gradients in dimension at least seven, even an arbitrary norm inherits the Euclidean order by a determinant argument. On rectangular Schatten spaces an explicit embedding improves the guaranteed multiplier from $1/49$ to at least $1/3$, and to one in a single row or column. At the operator endpoint a partial polar step attains the upper rate.
+
+Fixed class-wide scalar steps can lose factors of condition number or rank on smooth nonconvex strips. Optimizing the scalar instead can reproduce the polar step on a flat spectrum. For shifted diagonal quadratics we bound the number of significand bits needed for a prescribed coordinate tolerance. A separate high-dimensional result translates energy concentration into a fixed-radius covering bound.
+
+In a CPU byte model, each of five matrix rules received four validation rates per write format. At 120 updates, AdamW had the lowest mean held negative log likelihood over three paired seeds in both formats. Neither streaming nor frozen block preconditioning improved on momentum SGD. These are comparisons of selected recipes on a training-file suffix, not an optimizer ranking or a hardware throughput result.
+
+\leadq{What is being compared?}
+On a rank-64 strip the first-step decrease ratio is 64, the ratio of exit counts is $193/4$, and neither number predicts elapsed time. The distinction matters even before rounding: a stationarity test in the dual norm can produce a separation that disappears for a Euclidean test. We first specify the information model, then restrict the iterates, then specify the arithmetic. Appendix~\ref{app:channel} records the inherited Euclidean argument separately.
+
+\section{Oracle transport and matrix geometry}
+Let $V$ be a finite-dimensional real vector space with a specified Euclidean pairing, norm $N$ and dual $N^*(g)=\max_{N(v)\le1}\ip{g}{v}$. Write $\mathcal F_{N,\beta}(L,\D)$ for bounded-below $C^1$ functions satisfying
+\[
+ f(0)-\inf f\le\D,\qquad
+ N^*(\nabla f(x)-\nabla f(y))\le L N(x-y)^\beta,\qquad 0<\beta\le1.
+\]
+We take $L,\D,\eps>0$ and $d=\dim V$. Translation puts a known start at zero. A query returns the value and the entire derivative in the specified pairing. A randomized method knows the parameters and norm; its seed is independent of the function. The cost $C_N$ is the smallest worst-run query budget giving $N^*(\nabla f(\hat x))<\eps$ with probability at least $1/2$ on every instance. Outputs need not have been queried. No linear algebra is charged. Query, stopping and output maps must be jointly measurable in the seed and every finite transcript of queries and replies, including inconsistent transcripts. The same worst-run cap applies there; a stopped run can be extended by a dummy output.
+
+\lead{Theorem 1 (oracle transport and Schatten complexity)}
+Under this decision-map convention put
+\[
+ H=\frac{L^{1/(1+\beta)}\D^{\beta/(1+\beta)}}{\eps},\quad
+ a_d=\min\{(d-1)/3,1+1/\beta\},\qquad d_0=\lceil4+3/\beta\rceil .
+\]
+For $N(x)=\sqrt{x^\top Mx}$ with known $M\succ0$, $C_N=C_2$ in the same dimension, at all parameters. For every norm $N$ in dimension $d\ge7$ and large $H$,
+\[
+ \Omega_\beta(H^{a_d})\ \le\ C_N\ \le\
+ 1+\frac{1+\beta}{\beta}H^{1+1/\beta}.
+\]
+Thus the rates match at $d\ge d_0$, including every $d\ge7$ when $\beta=1$.
+For the Schatten norm $N(X)=\norm{X}_p$ on $m\times n$ matrices, $1\le p\le\infty$, $mn\ge7$ and $\beta=1$,
+\[
+ C_N=\Theta(L\D/\eps^2)
+\]
+with absolute constants as $H$ grows. Relative to the seven-dimensional lower bound the explicit multiplier is $k^{-2|1/q-1/2|}\ge 1/k\ge1/3$, where $q$ is dual to $p$ and $k=\lceil 7/\max(m,n)\rceil$. At the endpoints it is $1/k$. This is a transfer factor, not a sharp minimax constant. Here $\norm{\cdot}_p$ takes the vector $p$-norm of singular values; $p=\infty$ means operator norm, $p=1$ nuclear norm.
+
+\lead{Scope of the baseline}
+The exponent $a_d$ is due to Zhou, Liu and Suzuki \cite[Theorem 7 and Corollary 8, p.~9]{zls}. See Appendix~\ref{app:channel}. Earlier high-dimensional lower bounds \cite{carmon} and the one- and two-dimensional results \cite{chewi,hz} illustrate why the dimension and the oracle both matter. In particular $a_7=2$ even at $\beta=1/2$, when the descent upper exponent is 3. Invoking the dimension-seven Lipschitz result cannot close this gap. Multiplying a unit-gap, unit-smoothness function by $\D$ and its argument by $(L/\D)^{1/(1+\beta)}$ gives exactly the scaling $H$; the transformation is reversible.
+
+\subsection{Descent and the fixed Bures metric}
+\lead{Upper bound}
+Write $g=\nabla f(x)$ and choose a unit vector $v$ attaining $N^*(g)$ by compactness, stopping at zero gradient. A measurable tie rule takes the least Euclidean norm maximizer: on the compact unit ball maximize $\ip{g}{v}-\norm v_2^2/j$ for integers $j\to\infty$. Each maximizer is unique and continuous in $g$ by compactness, and every cluster point maximizes the pairing with least Euclidean norm. This point is unique by strict convexity. For the smooth descent principle see \cite{nesterov}. Integrate the derivative on $x-tv$. Duality bounds the error in the slope by $Lt^\beta$, so
+\[
+ f(x-hv)\le f(x)-hN^*(g)+Lh^{1+\beta}/(1+\beta).
+\]
+Choose $h=(N^*(g)/L)^{1/\beta}$. Each failed test spends at least
+$\frac{\beta}{1+\beta}L^{-1/\beta}\eps^{1+1/\beta}$ of available gap. This proves the claimed upper bound including a possible final test.
+
+\lead{Two simulations}
+Factor $M=T^\top T$ with $T$ invertible. Cauchy--Schwarz after $z=Tx$ gives $N^*(g)=\norm{T^{-\top}g}_2$. For $f(x)=F(Tx)$,
+\[
+ \nabla f(x)=T^\top\nabla F(Tx),\quad
+ N^*(\nabla f(x))=\norm{\nabla F(Tx)}_2.
+\]
+The same equality on derivative differences and the bijection of domains preserve the seminorm and gap. At every adaptive query one can transform the point, return the value unchanged, transform the gradient, and finally map the output, keeping the seed. Inverting $T$ gives the converse simulation. For $\beta=1$ the step is $-M^{-1}g/L$. Neither simulation pays for conditioning; computing it in finite precision is a separate problem.
+
+\lead{The fixed Bures--Wasserstein tangent space}
+At a fixed SPD base $A$, use the symmetric tangent space with trace pairing. The covariance factor map $Y\mapsto YY^\top$ at $Y=A^{1/2}$ sends a velocity $D$ to $DY^\top+YD^\top$. Define the squared tangent norm by minimizing $\norm{D}_F^2$ over lifts of $H$, the quotient convention for the BW metric \cite{bures}. Set $\mathcal L_A(S)=AS+SA$. In an eigenbasis of $A$ this multiplies entry $ij$ by $\lambda_i+\lambda_j>0$. The lift $D=SY$ with $S=\mathcal L_A^{-1}H$ works and is orthogonal to each null lift $K$: $\ip{SY}{K}=\tr[S(KY^\top+YK^\top)]/2=0$. Hence
+\[
+ N_A(H)^2=\tr(SAS)=\tfrac12\ip{H}{\mathcal L_A^{-1}H},
+ \qquad M_A^{-1}G=2(AG+GA).
+\]
+For a block diagonal base $(A,B)$ the off-diagonal action is $2(AG+GB)$ using the isometric symmetric embedding with blocks $G/\sqrt2,G^\top/\sqrt2$. A product metric instead gives $A^{-1}GB^{-1}$. These are distinct. Our theorem concerns unrestricted vectors in a fixed tangent space of dimension at least seven ($k\ge4$ for symmetric $k\times k$ matrices) for the rate claim, not retractions, transport or a moving SPD base.
+
+\subsection{Seven coordinates in any matrix shape}
+\lead{A generic control: Auerbach coordinates}
+Put $s=\min(d,d_0)$. On any $s$-plane in the dual choose $s$ vectors in its closed unit ball maximizing absolute determinant in fixed coordinates. Compactness gives a maximum, positive since a scaled basis fits. Write $E$ for the synthesis map. Replacing column $i$ by $Eu/N^*(Eu)$ for nonzero $u$ multiplies the absolute determinant by $|u_i|/N^*(Eu)$, at most one. By this bound, the triangle inequality and duality,
+\[
+ \norm u_2/\sqrt{s}\le N^*(Eu)\le\norm u_1\le\sqrt{s}\norm u_2,
+ \quad \norm{E^*x}_2\le\sqrt{s}N(x).
+\]
+Since $E^*$ is onto, $F(E^*x)$ preserves the gap. Its gradient is $E\nabla F(E^*x)$. Taking Euclidean smoothness $L/s^{(1+\beta)/2}$ and threshold $\sqrt{s}\eps$ gives the desired class and converts every successful output, even off the chosen plane. Simulate each query with one Euclidean query. The hardness parameter becomes $H/s$ and $a_s=a_d$, giving the uniform order since $s\le d_0$. For $\beta=1$ the parameter loss $1/7$ costs $1/49$ in the quadratic rate. The next construction improves that constant and supplies explicit norming directions.
+
+\lead{Duality without a dimension loss}
+Let $q$ conjugate $p$. For singular decompositions of $G,X$ with singular values $s_i,t_j$, the absolute trace pairing is at most $\sum_{ij}s_i B_{ij}t_j$, where $B_{ij}$ is the absolute product of the corresponding left and right singular-vector inner products. Each row and column sums to at most one by Cauchy--Schwarz and orthonormality. Jensen's inequality, padding each row with zero, gives $\norm{Bt}_p\le\norm{t}_p$ (row sums suffice at infinity). Scalar H\"older gives the dual upper bound $\norm{G}_q\norm{X}_p$. Equality at unit input follows by aligning vectors and taking singular values proportional to $s_i^{q-1}$ for interior exponents, choosing one top pair for $p=1$, or ones on the support for $p=\infty$.
+
+In the last case the norming direction is the partial polar factor $P=U_+V_+^\top$ from positive singular values. Thus $X^+=X-\norm{G}_*P/L$ works. Using just a fixed polar length, momentum or a finite matrix polynomial changes the proof.
+
+\lead{Reduction including off-subspace queries}
+Transpose if necessary so $n\ge m$. Let $k=\lceil7/n\rceil\le3$ and put seven real entries in row-major order, zeros elsewhere, by $E:\R^7\to\R^{m\times n}$. For $h=1/q-1/2$ set $\ell=k^{\min(h,0)}$, $b=k^{\max(h,0)}$. The image has rank at most $k$, so
+\[
+ \ell\norm{u}_2\le\norm{Eu}_q\le b\norm{u}_2,\qquad
+ \norm{E^*X}_2\le b\norm{X}_p.
+\]
+Indeed the singular-value vector has Euclidean length $\norm{u}_2$; monotonicity of power norms follows by normalizing the smaller exponent norm to one, and H\"older gives the other inequality. The adjoint estimate follows by duality. Both extremes occur: use one entry, or a partial permutation with one entry per row (last row in column one, previous rows in successive other columns). These are constants of this embedding, not optimality claims over all embeddings.
+
+For Euclidean $F$ of smoothness $L/b^2$, put $f(X)=F(E^*X)$. Since $E^*E=I$, gaps agree and $\nabla f=E\nabla F$ has the required smoothness. Success implies Euclidean success at $\eps/\ell$. One query suffices to simulate each reply. The lower-bound multiplier is $(\ell/b)^2=k^{-2|h|}\ge1/3$. For $n\ge7$ all singular mass sits in one row and the distortion is exactly one, also for the adjoint norm. This completes the transport, subject only to the Euclidean bound in the appendix.
+
+\section{Restricted iterates and sharp one-step comparisons}
+\lead{Theorem 2 (fixed-step worst cases)}
+Write $K=L\D/\eps^2$ and assume $K\ge1$. Here the cost is deterministic: minimize over one scalar chosen from class parameters before seeing the function or any seed, then maximize over functions. Count updates $t$ to the first successful $x_t$ starting at $x_0=0$ (testing through it costs $t+1$ queries). Side probes and extrapolated outputs do not count as successes. The capped lower bounds below hold pathwise, even for random schedules. No claim concerns a random uncapped constant under the half-success oracle convention. For the metric class at $\beta=1$ let $a,b$ be the extreme eigenvalues of $M$ in increasing order and $\kappa=b/a$. The optimal fixed scalar gradient step has worst-case order $\kappa K$ for the dual target. For the operator class and nuclear target the corresponding order is $rK$, $r=\min(m,n)$. The lower bounds hold also for adaptive nonnegative scalar steps bounded respectively by $2/(Lb)$ and $2/L$. These statements concern iterates, not arbitrary outputs of general oracle algorithms.
+
+\lead{A reusable nonconvex strip}
+For slope level $c>0$ put $B=\D/c+c/(2L)$, with $B\ge c/L$. Let $\phi(0)=0$ and for $s\ge0$ set
+\[
+ \phi'(s)=\max\{0,\min(Ls,c,c+L(B-s))\},\qquad \phi(-s)=\phi(s).
+\]
+The continuous piecewise linear derivative has slopes bounded in magnitude by $L$, including the negative slope past $B$. The loss is nonnegative, nonconvex and $\phi(B)=\D$. The strip $[c/L,B]$ has constant derivative $c$. Moving left by at most $v$ per update needs more than $(B-c/L)/v$ updates to leave, even if the last step overshoots.
+
+\lead{Metric example}
+Take $f(x)=\phi(B+\sqrt a\,x_a)$ in an orthonormal eigenbasis and $c=\eps$. The transformed objective is univariate $L$-smooth. On the strip the dual gradient norm is $c$, so the strict test fails even at equality. A capped scalar step moves the argument by at most $2c/(\kappa L)$, requiring more than $\kappa(K-1/2)/2$ updates. The metric step moves by $c/L$. In general $\norm{\nabla f(x)-\nabla f(y)}_2\le Lb\norm{x-y}_2$, and a failed dual test implies $\norm{\nabla f}_2^2\ge a\eps^2$. Step $1/(Lb)$ thus suffices in at most $2\kappa K$ updates. A fixed step at or above $2/(Lb)$ fails on $\frac{Lb}2(x_b-s)^2$ with $s=\sqrt{2\D/(Lb)}$: the error magnitude never decreases. Nonpositive fixed steps likewise cannot guarantee success.
+
+\lead{Changing the test}
+For a Euclidean threshold $\eps$ set $K_E=Lb\D/\eps^2\ge1$. Both canonical steps need at most $2K_E$ updates as $\norm g_{M^{-1}}\ge\norm g_2/\sqrt b$. On the high axis take $\sqrt b$ instead of $\sqrt a$ and $c=\eps/\sqrt b$. The steps coincide and the same lower count applies with $K_E$ and factor one. Thus the worst-case scale for both is $\Theta(K_E)$, not an extra $\kappa$. This does not identify identical optimal constants over all algorithms.
+
+\subsection{The rank law and its counterexample}
+Choose $k\le r$ orthonormal left and right systems $u_i,v_i$ and put $E_i=u_iv_i^\top$. With $c=\eps$ define
+\[
+ f(X)=k^{-1}\sum_{i=1}^k\phi(B+\ip{E_i}{X}).
+\]
+Its gap is $\D$ (all arguments can be zero). Its gradient is a signed singular expansion with coefficients $\phi'_i/k$. Thus the nuclear norm of a gradient difference is at most $Lk^{-1}\sum_i|\ip{E_i}{X-Y}|\le L\norm{X-Y}_{\op}$. At zero and until strip exit all $k$ singular values equal $c/k$. The scalar cap moves every argument by at most $2c/(kL)$; polar moves by $c/L$. For $k=r$ this proves the rank lower bound, including full rank on the hard portion. A single rank-one quadratic $\frac L2(\ip{E_1}{X}-\sqrt{2\D/L})^2$ rules out larger fixed steps as before. Conversely $L$ is a valid Frobenius smoothness constant by norm inclusion, sharp on that quadratic. Step $1/L$ therefore suffices in $2rK$ updates since $\norm G_*^2\le r\norm G_F^2$.
+
+\lead{Three different ratios}
+On any nonzero gradient $G$, the two lower certificates for loss decrease are
+\[
+ D_P=\norm G_*^2/(2L),\qquad D_F=\norm G_F^2/(2L),\qquad
+ D_P/D_F=r_{\rm eff}(G)\in[1,r].
+\]
+The bounds follow from nonnegative singular values and Cauchy--Schwarz. This is a ratio of guarantees, not a lower bound on the ratio of actual drops. For the strip, at $1/L$ and with at least $c/L$ of strip left, the actual drops are $c^2/L$ and $c^2/(kL)$, attaining the ratio. If a smaller instance-specific Frobenius constant is available, the comparison changes.
+
+\lead{Optimizing the scalar along the gradient}
+The operator smoothness model for $-\eta G$ guarantees $\eta\norm G_F^2-L\eta^2\norm G_{\op}^2/2$. Its maximizer is $\eta_*=\norm G_F^2/(L\norm G_{\op}^2)$, and polar's advantage over this optimized certificate satisfies
+\[
+ 1\le\frac{D_P}{D_{\rm ray}}=
+ \left(\frac{\norm G_*\norm G_{\op}}{\norm G_F^2}\right)^2
+ \le\frac{(1+\sqrt r)^2}{4}.
+\]
+Normalize the largest singular value to one. For $r>1$ let $s$ sum the rest; their squares sum to at least $s^2/(r-1)$. Differentiating $(1+s)/(1+s^2/(r-1))$ gives its maximum at $s=\sqrt r-1$, attained with equal remaining values. The lower bound follows termwise; $r=1$ is immediate. On a flat support $\eta_*=k/L$, exactly reproducing polar. Thus arbitrary rotation-invariant scalar rules cannot all lose on the proposed flat witness. This completes Theorem 2.
+
+\subsection{An exact count for Euclidean stationarity}
+The change of test admits a sharper statement than the order comparison above. For both $x^+=x-g/(Lb)$ and $x^+=x-M^{-1}g/L$, the exact worst-case number of updates until $\norm g_2<\eps$ is
+\[
+ T_{\max}=\max\{0,\,1+\floor{(4K_E-2)/3}\},\qquad K_E=Lb\D/\eps^2.
+\]
+Thus for these two canonical rules the worst-case ratio is exactly one whenever the count is positive. We do not optimize a stepsize over all possible fixed multipliers in this identity.
+
+\lead{Upper count}
+The scalar sharp count is the strict-test form of the smooth gradient bound in \cite{adz}. We give the interpolation argument to show why the two metric rules share an extremizer. For related constructive worst-case analysis in convex settings see \cite{dt}. First take ordinary gradient descent on an $L_0$-smooth Euclidean function $F$ at step $1/L_0$. With $g_x=\nabla F(x)$ and similarly for $y$, compare the upper quadratic from $x$ and the lower quadratic from $y$ at the common point $z=(x+y)/2+(g_y-g_x)/(2L_0)$. Both estimates follow by integrating gradient differences, in both signs. Substitution yields
+\[
+ F(x)-F(y)\ge
+ \frac{\ip{g_x+g_y}{x-y}}2+
+ \frac{\norm{g_x-g_y}_2^2}{4L_0}-\frac{L_0}4\norm{x-y}_2^2.
+\]
+For $y=x-g_x/L_0$ this is $(2\norm{g_x}_2^2+\norm{g_y}_2^2)/(4L_0)$. If iterates zero through $N$ all have gradient norms at least $c$, the first $N$ intervals spend at least $3Nc^2/(4L_0)$ and the last point still has gap at least $c^2/(2L_0)$ by one more descent step. For ordinary GD take $(L_0,c)=(Lb,\eps)$. In transformed coordinates for the metric rule take $(L_0,c)=(L,\eps/\sqrt b)$ since every failed Euclidean test implies this lower norm. Thus $3N+2\le4K_E$ in either case.
+
+\lead{A common extremizer}
+For $K_E\ge1/2$ take $N=\floor{(4K_E-2)/3}$, $l=\eps/(Lb)$. Construct a scalar derivative on the high-eigenvalue coordinate with value $\eps$ at $0,-l,\dots,-Nl$. On each interval join these values linearly through midpoint value $\eps/2$. Attach a linear ramp from zero at $-(N+1)l$ to $\eps$ at $-Nl$, extend by zero to the left and by $\eps$ to the right of zero. Integrate from $-(N+1)l$. The derivative is continuous and $Lb$-Lipschitz, giving metric smoothness $L$ after high-axis rescaling. Areas sum to $(3N+2)\eps^2/(4Lb)\le\D$. Both rules traverse exactly the indicated points and then attain zero derivative. If $K_E<1/2$ even an initial failure is impossible. Strict stationarity explains the floor at equality.
+
+\subsection{A diagnostic for choosing the step}
+The same distinction between direction and length has a closed form in the metric problem. For $g\ne0$, optimize the model
+$\eta g^\top g-L\eta^2g^\top Mg/2$. Relative to its optimum, the metric certificate has ratio
+\[
+ Q_M(g)=\frac{(g^\top Mg)(g^\top M^{-1}g)}{(g^\top g)^2},
+ \qquad 1\le Q_M(g)\le\frac{(a+b)^2}{4ab}.
+\]
+The lower bound is Cauchy--Schwarz on $M^{1/2}g,M^{-1/2}g$. For the upper, take weights proportional to squared eigen-coordinates of $g$. Every eigenvalue satisfies $\lambda+ab/\lambda\le a+b$ by expanding $(\lambda-a)(\lambda-b)\le0$. Average and use $xy\le(x+y)^2/4$ on the two nonnegative terms. Equal weight on the extreme eigenvectors attains equality. Fix the Hessian $LM$. For any nonzero ray choose $g$ on it with $g^\top M^{-1}g\le2L\D$. The quadratic centered at $-M^{-1}g/L$ has gradient $g$ at zero and gap $g^\top M^{-1}g/(2L)$. Both models are exact. Scaling the gradient along the ray changes neither the Hessian nor $Q_M$; an arbitrary larger gradient need not be feasible. This is a sharp one-step obstruction, not a repeated lower bound for line search.
+
+\lead{Approximate polar factors}
+For a matrix $P'$ of operator norm at most one with $\ip{G}{P'}\ge\rho\norm G_*$, $0<\rho\le1$, use length $\rho\norm G_*/L$ to certify $\rho^2D_P$. For the unshortened length the corresponding bound is $(2\rho-1)D_P$, which can be negative. A computable a posteriori choice uses $\ip{G}{P'}$ as numerator when positive. A momentum buffer may fail even that sign check on the current gradient.
+
+The implementation starts a Newton--Schulz iterate at $Y=G/\norm G_F$ for nonzero $G$ and iterates $Y\leftarrow(3Y-YY^\top Y)/2$, associating the product through the smaller Gram matrix. In exact arithmetic each singular value $s\in[0,1]$ is sent to $s(3-s^2)/2$. The increment is $s(1-s^2)/2\ge0$ and the remaining defect is $(1-s)^2(2+s)/2\ge0$. Every nonzero value therefore converges to one by monotonicity and the fixed-point equation. Zero stays zero. There is no uniform relative accuracy for arbitrarily small nonzero singular values at fixed depth. In floating point even a nominal null mode can grow because the derivative at zero is $3/2$. Six passes on $\diag(1,10^{-6})$ leave the smaller mode near $1.14\cdot10^{-5}$. Prefer cutoff SVD when support matters. With $L$ supplied the implementation reuses the SVD singular values or uses the positive pairing divided by $L$ in the polynomial branch. With momentum this pairing uses the buffer, so it need not certify the current gradient.
+
+\lead{A useful boundary test}
+For any nonzero scalar multiple of a partial isometry, the direction of the gradient is already polar. A method that adapts only the length can match it without a polar decomposition. Conversely, for the extremizer of the ray bound there is a genuine directional gap even after tuning the length against this model. Reporting just the rank cannot separate the two effects. The library returns both ratios; neither estimates time or guarantees generalization.
+
+\section{A directed cell test and a bit barrier}
+Let $b$ count explicit fraction bits, $p=b+1$ total significand bits for normal numbers \cite{higham}, and $u=2^{-p}$. In $[1,2)$ the spacing is $h=2^{-b}=2u$. We distinguish binary64 evaluation followed by a low-precision write from arithmetic rounded after each operation.
+
+\lead{Theorem 3 (diagonal, shifted, rounded writes)}
+Assume $b\ge1$ and normal values $(1+j2^{-b})2^e$ for integer $0\le j<2^b$, $e_{\min}\le e\le e_{\max}$, with $e_{\min}\le-1$ and $e_{\max}\ge1$ so $[1,2)$ and its adjacent values are available. For the directed test take a represented value with both finite neighbors; exclude overflow. The write of $x+d$ stays at $x$ exactly for $-(x-x_-)/2\le d\le (x_+-x)/2$, where $x_\pm$ are the respective neighbors and an endpoint is excluded if $x$ loses that tie.
+Take $f(x)=\frac L2(x-x_*)^\top M(x-x_*)$ with diagonal $M\succ0$ and diagonal preconditioner $\widehat M\succ0$. Set
+\[
+ \rho_i=M_{ii}/\widehat M_{ii},\qquad
+ K=\rho_{\max}/\rho_{\min}
+ =\operatorname{cond}(\widehat M^{-1/2}M\widehat M^{-1/2}).
+\]
+Use exact proposals $x-\eta\widehat M^{-1}\nabla f(x)$ and nearest-even writes, no master copy. For each such pair of metrics and any slow index $i$ there exist a shift $x_*$ and represented start with active coordinate in $[1,2)$, common to every schedule $0\le\eta_t\le2/(L\rho_{\max})$, permanently stuck at coordinate error
+\[
+ E=\min(Kh/8,1/4).
+\]
+It has dual gradient norm $L\sqrt{M_{ii}}E$ on a slow coordinate $i$ and initial gap $LM_{ii}E^2/2$. Require $\D\ge LM_{ii}E^2/2$ if a gap cap is imposed. The witness is sufficient; it need not maximize the dead zone. Conversely at $\eta=1/(L\rho_{\max})$, for exact proposals and stored active coordinates confined to this binade the slow error has limiting upper bound $Kh/2$. For a worst-case coordinate tolerance $0<\tau<1/4$ the required precision is therefore $\log_2(K/\tau)+O(1)$ in this model when the witness is admissible at the precisions compared. For a dual tolerance with only $i$ active take $\tau=\eps/(L\sqrt{M_{ii}})$ and $0<\eps<L\sqrt{M_{ii}}/4$.
+
+\lead{Proof}
+For a represented scalar $x$ with finite neighbors $x_-<x<x_+$ the write of $x+d$ is unchanged precisely between the two neighbor midpoints, including a tie exactly when $x$ wins parity. This follows by comparing distances to adjacent grid points; farther points cannot win. In particular use the spacing in the proposed direction. At $x=1$ the inward spacing is $h/2$, not $h$. Away from range edges a sufficient interior test is $|d|<u|x|/2$ by the binade spacing rule.
+
+Start at $x_i=3/2$ and set $x_{*,i}=3/2-E$, with other components zero at their optima. The largest proposed displacement is $2E/K\le h/4$, strictly inside the cell. Induction proves stasis even with varying capped steps. This objective has the stated metric smoothness by direct differentiation. The example uses its stated gap; for a smaller prescribed gap also cap $E$ by $\sqrt{2\D/(LM_{ii})}$. Translating the mathematical start to zero does not preserve the floating-point grid. Coordinates here are physical storage coordinates.
+
+\subsection{What preconditioning can and cannot rescue}
+For the converse, the exact proposal contracts the slow displacement by $1-1/K$ and nearest rounding contributes at most $h/2$. Iterating the triangle inequality gives
+\[
+ |e_t|\le(1-1/K)^t |e_0|+(Kh/2)\{1-(1-1/K)^t\}.
+\]
+For example an initial point and optimum in $[5/4,3/2]$ stay there for $b\ge2$ by convex combinations and grid endpoints. To force error strictly below $\tau$ eventually it suffices that $Kh/2<\tau$, and the fixed point requires $Kh/8<\tau$. This proves the claimed bit law to within two fraction bits, subject to strict endpoint conventions. For dual gradient tolerance substitute $\tau=\eps/(L\sqrt{M_{ii}})$ when only coordinate $i$ moves and $\eps<L\sqrt{M_{ii}}/4$. This completes Theorem 3.
+
+\lead{Units and quantifiers}
+With $\widehat M=I$, $K=\kappa$. In a binade rescaled by $2^j$ all distances scale by $2^j$. In the unsaturated regime the witness thus has error of order $\kappa u|x_{*,i}|$. With $M_{ii}=1/\kappa$, $M_{\max}=1$ and $L=1$, its dual gradient is of order $\sqrt{\kappa}u$ in the unit binade. Other normalizations give other powers. For the same slow coordinate, admissible shifts, binade and tolerance, reducing $K$ from $\kappa$ to $\kappa_{\rm res}$ saves $\log_2(\kappa/\kappa_{\rm res})+O(1)$ bits in the worst-case bounds after retuning the canonical step. There is no universal floor for every initialization. An exactly represented minimizer with exact metric and canonical step is reached in one write. Also, a rotation that diagonalizes a matrix rotates the grid; condition number alone does not specify the cells.
+
+\lead{Two quantizers}
+For stored gradient $Q_g(g)$ and write $Q_x$, the exact fixed-state test is
+\[
+ -\eta\widehat M^{-1}Q_g(g)\in Q_x^{-1}(x)-x .
+\]
+With unbiased stochastic writes between adjacent finite grid points an interior nonzero displacement can move with probability equal to its relative distance toward the next point. If $Q_g(g)=0$ first, the proposed point is already $x$ and this mechanism cannot move it. This statement excludes momentum, decay and other state. For instance E4M3FN's smallest positive subnormal is $2^{-9}$; nearest-even maps $2^{-12}$ to zero. A stochastic write cannot recreate that derivative.
+
+A fixed number of polynomial iterations can incur its own error independently of parameter storage. The cell result does not imply a generic precision threshold for training a network or a lower bound on the total bit complexity of all first-order algorithms.
+
+For example, the binary64 successor of $1/256$ is strictly above the BF16 inward threshold at $1.5$. Exact subtraction would move the stored point; binary64 subtraction lands on the even midpoint and the write stays put. Parity concerns exact displacement, not equality to a rounded threshold.
+\section{Freezing and the order of geometric limits}
+Let $n=d-1\to\infty$ be a transverse dimension, $p_n\downarrow0$, $a=1/p_n$ and $\log n/a\to\gamma$. Let $X$ be uniform by volume on $\sum |x_i|^{p_n}\le R^{p_n}$, $P_i=X_i^2/\norm X_2^2$, ordered decreasingly when indexed by parentheses. Put $I(v)=v-1-\log v$ and $h=I(3)=2-\log3$. We derive a covering bound from the volume law. The normalized stable jumps use the convention of Pitman and Yor \cite{py}.
+
+\lead{Theorem 4 (two scales of collapse)}
+For $0<\gamma<h$, let $r>1$ solve $I(r)=\gamma$ and $\alpha=(r-1)/2$. The ranked shares converge in distribution in $\ell^1$ to the normalized descending points of a Poisson process with intensity $\alpha x^{-1-\alpha}\,dx$, denoted $\pd(\alpha,0)$. At $\gamma=0$, $P_{(1)}\to1$ in probability. In both cases for every fixed $0<\xi<1$ the number needed for energy $1-\xi$ is tight. For a fixed $0<\eta<1$, put $Y=RX/\norm X_2$. There are constants $C>0$ and $k<\infty$ independent of $n$ such that for every $n\ge n_0(\alpha)$, with the sequence and $\eta$ fixed (use $\alpha=0$ at the endpoint),
+\[
+ \sup_z\Prob(\norm{Y-z}_2\le\eta R)\ge Cn^{-k}.
+\]
+For $X$ itself, $\Prob(\norm X_2\le\eta R)\to1$. That last radial collapse holds even outside freezing.
+
+\lead{Volume representation}
+By symmetry signs are independent fair coins. Substitution $t_i=(|X_i|/R)^{1/a}$ gives density proportional to $\prod t_i^{a-1}$ on the simplex. Take independent $G_i$ with gamma density $f_a(y)=y^{a-1}e^{-y}/\Gamma(a)$ and one independent unit exponential $E$. Substitution $G_i=Tt_i$, $E=T(1-\sum t_i)$ has Jacobian $T^n$ (factor $T$ from each proportion column and sum the rows). Thus $T=\sum G_i+E$ separates and $t_i=G_i/T$ has the required density. In particular $P_i=G_i^{2a}/\sum_jG_j^{2a}$.
+
+Since $\sum t_i\le1$, $\norm X_2^2/R^2\le(\max t_i)^{2a-1}$. Integrating the same simplex density with exponent increased by two in one coordinate gives $\E\sum t_i^2=na(a+1)/[(na+1)(na+2)]$ by $\Gamma(x+1)=x\Gamma(x)$. Markov gives $\max t_i\to0$, proving the radial statement. This effect alone says little about directions; the normalization in $Y$ removes it.
+
+\subsection{From extreme points to a sparse cover}
+\lead{Positive frozen regime}
+Let $n\overline F_a(b)=1$ for the gamma upper tail. For fixed $v>1$, $\log\overline F_a(av)=-aI(v)+o(a)$. Indeed the density of $G_i/a$ is proportional to $v^{-1}e^{-aI(v)}$. Its integral before normalization is bounded above by the integral at $a=1$ and below by a constant times $1/a$ on $[1,1+1/a]$, so the density has this exponent. For $y/a\to v$ the ratio $f_a(y+t)/f_a(y)=(1+t/y)^{a-1}e^{-t}$ tends to $e^{-(1-1/v)t}$ dominated for $t\ge0$ by an integrable exponential. Thus $\overline F_a(y)/f_a(y)\to(1-1/v)^{-1}$. Bracketing $r$ yields $b/a\to r$ and $nbf_a(b)/(2a)\to\alpha$.
+
+Set $V_i=(G_i/b)^{2a}$. The density of the expected counting measure is
+\[
+ \frac{nb f_a(b)}{2a}\, x^{-1/2}
+ \exp[-b(x^{1/(2a)}-1)]
+ \longrightarrow \alpha x^{-1-\alpha}.
+\]
+Using $\exp(u)-1\ge u$ bounds this density by $C x^{-1-\rho_n}$ with $\rho_n=(b/a-1)/2\to\alpha\in(0,1)$. On a compact interval away from zero the convergence is uniform. Counts in disjoint subintervals have generating function $(1+\sum_j p_j(z_j-1))^n$ where $np_j$ converge to their intensity masses. Its limit factors into Poisson generating functions. Refining the partition gives convergence of ordered points on the compact interval: rounding locations to interval endpoints costs at most mesh times count in $\ell^1$, and the expected count is bounded.
+
+For $0<l<1<H$ the expected discarded mass below $l$ is at most $Cl^{1-\rho_n}/(1-\rho_n)$ and the probability of any point above $H$ is at most $CH^{-\rho_n}/\rho_n$. The same bounds hold for the limit with exponent $\alpha$. Truncation thus gives full ranked $\ell^1$ convergence in law (apply bounded Lipschitz tests). The limiting sum is finite almost surely by these bounds and positive since the probability of no point above $l$ is $\exp(-l^{-\alpha})$. Normalization is continuous there.
+
+\lead{Endpoint}
+If $\gamma=0$, the maximum $m$ satisfies $m/a\to1$ in probability by the same upper-tail bound and the mean $a$, variance $a$ of one draw. Given its label and value the others are independent draws truncated at $m$. For $m<3a$,
+\[
+ \E[P_{(1)}^{-1}-1\mid m]\le
+ \frac{(n-1)\overline F_a(m)}{F_a(m)}
+ \frac{f_a(m)}{\overline F_a(m)}\frac{m}{3a-m}.
+\]
+Indeed the integral after $y=mt$ includes $\int_0^1t^{3a-1}e^{m(1-t)}dt\le1/(3a-m)$ since $1-t\le-\log t$. The first factor is tight because $\Prob(n\overline F_a(m)>x)=(1-x/n)^n$ on $[0,n]$. The hazard tends to zero: along $m/a\to1$ the density ratio tends uniformly to one on every bounded positive interval. Conditional Markov capped at one proves the endpoint.
+
+\subsection{Why the volume exponent needs a scale}
+For the limiting sequence, tails after $k$ entries decrease almost surely to zero. For any $\xi,\delta>0$ choose $k$ so that the limit has tail strictly below $\xi$ with probability greater than $1-\delta$. This is an open event in $\ell^1$; convergence gives the same lower limit for the finite samples. The endpoint follows directly. Thus $O(1)$ active coordinates means tightness for a specified energy fraction and failure probability. It does not mean exact zeros, deterministic bounded support or a bounded expected count without additional estimates.
+
+\lead{Constructing the cover}
+Take $\xi=\eta^2/4$, $\delta=1/4$. For $n\ge n_0(\alpha)$ sufficiently large that also $n\ge k$, with probability at least $1/2$ the vector $Y$ is within $\eta R/2$ of its restriction to a $k$-coordinate subspace. In each such subspace greedily choose a maximal $\eta R/2$-separated subset of its closed radius-$R$ ball. Open balls of radius $\eta R/4$ around the chosen points are disjoint and lie inside the ball of radius $(1+\eta/4)R$. Scaling $k$-volume bounds their number by $(1+4/\eta)^k$ and ensures the greedy procedure terminates with a net. There are at most $n^k$ supports. By the triangle inequality, radius-$\eta R$ balls about all these net points cover at least half the law. At least one therefore captures probability
+\[
+ \frac{1}{2n^k(1+4/\eta)^k}.
+\]
+This proves Theorem 4. In contrast a uniform Euclidean volume ball gives supremum exactly $\eta^n$: intersect with any translated smaller ball and compare volumes, attaining equality at the origin. If both distributions are compared on the sphere, a uniform direction in a radius-$\eta R$ ball lies in a cap of angular sine at most $\eta$ (minimize distance to the center ray). To bound its mass, project the upper unit hemisphere onto its equator disk. Surface density there is $(1-\norm z^2)^{-1/2}$ by the graph area formula. The cap projects inside radius $\eta$, so its fraction is at most $\eta^{n-1}/\sqrt{1-\eta^2}$ by comparing with the disk volume. This too is exponentially small.
+
+\lead{Limits of the analogy}
+The channel in Appendix~\ref{app:channel} uses a signed interval times a transverse Euclidean ball, not an isotropic ball in all coordinates. Its estimate also uses first-coordinate alternation and independence. Replacing just the transverse factor can change a volume estimate, but a full replacement would have to preserve geometry and conditional locality. In its equation (1), $W/R$ tends to zero with duration at fixed dimension. Our cover takes a fixed relative radius and growing dimension. It gives no uniform claim as $\eta\downarrow0$. At any fixed dimension a positive-volume body still has local small-ball power $n$ at an interior point, since a sufficiently small Euclidean ball fits inside. No fixed-seven lower bound is overturned by freezing.
+
+\section{CPU experiments}
+\subsection{Two controlled separations}
+In seven physical coordinates minimize $\phi(x_1-1)+\kappa\sum_{j=2}^7 x_j^2/2$ with $L=1$, $c=1/8$ and $B=1/2$. Start at $(1.5,0,\ldots,0)$. For $M=\diag(1,\kappa,\ldots,\kappa)$ the transformed gradient is 1-Lipschitz by summing squared coordinate bounds. GD uses $1/\kappa$, the inverse metric a unit multiplier. Each binary64 proposal starts from stored values; only parameters are rounded. The real distance to the strip edge is $3/8$ and equality fails the strict test, giving $3\kappa+1$ and four updates respectively.
+
+\begin{table}[htbp]\centering\small
+\caption{Stretched valley. Exit counts updates to $|\phi'|<1/8$; a dash means no exit. Checks include the initial test and continue until error $\le2^{-8}$ or a fixed proposal. Errors are rounded for display.}\label{tab:valley}
+\begin{tabular}{rllrrrrl}\toprule
+$\kappa$ & Write & Rule & Real exit & Exit & Checks & Final error & Stop\\\midrule
+\tabrows{valley.tex}
+\bottomrule\end{tabular}
+\end{table}
+
+Table~\ref{tab:valley} separates early exit from successful convergence. At $\kappa=10$ BF16 GD leaves the strip at update 25 and then stalls. At $\kappa=100$ the first displacement $1/800$ is already below the BF16 half-cell $1/256$; E4M3FN has half-cell $1/16$, so even $\kappa=10$ stalls immediately. Four exact metric steps succeed because the target and steps are grid-aligned.
+
+\lead{Directed measurements}
+Use the matrix strip at the same $B,c,L$. The left vectors are the first $k$ coordinate vectors; right vectors are shifted cyclically by three positions. Start at zero with designated solution $-B\sum_i E_i$. Recovery off this span is underdetermined. We stop at strip exit with $10^{-12}$ slack. All measured coordinates move together. Table~\ref{tab:recovery} shows the measured first drops; Figure~\ref{fig:separation} distinguishes their ratio from a count or time ratio.
+
+\begin{table}[htbp]\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Directed recovery on square matrices. The rank statistic is for the initial gradient. Decreases are measured, then rounded to nine decimal places.}\label{tab:recovery}
+\begin{tabular}{rrrrrrrr}\toprule
+$n$ & $k$ & $r_{\rm eff}$ & GD exit & Polar exit & GD drop & Polar drop & Ratio\\\midrule
+\tabrows{recovery.tex}
+\bottomrule\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig1_separation.pdf}
+\caption{Left: stored FP32 exit counts. Right: first-step decrease ratios at $n=64$. The two experiments use different horizontal scales.}\label{fig:separation}
+\end{figure}
+
+\lead{A bilinear control}
+Minimize $\norm{AB^\top-Y}_F^2/2$ for two $n\times k$ factors. The target uses independent Gaussian QR frames with singular values linearly spaced from 1 to 0.25 (one value at $k=1$). Entries start independently normal with standard deviation $0.2/\sqrt n$; seed 411. Use simultaneous gradients $(AB^\top-Y)B$ and $(AB^\top-Y)^\top A$. Compare GD at 0.25 to an SVD polar step of length $0.25\norm G_F/\sqrt{k}$ per factor for 40 updates. At a common state of full column gradient rank the Frobenius update lengths agree. This quartic is not globally smooth. In Table~\ref{tab:factor} the displayed errors agree at rank one; the polar errors are smaller at higher ranks. This comparison fixes updates, not compute.
+
+\begin{table}[htbp]\centering\small
+\caption{Bilinear control. Initial effective rank uses the first factor's gradient; final error is $\norm{AB^\top-Y}_F/\norm Y_F$.}\label{tab:factor}
+\begin{tabular}{rrrrr}\toprule
+$n$ & $k$ & Initial $r_{\rm eff}$ & GD error & Polar error\\\midrule
+\tabrows{factor.tex}
+\bottomrule\end{tabular}
+\end{table}
+
+\subsection{Paired byte prediction}
+\lead{Data and protocol}
+We join the text rows of WikiText-2 raw v1 training data \cite{wiki} with two line feeds, preserving empty rows, and encode as UTF-8. The 10,988,279 bytes are split at offsets 8,790,623 and 9,889,451 into train, validation and held segments. The companion guide gives the parquet member and both hashes. Each 33-byte window stays within its segment. Uniform starts with replacement use independent streams for batches and three panels, invariant to horizon. Each fixed panel contains 128 windows (4,096 predictions); overlaps are possible. Train is the final training-region panel; online averages the 30,720 pre-update targets. Held is a suffix of the training file, not the official test set.
+
+Use two pre-normalized residual blocks with width 32, four causal heads, GELU feedforward width 64, learned token and position embeddings, final layer normalization, untied 256-way head and no dropout (34,560 parameters). The CPU graph and derivatives are FP32. NumPy updates and buffers use binary64. BF16 arms emulate nearest-even initialization and parameter writes with no master copy; stored values are represented exactly in FP32.
+
+\lead{Selection before evaluation}
+For each rule and format, train four times for 120 batches of eight contexts of length 32 on seed 740. The candidate rates double three times from 0.003 for AdamW, 0.02 for polar, and 0.0625 for SGD-M and both BW variants. Use lowest final validation NLL with smaller rate breaking ties; no trial failed in the recorded sweep. Freeze all choices before evaluating fresh runs with paired seeds 741--743. Seeds determine both initialization and minibatches. The held panel is not used to select checkpoints. Dispersion is sample standard deviation over runs, conditional on one tuning seed and one shared panel, not a token-level standard error.
+
+\lead{Shared controls}
+All one-dimensional tensors, including biases and normalization gains, use SGD with a 0.9 exponential moving average (EMA) at rate 0.1 and no decay. Only matrices receive decoupled decay $0.01$ times their own learning rate, including embeddings, positions and the head. SGD-M uses $m_t=0.9m_{t-1}+0.1G_t$ from zero. AdamW \cite{adam} uses $(0.9,0.999)$ and $10^{-8}$. PolarMuon applies a fixed coefficient to six cubic Newton--Schulz passes on $m_t$. This Muon-style variant \cite{muon,bn} uses neither the exact norming step nor the original Muon polynomial.
+
+\lead{BW ablation}
+Both rules apply $2(Am_t+m_tB)$ with diagonal factors, a Kronecker sum. For streaming BW let $v$ be the row mean of squared raw gradients on batch zero; thereafter update $v$ by a 0.9 EMA. Form
+\[
+ d=\max(10^{-8},\sqrt{\mathrm{mean}(v)}/2),\quad
+ w_i=1/\max(\sqrt{v_i},d),\quad A_{ii}=w_i/(4\,\mathrm{mean}(w)).
+\]
+Use the column analogue for $B$. The relative floor limits amplification on unseen rows. The frozen negative control instead fixes batch-zero reciprocals $1/(0.001+\sqrt{v_i})$ with the same normalization but no relative floor. Many absent bytes can dominate the mean reciprocal and suppress active rows, and later gradients can encounter stale scales. Unit mean elementwise gain does not imply unit gain on the gradient. We save raw pairing and norm ratios at three snapshots. Damping and refresh change together, so this is not an isolated causal test of staleness. A moving base is outside Theorem 1.
+
+\begin{table}[htbp]\centering\footnotesize\setlength{\tabcolsep}{3.2pt}
+\caption{Nats per byte and optimizer milliseconds per batch (including input casts). Validation is the selected tuning observation. Other columns are three-run means except SD, which describes held NLL. NS6+EMA denotes PolarMuon.}\label{tab:lm}
+\begin{tabular}{llrrrrrrr}\toprule
+Write & Matrix rule & LR & Valid. & Train & Online & Held & SD & Update ms\\\midrule
+\tabrows{lm.tex}
+\bottomrule\end{tabular}
+\end{table}
+
+\lead{Results}
+Table~\ref{tab:lm} reverses the order one might infer from a flat strip. In FP32, AdamW averaged $2.5315\pm0.0162$ versus $2.5748\pm0.0139$ for PolarMuon. With BF16 writes these were $2.5312\pm0.0170$ and $2.5777\pm0.0145$. The AdamW difference across formats is small compared with seed dispersion. In both formats streaming BW trailed frozen BW, which trailed SGD-M. All three reached the largest candidate rate. We cannot distinguish a grid limitation from an optimization limitation or infer a general BW disadvantage.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig2_neural_bit.pdf}
+\caption{Hollow markers show means; dark bars show one sample SD on either side. Only NLL uses a zoomed axis. The right panel measures Python emulation only. Frozen BW is a negative control.}\label{fig:neural}
+\end{figure}
+
+\lead{What was timed}
+Figure~\ref{fig:neural} separates the optimizer from emulation. Each run follows three disposable warm steps and a reset. Method order rotates across seed and format. Six concurrent single-thread CPU workers ran on an Apple M4 Pro with Accelerate. Optimizer time includes FP32-to-FP64 conversion and allocation for parameters and gradients, factor refresh, decay and state updates. It excludes graph work, final copy-back, write emulation and probes. The loop clock includes graph, updates, copies and emulation, excluding evaluation and all 33 diagnostic SVDs. The results ledger reports held NLL every 30 steps and at four common loop budgets using the last measured checkpoint, without interpolation. Contention and coarse sampling limit comparisons; no native BF16 latency is measured.
+
+\begin{table}[htbp]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Three-seed mean effective ranks of raw matrix gradients just before update 120. Columns S, A, P, R and F denote SGD-M, AdamW, NS6+EMA, refreshed BW and frozen BW in that order.}\label{tab:ranks}
+\begin{tabular}{lrrrrrrrrrr}\toprule
+&\multicolumn{5}{c}{FP32 writes}&\multicolumn{5}{c}{BF16 writes}\\
+Layer & S & A & P & R & F & S & A & P & R & F\\\midrule
+\tabrows{ranks.tex}
+\bottomrule\end{tabular}
+\end{table}
+
+Table~\ref{tab:ranks} shows a depth effect. In FP32 the PolarMuon QKV statistic falls from 12.34 in the first block to 4.74 in the second. Its head rank of 4.32 is below AdamW's 7.00 despite the same output dimension. The same ordering holds with BF16 writes. These are gradients at different trained points, not buffer spectra, curvature estimates or evidence that a rank change caused the NLL difference.
+
+\section{Validation and limits}
+Table~\ref{tab:cert} reports finite checks, not a formal proof. The verifier checks five scale margins by nonnegative polynomial coefficients after substituting $d=7+t$, differentiates the cubic well and tests the rectangular adjoint. For random SPD bases and symmetric gradients it computes $H$ using the library, solves the independent Kronecker system $(A\otimes I+I\otimes A)\mathrm{vec}(S)=\mathrm{vec}(H)$ and checks $S/2=G$ and the quotient energy. It replays the valley on rational grids, checks measured drops against dyadic predictions with SVD tolerance and probes sharp scalar bounds.
+
+\begin{table}[htbp]\centering\small
+\caption{Executable checks. Interval counts include zero to the first subnormal and count magnitudes once. K90 counts coordinates needed for 90 percent of energy.}\label{tab:cert}
+\begin{tabular}{llr}\toprule
+Result & Check or statistic & Value\\\midrule
+\tabrows{cert.tex}
+\bottomrule\end{tabular}
+\end{table}
+
+Independent bit patterns enumerate all adjacent finite magnitudes. Both signs, directed half-cells, parity ties, neighboring binary64 proposals and outward maxima are checked. Only a missing outward finite neighbor returns an infinite threshold. A finite-neighbor quotient rounding to zero or infinity raises a range error. A missing neighbor implies permanent stasis for saturating E4M3FN (maximum 448) \cite{fp8}, not for IEEE overflow to infinity. For the freezing calculation the verifier checks the density transformation and draws 128 samples per setting at $n=4096$, seed 73. The two medians illustrate concentration; they do not prove a phase transition.
+
+The results do not settle the critical dimension in the unmatched H\"older regime, a global complexity law on the SPD manifold, or a many-step separation for uncapped adaptive scalar methods. The number of stored significand bits is not a bound on total computation. The manuscript and code were prepared with AI assistance.
+
+\begingroup\small
+\begin{thebibliography}{99}
+\setlength{\itemsep}{2pt}
+\bibitem{zls} H. Zhou, C. Liu and T. Suzuki. Gradient descent is optimal for nonconvex optimization when $d\ge7$. arXiv:2612.39689v1, 2026.
+\bibitem{carmon} Y. Carmon, J. C. Duchi, O. Hinder and A. Sidford. Lower bounds for finding stationary points I. Mathematical Programming 184:71--120, 2020.
+\bibitem{chewi} S. Chewi, S. Bubeck and A. Salim. On the complexity of finding stationary points of smooth functions in one dimension. PMLR 201:358--374, 2023.
+\bibitem{hz} A. Hollender and M. Zampetakis. The computational complexity of finding stationary points in non-convex optimization. Mathematical Programming 213:281--341, 2025.
+\bibitem{nesterov} Y. Nesterov. Lectures on Convex Optimization. Second edition, Springer, 2018.
+\bibitem{bures} R. Bhatia, T. Jain and Y. Lim. On the Bures--Wasserstein distance between positive definite matrices. Expositiones Mathematicae 37:165--191, 2019.
+\bibitem{adz} H. Abbaszadehpeivasti, E. de Klerk and M. Zamani. The exact worst-case convergence rate of the gradient method with fixed step lengths for $L$-smooth functions. arXiv:2104.05468, 2021.
+\bibitem{dt} Y. Drori and A. B. Taylor. Efficient first-order methods for convex minimization: a constructive approach. Mathematical Programming, 2020. DOI: 10.1007/s10107-019-01410-2.
+\bibitem{higham} N. J. Higham. Accuracy and Stability of Numerical Algorithms. Second edition, SIAM, 2002.
+\bibitem{py} J. Pitman and M. Yor. The two-parameter Poisson--Dirichlet distribution derived from a stable subordinator. Annals of Probability 25:855--900, 1997.
+\bibitem{wiki} S. Merity, C. Xiong, J. Bradbury and R. Socher. Pointer sentinel mixture models. arXiv:1609.07843, 2016.
+\bibitem{adam} I. Loshchilov and F. Hutter. Decoupled weight decay regularization. arXiv:1711.05101, 2017.
+\bibitem{muon} K. Jordan, Y. Jin, V. Boza, J. You, F. Cesista, L. Newhouse and J. Bernstein. Muon: An optimizer for hidden layers in neural networks. 2024. \texttt{kellerjordan.github.io/posts/muon/}.
+\bibitem{bn} J. Bernstein and L. Newhouse. Old optimizer, new norm: An anthology. arXiv:2409.20325, 2024.
+\bibitem{fp8} P. Micikevicius et al. FP8 formats for deep learning. arXiv:2209.05433, 2022.
+\end{thebibliography}
+\endgroup
+
+\appendix
+\section{Euclidean input: the Zhou--Liu--Suzuki channel}\label{app:channel}
+\input{river.tex}
+\end{document}

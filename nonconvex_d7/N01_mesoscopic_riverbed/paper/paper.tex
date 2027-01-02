@@ -1,0 +1,659 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1.04in,headheight=15pt,headsep=17pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,graphicx,xcolor,fancyhdr}
+\definecolor{navy}{HTML}{172E42}
+\definecolor{teal}{HTML}{006862}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal]{hyperref}
+\hypersetup{pdftitle={Mesoscopic Non-Self-Similar Riverbeds},pdfauthor={Shuang (Yoyo) Wu}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{navy}Shuang (Yoyo) Wu}
+\fancyhead[R]{\small\color{navy}Mesoscopic non-self-similar riverbeds}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlength{\parindent}{1.15em}
+\setlength{\parskip}{3pt}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\newcommand{\R}{\mathbb R}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\F}{\mathcal F}
+\newcommand{\cC}{\mathcal C}
+\newcommand{\D}{\mathcal D}
+\newcommand{\B}{\mathbb B}
+\newcommand{\Pc}{\mathcal P}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\fact}[2]{\par\noindent{\color{teal}\bfseries #1.}\enspace\textbf{#2.}\enspace}
+\newcommand{\topic}[1]{\par\noindent\textbf{#1.}\enspace}
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\Large\bfseries\color{navy}Mesoscopic Non-Self-Similar Riverbeds:\\[4pt]
+Randomized First-Order Lower Bounds in Dimensions 4--6,\\[4pt]
+Constrained--Unconstrained Separation, and a Scaling\\[4pt]
+Obstruction for Hessian-Lipschitz Smoothness\par}
+\vspace{12pt}
+{\large Shuang (Yoyo) Wu}\\[3pt]
+Bank of China
+\end{center}
+\vspace{3pt}
+\begin{abstract}
+A query that finds a future segment of a random descent channel can bypass many leaves of its time partition. We stop the partition while each leaf still has polynomial length. This reduces both the number of leaves to be found and the number of opportunities to bypass a given leaf. We optimize this tradeoff for the smooth channel of Zhou, Liu and Suzuki. For Lipschitz gradients in dimensions four, five and six the resulting lower-bound exponents, up to arbitrary fixed losses, are
+\[
+  \frac65,\qquad \frac{25+\sqrt{17}}{19},\qquad
+  \frac{695+15\sqrt{89}}{463}.
+\]
+In dimensions five and six a fixed partition already separates the unconstrained problem from the unit cube. We compute the supremum of the schedule linear programs for all gradient H\"older orders. In dimension six at $\beta=1$, a three-level certificate bounds the relaxation obtained by dropping the platform derivative inequality. Finally, a Taylor estimate limits isotropically normalized channels with uniformly descending floors under explicit transverse localization and leaf-cost hypotheses.
+\end{abstract}
+
+\section{The cost of a long leaf}
+Let a channel have duration $S$ and its terminal intervals have duration $H$. A future-stage hit in a node of duration $X$ can bypass order $X/H$ leaves; a connection hit following a child of duration $D$ can bypass only order $D/H$. These two counts enter the proof separately. Taking $H=S^h$ makes the probability budget less demanding even at the root. The price is that the argument can charge only order $S^{1-h}$ queries.
+
+The channel, its entrance law and the simulation of adaptive transcripts come from Zhou, Liu and Suzuki \cite{zls}, hereafter ZLS. Their Theorem~7 has exponent $\min\{(d-1)/3,1+1/\beta\}$ for $d\ge7$. We keep their analytic profile, change the scales and retain the separate probability of hitting a child exit before the center moves. The distinction between a known entrance and a fresh entrance is essential. The trapping algorithms of Zhou, Sugiyama and Suzuki \cite{zss} give complementary upper bounds, including value-only algorithms on the cube and on $\R^d$. We give the construction and the full lower-bound argument below.
+
+\subsection{Model and statements}
+Put $n=d-1\ge2$, $0<\beta\le1$, $\alpha=1+1/\beta$, $a=1-1/\alpha=1/(1+\beta)$ and $b=1-a$. All norms are Euclidean or induced operator norms. Write $[T]_\beta=\sup_{x\ne y}\norm{T(x)-T(y)}/\norm{x-y}^\beta$. Our class consists of bounded-below $C^1$ functions on $\R^d$ with $[\nabla f]_\beta\le1$ and $f(0)-\inf f\le1$. Write $\cC_{d,\beta}(\eps,1,1)$ for the least worst-case number of queries returning $(f,\nabla f)$ sufficient to output $\norm{\nabla f}<\eps$ with probability at least $1/2$ on every instance. The decision maps are measurable on all transcripts, including unreachable ones; the seed is independent of the instance. The output need not be queried.
+
+Fix a positive integer $K$. Write $h=x_K$ and $s_m=r_{m+1}$ for $m<K-1$, $s_{K-1}=p_{K-1}$. The schedule system is
+\begin{align}
+ &1=x_0>x_1>\cdots>x_K>0,\quad
+ a x_m<p_m<r_m<x_{m+1},\label{order}\\
+ &2a x_m<p_m+a x_{m+1},\qquad s_m\le p_m,\label{wall}\\
+ &x_m-h<n(r_m-p_m),\label{stage}\\
+ &x_{m+1}-h<n(s_m-a x_{m+1}),\label{pre}\\
+ &x_{m+1}-h<r_m+(n-1)s_m-na x_m.\label{conn}
+\end{align}
+Rows with index $m$ run from $0$ to $K-1$. Containment is weak. Denote by $\eta$ the minimum positive margin over the strict rows, including $h$.
+\begin{theorem}[Finite-depth lower bound]\label{th:finite}
+Each schedule gives
+$\cC_{d,\beta}(\eps,1,1)=\Omega_{d,\beta,K}(\eps^{-\alpha(1-h)})$.
+The threshold for $\eps$ may depend on the schedule.
+\end{theorem}
+
+\topic{Reading the exponents}
+We call a number a limiting lower exponent if every strictly smaller positive exponent gives an $\Omega$ bound. This convention does not imply a polylogarithmic loss at the endpoint. Theorem~\ref{th:limit} gives achievable exponents; Theorem~\ref{th:upper} proves optimality \emph{within} \eqref{order}--\eqref{conn}. Theorem~\ref{th:scaling} has separate hypotheses. Neither upper certificate bounds all possible oracle lower-bound arguments.
+
+For reference, the unconstrained upper exponent $\alpha$ follows by moving distance $\eps^{1/\beta}$ against the unit gradient while its norm is at least $\eps$. Integrating the H\"older bound gives decrease at least $\beta\eps^\alpha/(1+\beta)$. The initial gap pays for at most $(1+\beta)\eps^{-\alpha}/\beta$ such steps.
+
+\section{Construction at fixed depth}
+We use the numbering F1--F26 to identify the roles of the facts in Appendices B--D of \cite{zls}. The estimates below refer to our scales. In particular F2, F19 and F24--F25 have different quantitative statements. Write $\B_j$ for a closed Euclidean ball in $\R^j$ and $\lesssim$ for an inequality up to a constant depending only on the fixed dimension and smoothness order.
+
+\topic{Clocks and widths}
+Let $w(Y)=Y^a$. At internal depth $m$ abbreviate
+\[
+ X=S^{x_m},\quad D=S^{x_{m+1}},\quad R=S^{r_m},\quad
+ W=20S^{p_m},\quad \sigma=S^{s_m}.
+\]
+The child jump scale $R'$ equals $\sigma$ except at the last split, where $R'=\sigma/20$. Thus $R'\le W/20$ and $\sigma/20\le R'\le\sigma$. At a leaf take $X=H=S^h$, $R=R_K=S^{p_{K-1}}/20$. For the waiting time in its only gap we specify the auxiliary width $W_K=w(H)$; no child platform is built there. This convention completes the terminal parametrization.
+
+By \eqref{order}--\eqref{wall}, at every split,
+\[
+ D=o(X),\quad R=o(D),\quad W=o(R),\quad w(X)=o(W),
+ \qquad w(X)^2=o(Ww(D)).
+\]
+At a leaf $w(H)=o(R_K)$ and $R_K=o(H)$. All limits are uniform over levels since their number is fixed. Successive internal widths decrease: $W_{m+1}=o(R_{m+1})$ and $R_{m+1}\le W_m/20$.
+
+\fact{F1}{Partition}
+In a node $j$ starting at $a_j$ put $k=\lfloor X/(D+16R)\rfloor$ children of length $D$ between $k+1$ equal gaps of length $G=(X-kD)/(k+1)$. For large $S$, $k\ge1$ and
+\[
+ 8R\le16Rk/(k+1)\le G<16R+D/(k+1)<2D .
+\]
+At a leaf put $k=0$ and $G=H\ge8R_K$; its single gap ends at local time $H$. In local time set $\tau_i=iG+(i-1)D$ for $1\le i\le k+1$ at a split. Child $i$ starts at $\tau_i$; gap $i$ ends at $\tau_{i+1}$. Gap zero precedes all children. Write $I_j=[a_j,a_j+X]$.
+
+\fact{F2}{Leaf count}
+The fraction discarded at an internal level satisfies
+$0\le 1-kD/X\le16R/D+D/X=o(1)$ by the floor inequality. The sum over $K$ levels is $o(1)$. Multiplication of the retained fractions gives
+\[
+ N=\prod_{m<K} k_m=(1-o(1))S/H.
+\]
+Every node of length $X$ contains at most $X/H$ leaves, by disjoint interiors. This deterministic upper bound, including the parent immediately above a leaf, is the count used in the probability estimates.
+
+\subsection{Random positions and smooth motion}
+Let $s(u)=10u^3-15u^4+6u^5$ on $[0,1]$, continued by zero and one on the left and right. Define
+\[
+ p_Y(u)=u\,s(u/w(Y)),\qquad d_Y(z)=\sqrt{w(Y)^2+\norm z^2}.
+\]
+These $p_Y$ are functions, distinct from the schedule exponents $p_m$.
+The identity $s'=30u^2(1-u)^2$ gives $0\le s'\le15/8$ on the unit interval; $s',s''$ vanish at both ends. Hence $0\le u_+-p_Y(u)\le w(Y)$, $0\le p_Y'\le3$ and $|p_Y''|\lesssim 1/w(Y)$, by the product rule on the transition interval. Elsewhere $p_Y=u_+$.
+
+The root entrance is $U_{\rm root}=0$. Relative to the entrance $U_j$ of each node draw independent vectors $u_i$ with
+\[
+ (-1)^{k+1-i}u_i\sim {\rm Unif}\big([R,2R]\times\B_{n-1}(0,R)\big),
+ \qquad 1\le i\le k+1.
+\]
+The first $k$ give child entrances $U_j+u_i$ and the last gives the exit $U_j+u_{k+1}$, also when $k=0$. Draws at different nodes are independent. If $V_i$ is child $i$'s own exit draw, set $v_i=u_i+V_i$, $v_0=0$.
+
+\fact{F3}{Separation}
+We have $\norm{u_i}\le\sqrt5R<3R$, $\norm{V_i}<3R'$ and consecutive entrances (including the exit) differ by at least $2R$ axially. On gap $e=(j,i)$ put $y_e=u_{i+1}-v_i$, $L_e=|(y_e)_1|$. For $i>0$ the axial difference before subtracting $V_i$ has magnitude in $[2R,4R]$ and sign $(-1)^{k-i}$. Since $3R'=o(R)$, this sign persists, $R\le L_e\le5R$ and $\norm{y_e}\le7R$. For $i=0$ these estimates follow directly from the draw.
+
+\fact{F4--F6}{Parametrization}
+With absolute right endpoint $T_e$, on the gap set
+\[
+ q_e=p_X\big(L_e-p_X(T_e-t-2W)\big),\qquad
+ C(t)=U_j+v_i+(q_e/L_e)y_e .
+\]
+Since $w(X)<L_e$ and $L_e+2W<6R<G$, $q_e$ is zero near the left end and $L_e$ throughout the last $2W$; it increases weakly between them. Adjacent formulas therefore agree to order two. Continue $C$ constantly outside $[0,S]$. Differentiation gives $|q'_e|\le9$, $|q''_e|\lesssim1/w(X)$, hence $\norm{C'}\le63$, $\norm{C''}\lesssim1/w(X)$. On a gap both endpoints are within $3R+3R'<4R$ of $U_j$ (use $3R$ for a leaf). In a child use induction from the leaves: $3R+4R'<4R$. This proves the excursion bound on all of $I_j$.
+
+\subsection{Platforms and stopping depth}
+For a child $l$ of index $i$ put $a_l=a_j+\tau_i$, $b_l=a_l+D+G$, $P_l=X+2\tau_i-D$. Each height lies in $(0,3X]$. Define
+\[
+ \Pi_l=P_l s\!\left(\frac{b_l-t}{W}\right)
+ s\!\left(2-\frac{d_D(z-U_l)+p_D(a_l-t)}{W}\right),
+ \quad \Pi=\sum_{l\ne{\rm root}}\Pi_l .
+\]
+Here and below a platform uses its parent's scales. With $\Pc_j$ the nonroot nodes on the path through $j$, cancellation of adjacent target depths yields, for all $t$,
+\[
+ S+2t-\sum_{l\in\Pc_j}P_l=X+2(t-a_j).
+\]
+Set $A=S+2t+2p_S(-t)-2p_S(t-S)-\Pi$.
+
+\fact{F7}{Support}
+Nonzero $\Pi_l$ requires $a_l-2W<t<b_l$ and $\norm{z-U_l}<2W$ because $p_D(u)=u$ for $u\ge2W$ and $d_D\ge\norm{\cdot}$. This open interval lies inside the parent and misses all sibling intervals, including endpoints. Thus at $t\in I_j$ only the path and strict descendants can contribute: at a first divergence the sibling itself misses the selected interval and its descendants are interior to the sibling. For a strict descendant $r$ through child $l$, $a_r\in I_l$, so $\norm{U_r-U_l}\le4R'$. Let $W_r$ here denote the width parameter supplied by the parent of $r$, not the width used to build platforms for its children. Then $W_r\le W$ by decreasing internal widths, with equality for $r=l$. Nonzero $\Pi_r$ requires $\norm{z-U_r}<2W_r\le2W$. Hence
+\[
+ \norm{z-U_j}\le\norm{z-U_r}+\norm{U_r-U_l}+\norm{U_l-U_j}
+ <2W+4R'+3R<4R .
+\]
+
+\fact{F8}{One extra platform}
+If $t\in I_l$ but $d_D(z-U_l)>W$, no descendant of $l$ contributes, since F7 would imply $d_D(z-U_l)\le w(D)+4R'<W$. In a gap of $j$, even at an endpoint, no platform strictly below a child can contribute. Only the adjacent children are possible off the path, and their $2W$ balls are disjoint by $2R>4W$.
+
+\fact{F9}{Stopping rule}
+Descend from the root whenever $t\in I_l$ and $d_D(z-U_l)\le W$. Every selected platform is full since $G>W$. At the stopping node $j$ F8 leaves at most one extra child platform. With $\tau=t-a_j$, $A\le X+2\tau\le3X$ and, if the extra platform occurs,
+\[
+ A\ge X+2\tau-P_l=D+2(\tau-\tau_i)>D-4W\ge D/2.
+\]
+Without it $A=X+2\tau$, also at a leaf. Outside the tree $\Pi=0$; for $t<0$ one has $S-2w(S)\le A\le S$, and for $t>S$, $3S\le A\le3S+2w(S)$. In particular $H/2\le A\le4S$ globally for large $S$.
+
+\subsection{The well and its geometry}
+Use the following ZLS profile, with $B$ the public background:
+\begin{align*}
+ B&=t+2p_S(-t)+d_S(z)/512,\qquad Z=(1+\norm{z-C(t)}^2)^{1/(2a)},\\
+ g_S&=B-\Pi-(A-Z)_+^3/A^2 .
+\end{align*}
+Call $Z<A$ the well. Outside it the well term and its first two derivatives vanish, even at equality.
+
+\fact{F10}{Platform derivatives}
+Zero or full platforms are flat to second order by the endpoint derivatives of $s$. For the only possible remaining platform, either argument of $s$ has gradient $O(1/W)$ and Hessian $O(1/(Ww(D)))$ by the bounds on $p_D$ and
+$\nabla d_D=z/d_D$, $\nabla^2 d_D=I/d_D-zz^\top/d_D^3$.
+Products add $O(W^{-2})$ terms. Since $2b-1\le0$, F9 gives
+\[
+ \norm{\nabla^2\Pi}\lesssim\frac X{Ww(D)}
+ =\frac{w(X)^2}{Ww(D)}X^{2b-1}=o(A^{2b-1}).
+\]
+Multiplying the same majorant by $w(D)\le w(2A)$ gives $\norm{\nabla\Pi}\lesssim X/W=o(A^b)$. Outside $[0,S]$ there is no platform. Since $S^{-a}\lesssim A^{2b-1}$, globally $\norm{\nabla A}\lesssim A^b$, $\norm{\nabla^2 A}\lesssim A^{2b-1}$.
+
+\fact{F11}{Localization}
+Suppose $t\in I_j$ in the well. At the root $A\le3S$. Inductively if all platforms through $j$ are full, $A\le3X$, so $\norm{z-C(t)}<w(A)<4w(X)$. If also $t\in I_l$ for a child, then
+\[
+ d_D(z-U_l)\le w(D)+4w(X)+4R'<W .
+\]
+The child platform is full and induction continues. Thus every containing interval has this property. In particular a failed spatial test on a child interval rules out the well, the locality needed together with F8.
+
+\fact{F12}{Well derivatives}
+Put $\rho=d_1(z-C(t))=w(Z)$. Its gradient is bounded. Its Hessian is $O(1/\rho+\norm{C''})$ by the norm formula above and F6. On a containing gap $\rho<4w(X)$ by the preceding depth bound; off the tree $C''=0$. Hence $\norm{\nabla^2\rho}\lesssim1/\rho$ in the well. Differentiating $Z=\rho^{1/a}$ gives $\norm{\nabla Z}\lesssim Z^b$, $\norm{\nabla^2 Z}\lesssim Z^{2b-1}$. No bound on $Z$ is needed far from the channel.
+
+\subsection{Departure and regularity}
+\fact{F13}{Outgoing gap}
+Fix $i\ge1$ in a gap $e=(j,i)$ and assume $Z<A$. Write $L=L_e$, $q=q_e$, $P=p_X(T_e-t-2W)$. If $q=0$, then $T_e-t-2W\ge P\ge L$. The departing child's first cutoff is one and its second is one since
+$d_D(z-U_l)\le w(D)+4w(X)+3R'<W$.
+Thus $A\le D+2(t-a_l)\le3D+2G<7D$ by full heights along the path through $l$. If $q>0$, then $0\le L-q-P\le w(X)$. Substitution of the signed axial motion gives
+\begin{align}
+ q=0&\ \Longrightarrow\ \norm{z-U_j-v_i}<7w(D),\notag\\
+ q>0&\ \Longrightarrow\
+ |(u_{i+1})_1-(z-U_j)_1-(-1)^{k-i}P|\le5w(X).
+ \label{depart}
+\end{align}
+Extend the last root gap past $S$: there $P=0$, $q=L$, $\norm{z-C(S)}<w(4S)\le4w(S)$. The second conclusion persists.
+
+\fact{F14}{Cancellation near the floor}
+Let $U=A-(A-Z)_+^3/A^2$. Then
+\[
+ g_S=-S-t+2p_S(t-S)+U+d_S(z)/512 .
+\]
+Inside, $U=Z(3-3Z/A+(Z/A)^2)$ lies between $Z$ and $3Z$; outside $U=A$. In particular $1\le U\le\min(A,3Z)$. With $r=\min(Z/A,1)$, direct differentiation gives
+\[
+ u=U_A=r^2(3-2r),\quad v=U_Z=3(1-r)^2,\quad
+ \nabla^2_{A,Z}U=-6(1-r)(-r,1)^{\otimes2}/A .
+\]
+Inside, $rA^b\le Z^b$, $u\le3r^2$, $v\le3$. F10 and F12 give
+$\norm{\nabla U}\lesssim Z^b$ and
+\[
+ \norm{\nabla^2 U}\lesssim A^{2b-1}+Z^{2b-1}
+       +A^{-1}\norm{\nabla Z-r\nabla A}^2\lesssim Z^{2b-1}
+\]
+since $Z<A$ and $2b-1\le0$. Replace $Z$ by the comparable $U$ here. Outside use F10 with $U=A$. The remaining summands of $g_S$ have bounded first derivatives and second derivatives $O(S^{-a})$. Thus globally
+\begin{equation}\label{jets}
+ \norm{\nabla U}+\norm{\nabla g_S}\lesssim U^b,\qquad
+ \norm{\nabla^2 g_S}\lesssim U^{2b-1}.
+\end{equation}
+All compositions are $C^2$ since $A>0$ and the cubed positive part is $C^2$.
+
+\subsection{H\"older seminorm, gap and necessary gradient conditions}
+\topic{Global estimates (ZLS Lemma 5)}
+By \eqref{jets}, $w(U)$ is $L$-Lipschitz for a constant $L\ge1$ since $a-1=-b$. The gradient and Hessian bounds are respectively $O(w(U)^\beta)$ and $O(w(U)^{\beta-1})$. On a segment of length $\ell>0$ write $M=\max w(U)$. If $\ell\le M/(2L)$, the minimum is at least $M/2$, so gradient variation is at most $C\ell M^{\beta-1}\le C\ell^\beta$. Otherwise the sum of endpoint bounds is at most $CM^\beta\le C(2L\ell)^\beta$. This proves $[\nabla g_S]_\beta\le C_*$ uniformly. The constants after imposing the large-$S$ inequalities can be chosen independently of the exponent margins.
+
+At the origin $Z=1$, hence $g_S(0)\le-S+3+w(S)/512$. Using $p_S(u)\ge u_+-w(S)$ and $-t+2(t-S)_+=|t-S|-S$, one obtains $g_S(t,z)\ge -2S+|t-S|-2w(S)$. Thus $g_S(0)-\inf g_S\le3S$ for large $S$.
+
+\topic{A directional test}
+Write $F=g_S-d_S(z)/512$. For $0\le t\le S$, let $\D=\partial_t+C'(t)\cdot\nabla_z$, so $\D Z=0$ and $\D F=-1+u(2-\D\Pi)$. We next exclude $\norm{\nabla F}\le1/256$ on this entire interval, including times when the center is stationary.
+
+\fact{F15}{A small gradient forces a rising platform}
+If the indicated inequality holds, $\sqrt{1+63^2}<64$ implies
+\[
+ 3/4\le u(2-\D\Pi)\le5/4 .
+\]
+The lower bound and F10 give $3/4\lesssim Z^2 A^{b-2}$; thus $Z\gtrsim A^{1-b/2}\to\infty$ uniformly, by F9. Consequently
+\[
+ \norm{\nabla_z Z}=a^{-1}Z^b\sqrt{1-w(Z)^{-2}}\ge Z^b/2.
+\]
+Also $u\norm{\nabla_z\Pi}=o(Z^b)$ because $r^2 A^b\le Z^b$. Since $\nabla_z F=-u\nabla_z\Pi+v\nabla_z Z$, we obtain $v=o(1)$ and $1-u=(1-r)^2(1+2r)\le v$. In particular $u>3/4$ and $\D\Pi\ge2-5/(4u)>1/3$. F8--F10 now identify a unique nonflat platform, belonging to a child $l$ of the stopping node. Its time satisfies $a_l-2W<t<b_l$.
+
+\subsection{Excluding small gradients away from the exit}
+\fact{F16}{At or after the child start}
+Suppose $t\ge a_l$. Then $\partial_t\Pi\le0$ and $\nabla_z\Pi=-\mu h_z$ with $h_z=z-U_l$, $\mu\ge0$, and $\mu>0$ only if $d_D(h_z)>W$. Outside the well, $\partial_t F=1-\partial_t\Pi\ge1$. Inside it F11 excludes $t\in I_l$, since descent would have continued. Thus $t$ is in the outgoing gap. Write $\xi=q_e/L_e$. By F11 and F3,
+\[
+ \norm{h_z-\xi y_e}\le 3R'+4w(X)<W/2 .
+\]
+If $\mu>0$, $\norm{h_z}>\sqrt{W^2-w(D)^2}>W/2$, hence
+$\xi\langle h_z,y_e\rangle\ge\norm{h_z}(\norm{h_z}-\norm{h_z-\xi y_e})>0$.
+This also forces $\xi>0$. As $\xi'\ge0$, in both cases $\D\Pi=\partial_t\Pi-\mu\xi'\langle h_z,y_e\rangle\le0$, contradicting F15.
+
+\fact{F17}{Before the child start}
+If $t<a_l$, F4 gives $C=U_l$, $C'=0$. Since $u>3/4$ entails $r>1/2$, F9 gives $Z>D/4$, $w(Z)\ge w(D)/4$, and $\norm{h_z}\ge w(D)/8$ for large $S$. The first cutoff is one. Differentiating the second gives
+\[
+ \D\Pi=p_D'(a_l-t)\frac{d_D(h_z)}{\norm{h_z}}\norm{\nabla_z\Pi}
+ \le3\sqrt{65}\norm{\nabla_z\Pi}\le27\norm{\nabla_z\Pi}.
+\]
+Both $-\nabla_z\Pi$ and $\nabla_z Z$ point along $h_z$ or vanish. Thus $\D\Pi\le36\norm{\nabla_z F}\le36/256<1/3$. This completes the contradiction. Restoring $d_S/512$ leaves gradient norm greater than $1/512$ on $[0,S]$.
+
+\topic{Exterior times (ZLS Lemma 6)}
+For $t<0$ and $\norm z\le w(S)/4$, $A\ge S-2w(S)$ gives $r\le(1/4+1/w(S))^{1/a}S/(S-2w(S))\le1/4+o(1)$. Hence $\partial_t g_S=-1+2u(1-p'_S(-t))\le-1+6r^2\le-1/2$. For larger $\norm z$ the radial terms add and $\norm{\nabla_z g_S}\ge1/(512\sqrt{17})$. For $t>S$,
+$\partial_t g_S=1-2(1-u)(1-p'_S(t-S))$, equal to one if $Z\ge A$ or $t\ge S+w(S)$. We have proved, with $\delta_0=1/4096$,
+\begin{equation}\label{exit}
+ \norm{\nabla g_S}\le\delta_0\ \Longrightarrow\
+ S<t<S+w(S),\quad Z<A,\quad \norm{z-C(S)}<4w(S).
+\end{equation}
+
+\section{What an adaptive query can bypass}
+For counting use left-closed, right-open intervals, with the last root gap extended to infinity. A stage consists of child $i$ and its outgoing gap. Define $E_i^c$ by membership in that gap and either $Z<A$ or $\norm{z-U_j-u_{i+1}}\le2W$. Define $E_i^f$ as the union of $E_i^c$ and the event that the query is in stage $i$ within $2W$ of $U_j+u_i$. On a gap miss, only the background, the path through $j$ and the departing platform can affect the oracle. On a stage miss even the latter is absent. Indeed F8 and F11 exclude hidden descendants and the well during the child interval. In the gap the events test the well and the only possible further entrance. For $t>S$ all platforms vanish. Vanishing terms have zero gradient.
+
+\subsection{Two conditional estimates (ZLS Lemma 9)}
+Let $\mathcal H$ make $U_j$ and the point $(t,z)$ measurable. For a connection, assume $u_i$ known and $(V_i,u_{i+1})$ independent of $\mathcal H$; set $\sigma_*=\sigma$. For a future stage assume the triple $(u_i,V_i,u_{i+1})$ independent of $\mathcal H$; set $\sigma_*=R$.
+
+\fact{F18}{Small balls}
+Conditionally on $\mathcal H$, $v_i$ and $u_{i+1}$ are independent. In the first case $v_i$ has a translated product law at radius $R'\ge\sigma/20$. In the second one may condition further on $V_i$ and use the fresh $u_i$ at radius $R$. For either vector at its respective scale $L$ ($\sigma_*$ or $R$), a ball of radius $r_0$ has probability at most $C_n(r_0/L)^n$ by the ratio of volumes. Given both first coordinates the same reasoning gives $C_n(r_0/L)^{n-1}$ transversely: shifts can be fixed first in the second case, and the bound is uniform in the shift. Each tested fresh entrance costs $O((W/R)^n)$.
+
+\fact{F19}{Before departure}
+F13 places $v_i$ in a fixed ball of radius $7w(D)$, without conditioning on departure. Its cost is at most $C_n(w(D)/\sigma_*)^n$. In the fresh-stage case this is $O((W/R)^n)$. In the known-entrance case we retain this term separately: $W$ need not be comparable to the child jump.
+
+\fact{F20}{After departure}
+By \eqref{depart} the fresh endpoint's first coordinate must belong to a fixed interval of length $10w(X)$. Conditional on both axial coordinates, $\xi=q_e/L_e$ is fixed. At least one of $\xi,1-\xi$ is at least $1/2$. Fix the other vector's transverse part. The remaining transverse vector must lie in a ball of radius $8w(X)$ by F11 or the root extension. The cost is at most $C_n(w(X)/\sigma_*)^{n-1}$ since $\sigma_*\le R$. Integrating over the axial coordinates multiplies this bound by at most $10w(X)/R$.
+
+\subsection{Charging progress without conditioning on the transcript}
+Combining the three estimates gives, under the respective hypotheses,
+\begin{align}
+ \PP(E_i^c\mid\mathcal H)&\lesssim (W/R)^n+
+ (w(D)/\sigma)^n+\frac{w(X)}R\left(\frac{w(X)}\sigma\right)^{n-1},\label{hitc}\\
+ \PP(E_i^f\mid\mathcal H)&\lesssim (W/R)^n .\label{hitf}
+\end{align}
+For the latter bound F20 costs $O((w(X)/R)^n)$, absorbed since $w(X)=o(W)$. The time indicator of the relevant stage can be retained in both bounds. No conditional independence of the platform field or of the event $Z<A$ was used.
+
+\topic{Pointer rule}
+Order leaves by start time. Let $M_r$ be the cumulative number counted after scan $r$, with $M_0=0$. Scan each query, then the output, unless all $N$ leaves have been counted. For scan $r$ the first uncounted leaf is $m=M_{r-1}+1$. At the root and recursively at each visited internal node $j$, let $i$ be the child containing $m$.
+\begin{enumerate}
+\item If $E_k^f$ occurs for a stage $k>i$, count from $m$ through the last leaf of $j$.
+\item Otherwise, if $E_i^c$ occurs, count through the last leaf of child $i$.
+\item Otherwise descend into child $i$ if the query time belongs to that child interval. If it does not, or on reaching a leaf, count just $m$.
+\end{enumerate}
+Call all leaves counted by the first two rules skipped, including $m$. Time $t<0$ always counts just $m$. Each scan counts a positive number. By \eqref{exit}, a successful output in the extended last root gap necessarily triggers rule 1 or, if $i$ is last, rule 2. Thus on success all leaves have been counted and at least $N-q-1$ skipped for a budget $q$.
+
+\topic{Dated draws}
+Assign the start time to each nonroot entrance draw and the node end time to each exit draw. These dates are deterministic; a child's exit relative to its entrance is a single draw. Let $\F_\ell$ contain precisely the seed and draws dated at or before leaf $\ell$ starts, in the sense of the generated sigma-field.
+
+\fact{F21}{Information available at a stage end}
+During a child, all needed draws are on the path or in the child subtree by F7 and the local formula for $C$. On its outgoing gap use $v_i,u_{i+1}$ and the adjacent platforms by F8. These also determine the hit tests. Thus all replies and tests in stage $i$ are determined by draws through its finite end, even for the extended root stage. Gap zero needs only the path and the first child entrance, or the leaf exit on a leaf. Endpoint derivatives agree by F4--F6. Times before zero need no draws.
+
+\subsection{Simulation and the fixed-leaf estimate}
+\fact{F22}{One simulated scan}
+Fix a target $\ell$, a starting leaf $m<\ell$ and an $\F_\ell$-measurable point. We simulate the new count and answer correctly whenever the actual new count $M_r$ is below $\ell$, including $M_r=\ell-1$. Negative time is public. At a visited node the path and entrance of child $i$ containing $m$ are known. At leaf $m$ the exit is known since its end precedes or equals $a_\ell$. In an initial gap or earlier stage use F21 through the start of child $i$ and count $m$. Inside child $i$ recurse.
+
+There remain a later stage $k>i$, or gap $i$ with $k=i$. If the finite end of stage $k$ is at most $a_\ell$, F21 gives the test and reply. Otherwise $\ell$ lies within children $i,\ldots,k$: their combined time range starts by $a_m$ and the stage end exceeds $a_\ell$. A hit counts through $\ell$. Simulate a miss, counting only $m$ and returning the oracle of $B$ minus the path platforms and, only for $k=i$, the platform of child $i$. This is measurable and exact on a miss by locality. It can disagree only if the real count reaches or passes $\ell$.
+
+\fact{F23}{Candidate point (ZLS Lemma 12)}
+Recall that scan $r$ starts at $\ell=M_{r-1}+1$; it need not end with count $\ell$. Run the algorithm with the same seed using F22 while the simulated count is less than $\ell-1$. If it is exactly $\ell-1$ and another point is available, take that query or output \emph{before} scanning it. On overshoot or exhaustion take $(-1,0)$. This candidate $Q_\ell$ is $\F_\ell$-measurable by finite recursion. If a real scan starts at $\ell$, every earlier scan ended with count at most $\ell-1$. Induction by F22 therefore identifies its actual point with $Q_\ell$. For $\ell=1$ the initial count already suffices. We never condition on a scan starting at $\ell$.
+
+For each ancestor $j$, with child $i$ containing $\ell$, $u_i$ is known while $V_i,u_{i+1}$ are fresh. Every later stage has a fresh triple. Apply \eqref{hitc}--\eqref{hitf} at $Q_\ell$: the event of starting there and using rule 1 at $j$ is contained in the union of future hits, and rule 2 in the connection hit. Since the candidate time is fixed given $\F_\ell$, only one future stage is possible. Thus no factor counting stages is needed.
+
+\fact{F24}{Skipping a fixed target}
+For a target leaf and its ancestor of length $X$, rule 1 has at most $X/H$ possible starting leaves, rule 2 at most $D/H$ in its own child. Taking expectations of the preceding conditional bounds and a union bound gives
+\[
+ C_n\left[\frac{X+D}H(W/R)^n+
+ \frac DH\left\{(w(D)/\sigma)^n+
+ \frac{w(X)}R(w(X)/\sigma)^{n-1}\right\}\right]\le C S^{-\eta}
+\]
+by the stage, pre-departure and connection rows \eqref{stage}, \eqref{pre} and \eqref{conn}, respectively. The target has exactly $K$ internal ancestors. Choose $S_0$ once, large enough for all previous comparisons and $KC S_0^{-\eta}\le1/4$. For every $S\ge S_0$ the skip probability is then at most $1/4$.
+
+\subsection{Success, rescaling and the competing cube bound}
+\fact{F25}{Counting}
+The number counted is at most $q+1$ plus the number skipped. On success it equals $N$. Taking expectations under independent instance and seed gives success probability at most $(q+1)/N+1/4$. For $N\ge16$ and $q\le N/16$ this is at most $3/8$. F2 ensures $N\ge16$ after increasing $S_0$ once. A guarantee of $1/2$ on every instance would contradict this average.
+
+\fact{F26}{Normalization}
+Fix $0<c_0\le\min(1/3,1/C_*)$, take $S=(c_0\delta_0/\eps)^\alpha$ and $f(x)=c_0g_S(w(S)x)/S$. The initial gap is at most $3c_0$; the gradient seminorm is at most $c_0C_* w(S)^{1+\beta}/S=c_0C_*$. Each query costs one original query, and $\nabla f(x)=(\eps/\delta_0)\nabla g_S(w(S)x)$. Thus a successful algorithm transfers to F25. Since $N\ge S^{1-h}/2$ for large $S$, the constant in the query bound can use $(c_0\delta_0)^\alpha/32$ uniformly. This proves Theorem~\ref{th:finite}.\hfill$\square$
+
+\topic{Comparison on the unit cube}
+Let $Q=[0,1]^d$. Consider $f\in C^1(Q)$ with gradient continuous up to the boundary, $[\nabla f]_{\beta,Q}\le1$ (the seminorm restricted to $Q$), and no initial gap bound. Define $\cC^Q_{d,\beta}(\eps)$ as the least worst-case number of value-and-gradient queries sufficient for a randomized algorithm to return, on every such $f$, a point $x$ with KKT residual
+\[
+ R_Q(x)=\operatorname{dist}(-\nabla f(x),N_Q(x))<\eps,\qquad
+ N_Q(x)=\{v:\langle v,y-x\rangle\le0\ \text{for all }y\in Q\}
+\]
+with probability at least $1/2$. Both queries and output lie in $Q$; the other oracle conventions are unchanged. We prove deterministically that for $0<\eps\le1$,
+\[
+ \cC^Q_{d,\beta}(\eps)=O_{d,\beta}\bigl(\eps^{-B_{\mathrm{cube}}(\beta)}
+ \log(2/\eps)\bigr),\qquad B_{\mathrm{cube}}(\beta)=\frac{\alpha n}{n+1+\beta}.
+\]
+At $\beta=1$ this recovers the cut-and-flow exponent of Bubeck and Mikulincer \cite{bm}; see also their earlier conference paper \cite{bmcolt}.
+
+Initialize the box to $Q$ and query the origin as the current point. For $\eps\ge2d^{\beta/2}$, return a minimizer $y$ of $\langle\nabla f(0),y\rangle$ on $Q$: $-\nabla f(0)\in N_Q(y)$ gives $R_Q(y)\le d^{\beta/2}<\eps$. For other $\eps>1$ one may run the algorithm at accuracy one. Henceforth $0<\eps\le1$.
+
+Maintain a closed box containing the current point, whose value is strictly below the minimum on every artificial face (one created by a cut). Initially there are none. Unless the diameter test below applies, bisect a longest side. On the section use a product grid, dividing each side of length $w$ into $\lceil w/l\rceil$ equal parts, including both endpoints. At a section minimizer the derivatives along the free coordinates of its smallest face vanish. A sample on that face is within $\sqrt n l$, so integration gives
+\[
+ f(x_{\rm best})-\min_{\rm section} f\le E=(\sqrt n l)^{1+\beta}/(1+\beta)
+\]
+for the best sample. Start descent at the better of this sample and the current point.
+
+At $x$, minimize $\langle\nabla f(x),v\rangle+\norm v^{1+\beta}/(1+\beta)$ over $x+v\in Q$. The first-order condition gives
+$-\nabla f(x)-\norm v^{\beta-1}v\in N_Q(x+v)$, with the power vector zero at zero. Thus $R_Q(x+v)\le2\norm v^\beta$; testing the normal against $x$ gives $\langle\nabla f(x),v\rangle\le-\norm v^{1+\beta}$. At fraction $\tau\in[0,1]$ of the step, the function change is at most
+$(-\tau+\tau^{1+\beta}/(1+\beta))\norm v^{1+\beta}$. The segment cannot cross an old artificial face.
+
+Return $x+v$ if $\norm v<(\eps/2)^{1/\beta}$. Otherwise the full decrease is at least $\delta=\beta(\eps/2)^\alpha/(1+\beta)$. Unless the algorithm returns earlier, take exactly $\lfloor E/\delta\rfloor+1$ steps. The new value is then strictly below $f(x_{\rm best})-E$, hence below the section minimum, which the algorithm never needs to know. Keep the half containing the new point. This restores the invariant on the new and inherited faces.
+
+When the box diameter is below $(\eps/2)^{1/\beta}$, take one step from the current point without cutting. It must terminate since the segment stays in the box. After $d$ longest-side cuts the maximum side length is at most half its former value, so there are $O_{d,\beta}(\log(2/\eps))$ cuts. Set $l=\eps^{\alpha/(n+1+\beta)}\le1$. Each cut uses $O_d(l^{-n})$ samples and $O_\beta(1+E\eps^{-\alpha})$ descent queries. Balancing these costs gives the asserted bound.
+
+\section{Solving the scale problem}
+The leaf exponent is an inconvenient objective because it occurs in every hit row. Divide the excess durations by the available leaf slack $bh$:
+\[
+ t_m=\frac{x_m-h}{bh},\qquad u_m=\frac{r_m-ah}{bh},\qquad
+ v_m=\frac{p_m-ah}{bh}.
+\]
+These are scalar LP variables, unrelated to the earlier random vectors. Then $t_K=0$, $h=1/(1+bt_0)$ and
+\begin{equation}\label{objective}
+ \alpha(1-h)=P(t_0),\qquad P(T)=\frac{T}{1+bT}.
+\end{equation}
+In a row write $t=t_m$, $y=t_{m+1}$, $u=u_m$, $v=v_m$, $s=u_{m+1}$ except $s=v$ in the last row. Passing provisionally to weak inequalities gives
+\begin{align}
+ &0\le y\le t,\qquad at\le v\le u\le1+y,\qquad s\le v,\notag\\
+ &v\ge a(2t-y),\qquad u\ge v+t/n,\label{reduced}\\
+ &s\ge(a+1/n)y,\qquad u+(n-1)s\ge na t+y.\notag
+\end{align}
+In particular the duration row has an additive one; the connection row has none. Inverting the substitution recovers all original rows, with $h>0$ for every finite $t_0$.
+
+\topic{Strictification}
+For any $K$ take $t_m=4^{-m}/(100n)$ for $m<K$, $t_K=0$, $u_m=4t_m$, $v_m=3t_m$. Then $u<1$, $v>2at$, $u-v=t>t/n$. Before the last level $s=t$, so $s>(a+1/n)y$ and $u+(n-1)s=(n+3)t>nat+y$. At the last $s=3t$ suffices as well. Mixing in any positive fraction of this point makes every required row strict, with arbitrarily small objective loss.
+
+\subsection{The geometric tail and the optimal prefix}
+Put $A_0=na$ and define
+\begin{align}
+ \lambda&=\frac{3A_0+1-\sqrt{A_0^2+6A_0+1}}{2A_0},&
+ c&=a(2-\lambda)+1/n,& g&=c-\lambda .\label{params}
+\end{align}
+The equation $na(2-\lambda)(1-\lambda)=\lambda$ has exactly one solution in $(0,1)$ by strict monotonicity of the difference and opposite endpoint signs. The smaller quadratic root is \eqref{params}. It gives
+\begin{equation}\label{tailids}
+ c\lambda=a(2-\lambda),\qquad c(1-\lambda)=1/n,\qquad
+ b+g=1/n+(1+a)(1-\lambda).
+\end{equation}
+
+\begin{theorem}[Achievable exponents]\label{th:limit}
+If $g>0$, a geometric limiting lower exponent is
+\[
+ \Phi=\frac1{b+g}=\frac{n}{1+n(1+a)(1-\lambda)}.
+\]
+For $g>0$ define $B_0=c$, $B_{i+1}=1/[n(1-B_i)]$ while $B_i<1$, and $J=\min\{i:B_i\ge1\}$. An achievable limiting lower exponent allowing an initial nongeometric segment is
+\[
+ \Phi_+=
+ \begin{cases}
+ (b+g\prod_{i=0}^{J-1}B_i)^{-1},&g>0,\\
+ 1/b,&g\le0 .
+ \end{cases}
+\]
+Thus for each fixed $\delta>0$ one has
+$\cC_{d,\beta}(\eps,1,1)=\Omega_{d,\beta,\delta}(\eps^{-(\Phi_+-\delta)})$.
+\end{theorem}
+
+\topic{Exact threshold}
+Let $L=(\sqrt{a^2+8a}-a)/2$. Since $c=a(2-\lambda)/\lambda$, $g>0$ is equivalent to $\lambda<L$. The defining equation makes $\lambda$ strictly increasing in $n$. Substituting $a=L^2/(2-L)$ at equality gives the exact test
+\begin{equation}\label{threshold}
+ g>0\quad\Longleftrightarrow\quad d-1<n_*(a):=\frac1{L(1-L)} .
+\end{equation}
+By \eqref{threshold} the largest subcritical integer dimension is $\lceil n_*(a)\rceil$. For $\beta=1,1/2,1/3$ it is respectively $6,9,12$ (substitute the adjacent integers into \eqref{params}). The switch $c\ge1$ is equivalent to $n\le (1+a)/(1-a)$: equality has $\lambda=2a/(1+a)$, and $c$ decreases with $\lambda$.
+
+\subsection{Proof of Theorem \ref{th:limit}: infinite templates}
+We first construct infinite sequences satisfying the weak interior rows of \eqref{reduced} with $s=u_{m+1}$. These are algebraic templates only. A truncation argument will give actual finite schedules.
+
+\topic{Geometric regime}
+For $g>0$ start with $T_0=1/g$, $U_0=cT_0$. Use $t_m=T_0\lambda^m$, $u_m=ct_m$, $v_m=c\lambda t_m=u_{m+1}$. Stage and wall are equalities by \eqref{tailids}. Duration slack is $1-gt_m=1-\lambda^m$; thus in particular $r_1<x_2$, before adding any prefix. The pre-departure slack $s-(a+1/n)y$ equals $a(1-\lambda)y>0$. The connection slack divided by $t_m$ equals
+\begin{equation}\label{connid}
+ c+(n-1)c\lambda-na-\lambda
+ =1/n+na(1-\lambda)-\lambda
+ =(1-\lambda)\left(c-\frac{\lambda}{2-\lambda}\right)>0,
+\end{equation}
+since $c>\lambda$. This checks the two hit requirements independently of the stage equality. Formula \eqref{objective} gives $\Phi$.
+
+\topic{Adding a prefix}
+If $c<1$, then $c>a\ge1/2$ and $c(1-c)<c(1-\lambda)=1/n$. Consequently $B_{i+1}>B_i$ while $B_i<1$, since $z(1-z)$ decreases for $z>1/2$. This process terminates: a bounded increasing sequence staying below one would have limit at most one; a limit below one would solve $z(1-z)=1/n$, and a limit of one would force the next terms to diverge.
+
+Prepend $J$ rows, in reverse chronological order of construction. If $(T_i,U_i)$ is the current first pair, make the new first pair and platform
+\begin{equation}\label{prefix}
+ T_{i+1}=n(1+T_i-U_i),\quad U_{i+1}=1+T_i,\quad v_{\rm new}=U_i .
+\end{equation}
+Then $T_0/T_1=c$ by \eqref{tailids}, and for $i\ge1$,
+$T_{i+1}=n(T_i-T_{i-1})$. Dividing this recurrence by $T_i$ proves inductively $T_i/T_{i+1}=B_i<1$ for every addition. Duration, stage and containment bind. For the new row $y/t=B_i\ge c>\lambda$ and $s=U_i\ge cy$ by induction. Hence $v=s\ge c\lambda t=a(2-\lambda)t\ge a(2t-y)$, and $u=t/n+v\ge ct$. Pre-departure is strict. The connection slack divided by $t$ is at least $1/n+(nc-1)B_i-na$, no smaller than \eqref{connid} since $nc>1$. The root is now $T_J=T_0/\prod_{i<J}B_i$. Multiple duration equalities, including at the second row, are removed below.
+
+\subsection{Termination, explicit formula and comparison}
+\topic{Saturated regime}
+When $g\le0$, choose any finite $T>0$. Use $t_m=T\lambda^m$, $u_m=\lambda t_m$, $v_m=\lambda^2t_m$. Since $\lambda\ge c$, both the wall and stage inequalities follow from \eqref{tailids}. Duration slack is one, and $s=\lambda y\ge cy>(a+1/n)y$. Connection requires $(n-1)\lambda^2>na$. Indeed $a=c\lambda/(2-\lambda)\le\lambda^2/(2-\lambda)$ and $n(1-\lambda)=1/c\ge1/\lambda>2-\lambda$. Letting $T$ grow makes $P(T)$ approach $1/b$.
+
+\topic{An actual last row}
+For any of these templates multiply every entry by $1-\gamma$, $0<\gamma<1$. This preserves the homogeneous inequalities and gives duration slack at least $\gamma$ everywhere. Far enough down the geometric part, truncate at index $K$, writing $z=t_K$ for the scaled value. Subtract $z$ from all retained times, including $t_K$, and $az$ from each retained $u,v$. For the final split the old $v_{K-1}=u_K$, so the new terminal convention subtracts exactly $az$ from the old $s$, just as at every other row. Wall and containment slacks are unchanged; stage and pre-departure slacks in \eqref{reduced} increase by $z/n$, and connection slack increases by $z$. Duration slack decreases by $bz$, which is less than $\gamma$ for large $K$. Width follows from the wall. The new terminal time is zero. Apply strictification, then \eqref{objective}. First choose the target $T$ if needed, then $\gamma$, then a finite $K$, then the mixing weight. Continuity and Theorem~\ref{th:finite} give the asserted bound.\hfill$\square$
+
+\topic{Closed form of the prefix}
+For $J>0$ we have $n\ge4$. Set $F_0=1$, $F_1=1-c$, $F_{k+2}=F_{k+1}-F_k/n$. Then $B_k=1-F_{k+1}/F_k$ through the stopping index. Hence $J+1$ is the first nonpositive index of $F$, and $\prod_{i<J}B_i=c/(n^{J-1}F_{J-1})$ by telescoping. For $n=4$, $F_k=2^{-k}(1+(1-2c)k)$, so $J+1=\lceil1/(2c-1)\rceil$. Otherwise put $q_\pm=(1\pm\sqrt{1-4/n})/2$. With $e=1-c<q_-$, one has
+\[
+ F_k=\frac{(q_+-e)q_-^k-(q_--e)q_+^k}{q_+-q_-},\qquad
+ J+1=\left\lceil\frac{\log((q_+-e)/(q_--e))}{\log(q_+/q_-)}\right\rceil .
+\]
+Indeed $e<1/2$ and $e(1-e)<1/n$ give $e<q_-$. Both formulas satisfy the recurrence and initial values, proving the claimed ceiling rule including equality.
+
+\section{Upper certificates for the schedule class}
+\begin{theorem}[Uniform schedule bound]\label{th:upper}
+The supremum of $\alpha(1-x_K)$ over all finite depths and schedules \eqref{order}--\eqref{conn} equals $\Phi_+$. At $\beta=1$ the suprema for $d=4,5,6$ are $6/5$, $(25+\sqrt{17})/19$ and $(695+15\sqrt{89})/463$. Still at $\beta=1$, in dimension six, even deleting only the wall inequality ($2ax_m<p_m+ax_{m+1}$) leaves an upper bound $2000/1089<2$.
+\end{theorem}
+
+\begin{proof}
+For $g\le0$ the first upper bound follows from $h>0$. Let $g>0$. We exhibit nonnegative combinations of weak rows, valid for every depth. First, at every position
+\begin{equation}\label{envelope}
+ u\ge t/n+\max\{a(2t-y),cy\}\ge ct .
+\end{equation}
+For $y=0$ at the terminal split this follows from the wall. Induct backwards using containment and stage. The last inequality follows by taking weights $c/(a+c)$ and $a/(a+c)$ on the two arguments, which agree at $y=\lambda t$. If $c\ge1$, subtract $y$ and use $u-y\le1$. The two affine functions now have slopes $-a-1$ and $c-1$; weights $(c-1)/(a+c)$ and $(1+a)/(a+c)$ eliminate $y$. This gives $1\ge gt$.
+
+Suppose $c<1$. Starting from \eqref{envelope}, define affine functions $L_i(t)=B_i t-H_i$ starting at $H_0=0$ and let $H_{i+1}=(B_i+H_i)/(1-B_i)$ for $i<J$. We claim $u\ge L_i(t)$ simultaneously at all positions through $i=J$. Indeed, if the bound holds for $i$, stage and nesting give
+\[
+ u\ge t/n+B_i y-H_i\ge t/n+B_i(u-1)-H_i
+\]
+using duration. At the final row $v\ge0\ge L_i(0)$ suffices. Dividing by $1-B_i>0$ proves the next line. These steps use only nonnegative row multipliers.
+
+The consecutive supports $L_i,L_{i+1}$ meet at $(T_i,U_i)$. For $i=0$, $U_0=cT_0$ and $U_0-1=\lambda T_0$, so $U_0=T_0/n+L_0(U_0-1)$. This is precisely $L_1(T_0)=U_0$. For $i\ge1$, substitute \eqref{prefix}: if both previous lines agree at $(T_{i-1},U_{i-1})$, then $U_i=T_i/n+L_j(U_i-1)$ for $j=i-1,i$. This yields both required equalities.
+
+\topic{Elimination of the last free coordinate}
+Since $B_{J-1}<1\le B_J$, a convex combination of these last two lines has slope one. Specifically take weight $(B_J-1)/(B_J-B_{J-1})$ on the first. Their common point gives
+\[
+ v\ge y+U_{J-1}-T_{J-1},\qquad
+ t/n\le1+y-v\le1+T_{J-1}-U_{J-1}=T_J/n.
+\]
+This holds also at the final split by the nonpositive intercepts. Applying $P$ proves the upper bound. The templates approach it. For $a=1/2$, direct substitution gives $c=1$ at $n=3$; at $n=4,5$ one has $1-1/n<c<1$ and $g>0$, so $J=1$. Rationalizing gives the displayed values.
+
+\topic{Removing the wall}
+For $n=5$, $a=1/2$, use $u_K=v_{K-1}$, followed if needed by dummy rows with $t=y=0$ and subsequent $u$ zero. This extension is valid because $0\le u_K\le u_{K-1}\le1$. The first three rows therefore always have the nonnegative slacks
+\[
+ D_i=1+t_{i+1}-u_i,\quad N_i=u_i-u_{i+1}-t_i/5,\quad
+ C_i=u_i+4u_{i+1}-5t_i/2-t_{i+1}.
+\]
+Collect coefficients in the following identity:
+\begin{align*}
+ 2000-89t_0={}&445D_0+1205D_1+350D_2\\
+              &+445N_0+1600N_1+1400N_2+50C_1+350C_2.
+\end{align*}
+Thus $t_0\le2000/89$ and $P(t_0)\le2000/1089$. No assumption about a realizable replacement profile enters this relaxation.
+\end{proof}
+
+\topic{What volume accounts for}
+Let $\omega_j$ denote unit $j$-ball volume. The entrance cylinder has volume $\omega_{n-1}R^n$. A contained radius-$r$ ball occupies exactly $\omega_n r^n/(\omega_{n-1}R^n)$ of it; clipping only decreases this. For a known entrance the pre-departure ratio replaces $R$ by $R'$. For motion, an axial window of length $l$ and a transverse ball of radius $r$ in a product cylinder of axial length $R$ and transverse radius $R'$ have ratio $(l/R)(r/R')^{n-1}$ when contained. F20 uses this product \emph{bound} after conditioning, not a uniform law for the moving center. In spacetime the corresponding time capacities are exactly $X/H$ and $D/H$ before integer rounding: each disjoint leaf consumes $H$. Multiplying these capacities by the volume bounds yields the powers in F24. The dual limits this charging argument; these ratios are not converse hit probabilities for arbitrary channels.
+
+\section{Consequences and finite certificates}
+For $\beta=1$ the two attainable limiting exponents and the cube upper exponent are as follows. The second column uses only a geometric tail; the next allows the initial duration constraint to bind on more than one row.
+\begin{center}
+\begin{tabular}{cccc}
+\toprule
+$d$ & $\Phi$ & $\Phi_+$ & $B_{\mathrm{cube}}(1)$\\
+\midrule
+$4$ & $6/5$ & $6/5$ & $6/5$\\[2pt]
+$5$ & $(7+3\sqrt{17})/13$ & $(25+\sqrt{17})/19$ & $4/3$\\[2pt]
+$6$ & $(85+15\sqrt{89})/128$ & $(695+15\sqrt{89})/463$ & $10/7$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{corollary}[Separation]\label{cor:sep}
+For randomized value-and-gradient queries with Lipschitz gradients, $\cC_{d,1}(\eps,1,1)$ exceeds $\cC^Q_{d,1}(\eps)$ by a polynomial factor in dimensions five and six.
+\end{corollary}
+\begin{proof}
+The radicals in the third column exceed $1.531$ and $1.804$ respectively (square the positive residuals). Each strictly exceeds the cube exponent. Choose the loss in Theorem~\ref{th:limit} smaller than half the difference. The remaining positive power dominates the logarithm in the cube bound. The depth-25 witnesses below also suffice directly.
+\end{proof}
+
+Corollary~\ref{cor:sep} answers the second question in the conclusion of ZLS for these two dimensions. In dimension four our unconstrained lower exponent improves on the planar exponent one of Hollender and Zampetakis (2025), whose randomized lower bound incurs a polylogarithmic loss \cite[Theorem~3.2 and Remark~1]{hz}. Equality of the two displayed \emph{exponents} neither proves an endpoint $\Omega(\eps^{-6/5})$ nor compares two bounds in the same model. Strict separation in dimensions three and four is not settled here. In dimension three the schedule exponent is even below the planar benchmark.
+
+Figure~\ref{fig:rates} compares the finite witnesses with both benchmarks.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig1_exponents.pdf}
+\caption{Powers of $1/\eps$ at integer dimensions. Squares use strict rational witnesses; open diamonds show cube upper powers up to logarithms (our H\"older extension in panel B). Open circles start at the dimension required by ZLS Theorem~7. In panel A the references nearly coincide with the squares at $d=4$ and $d=7$--$10$. No point has been displaced.}
+\label{fig:rates}
+\end{figure}
+
+\subsection{Exact finite arithmetic}
+\begin{table}[htbp]
+\centering
+\begin{tabular}{r rrr rrr}
+\toprule
+&\multicolumn{3}{c}{Strict witness, $K=25$}&\multicolumn{3}{c}{Closed optimum, $K=25$}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+$d$ & $1$ & $1/2$ & $1/3$ & $1$ & $1/2$ & $1/3$\\
+\midrule
+3 & 0.891805 & 0.914484 & 0.923076 & 0.891805 & 0.914484 & 0.923076\\
+4 & 1.199999 & 1.247981 & 1.266654 & 1.199999 & 1.247981 & 1.266654\\
+5 & 1.532795 & 1.565833 & 1.595689 & 1.532795 & 1.565833 & 1.595689\\
+6 & 1.806716 & 1.874999 & 1.916715 & 1.806716 & 1.874999 & 1.916715\\
+7 & 1.997507 & 2.208800 & 2.232758 & 1.997507 & 2.208800 & 2.232758\\
+8 & 1.998309 & 2.516478 & 2.545454 & 1.998309 & 2.516478 & 2.545454\\
+9 & 1.998636 & 2.800056 & 2.879251 & 1.998636 & 2.800056 & 2.879251\\
+10 & 1.998843 & 2.943584 & 3.198478 & 1.998843 & 2.943584 & 3.198478\\
+\bottomrule
+\end{tabular}
+\caption{Column headers give $\beta$. Each printed number $l$ means $l<P\le l+10^{-6}$, using $(\lceil10^6P\rceil-1)/10^6$. Agreement at this precision does not identify a strict point with an optimizer. Exact fractions are in \texttt{evidence/certificate\_a.json}.}
+\label{tab:finite}
+\end{table}
+
+\topic{A short verification protocol}
+For each $(d,\beta)$ in Table~\ref{tab:finite}, the reduced LP maximizes $t_0$ retaining just the nonnegative slacks
+\[
+ 1+y-u,\qquad u-t/n-a(2t-y),\qquad
+ u-t/n-u_{m+1},\qquad u+(n-1)u_{m+1}-nat-y .
+\]
+Omit the last two at the terminal split. These rows are necessary by \eqref{reduced}. The program uses a rational dictionary simplex with nonnegative variables, then checks the stronger identity that a nonnegative weighted sum of rows is exactly $T-t_0$ as a polynomial, with no residual variable bounds. It sets $v=u-t/n$ and verifies \emph{all} rows, including the terminal connection and pre-departure rows, at $t_0=T$. Thus the relaxation has the same optimum for each certified pair. Mixing the interior point with weight $10^{-9}$ and undoing the substitution supplies the strict point. Verification in original coordinates checks each margin independently. Floating optimization is diagnostic only.
+
+\topic{Where the earlier bound wins}
+For $g>0$, $c>L$ since $\lambda<L$ and $c$ decreases to $L$. Also $L>2/3$ since $a\ge1/2$, and $2L-1-a=(3L-2)(1-L)/(2-L)>0$. Thus $2c>1+a$, so $\Phi>n/3$ by \eqref{tailids}. For $g\le0$, $\Phi_+=\alpha$. In fact $bn_*=(2+L)/(L(2-L))<3$ by the same sign test. Hence the capped ZLS exponent never strictly exceeds the optimized limit, even for small $\beta$. It can exceed a \emph{fixed-depth} result, as at $\beta=1/2,d=10$, and yields an endpoint bound wherever it saturates. For $d\ge7$ the combined limiting exponent is $\min(\alpha,\max(\Phi_+,n/3))$. Below seven no ZLS Theorem~7 value is inferred.
+
+\section{A scaling obstruction for Lipschitz Hessians}
+Let $\F^{(2)}_{d,1}(1,1)$ consist of bounded-below $C^2$ functions on $\R^d$ with $[\nabla^2 f]_1\le1$ and initial gap at most one. For the benchmark only, impose also $[\nabla f]_1\le1$ and take the worst case over finite dimensions. In this more regular class the randomized value-and-gradient complexity is $\Theta(\eps^{-7/4})$: He and Jiang \cite{hj} give the upper bound and Zhang et al.\ \cite{zhang} the lower bound. Liu, Zeng and Zhang \cite{lzz} give a stepsize method with the same power up to logarithms. The lower bound at success probability $2/3$ applies at $1/2$ by two independent runs and checking their outputs; halving the tolerance suffices for a strict upper guarantee.
+
+Motivated by the fourth question of ZLS, we ask whether a leaf count alone can reach this power. We use only the Hessian and gap normalizations for the obstruction. We do not assume that the family in Sections 2--3 satisfies the following hypotheses.
+
+\begin{theorem}[Resolved transverse profile]\label{th:scaling}
+Fix $c_0,C_0,c_1,c_2,C_2,C_3>0$ independently of $S$. For each $S>0$ under consideration, let $g=g_S\in C^{2,1}(\R^d)$ be bounded below with $M=[\nabla^2g]_1<\infty$. The data $A,\rho_0,M,N,t_*$, the profiles and the choices of points and directions may depend on $S$. Assume:
+\begin{enumerate}
+\item A floor $\Gamma(t)=(t,\gamma(t))$, $0\le t\le S$, starts at the origin. The function $g\circ\Gamma$ is absolutely continuous, with $-C_0\le(g\circ\Gamma)'\le-c_0$ almost everywhere. There are $N$ leaf intervals with disjoint interiors in $[0,S]$, each of length at least $A>0$.
+\item For some $t_*\in[0,S]$, set $z_*=\gamma(t_*)$ and $G(z)=g(t_*,z)$. For an affine $L$ and $\rho_0>0$, $G(z)=L(z)$ whenever $\norm{z-z_*}\ge\rho_0$, and $L(z_*)-G(z_*)\ge c_1 A$ for the same $A$ as in item 1.
+\item For some unit $e\in\R^{d-1}$, the axial derivative $\partial_tg(t_*,z)$ changes from negative to positive along $z=z_*+s e$, $0\le s\le\rho_0$. Throughout this segment $\norm{\nabla G(z)}\le C_2 A/\rho_0$. At some $z^\dagger=z_*+r e$, $0\le r\le\rho_0$, require
+\[
+ \partial_tg(t_*,z^\dagger)=0,\qquad
+ \norm{\nabla_zg(t_*,z^\dagger)}=\norm{\nabla G(z^\dagger)}\ge c_2 .
+\]
+\end{enumerate}
+Then
+\[
+ \rho_0\le C_2 A/c_2,\qquad
+ M\ge6c_1 A/\rho_0^3\ge6c_1(c_2/C_2)^3 A^{-2}.
+\]
+For every $m,l>0$, $k\in\R$ with $f(x)=m g(lx)+k\in\F^{(2)}_{d,1}(1,1)$ and every $0<\eps\le C_3 ml$,
+\[
+ N\le S/A\le C\eps^{-3/2},\qquad
+ C=\frac{C_3^{3/2}}{c_0\sqrt{6c_1}}\left(\frac{C_2}{c_2}\right)^{3/2}.
+\]
+\end{theorem}
+
+\begin{proof}
+At $z^\dagger$ both transverse bounds apply, so $c_2\le C_2 A/\rho_0$. Set $q(s)=(G-L)(z_*+(\rho_0-s)e)$. Exterior agreement and $C^2$ matching give $q(0)=q'(0)=q''(0)=0$. Restricting the Hessian to a unit vector gives $|q''(s)|\le Ms$ for $0\le s\le\rho_0$. Thus
+\[
+ c_1 A\le |q(\rho_0)|\le
+ M\int_0^{\rho_0}(\rho_0-s)s\,ds=M\rho_0^3/6.
+\]
+Write $\Delta=g(0)-\inf g$. Integration gives
+$c_0 S\le g(0)-g(\Gamma(S))\le C_0 S$, so $\Delta\ge c_0 S$.
+Since dilation is onto, $f(0)-\inf f=m\Delta$ and $[\nabla^2 f]_1=ml^3 M$. Consequently
+\[
+ (\eps/C_3)^3\le(ml)^3=m^2(ml^3)
+ \le\frac{1}{\Delta^2 M}
+ \le\frac{1}{6c_0^2c_1}\left(\frac{C_2}{c_2}\right)^3
+ \left(\frac A S\right)^2 .
+\]
+Rearrangement and $NA\le S$ give the claim. Under the gap and Hessian constraints alone the product bound is attained at $m=1/\Delta$, $l=(\Delta/M)^{1/3}$.
+\end{proof}
+
+\topic{Meaning of the assumptions}
+Boundedness below on the full slice forces the exterior affine $L$ to be constant: a nonzero slope tends to $-\infty$ along the opposite ray. A tilted background would need a different hypothesis, such as local matching near the boundary. Uniform $C^1$ control after scaling space by $\rho_0$ and height by $A$ gives the gradient upper bound. Descent along a moving floor does not determine the axial partial derivative at fixed $z$. A sign change supplies a zero, but the transverse lower bound there is an additional hypothesis. The accuracy condition holds when transferring a constant gradient exclusion threshold by the chain rule.
+
+\topic{Width versus amplitude}
+A lower bound on transverse slope alone cannot bound the support radius: one can add a disjoint, arbitrarily distant smooth bump without changing derivatives near the transition. In place of the upper gradient bound, assume $|G-L|\le C_{\mathrm{amp}} A$ on the slice for fixed $C_{\mathrm{amp}}>0$. The argument even works if this amplitude bound holds only on the segment below with an affine background satisfying $\norm{\nabla L}\le c_2/2$, without exterior matching. Take central differences at $z^\dagger$ along the unit direction of $\nabla(G-L)(z^\dagger)$. For a half-length $h'>0$ on which the bound holds,
+\[
+ c_2/2\le \norm{\nabla(G-L)(z^\dagger)}
+ \le C_{\mathrm{amp}}A/h'+M(h')^2/6 .
+\]
+The even Taylor terms cancel and each endpoint remainder is bounded by $M(h')^3/6$. Taking $h'=4C_{\mathrm{amp}}A/c_2$ yields $M\ge3c_2^3/(32C_{\mathrm{amp}}^2 A^2)$, without a radius bound.
+
+The resulting $O(\eps^{-3/2})$ leaf budget is $o(\eps^{-7/4})$. This concerns proofs charging a bounded number of queries per leaf. It leaves open other geometries, multiple charges, anisotropic scalings and the higher-order critical dimension.
+
+\begin{thebibliography}{9}\small
+\bibitem{bmcolt} S. Bubeck and D. Mikulincer.
+\href{https://proceedings.mlr.press/v125/bubeck20b.html}{How to trap a gradient flow}.
+In \emph{COLT}, PMLR 125:940--960, 2020.
+\bibitem{bm} S. Bubeck and D. Mikulincer.
+\href{https://doi.org/10.1137/21M1397854}{How to trap a gradient flow}.
+\emph{SIAM J. Comput.} 53(4):803--824, 2024.
+\bibitem{hj} C. He and X. Jiang. Gradient descent achieves $\mathcal O(\eps^{-7/4})$ convergence.
+\href{https://arxiv.org/abs/2611.31917}{arXiv:2611.31917}, 2026.
+\bibitem{hz} A. Hollender and M. Zampetakis.
+\href{https://doi.org/10.1007/s10107-024-02139-3}{The computational complexity of finding stationary points in non-convex optimization}.
+\emph{Math. Program.} 213(1--2):281--341, 2025.
+\bibitem{lzz} Y. Liu, Z. Zeng and J. Zhang. Near optimal pure stepsize adaptation acceleration for gradient descent on nonconvex optimization.
+\href{https://arxiv.org/abs/2611.33931}{arXiv:2611.33931}, 2026.
+\bibitem{zhang} H. Zhang, W. Wu, C. Zhang, Y. Li, C. Zheng, C. Fang, H. Li and Z. Lin. Matching lower bounds for randomized first-order methods in Hessian-Lipschitz nonconvex optimization.
+\href{https://arxiv.org/abs/2610.00245}{arXiv:2610.00245}, 2026.
+\bibitem{zls} H. Zhou, C. Liu and T. Suzuki. Gradient descent is optimal for nonconvex optimization when $d\ge7$.
+\href{https://arxiv.org/abs/2612.39689v1}{arXiv:2612.39689v1}, 23 December 2026.
+\bibitem{zss} H. Zhou, M. Sugiyama and T. Suzuki. Finding stationary points under higher-order smoothness: trapping algorithms and first-order lower bounds.
+\href{https://arxiv.org/abs/2610.02791}{arXiv:2610.02791}, 2026.
+\end{thebibliography}
+
+\end{document}

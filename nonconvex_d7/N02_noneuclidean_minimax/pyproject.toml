@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "geo_minimax_opt"
+version = "0.2.14"
+description = "CPU reference optimizers, spectral diagnostics and finite-grid updates"
+readme = "README.md"
+license = "LicenseRef-All-Rights-Reserved"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.23"]
+
+[project.scripts]
+geo-minimax-opt = "geo_minimax_opt.cli:main"
+
+[tool.setuptools]
+packages = ["geo_minimax_opt"]

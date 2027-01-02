@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "varstep_geo_opt"
+version = "0.2.17"
+readme = "README.md"
+license = "LicenseRef-Unspecified"
+description = "CPU variable-step matrix optimization in epoch-frozen spectral metrics"
+requires-python = ">=3.10"
+authors = [{name = "Shuang Wu"}]
+dependencies = ["numpy>=1.26"]
+[project.optional-dependencies]
+research = ["sympy>=1.12", "pytest>=8", "matplotlib>=3.8", "scikit-learn>=1.4", "cloudpickle", "build", "wheel"]
+[project.scripts]
+varstep-geo-opt = "varstep_geo_opt.cli:main"
+[tool.setuptools]
+packages = ["varstep_geo_opt"]
+[tool.pytest.ini_options]
+pythonpath = ["."]
+addopts = "-p no:cacheprovider"

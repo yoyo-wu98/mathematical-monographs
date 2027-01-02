@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Install the eleven v3.0.0 wheels with the active Python, or set PYTHON.
+# Install all fifteen v4.0.0 CPU wheels with the active Python, or set PYTHON.
 set -euo pipefail
 dir=$(cd -- "$(dirname -- "$0")" && pwd -P)
 python=${PYTHON:-python3}
-base=https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0
+base=https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0
 mode=local
 case "${1:-}" in
   --local) shift ;;
@@ -31,21 +31,25 @@ eb5a91e5ed1d9f4218576d095c0777d0a5782893a4d98816885d3617547c69a1  skip_cayley_ss
 88b30145f6110315ed8dd7cf18f10d2caf2a54a3081a3a134e9a22c5590c2f9f  tt_shampoo-0.3.3-py3-none-any.whl
 f89fadba1d034a74443b794e4f98849918ced4fe0f5536eb3162f54518c7bfe1  ultrametric_router-0.4.0-py3-none-any.whl
 79b2fd3bdf1384317f6dc37556c241c6a83f31a14adbd6c75925b1a50bd91203  arb_tensor_engine-0.3.0-py3-none-any.whl
+8b4e2bb76e9f98e24fa13637d83d925dfb0657d465c38cb8970b9a7a90206b97  geo_minimax_opt-0.2.14-py3-none-any.whl
+3773891f938ba0f80a312f46599bb3ba225ff4672e623eab68e9d1f84dbf9a9f  varstep_geo_opt-0.2.17-py3-none-any.whl
+7963a444f805cd59da21a0f590ec952dde78e722a79b4230184a1dd6e05e514a  lattice_opt-0.2.9-py3-none-any.whl
+d99f71e57ac589f5434feacb7806561e46c77c24742f42bff0ffc399f197a574  reff_geo_opt-0.2.11-py3-none-any.whl
 LOCK
 "$python" - "$mode" "${digests[@]}" "${args[@]}" <<'PYTHON'
 from hashlib import sha256
 from pathlib import Path
 import sys
 if sys.version_info < (3, 11):
-    sys.exit("Installing all eleven engines requires Python 3.11+.")
-if len(sys.argv) != 24:
-    sys.exit("Incomplete v3.0.0 wheel list")
+    sys.exit("Installing all fifteen engines requires Python 3.11+.")
+if len(sys.argv) != 32:
+    sys.exit("Incomplete v4.0.0 wheel list")
 if sys.argv[1] == "local":
-    for digest, filename in zip(sys.argv[2:13], sys.argv[13:]):
+    for digest, filename in zip(sys.argv[2:17], sys.argv[17:]):
         path = Path(filename)
         if not path.is_file() or sha256(path.read_bytes()).hexdigest() != digest:
             sys.exit(f"Missing wheel or SHA-256 mismatch: {path}")
-    print("11/11 local wheel hashes match v3.0.0")
+    print("15/15 local wheel hashes match v4.0.0")
 PYTHON
 if [[ ${1:-} == --check ]]; then
   printf '%s\n' "${args[@]}"

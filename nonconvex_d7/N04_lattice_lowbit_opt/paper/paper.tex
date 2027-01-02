@@ -1,0 +1,431 @@
+\documentclass[10pt]{article}
+\usepackage[letterpaper,margin=0.93in,top=0.86in,bottom=0.9in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,xcolor}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+% Keep even nested scripts above 8 PDF points (72 bp = 72.27 TeX pt).
+\DeclareMathSizes{10}{10}{8.25}{8.1}
+\DeclareMathSizes{9}{9}{8.25}{8.1}
+\usepackage{microtype}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal]{hyperref}
+\hypersetup{pdftitle={Dead Zones and Scale Cliffs in Block-Floating-Point Optimization},pdfauthor={Shuang Wu}}
+\newtheorem{theorem}{Theorem}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\grad}{\nabla f}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\G}{\mathcal G}
+\setlength{\emergencystretch}{2em}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{1.5pt}
+\raggedbottom
+\title{\bfseries Dead Zones and Scale Cliffs in Block-Floating-Point Optimization\\[4pt]
+\large Exact barriers, rotated error feedback and spectral conditioning}
+\author{Shuang Wu\\[2pt]\small Bank of China \enspace$\cdot$\enspace\texttt{yoyo-wu98}}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+A first-order step on a shared-scale grid can vanish in every coordinate, or move an entire block in response to an arbitrarily small perturbation of one entry. We separate these effects by conditioning on the scale selector. For covering scales and round-to-nearest-even, we compute exact cells and the largest one-sided jumps from represented blocks at unit scale. We give an all-stepsize minimax result on anchored families, including smooth nonconvex examples. A universal positive gradient floor is impossible. A virtual-iterate argument separates residual compression from weight rounding; a uniform quadratic-in-stepsize variance bound suffices for stochastic rounding to recover a stochastic-gradient rate, but is not necessary. Walsh rotation controls a crest-dependent envelope, while polar updates enlarge a feasible stepsize window in aligned coordinates. Neither is uniformly superior. We test the distinctions in two matrix problems and a three-seed WikiText-2 byte prediction experiment, with matched full-precision controls. The polar reference improves on AdamW in byte prediction. Neither four-bit polar variant retains that advantage after tuning.
+\end{abstract}
+
+\section{Why the scale selector matters}
+Take a row whose largest entry is exactly six. If the scale is one, moving a zero entry by less than a quarter does nothing. Moving the largest entry by a positive infinitesimal can be more consequential: the smallest covering scale changes, and entries untouched by the gradient may move. An analysis conditioned only on an element's exponent misses both the outlier's protection of the zero cell and the discontinuity of that protection.
+
+We study \emph{weight storage} after each step. The gradients in the proofs are exact unless specified otherwise. Neither the matrix arithmetic producing them nor an accelerator's conversion pipeline is presumed to use four bits. We use \emph{lattice} for a finite set of representable vectors; it need not be an additive subgroup. Shared scales make this set a union of Cartesian products. Nearest rounding at the smallest covering scale need not project onto that union.
+
+\paragraph{Context.}
+The smooth descent estimate is classical \cite{nest}. Lower bounds for real-valued oracle queries \cite{zhou} address a different restriction from a discrete output alphabet. Earlier work analyzes quantized training \cite{li,gupta}, compressed gradient memory \cite{stich,karim}, low-precision accumulation \cite{halp} and quantized optimizer statistics \cite{dett}. Rotations redistribute outliers in inference \cite{quarot,spin}; low-precision training already combines multiple rounding techniques \cite{all4}. Spectral updates have also been studied for factorization \cite{muon}. Our focus is the precise role of a selector, a stored remainder and the orientation of a direction. We do not claim priority for these mechanisms.
+
+\section{Model and scalar conventions}
+Let $f:\R^d\to\R$ have $L$-Lipschitz gradient, $L>0$. Use Euclidean or vectorized Frobenius norms unless subscripted. Integration along $x+\tau h$ gives
+\begin{equation}\label{eq:descent}
+ f(x+h)-f(x)\le \ip{\grad(x)}h+\tfrac L2\norm h^2 ,
+\end{equation}
+since the excess directional derivative is at most $L\tau\norm h^2$. The stored step is $w^+=Q(w-\eta D)$, $\eta>0$. For fixed-point claims about gradient descent, $D=\grad(w)$ and the same deterministic rule is repeated. For a stateful direction a single zero displacement does not imply future stasis.
+
+\paragraph{Finite grids.}
+For a signless exponent field $e$, bias $b$, fraction field $m$ and width $p$, the magnitude is $2^{e-b}(1+m2^{-p})$ for ordinary $e>0$ and $2^{1-b-p}m$ for $e=0$. BF16 uses $(b,p)=(127,7)$ with exponent 255 reserved. E4M3FN uses $(7,3)$, reserving only the all-ones magnitude for NaN \cite{fp8}. The first positive values are therefore $2^{-133}$ and $2^{-9}$; the maxima are $255\cdot2^{120}$ and $448$. At zero we use these first positive values as gaps, never the exponent returned by a decomposition of zero. We saturate out-of-range finite inputs. The finite-cell interface rejects reserved, NaN and infinity patterns on decoding and in gap queries.
+
+For the FP4 rows let $A=\{0,1/2,1,3/2,2,3,4,6\}$. Signs include two zero encodings. Given scale $s$, write $\G_s=s(\pm A)^G$ and let $Q_s$ round independently, breaking ties by the even magnitude code (the index in $A$ starting at zero). The scale selector $C(u)$ is the least allowed $s$ with $6s\ge M(u):=\norm{u}_\infty$, clamped to the largest if none covers. Write $Q(u)=Q_{C(u)}(u)$. The scale bytes are:
+\begin{itemize}
+\item MX: $G=32$, $s=2^{e-127}$ for $0\le e\le254$. Byte zero is a positive guard. The layout follows OCP MX \cite{ocp,mx}; the covering rule is an explicit choice.
+\item NV: $G=16$, signless local byte $0\le j\le127$ decoded by the field formula with $p=3,b=7$, \emph{including} $j=127$ as $480$. This experimental model has no tensor multiplier. NVIDIA's two-level recipe uses an additional FP32 scale and E4M3 with finite maximum $448$ \cite{nv}. We neither identify this variant with E4M3FN nor assert byte parity with NVIDIA or MLX kernels.
+\end{itemize}
+The zero scale gives only zero. Below, cell widths use $s>0$. Consecutive positive MX scales have ratio two. For NV the first seven transitions have ratios $(j+1)/j$, $1\le j\le7$. From byte eight onward the ratios are $(9+m)/(8+m)$, including a carry at $m=7$ when a successor exists. The normal maximum is $9/8$; the overall positive maximum is two. A large step can skip many scales.
+
+\section{Local immobility, jumps and a global hard family}
+At a represented scalar $x$, let $d^+(x)$ and $d^-(x)$ be distances to the next strictly larger and smaller values on the chosen grid. A missing neighbor has infinite distance. Let $d(x,h)$ use the side of displacement $h$ (the smaller gap if $h=0$).
+
+\begin{theorem}[Cells, cliffs and an anchored minimax law]\label{th:cells}
+The following statements hold for deterministic nearest-even rounding.
+\begin{enumerate}
+\item On a fixed grid, a displacement $h$ leaves $w$ unchanged exactly when every coordinate satisfies $|h_j|<d(w_j,h_j)/2$, allowing equality precisely for an even current code. In FP4 all finite half-gaps are in $\{s/4,s/2,s\}$. In particular the zero-cell half-gap is at least $M(w)/24$. These statements apply to a recomputed scale when the scale stays fixed.
+\item Fix $s=1$, and increase a positive anchor $w_1=6$ by $\epsilon\downarrow0$, keeping other old-grid entries fixed. The maximum, over those entries, of the limiting squared jump $\norm{Q(w+\epsilon e_1)-w}^2$ is $31/4$ for MX and $9$ for NV. These are also the limiting squared distances from the input. Both can yield strict ascent even at $\eta=1/L$.
+\item In block $b$ choose a positive scale $s_b$, $k_b$ anchors at $6s_b$, and $m_b$ initially zero tails, with $1\le m_b\le k_b$ and $k_b+m_b\le G$. The other entries are zero. Define $a$ by changing each tail to any $t_{bj}\in[0,s_b/4]$. For $f_a(x)=L\norm{x-a}^2/2$ and this common start,
+\begin{equation}\label{eq:minimax}
+ \inf_{\eta>0}\ \sup_a\ \inf_{n\ge0}\norm{\nabla f_a(w_n)}
+ =\frac L4\sqrt{\sum_b m_b s_b^2}.
+\end{equation}
+The same value holds with the outer two operations reversed. If $k_b+m_b<G$ in at least one block, both equalities also hold for the nonconvex extension below.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+A nearest point wins until the midpoint with its neighbor, and wins that midpoint exactly under even parity. This proves the first assertion including signed zero as a numerical value. Positive adjacent differences in $A$ are $1/2,1/2,1/2,1/2,1,1,2$; reflection supplies the negative side. The anchor bound follows from $M(w)\le6s$. If $C(w+h)=C(w)$ and $h=-\eta\grad(w)$ obeys the test, induction gives a permanent fixed point. Sharpness at a zero tail follows by putting a single anchor at $6s$ and displacing just that tail. At $s/4$ it still rounds to zero; immediately above, it moves. Halving $\eta$ doubles this local gradient threshold. Thus gradients as large as $M(w)/(24\eta)$ can be hidden on that coordinate, for example by a quadratic centered at $w+(s/(4L\eta))e_j$. This is a worst-case radius, not a lower bound on every stalled gradient.
+
+For the second assertion put $r=C(w+\epsilon e_1)$ for small positive $\epsilon$. For $r=2$ the distances of the eight old magnitudes in order to $rA$ are
+$(0,1/2,0,1/2,0,0,0,0)$.
+For $r=9/8$ they are $(0,1,2,3,4,6,8,12)/16$.
+Each list follows by comparing adjacent multiples of $r$; distances are unaffected by ties. The anchor contributes the last squared distance and every other coordinate at most the largest squared distance. Taking all others equal to $3/2$ for MX or $6$ for NV attains both maxima. With $u=w+\epsilon e_1$, $f(x)=L\norm{x-u}^2/2$ makes $u$ the exact gradient step at $1/L$. The old squared error is $\epsilon^2$ and the new one has a positive limit. This proves strict ascent for small $\epsilon$. Scaling gives the same constants times $s^2$ whenever the corresponding successor ratio is unchanged.
+
+Finally consider any output block with scale $s'\ge s_b$. Each tail is at least $t_{bj}$ away from its target because the first positive level is at least $s_b/2$. For $s'<s_b$, each anchor misses by at least $6(s_b-s')\ge s_b/4$: for MX the previous scale is half, and for NV the relative predecessor gap is at least $1/16$ by the byte formula, including a possible zero predecessor. Hence the squared error is at least $k_bs_b^2/16\ge\sum_j t_{bj}^2$ in this case too. The starting vector realizes the resulting bound in every block. Thus the infimum over time equals $L(\sum_{bj}t_{bj}^2)^{1/2}$ for every stepsize. For any $0<\eta\le1/L$ all tails stay in the zero cell, including the even tie, and anchors never move. Hence the minimax equality also holds if the time infimum starts at step one. Maximizing proves \eqref{eq:minimax}. In a block with $k_b+m_b<G$, replacing a spare term $Lx_i^2/2$ by $L(1-\cos x_i)$ leaves this lower bound and its attainment intact. The Hessian has norm at most $L$ and a negative entry at $x_i=\pi$.
+\end{proof}
+
+\paragraph{What a fixed-point certificate must check.}
+For a changing scale the exact test is to compute $s'=C(w+h)$, require $w\in\G_{s'}$, then apply the midpoint test there. Old half-gaps alone can fail, as the cliff example shows. Conversely an MX block of sixes and threes can cross the same boundary without changing \emph{any} value. In range, $\norm{Q(u)-u}\le\sqrt G\, C(u)$ by the largest half-gap. For $D=\grad(w)$ and error $e=Q(u)-u$, \eqref{eq:descent} gives
+\[
+ f(w^+)-f(w)\le-\eta(1-L\eta/2)\norm D^2+
+ (1-L\eta)\ip D e+\tfrac L2\norm e^2 .
+\]
+An upper bound here cannot establish a lower bound on every trajectory. At initialization $\kappa_{\mathrm{crest},b}=M(w_b)/\norm{w_b}=1/\sqrt{k_b}$ in our family. With $m_b=k_b$, the one-block value in \eqref{eq:minimax} is $LM(w_b)/(24\kappa_{\mathrm{crest},b})$. At the same initialization and crest, taking $a=w_0$ gives gradient zero forever. In particular no positive universal multiple of $\sqrt{L\kappa_{\mathrm{crest},b}\norm a_\infty}$ is possible. Even a nonzero starting gradient can reach a representable target in one exact quadratic step.
+
+\subsection{An upward drift specific to covering scales}
+The behavior of NV after one cliff admits an exact stochastic model. It distinguishes scale drift from ordinary rounding noise and gives a reason to track scale changes even when most entrywise proposals are tiny.
+
+\paragraph{Proposition (first passage of the scale byte).}
+Suppose a represented NV block starts at a normal byte $j\ge8$, scale $s$, with exactly $k\ge1$ entries of magnitude $6s$. At each step add a perturbation with $\norm h_\infty<s/4$ at the current scale and round by the covering rule. At the $k$ extreme entries suppose the signs of the perturbations are independent fair signs conditional on the past, with no atom at zero. Then the set of extreme entries and their signs are invariant. Until byte 127, the byte stays put or increases by one, with conditional probability of increase $p=1-2^{-k}$. The expected number of steps to byte 127 is $(127-j)/p$.
+
+\begin{proof}
+The previous scale is at most $15s/16$, so the lower possible peak, strictly above $5.75s$, cannot be covered at that previous scale. The next scale $s_+$, when available, satisfies $16s/15\le s_+\le9s/8$. Thus $6s_+>6.25s$, and a single outward perturbation of an extreme entry selects precisely $s_+$. Otherwise the scale stays fixed. Under either selection the old extreme magnitudes remain above the last midpoint: $5.75s>5s_+$. Other entries remain below it since $4.25s<5s$. The same argument at the last byte uses only the fixed scale and saturation. Conditional on the past, the probability of no outward sign is $2^{-k}$. Iterating conditional probabilities gives a geometric waiting time at each byte with mean $\sum_{n\ge0}(1-p)^n=1/p$. Summing the means proves the assertion.
+\end{proof}
+This conclusion depends on the covering policy. For MX the successor ratio two instead makes the old anchor round back to $6s$, which is only half of the new maximum. Nor does the sign model describe an arbitrary optimizer: correlated gradients, feedback and larger steps can all invalidate it. It is a mechanism for instability, not a causal inference from test loss.
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{fig1_deadzone_cliff_theory.pdf}
+\caption{Two transitions. Left: zero-tail displacement with an anchor fixed at six. Right: block displacement under an anchor-only perturbation, with the extremal companion coordinates of Theorem~\ref{th:cells}. The filled value at zero is the left limit.}
+\label{fig:cliff}
+\end{figure}
+
+\section{Residual memory and randomization}
+Work in stored coordinates. An orthogonal change of basis $z=Hx$ replaces $f$ by $f(H^\top z)$, preserving norms and $L$ by the chain rule. Write $g_t=\grad(w_t)$ in this basis. Starting at $r_0=0$, form
+\[
+ v_t=w_t+r_t,\qquad u_t=v_t-\eta g_t,\qquad
+ w_{t+1}=Q_t(u_t),\qquad r_{t+1}=u_t-w_{t+1}+e_t .
+\]
+Here $Q_t$ is any storage map for the feedback bounds; $e_t$ is error in storing the remainder. For a sequence $z$, let $A_T(z)=T^{-1}\sum_{t<T}\norm{z_t}^2$. Assume $f\ge f_{\inf}$ and set $\Delta=f(w_0)-f_{\inf}$.
+
+\begin{theorem}[Two ways to cross a cell]\label{th:memory}
+For $0<\eta\le1/(2L)$, exact feedback ($e=0$) satisfies
+\[
+ A_T(g)\le 4\Delta/(\eta T)+2L^2 A_T(r).
+\]
+With compressed residuals the right side can be replaced by
+$8\Delta/(\eta T)+8L^2 A_T(r)+10 A_T(e)/\eta^2$.
+If $\norm{r_t}\le R$ during exact feedback, a constant stored point with nonzero gradient cannot persist over more than $2R/(\eta\norm{\grad(w)})$ consecutive steps including the terminal residual bound.
+
+Alternatively, let $w_{t+1}$ be stochastic rounding of $u_t=w_t-\eta g_t$ on a grid selected before the draws and covering the input. If $\nu_t$ is the conditional expected squared rounding error given the input and grid, then for $0<\eta\le1/L$,
+\begin{equation}\label{eq:sr}
+ \frac1T\sum_{t<T}\E\norm{g_t}^2
+ \le \frac{2\Delta}{\eta T}+\frac{L}{\eta T}\sum_{t<T}\E\nu_t,
+ \qquad \nu_t\le\tfrac14\sum_j\delta_{tj}^2 ,
+\end{equation}
+where $\delta_{tj}$ is the bracketing gap, zero for an exact value.
+\end{theorem}
+\begin{proof}
+Addition cancels the quantizer: $v_{t+1}=v_t-\eta d_t$ with $d_t=g_t-e_t/\eta$. Use \eqref{eq:descent} at $v_t$ and complete the square with $h_t=\grad(v_t)$:
+\[
+ f(v_{t+1})-f(v_t)\le
+ -\tfrac\eta2\norm{h_t}^2-\tfrac\eta2(1-L\eta)\norm{d_t}^2+
+ \tfrac\eta2\norm{h_t-d_t}^2 .
+\]
+Summing yields $A_T(d)\le4\Delta/(\eta T)+2 A_T(h-d)$. With exact memory $\norm{h_t-g_t}\le L\norm{r_t}$. Otherwise use
+$\norm{h_t-d_t}^2\le2L^2\norm{r_t}^2+2\norm{e_t}^2/\eta^2$
+and $\norm{g_t}^2\le2\norm{d_t}^2+2\norm{e_t}^2/\eta^2$.
+If $w$ stays fixed for $n$ updates with exact memory, the two endpoint residuals differ by $-n\eta\grad(w)$, proving the bound. For deterministic nearest-even rounding with directions $D_t$, exact memory and a fixed product grid, the first exit is exactly the first $n\ge1$ at which
+$r_0-\eta\sum_{t<n} D_t$ violates the midpoint test at $w_0$. With a selector use the membership test on each new grid. This follows by induction from the same cancellation. In particular a constant nonzero gradient $g_j$ at a pinned zero tail exits at $\lfloor s/(4\eta|g_j|)\rfloor+1$ when only that tail is proposed to move. This identity does not apply to SR: a proposal of $s/8$ at zero already exits with probability $1/4$.
+
+For bracketing points $a<u<b$, choose $b$ with probability $(u-a)/(b-a)$ and $a$ otherwise. Direct substitution gives mean $u$ and variance $(u-a)(b-u)\le(b-a)^2/4$ by the squared difference of the factors. Exact entries remain unchanged. The trace adds these variances without any independence requirement. Taking conditional expectations in \eqref{eq:descent} at $w_t$ eliminates the cross terms by zero conditional mean. The expected change is at most $-\eta\norm{g_t}^2/2+L\nu_t/2$. Summing gives \eqref{eq:sr}.
+\end{proof}
+
+\paragraph{Consequences and restrictions.}
+Inside range, exact residuals under round-to-nearest (RTN) after a step are bounded in squared norm by $\sum_b Gs_b^2$ for that step. A finite uniform bound follows from the maximum scales. With saturation an outward step can leave a stored endpoint fixed while the residual grows without bound. Rounding the remainder adds the explicit $A_T(e)/\eta^2$ term; even FP32 need not store it exactly. For example, FP8 residuals erase repeated isolated displacements below $2^{-10}$ at a pinned zero tail if the weight also rounds to zero. A moving virtual point does not imply monotone descent of stored weights. The combined iterate cancels the scale jump algebraically; its direction still depends on the rounded point.
+
+For stochastic rounding (SR), a nonzero covered displacement cannot be erased with probability one: that would contradict its conditional mean. With a fixed proposal and independent retries the probability of $n$ consecutive failures is $(1-p)^n$ for exit probability $p>0$. A sufficient condition in \eqref{eq:sr} is $T^{-1}\sum_{t<T}\E\nu_t\le\eta^2\sigma^2$ with $\sigma$ independent of stepsize and horizon. Under this bound, choosing $\eta=\min(1/L,\varepsilon^2/(2L\sigma^2))$ (first branch for zero variance) and $T\ge4\Delta/(\eta\varepsilon^2)$ suffices for expected mean squared gradient at most $\varepsilon^2$. This gives the two terms of orders $\Delta L/\varepsilon^2$ and $\Delta L\sigma^2/\varepsilon^4$, up to integer rounding. Weight rounding alone does not ensure the hypothesis: inside a gap of width $\delta$, a move of size $\eta c$ from an endpoint has variance $\eta c(\delta-\eta c)$. The uniform per-step condition is not necessary. On $f(x)=Lx^2/2$ start at the first positive level $\delta$. For $q=\eta L\in(0,1)$, covered SR hits the absorbing zero with probability $q$ per active step. Initial variance is $\delta^2 q(1-q)$, of order $\eta$ as $\eta\downarrow0$, yet
+\[
+ T^{-1}\sum_{t<T}\E |g_t|^2
+ =L^2\delta^2[1-(1-q)^T]/(qT)\le L\delta^2/(\eta T).
+\]
+The anchored lower bound holds pathwise for all stored outputs on the same grids, including SR and EF. Escape from a point and arbitrarily accurate stationarity are distinct properties.
+
+\subsection{Which error does a rotation reduce?}
+Let $H$ be the normalized Sylvester matrix built recursively from $[1]$ by replacing $B$ with $2^{-1/2}\left(\begin{smallmatrix}B&B\\B&-B\end{smallmatrix}\right)$. Block multiplication proves $H^\top H=I$ by induction. Its entries have magnitude $1/\sqrt G$. Thus for a nonzero $k$-sparse block $x$,
+\[
+ \kappa_{\mathrm{crest}}(Hx)\le\frac{\norm x_1}{\sqrt G\norm x}\le\sqrt{k/G},
+ \qquad \kappa_{\mathrm{crest}}(x)=M(x)/\norm x\in[1/\sqrt G,1].
+\]
+The inequalities are the triangle and Cauchy--Schwarz inequalities. Define $\rho(x)=6C(x)/M(x)$ on covered nonzero inputs. Both RTN squared error and SR trace variance admit the envelope
+\[
+ B(x)=G C(x)^2=\frac{G}{36}\rho(x)^2\kappa_{\mathrm{crest}}(x)^2\norm x^2,\qquad
+ \frac{B(Hx)}{B(x)}=\frac{\rho(Hx)^2}{\rho(x)^2}
+                      \frac{\kappa_{\mathrm{crest}}(Hx)^2}{\kappa_{\mathrm{crest}}(x)^2}
+\]
+when both inputs are covered. Indeed every bracketing gap is at most $2C(x)$. For one spike the squared crest drops by exactly $G$; if scale overheads agree, so does the envelope. For NV, $x=6e_1$ has scales $1$ and $1/4$ before and after rotation, giving this exact ratio. Both realized errors there vanish. For MX the same spike is exact before rotation but $6/\sqrt{32}$ is irrational, so all transformed entries have positive rounding error or variance. Conversely a constant vector rotates to one spike. These facts preclude a universal reduction of realized $A_T(r)$ or SR variance, still less a comparison across different trajectories.
+
+\paragraph{Local scale choice.}
+Write $Q_{\rm adj}$ for the local map, distinct from covering RTN $Q$. It tests the covering byte and its valid immediate neighbors, minimizes $\sum_j\omega_j(Q_s(u)_j-u_j)^2$ for fixed nonnegative weights, and prefers the previous byte on a minimizing tie if it is among those candidates. For each candidate, nearest rounding independently minimizes every weighted summand. Comparing the resulting sums therefore gives the exact candidate-set optimum in real arithmetic. It cannot exceed covering error. If the old scale is a candidate, feasibility of $w$ there gives $\norm{Q_{\rm adj}(u)-u}_{\omega}\le\norm{w-u}_{\omega}$ and hence $\norm{Q_{\rm adj}(u)-w}_{\omega}\le2\norm{w-u}_{\omega}$ by the triangle inequality after multiplication by $\sqrt{\omega_j}$. This removes an infinitesimal jump in that seminorm at an adjacent transition. A lower candidate may clip. This argument neither asserts global optimality over all bytes nor licenses clipped SR as unbiased.
+
+\section{Spectral alignment and feasibility}
+The singular values alone do not describe entrywise rounding. The following construction separates direction conditioning from basis alignment.
+
+\begin{theorem}[Sharp aligned window]\label{th:polar}
+Under covering RTN take an allowed positive scale $s$. Use $1\le r<G$ rows of length $G$ with last column $6s$ and other entries zero, with a higher scale available. Suppose $D_{ii}=\sigma_i>0$ for $i\le r$ and all other entries vanish, with $\sigma_1\ge\cdots\ge\sigma_r$. Every active entry changes without increasing a scale exactly for
+\[
+ \frac{s}{4\sigma_r}<\eta\le\frac{6s}{\sigma_1}.
+\]
+For the partial polar direction the interval becomes $(s/4,6s]$. The ratio of upper endpoint to lower endpoint improves by exactly $\sigma_1/\sigma_r$.
+\end{theorem}
+\begin{proof}
+The anchor forces the scale to stay at least $s$. It stays at $s$ exactly when the largest displacement is at most $6s$. The smallest must strictly exceed $s/4$ since zero wins the tie. Both constraints are necessary and sufficient. For a compact singular value decomposition $D=U\Sigma V^\top$, the partial polar factor $UV^\top$ has all nonzero singular values one because its Gram matrix is $VV^\top$, a rank-$r$ orthogonal projector. In this example it replaces the positive diagonal by ones. Dividing endpoints gives $24/\kappa(D)$ and $24$, including the regime $\kappa(D)=\sigma_1/\sigma_r\ge24$ where the first interval is empty.
+\end{proof}
+If an additional top-mode budget $0<B\le6s$ is imposed, replace $6s$ by $B$ in both windows by the same argument. In general a singular mode $\sigma uv^\top$ has largest entry $\sigma\norm u_\infty\norm v_\infty$. Even rank one can fail the aligned prediction: spread a unit row uniformly over $G-1$ non-anchor columns. At $\eta=s/2$ this direction rounds away, whereas an axis-aligned unit row moves. The two spectra coincide. This example rules out deducing general feature learning from a polar spectrum.
+
+\section{CPU experiments}
+\paragraph{Matched budgets.}
+We compare two FP32 baselines on each task: AdamW for language modeling (LM) or gradient descent (GD) for matrices, and partial polar updates for both. All methods use the same number of steps and tuning fits within a task. On seed 7103 we minimize validation NLL or final gradient norm on a development problem. At an exact tie we prefer an interior rate, then the smaller rate. Starting with nine rates, if any winner is an endpoint, we halve the minimum and multiply the maximum by $1.25$ for \emph{every} setting of that task, retaining all trials and repeating at most twice. Only factorization triggered expansion, once. This targets finite grids, not continuous optima.
+
+We restart on seeds 11, 29 and 47 for both the selected rate and a common fixed rate per task, even when the rates coincide. The 36 repeated evaluation fits count as computation, not additional independent samples. The ledger contains 82 settings, 790 development fits, 246 tuned and 246 fixed-rate evaluation fits (1282 total). The final grids have 9, 11 and 9 rates for LM, factorization and regression; 0 selected rates are endpoints and 0 selections tie an endpoint.
+Within each task seeds pair methods. LM uses separate streams for initialization, training, held-out windows and rounding. Each matrix task draws initialization and then problem data sequentially from one generator; rounding has its own stream. These are exploratory reruns of previously seen tasks and seeds, not an untouched holdout. We report sample standard deviations, not confidence intervals.
+
+\paragraph{Storage protocol.}
+Low-bit runs initialize by covering RTN in the chosen basis with zero feedback. Element codes and any shared bytes determine the reconstructed FP32 compute model. RTN and SR use covering scales. EF32 and EF16 add FP32 and BF16 remainders to RTN. For block EF32 the two factors are Walsh rotation and adjacent search with equal weights: A-EF adds only search, R-EF only rotation, H-EF both. On scalar grids H-EF adds only rotation. P-H-EF uses the same storage as H-EF but replaces the base direction by the SVD partial polar factor of a gradient exponential moving average (decay $0.9$). FP32 Polar uses that same direction without feedback or rotation. We form directions in model coordinates. Walsh width is 32 except on NV, where it is 16.
+
+We report $D$, the percentage of nonzero proposed scalar steps strictly below the directed old half-gap, before adding any residual. This is a counterfactual fixed-scale RTN test, \emph{not} the fraction unchanged by EF or SR. An outward displacement at an endpoint has infinite directional gap. A flip is any scale-byte change, including benign ones. $F$ denotes flips per block-step in percent for language modeling and $N$ denotes total flips per run for matrix tasks. Dashes mark inapplicable quantities. Percentages are means of per-run ratios; rounding to $100.0$ need not indicate complete stasis.
+
+\subsection{Next-byte prediction}
+We concatenate the unmodified UTF-8 text fields of each official WikiText-2 raw-v1 split separately \cite{wiki}. A bias-free MLP concatenates four 32-dimensional byte embeddings, applies a 32-unit tanh layer, then a 256-way linear softmax (20,480 weights). We sample 192 batches of 128 training windows with replacement. Each evaluation samples 16,384 windows on validation or test; overlapping windows are allowed. The last byte is the target. We average cross-entropy in nats, then exponentiate per seed for byte perplexity. These are neither word perplexities nor full-corpus scores.
+
+For AdamW we set the moment decay factors to $0.9$ and $0.999$ and the denominator offset to $10^{-8}$. The AdamW grid is $\{.001,.003,.01,.017,.03,.06,.09,.18,.5\}$; Polar uses $\{.01,.02,.03,.04,.05,.06,.08,.12,.36\}$. The common-rate comparison uses $.03$. Both use decoupled decay $0.01$. The choice of ranges is method dependent, and a boundary optimum is not evidence that the learning rate is globally optimal. Timing includes forward, backward, update and diagnostics, excluding initialization, window generation and evaluation. Up to six single-thread CPU workers run concurrently without accelerator kernels. Timings are descriptive, sensitive to process load and Python overhead.
+
+\begin{table}[!t]
+\centering
+\caption{WikiText-2 sampled test windows. NLL and PPL are mean $\pm$ sample SD. $S$ is optimizer state in bytes per parameter, excluding weight storage. Last column: mean wall time per step.}
+\label{tab:lm}
+\small
+\setlength{\tabcolsep}{4.7pt}
+\renewcommand{\arraystretch}{1.09}
+\begin{tabular}{@{}llrrrrrrr@{}}
+\toprule
+Grid & Method & LR & NLL & PPL & $D$ & $F$ & $S$ & ms \\
+\midrule
+FP32 & AdamW & 0.017 & $2.424\pm0.017$ & $11.29\pm0.19$ & -- & -- & 8 & 2.89 \\
+FP32 & Polar & 0.05 & $2.390\pm0.010$ & $10.92\pm0.11$ & -- & -- & 4 & 5.07 \\
+BF16 & RTN & 0.017 & $2.425\pm0.018$ & $11.30\pm0.20$ & 41.9 & -- & 8 & 11.59 \\
+BF16 & SR & 0.017 & $2.424\pm0.018$ & $11.30\pm0.20$ & 42.1 & -- & 8 & 15.03 \\
+BF16 & EF32 & 0.017 & $2.424\pm0.018$ & $11.29\pm0.20$ & 42.1 & -- & 12 & 15.52 \\
+BF16 & EF16 & 0.017 & $2.424\pm0.017$ & $11.29\pm0.20$ & 42.1 & -- & 10 & 19.46 \\
+BF16 & H-EF & 0.017 & $2.424\pm0.018$ & $11.30\pm0.20$ & 40.6 & -- & 12 & 14.31 \\
+BF16 & P-H-EF & 0.05 & $2.390\pm0.010$ & $10.92\pm0.11$ & 42.6 & -- & 8 & 14.30 \\
+E4M3FN & RTN & 0.03 & $2.453\pm0.009$ & $11.63\pm0.11$ & 80.3 & -- & 8 & 12.00 \\
+E4M3FN & SR & 0.017 & $2.435\pm0.013$ & $11.42\pm0.15$ & 83.9 & -- & 8 & 12.74 \\
+E4M3FN & EF32 & 0.017 & $2.422\pm0.018$ & $11.27\pm0.20$ & 84.2 & -- & 12 & 15.34 \\
+E4M3FN & EF16 & 0.017 & $2.422\pm0.020$ & $11.27\pm0.23$ & 84.2 & -- & 10 & 21.14 \\
+E4M3FN & H-EF & 0.017 & $2.425\pm0.015$ & $11.31\pm0.17$ & 85.4 & -- & 12 & 12.61 \\
+E4M3FN & P-H-EF & 0.05 & $2.396\pm0.012$ & $10.98\pm0.13$ & 86.3 & -- & 8 & 17.42 \\
+MX & RTN & 0.09 & $2.550\pm0.021$ & $12.80\pm0.27$ & 95.4 & 0.7 & 8 & 10.40 \\
+MX & SR & 0.01 & $2.505\pm0.020$ & $12.25\pm0.25$ & 100.0 & 2.7 & 8 & 11.52 \\
+MX & EF32 & 0.017 & $2.443\pm0.034$ & $11.52\pm0.39$ & 99.6 & 0.9 & 12 & 12.94 \\
+MX & EF16 & 0.017 & $2.443\pm0.038$ & $11.52\pm0.43$ & 99.6 & 0.9 & 10 & 19.70 \\
+MX & A-EF & 0.017 & $2.437\pm0.032$ & $11.44\pm0.37$ & 99.4 & 1.1 & 12 & 22.04 \\
+MX & R-EF & 0.017 & $2.430\pm0.015$ & $11.36\pm0.17$ & 99.6 & 1.0 & 12 & 12.06 \\
+MX & H-EF & 0.01 & $2.456\pm0.015$ & $11.66\pm0.17$ & 99.8 & 0.8 & 12 & 27.16 \\
+MX & P-H-EF & 0.04 & $2.435\pm0.003$ & $11.42\pm0.03$ & 100.0 & 0.8 & 8 & 26.67 \\
+NV & RTN & 0.09 & $352.6\pm238.5$ & $(6.8\pm11.7)10^{243}$ & 97.8 & 15.3 & 8 & 12.76 \\
+NV & SR & 0.017 & $2.984\pm0.098$ & $19.82\pm1.99$ & 99.1 & 37.3 & 8 & 12.78 \\
+NV & EF32 & 0.017 & $2.426\pm0.020$ & $11.32\pm0.23$ & 99.1 & 7.1 & 12 & 12.40 \\
+NV & EF16 & 0.017 & $2.426\pm0.016$ & $11.32\pm0.19$ & 99.1 & 7.1 & 10 & 19.89 \\
+NV & A-EF & 0.017 & $2.437\pm0.022$ & $11.44\pm0.26$ & 99.0 & 9.9 & 12 & 29.95 \\
+NV & R-EF & 0.01 & $2.453\pm0.021$ & $11.63\pm0.24$ & 99.7 & 5.6 & 12 & 14.15 \\
+NV & H-EF & 0.017 & $2.442\pm0.028$ & $11.49\pm0.32$ & 99.2 & 10.0 & 12 & 22.71 \\
+NV & P-H-EF & 0.04 & $2.428\pm0.018$ & $11.34\pm0.21$ & 99.9 & 7.9 & 8 & 26.32 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Results.}
+Table~\ref{tab:lm} and Figure~\ref{fig:lm} show why a matched control matters. Relative to FP32 AdamW, the tuned FP32 Polar mean is lower by $0.03342$ nats/byte. BF16 and E4M3FN P-H-EF retain most of this difference. The MX and NV variants instead trail FP32 Polar by $0.04479$ and $0.03792$; both gaps exceed the full-precision advantage. Neither beats tuned FP32 AdamW. These paired differences (Table~\ref{tab:paired}) describe complete training recipes, including their selected rates. The fixed-rate comparison also favors AdamW over the four-bit polar variants.
+
+MX feedback improves on RTN despite frequent subthreshold proposals. NV RTN remains unstable even with the wider search. We retain all three runs; the largest NLL dominates mean perplexity. High flip counts coexist with large $D$, without identifying the cause of the instability. Many scalar FP8 proposals also fall below threshold without catastrophic loss.
+
+\newpage
+\paragraph{Memory.}
+Ideal packed weights cost $2$ bytes for BF16, $1$ for E4M3FN and $1/2+1/G$ for FP4. AdamW stores the first moment and the square root of the second, both FP32 (eight bytes total). Polar momentum costs four. Residuals add four, two or one byte for FP32, BF16 or FP8. An eight-bit residual is still extra state. SR needs random generator state but no persistent per-weight remainder. The BF16 remainder saves two bytes relative to EF32 with small observed NLL differences, not guaranteed equivalence. The emulator keeps unpacked one-byte FP4 elements plus scale bytes and an FP32 compute copy. For example, MX AdamW EF32 uses $12+1+1/32+4$ persistent array bytes per parameter, excluding gradients, allocator overhead and transient workspaces. This is not a measured accelerator footprint.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]{fig2_lowbit_lm_benchmarks.pdf}
+\caption{Paired protocol, three evaluation seeds. Arrows label off-axis results with their mean and sample SD; no failed method is removed. Smaller NLL is better. The two vertical lines mark the tuned FP32 means. Shading indicates one sample SD for AdamW, not a significance threshold.}
+\label{fig:lm}
+\end{figure}
+
+\newpage
+\subsection{Two matrix objectives}
+For $W\in\R^{32\times32}$ we use
+\[
+ f_{\rm fac}=\tfrac14\norm{WW^\top-A}_F^2,\qquad
+ f_{\rm reg}=\tfrac12\norm{Z(W-W_*)}_F^2+
+ 0.04\sum_{ij}(1-\cos(4W_{ij})).
+\]
+Here $A$ has random orthogonal eigenvectors from a Gaussian QR decomposition and eigenvalues geometrically spaced from one to $0.02$. Entries of $Z$ are independent centered Gaussians of variance $1/128$ in a $128\times32$ matrix before multiplying its final column by $0.05$. Target entries have standard deviation $0.1$. Initial entries are Gaussian with standard deviation $0.055$; regression replaces the first column by threes. Differentiating gives $(WW^\top-A)W$ and $Z^\top Z(W-W_*)+0.16\sin(4W)$, respectively. The quartic is nonconvex and only locally smooth. The regression Hessian has norm at most $\norm{Z}_2^2+0.64$ and has negative curvature when the squared norm of the last column of $Z$ is below $0.64$ and a corresponding cosine equals $-1$.
+
+We run 96 full-gradient steps without decay. Starting grids are
+\[
+\begin{aligned}
+ \text{Factorization, GD: } &\{.005,.03,.1,.2,.3,.5,.75,.9,1.05\},\\
+ \text{Factorization, Polar: } &\{.001,.005,.01,.015,.02,.03,.05,.08,.1\},\\
+ \text{Regression, GD: } &\{.01,.04,.07,.1,.15,.2,.3,.5,.7\},\\
+ \text{Regression, Polar: } &\{.01,.03,.1,.15,.2,.25,.3,.4,.6\}.
+\end{aligned}
+\]
+Fixed rates are $.1$ and $.3$ for factorization and regression respectively. Table~\ref{tab:matrix} reports final norms, not the best iterate. The development ledger retains each rate and the raw diagnostic counts.
+
+\begin{table}[!t]
+\centering
+\caption{Matrix tasks. $g$ is final Frobenius gradient norm (mean $\pm$ SD); $D$ is the subthreshold percentage and $N$ the mean flip count rounded to the nearest integer.}
+\label{tab:matrix}
+\small
+\setlength{\tabcolsep}{3.3pt}
+\renewcommand{\arraystretch}{1.09}
+\begin{tabular}{@{}llrrrrrrrr@{}}
+\toprule
+& & \multicolumn{4}{c}{Factorization} & \multicolumn{4}{c}{Spiked regression}\\
+\cmidrule(lr){3-6}\cmidrule(lr){7-10}
+Grid & Method & LR & $g$ & $D$ & $N$ & LR & $g$ & $D$ & $N$ \\
+\midrule
+FP32 & GD & 0.9 & $0.0017\pm0.0005$ & -- & -- & 0.5 & $(1.6\pm0.4)10^{-7}$ & -- & -- \\
+FP32 & Polar & 0.015 & $0.052\pm0.001$ & -- & -- & 0.2 & $2.252\pm0.167$ & -- & -- \\
+BF16 & RTN & 0.9 & $0.0044\pm0.0002$ & 61.6 & -- & 0.5 & $0.012\pm0.005$ & 91.6 & -- \\
+BF16 & SR & 0.5 & $0.0041\pm0.0007$ & 56.2 & -- & 0.3 & $0.0093\pm0.0007$ & 78.1 & -- \\
+BF16 & EF32 & 0.5 & $0.0046\pm0.0004$ & 56.6 & -- & 0.15 & $0.0099\pm0.0005$ & 71.6 & -- \\
+BF16 & H-EF & 0.5 & $0.0044\pm0.0006$ & 56.0 & -- & 0.1 & $0.013\pm0.005$ & 28.5 & -- \\
+BF16 & P-H-EF & 0.015 & $0.0513\pm0.0002$ & 5.2 & -- & 0.2 & $2.354\pm0.094$ & 1.7 & -- \\
+E4M3FN & RTN & 1.05 & $0.042\pm0.003$ & 92.4 & -- & 0.5 & $0.118\pm0.003$ & 96.0 & -- \\
+E4M3FN & SR & 0.5 & $0.032\pm0.001$ & 91.5 & -- & 0.1 & $0.146\pm0.003$ & 88.8 & -- \\
+E4M3FN & EF32 & 0.2 & $0.044\pm0.004$ & 91.4 & -- & 0.15 & $0.159\pm0.009$ & 91.1 & -- \\
+E4M3FN & H-EF & 0.2 & $0.048\pm0.004$ & 91.0 & -- & 0.07 & $0.193\pm0.051$ & 66.4 & -- \\
+E4M3FN & P-H-EF & 0.015 & $0.081\pm0.004$ & 61.8 & -- & 0.2 & $2.305\pm0.095$ & 25.3 & -- \\
+MX & RTN & 1.05 & $0.204\pm0.012$ & 98.2 & 24 & 0.5 & $0.363\pm0.014$ & 99.1 & 112 \\
+MX & SR & 0.1 & $0.157\pm0.004$ & 100.0 & 88 & 0.1 & $0.563\pm0.019$ & 99.7 & 155 \\
+MX & EF32 & 0.1 & $0.163\pm0.008$ & 100.0 & 28 & 0.3 & $0.576\pm0.035$ & 96.9 & 131 \\
+MX & A-EF & 0.1 & $0.160\pm0.014$ & 100.0 & 225 & 0.5 & $0.593\pm0.020$ & 76.7 & 414 \\
+MX & R-EF & 0.1 & $0.165\pm0.009$ & 100.0 & 27 & 0.07 & $0.649\pm0.032$ & 98.3 & 63 \\
+MX & H-EF & 0.1 & $0.152\pm0.016$ & 100.0 & 176 & 0.07 & $0.648\pm0.041$ & 97.9 & 221 \\
+MX & P-H-EF & 0.01 & $0.201\pm0.017$ & 100.0 & 108 & 0.2 & $2.422\pm0.058$ & 65.2 & 263 \\
+NV & RTN & 1.05 & $0.152\pm0.003$ & 97.8 & 261 & 0.5 & $0.354\pm0.017$ & 98.1 & 353 \\
+NV & SR & 0.5 & $0.188\pm0.009$ & 98.1 & 2004 & 0.3 & $0.490\pm0.040$ & 95.6 & 1649 \\
+NV & EF32 & 0.1 & $0.125\pm0.019$ & 100.0 & 679 & 0.15 & $0.427\pm0.013$ & 98.1 & 2953 \\
+NV & A-EF & 0.1 & $0.126\pm0.013$ & 100.0 & 1653 & 0.1 & $0.381\pm0.012$ & 98.1 & 4480 \\
+NV & R-EF & 0.2 & $0.146\pm0.006$ & 99.5 & 1100 & 0.07 & $0.457\pm0.013$ & 96.9 & 2062 \\
+NV & H-EF & 0.1 & $0.130\pm0.014$ & 100.0 & 1707 & 0.07 & $0.401\pm0.020$ & 96.9 & 4234 \\
+NV & P-H-EF & 0.015 & $0.162\pm0.011$ & 99.1 & 2048 & 0.2 & $2.419\pm0.071$ & 50.6 & 4820 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\newpage
+\paragraph{Contrasting outcomes.}
+On MX factorization, plain feedback and SR both reduce the final norm relative to RTN despite nearly universal subthreshold proposals. On spiked regression the ranking reverses: retuned RTN beats both on each block format. Polar has a much larger endpoint norm than GD even in FP32. An aligned feasible window does not protect against overshooting near a solution. These endpoint comparisons do not test an average-gradient theorem.
+
+\subsection{Separating storage and direction}
+Table~\ref{tab:ablation} holds the direction rule and residual precision fixed. On MX byte prediction, rotation alone has the lowest tuned mean among these four cells, but plain feedback wins at the common rate. On NV regression the combined method wins at the common rate; search alone wins after tuning. Rotation changes initial quantization as well as future updates. Adjacent search begins after initialization. The results identify no universally beneficial component.
+
+\begin{table}[!ht]
+\centering
+\caption{Block ablation with FP32 feedback. Fixed rates are common within tasks; tuned rates are selected separately. Columns toggle neither factor, search, rotation, or both. Entries are NLL for LM and final gradient norm otherwise (mean $\pm$ SD).}
+\label{tab:ablation}
+\small
+\setlength{\tabcolsep}{3.4pt}
+\renewcommand{\arraystretch}{1.10}
+\begin{tabular}{@{}lllrrrr@{}}
+\toprule
+Task & Grid & Rate & EF32 & A-EF & R-EF & H-EF \\
+\midrule
+LM & MX & Fixed & $2.461\pm0.023$ & $2.464\pm0.026$ & $2.474\pm0.019$ & $2.482\pm0.029$ \\
+LM & MX & Tuned & $2.443\pm0.034$ & $2.437\pm0.032$ & $2.430\pm0.015$ & $2.456\pm0.015$ \\
+LM & NV & Fixed & $2.475\pm0.007$ & $2.460\pm0.007$ & $2.476\pm0.017$ & $2.478\pm0.021$ \\
+LM & NV & Tuned & $2.426\pm0.020$ & $2.437\pm0.022$ & $2.453\pm0.021$ & $2.442\pm0.028$ \\
+Factor & MX & Fixed & $0.163\pm0.008$ & $0.160\pm0.014$ & $0.165\pm0.009$ & $0.152\pm0.016$ \\
+Factor & MX & Tuned & $0.163\pm0.008$ & $0.160\pm0.014$ & $0.165\pm0.009$ & $0.152\pm0.016$ \\
+Factor & NV & Fixed & $0.125\pm0.019$ & $0.126\pm0.013$ & $0.126\pm0.004$ & $0.130\pm0.014$ \\
+Factor & NV & Tuned & $0.125\pm0.019$ & $0.126\pm0.013$ & $0.146\pm0.006$ & $0.130\pm0.014$ \\
+Spiked & MX & Fixed & $0.576\pm0.035$ & $0.567\pm0.018$ & $0.683\pm0.045$ & $0.666\pm0.016$ \\
+Spiked & MX & Tuned & $0.576\pm0.035$ & $0.593\pm0.020$ & $0.649\pm0.032$ & $0.648\pm0.041$ \\
+Spiked & NV & Fixed & $0.461\pm0.022$ & $0.398\pm0.025$ & $0.440\pm0.021$ & $0.389\pm0.024$ \\
+Spiked & NV & Tuned & $0.427\pm0.013$ & $0.381\pm0.012$ & $0.457\pm0.013$ & $0.401\pm0.020$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!ht]
+\centering
+\caption{Polar minus reference: paired seed differences (mean $\pm$ SD). The first row of each task uses FP32 Polar; subsequent rows use P-H-EF. Base is FP32 AdamW on LM and FP32 GD otherwise. Negative favors the row. Units match Table~\ref{tab:ablation}.}
+\label{tab:paired}
+\small
+\setlength{\tabcolsep}{3.6pt}
+\renewcommand{\arraystretch}{1.11}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+& & \multicolumn{2}{c}{Tuned} & \multicolumn{2}{c}{Fixed}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Task & Grid & vs.\ Base & vs.\ Polar & vs.\ Base & vs.\ Polar \\
+\midrule
+LM & FP32 & $-0.03342\pm0.01828$ & -- & $-0.00849\pm0.02857$ & -- \\
+LM & BF16 & $-0.03337\pm0.01825$ & $+0.00005\pm0.00007$ & $-0.00855\pm0.02840$ & $-0.00006\pm0.00017$ \\
+LM & E4M3FN & $-0.02734\pm0.01938$ & $+0.00608\pm0.00153$ & $-0.00778\pm0.02179$ & $+0.00071\pm0.00679$ \\
+LM & MX & $+0.01137\pm0.01638$ & $+0.04479\pm0.01300$ & $+0.04335\pm0.02940$ & $+0.05184\pm0.00687$ \\
+LM & NV & $+0.00450\pm0.03152$ & $+0.03792\pm0.01351$ & $+0.02582\pm0.01861$ & $+0.03430\pm0.01079$ \\
+Factor & FP32 & $+0.05051\pm0.00126$ & -- & $+0.24988\pm0.00623$ & -- \\
+Factor & BF16 & $+0.04963\pm0.00045$ & $-0.00088\pm0.00155$ & $+0.24583\pm0.02379$ & $-0.00405\pm0.01778$ \\
+Factor & E4M3FN & $+0.07924\pm0.00475$ & $+0.02873\pm0.00542$ & $+0.23425\pm0.02707$ & $-0.01563\pm0.02914$ \\
+Factor & MX & $+0.19934\pm0.01737$ & $+0.14884\pm0.01653$ & $+0.35409\pm0.06286$ & $+0.10421\pm0.06232$ \\
+Factor & NV & $+0.15980\pm0.01116$ & $+0.10929\pm0.00998$ & $+0.32829\pm0.02613$ & $+0.07840\pm0.02693$ \\
+Spiked & FP32 & $+2.25204\pm0.16650$ & -- & $+3.04940\pm0.05564$ & -- \\
+Spiked & BF16 & $+2.35373\pm0.09366$ & $+0.10169\pm0.12743$ & $+3.06609\pm0.13381$ & $+0.01669\pm0.08432$ \\
+Spiked & E4M3FN & $+2.30506\pm0.09452$ & $+0.05302\pm0.21443$ & $+3.05150\pm0.07477$ & $+0.00210\pm0.08018$ \\
+Spiked & MX & $+2.42158\pm0.05785$ & $+0.16954\pm0.10867$ & $+3.13874\pm0.11773$ & $+0.08934\pm0.10553$ \\
+Spiked & NV & $+2.41923\pm0.07080$ & $+0.16719\pm0.17421$ & $+3.19420\pm0.12286$ & $+0.14480\pm0.13570$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\section{Scope and reproducibility}
+The CPU reference uses binary64 grid decisions, exact scaled midpoints and numerical SVD. Adjacent losses use common active-residual and positive-weight scales, with exact dyadic comparison for ambiguous differences. AdamW accumulates in binary64 before storing the root moment. FP32 remainders saturate at the finite endpoints. For an FP32 model, unrotated MX magnitude codes are capped at the largest carrier-safe level on the selected byte. If an inverse rotation would overflow, the affected basis block is halved until it fits, by decreasing the MX byte or re-encoding halved BF16 values. Feedback uses the resulting codes. Clipping and carrier repair are outside the unbiased SR claim.
+
+Subnormal flushing, vendor scale policies, physical packing, fused arithmetic and training with quantized activations or gradients are outside this model. The distribution of stored states can differ between an inverse-rotated model and an unrotated one. The small MLP, three evaluation seeds and single tuning seed support a reproducible case study, not a general ranking of optimizers.
+
+The companion verifier enumerates scalar cells and scale bytes, checks exact rational cliff constructions, tests the algebraic identities and rebuilds all numerical table rows from the seed ledger. This checks finite instances and reporting consistency; the proofs supply the general claims. The practical distinction is between three objectives: moving off a single stored point, representing a near-stationary point at all, and making useful progress on a task. A method can succeed on one and fail on another.
+
+\begin{thebibliography}{99}
+\raggedright
+\small
+\bibitem{nest} Y. Nesterov. \emph{Lectures on Convex Optimization}. Second edition, Springer, 2018. \href{https://doi.org/10.1007/978-3-319-91578-4}{DOI: 10.1007/978-3-319-91578-4}.
+\bibitem{zhou} H. Zhou, C. Liu and T. Suzuki. Gradient descent is optimal for nonconvex optimization when $d\ge7$. \href{https://arxiv.org/abs/2612.39689v1}{arXiv:2612.39689v1}, 2026.
+\bibitem{li} H. Li et al. Training quantized nets: A deeper understanding. \href{https://arxiv.org/abs/1706.02379}{arXiv:1706.02379}, 2017.
+\bibitem{gupta} S. Gupta, A. Agrawal, K. Gopalakrishnan and P. Narayanan. \href{https://proceedings.mlr.press/v37/gupta15.html}{Deep learning with limited numerical precision}. ICML, 2015.
+\bibitem{stich} S. U. Stich, J.-B. Cordonnier and M. Jaggi. Sparsified SGD with memory. \href{https://arxiv.org/abs/1809.07599}{arXiv:1809.07599}, 2018.
+\bibitem{karim} S. P. Karimireddy, Q. Rebjock, S. U. Stich and M. Jaggi. Error feedback fixes SignSGD and other gradient compression schemes. \href{https://arxiv.org/abs/1901.09847}{arXiv:1901.09847}, 2019.
+\bibitem{halp} C. De Sa et al. High-accuracy low-precision training. \href{https://arxiv.org/abs/1803.03383}{arXiv:1803.03383}, 2018.
+\bibitem{dett} T. Dettmers, M. Lewis, S. Shleifer and L. Zettlemoyer. 8-bit optimizers via block-wise quantization. \href{https://arxiv.org/abs/2110.02861}{arXiv:2110.02861}, 2021.
+\bibitem{quarot} S. Ashkboos et al. QuaRot: Outlier-free 4-bit inference in rotated LLMs. \href{https://arxiv.org/abs/2404.00456}{arXiv:2404.00456}, 2024.
+\bibitem{spin} Z. Liu et al. SpinQuant: LLM quantization with learned rotations. \href{https://arxiv.org/abs/2405.16406}{arXiv:2405.16406}, 2024.
+\bibitem{all4} B. Chmiel, M. Fishman, R. Banner and D. Soudry. FP4 all the way: Fully quantized training of LLMs. \href{https://arxiv.org/abs/2505.19115}{arXiv:2505.19115}, 2025.
+\bibitem{muon} A. Parviz, G. Mishne and A. Cloninger. Reassessing Muon for matrix factorization. \href{https://arxiv.org/abs/2607.13246}{arXiv:2607.13246}, 2026.
+\bibitem{fp8} P. Micikevicius et al. FP8 formats for deep learning. \href{https://arxiv.org/abs/2209.05433}{arXiv:2209.05433}, 2022.
+\bibitem{ocp} Open Compute Project. \href{https://www.opencompute.org/documents/ocp-microscaling-formats-mx-v1-0-spec-final-pdf}{OCP Microscaling Formats (MX) Specification}, version 1.0, 2023.
+\bibitem{mx} B. Darvish Rouhani et al. Microscaling data formats for deep learning. \href{https://arxiv.org/abs/2310.10537}{arXiv:2310.10537}, 2023.
+\bibitem{nv} NVIDIA. \href{https://docs.nvidia.com/deeplearning/transformer-engine-releases/release-2.21/features/low_precision_training/nvfp4/nvfp4.html}{NVFP4}. Transformer Engine 2.21 documentation, section on hierarchical scaling.
+\bibitem{wiki} S. Merity, C. Xiong, J. Bradbury and R. Socher. Pointer sentinel mixture models. \href{https://arxiv.org/abs/1609.07843}{arXiv:1609.07843}, 2016. \href{https://huggingface.co/datasets/Salesforce/wikitext}{WikiText-2 raw-v1 dataset}.
+\end{thebibliography}
+\end{document}

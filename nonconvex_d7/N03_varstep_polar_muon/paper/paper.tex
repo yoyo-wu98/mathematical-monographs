@@ -1,0 +1,414 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,textwidth=6.6in,textheight=9in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,url}
+\usepackage{lmodern}
+\setlength{\emergencystretch}{2em}
+\newtheorem{theorem}{Theorem}
+\newtheorem*{inputlemma}{Euclidean input}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\n}[1]{\lVert #1\rVert}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\pol}{\operatorname{polar}}
+\newcommand{\soft}{\widetilde O}
+\title{\bfseries Epoch-Frozen Spectral Metrics for Variable-Step\\
+ Nonconvex Matrix Optimization\\[4pt]
+ \large Log-free gradient complexity, polar obstructions and noise sensitivity}
+\author{Shuang Wu\\[2pt]\normalsize Bank of China\quad$\cdot$\quad\texttt{yoyo-wu98}}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+A polar direction computed at the beginning of a gradient epoch admits a linear, positive-definite extension to subsequent gradients. We show how to choose that extension and what is lost if the direction is recomputed instead. Under uniform metric smoothness bounds, a persistent scalar budget and rejection of failed epochs preserve the log-free $O(\eps^{-7/4})$ gradient bound of He and Jiang. We give a separate refresh rule for clipped Chebyshev descent: a contraction must survive the change of norm. On a diagonal quadratic we certify ascent for every Schatten scaling at a particular prefix of one schedule and at the end of another. A second quadratic isolates eigenspace mixing for smooth polar updates. For noisy quadratic epochs, the relevant quantity is a sum of squared suffix gains. We exhibit a single mode where the raw Chebyshev RMS gain grows strictly faster than the square of the degree, in contrast to the full HJ table. Paired CPU trials show fewer spectral factorizations, without consistent wall-time or generalization gains.
+\end{abstract}
+
+\section{What can be frozen?}
+Long gradient steps exploit the order in which earlier steps attenuate curvature modes. Replacing the gradient by an orthogonal factor alters that attenuation. Yet one can compute a direction close to the polar factor \emph{once} and keep the corresponding linear inverse metric throughout an epoch. This separates three questions: which Euclidean proofs transfer, how much one can change the geometry between proofs, and which errors the resulting polynomial actually suppresses.
+
+Our starting points are the gradient-only algorithms of He and Jiang (HJ)~\cite{hj} and Liu, Zeng and Zhang (NACC)~\cite{lzz}. Their step tables, Euclidean stability estimates and Euclidean rates are prior work. Fractal ordering is studied in~\cite{fractal}. Other routes to nonconvex acceleration include negative-curvature tests, restart and parameter-free methods~\cite{c17,li,mt}; see also~\cite{nest}. Lower bounds depend on the oracle, dimension and smoothness class~\cite{c20,c21,zhang}. The smooth-only obstruction in dimension at least seven~\cite{zhou} does not impose Hessian Lipschitzness. The norm interpretation of matrix updates~\cite{bn} and Muon~\cite{muon} motivate our examples. We do not analyze momentum Muon by identifying it with a memoryless polar map.
+
+The substantive cross-epoch issue is scalar state. HJ uses a cap which cannot simply be reset after every failure. NACC's test compares two gradients in a common norm. Even with no momentum vector to transport, chaining such tests across arbitrary coordinate changes requires care.
+
+\section{Metric epochs}
+We identify $\mathcal X=\R^{d_1\times d_2}$ with Euclidean space by vectorization, with $\ip{U}{V}=\tr(U^\top V)$. Let $f\in C^2(\mathcal X)$, $G=\nabla f$, $H=\nabla^2f$, and $\Delta=f(X^0)-\inf f<\infty$. Write $M$ for a self-adjoint positive definite operator and $S=M^{1/2}$. Put $\n{V}_M^2=\ip{V}{MV}$ and $\n{W}_*=\n{W}_{M^{-1}}$ locally in this section. We require positive $L,\rho$ such that
+\begin{align}
+ \n{G(X)-G(Y)}_* &\le L\n{X-Y}_M,\label{smooth}\\
+ |\ip{U}{(H(X)-H(Y))V}|&\le \rho\n{X-Y}_M\n U_M\n V_M .\label{tensor}
+\end{align}
+These are global conditions for each metric used below. Merely estimating them at a starting point is not sufficient.
+
+\paragraph{Exact conjugacy.}
+For $\mu I\preceq M\preceq\Lambda I$, diagonalization in an orthonormal basis gives
+$\n{V}_M^2=\sum_j\lambda_j v_j^2$ and $\n{V}_*^2=\sum_j v_j^2/\lambda_j$.
+Thus the squared primal norm is between $\mu$ and $\Lambda$ times $\n V_F^2$, and the squared dual norm between $1/\Lambda$ and $1/\mu$ times $\n V_F^2$.
+Since $\ip{W}{V}=\ip{S^{-1}W}{SV}$, Cauchy--Schwarz gives the dual inequality, with equality at $V=M^{-1}W$.
+In one epoch set $X=X_0+S^{-1}y$ and $F(y)=f(X)$. Differentiation first in direction $u$, then in direction $v$, gives
+\[
+ DF(y)u=\ip{S^{-1}G(X)}u,\qquad
+ D^2F(y)[u,v]=\ip u{S^{-1}H(X)S^{-1}v}.
+\]
+In particular $\n{y-y'}_F=\n{X-Y}_M$. In~\eqref{tensor} substitute $U=S^{-1}u$, $V=S^{-1}v$ and take the supremum over Euclidean unit vectors:
+\[
+ \n{S^{-1}(H(X)-H(Y))S^{-1}}_{\op}\le \rho\n{X-Y}_M .
+\]
+The substitution is onto the two metric unit spheres, so the implication reverses. Equation~\eqref{smooth} is exactly Lipschitz continuity of $\nabla F$. Differentiating it bounds $\n{S^{-1}H S^{-1}}_{\op}$ by $L$. Frobenius bounds $L_2,\rho_2$ suffice with $L=L_2/\mu$ and $\rho=\rho_2/\mu^{3/2}$ by the three primal norm comparisons.
+
+Writing $g_i=S^{-1}G(X_i)$, we have
+$\ip{g_i}{g_j}=\ip{G(X_i)}{M^{-1}G(X_j)}$.
+A Euclidean update $y_{i+1}=y_i-h_i g_i/L$ therefore becomes
+\begin{equation}\label{update}
+ X_{i+1}=X_i-(h_i/L)M^{-1}G(X_i).
+\end{equation}
+All inner products, caps and stopping tests below use these $g_i$. On a quadratic, $g_{i+1}=(I-h_i S^{-1}HS^{-1}/L)g_i$, hence the factors commute for any realized scalar coefficients. On a nonlinear function only the \emph{frozen Hessian model} has this property. The remainder is accounted for by the Euclidean estimates.
+
+\subsection{Two distinct schedules}
+For a list $W=(h_i)$ let $p_i(z)=\prod_{j<i}(1-h_jz)$, $p_W=p_{|W|}$, and $E_W(z)=z\sum_i h_i p_i(z)^2$. All degrees $m$ are powers of two. The raw HJ sequence starts at $a_0=1,a_1=2$; for $j\ge1$ put
+\[
+ a_{2j}=\frac{2}{1+\sqrt{1-1/a_j}},\qquad a_{2j+1}=4a_j-a_{2j}.
+\]
+For $0\le j<m$ let $q_j$ be the largest power of two dividing $j+1$ and $r_j=\lfloor q_j^2/(4m)\rfloor$. Concatenate $(F_{r_j},a_j,F_{r_j})$ in order, with $F_0$ empty, to obtain $F_m$. The pair sums and products equal $4a_j$; thus each raw layer quadruples its parent's sum and the raw mass is $(2m^2+1)/3$.
+
+The second table is $A_{1,\phi}=(\csc^2(\phi/2))$ and
+$A_{m,\phi}=(A_{m/2,\pi-\phi/2}, A_{m/2,\phi/2})$ for $0<\phi<\pi$.
+With $T_m(\cos t)=\cos(mt)$,
+\[
+ p_{A_{m,\phi}}(z)=\frac{T_m(1-2z)-\cos\phi}{1-\cos\phi}.
+\]
+Indeed the two numerators multiply to $T_{m/2}^2-\cos^2(\phi/2)$ and the denominators to $1-\cos^2(\phi/2)$; doubling the angle proves the induction from $m=1$. At $\phi=\pi/2$ differentiation at zero gives mass $2m^2$, since $\sin(mt)/\sin t\to m$. Every full node with angle at least $\pi/2$ has modulus at most one on $[0,1]$. Each proper prefix is a concatenation of full left siblings along a path (split at its first omitted leaf), all with such angles. Its modulus is therefore at most one. Set $P_m=\csc^2(\pi/(4m))$, the last and largest coefficient: the smallest leaf angle is reached by repeated halving. On $[0,\pi/4]$ the chord lower bound for sine and $\sin x\le x$ yield $m^2\le P_m\le 2m^2$.
+
+\begin{inputlemma}[HJ, Appendices A and B; NACC, Lemmas 5--6 and Proposition 14]
+For $J=|F_m|$ and $A=\sum_{F_m}h_i$, $J\le4m$, $(2m^2+1)/3\le A\le2m^2$ and for $m\ge2$, $\max h_i\le m^2/2$. Every prefix, possibly shortened in its last step, satisfies $E_W+p_W^2\le1$ on $[0,1]$; complete-table suffixes satisfy $|p_W|\le5$. We use HJ Lemma B.1 in the explicit form below. For NACC with the degree and clipping rule below, every scheduled step decreases $F$ by at least $h_i\n{g_i}^2/(8L)$; in the convex case distance to any minimizer does not increase.
+\end{inputlemma}
+These are cited inputs, not consequences of a finite grid test. For instance, why the HJ prefix inequality matters can be seen directly: in a quadratic mode $z>0$ the decrease times $L$ equals $(1-p_W^2)g_0(z)^2/(2z)$, by subtracting consecutive squared gradients. For $z\le0$ the exact decrease times $L$ is $\sum_i h_i(1-zh_i/2)g_i(z)^2$. Summing gives at least half the weighted squared-gradient sum.
+
+\subsection{Algorithms and guarantee}
+Fix $\eps>0$ and use a common dual tolerance $e>0$. For a fixed metric use $e=\eps$ for a dual target. For a varying metric use $e=\eps/\sqrt{\Lambda}$, so $\n{G}_F\le\sqrt{\Lambda}\n{g}\le\eps$ on return. Check on entry and after each update. A gradient at a boundary is reused in the new coordinates. For the main bound use common $L,\rho$ in every epoch.
+
+\paragraph{HJ.}
+Set $r=(L^2/(\rho e))^{1/4}$, take the largest dyadic $m\le\max(1,r)$, and put $B_0=e^2 A/2$. Initialize $\beta=1$ once and set $B=\beta B_0$. With $S_i=\sum_{j<i}h_j\n{g_j}^2$ use $h_0=1$, then $h_i=\min\{(F_m)_i,(B-S_i)/\n{g_i}^2\}$ until $S_k\ge B$. Fail if
+\[
+ S_k+2C_k<0,\qquad C_k=\sum_{i<k}h_i\ip{g_i}{g_{i+1}}.
+\]
+Only on failure halve $\beta$. The original fixed-metric rule keeps the endpoint even on failure. Our refreshed rule rejects failed trials, retaining their initial point. Both keep the reduced multiplier. No terminal prefix needs a descent certificate.
+
+\paragraph{NACC.}
+Write $b=\n{g_0}$, $\theta=19/20$, $\ell_m=1+\log_2 m$. Choose the largest dyadic $m\ge4$ with $3\rho b\,\ell_m^2 P_m^2\le L^2$. If none exists, take one $h=3/2$ step. Otherwise set $D=\theta^2 b^2P_m/4$ and use
+\[
+ h_i=\min\{(A_{m,\pi/2})_i/2,(D-S_i)/\n{g_i}^2\}.
+\]
+End when $S_i=D$ or $\n{g_i}\le\theta b$. This is the normalization of~\cite{lzz} with $S$ half their expenditure. After a contraction without exhaustion, either keep the metric until a paying epoch (lazy refresh), or require at that boundary
+$\n{G_{\rm end}}_{M_{\rm next}^{-1}}\le q b$ for some fixed $0<q<1$. Lazy refresh takes $q=\theta$. No restriction other than the stated uniform bounds is placed on refresh after payment.
+
+\begin{theorem}[Frozen metric transfer]\label{transfer}
+Suppose every selected metric satisfies \eqref{smooth}--\eqref{tensor} and the stated spectral bounds. In exact arithmetic both HJ rules reach their target within
+\begin{equation}\label{complexity}
+ O\left(1+\left(\frac{L^2}{\rho e}\right)^{1/4}
+       +\Delta L^{1/2}\rho^{1/4} e^{-7/4}\right)
+\end{equation}
+gradient evaluations, without logarithmic factors. Each accepted nonterminal refreshed HJ epoch has positive decrease. NACC is stepwise decreasing and with the stated contraction rule costs $\soft O(e^{-7/4})$ for fixed problem parameters. For convex $f$ with a minimizer, the latter cost is $\soft O(e^{-3/4})$ if the metric is fixed or the initial sublevel has bounded distance to a minimizer. Neither rule transports an auxiliary momentum vector.
+\end{theorem}
+
+\begin{proof}
+The conjugacy already proved maps the entire scalar transcript of a frozen epoch to that of a Euclidean epoch including every shortened coefficient. We prove that the local estimates can be charged to a single objective.
+
+\emph{HJ, one attempt.} If the first step spends at least $B$ (always true at $m=1$), $\n{g_1-g_0}\le\n{g_0}$, so $\ip{g_1}{g_0}\ge0$ and the smoothness inequality gives decrease at least $B/(2L)$. Otherwise $m\ge2$ and a nonterminal attempt must reach $S_k=B$: spending the entire table unshortened would cost more than $e^2 A$. For $m\ge2$ let $R=\sqrt{AB}/L$ and $u=\rho R/L$. Cauchy--Schwarz bounds the path length by $R$. In the notation here,~\cite[Lemma B.1]{hj} gives, with $d=F(0)-F(y_k)$ and $h_*=\max_{i<k}h_i$,
+\begin{align}
+ |(B+C_k)/2-Ld|&\le uh_* B/12,\\
+ -Ld/B&\le -1+\tfrac12(1+900m^2u)^2+uh_*/2 .
+\end{align}
+The first estimate also follows by integrating the trapezoidal kernel $t(1-t)/2$ on each segment: the derivative of the directional integrand is $\rho\n{\Delta y_i}^3$-Lipschitz. Sum the errors using $\max\n{\Delta y_i}\le R$ and $\sum\n{\Delta y_i}^2\le h_*B/L^2$. The second estimate is the nontrivial Euclidean perturbation bound.
+
+Since $\rho e m^4\le L^2$, $m^2u\le\sqrt{2\beta}$, $uh_*\le\sqrt{\beta/2}$. Thus the first error is below $B/16$, and a pass gives $Ld\ge3B/16$. For $\beta\le2^{-28}$ the second right side is at most
+$-1+(1+900\sqrt{2}\,2^{-14})^2/2+\sqrt 2\,2^{-14}/4<-3/8$.
+Consequently $(B+C_k)/2>B/4$ and no further halving occurs. The argument is uniform in the starting point and the chosen chart. At most $28$ failures occur, even when the rejected point is tried again with a different metric.
+
+\emph{HJ, across attempts.} Denote successive retained points by $Z_t$, including repeats. Let $\mathcal P,\mathcal F$ index passes and failures before the terminal prefix. The second bound at $\beta\le1$ bounds each retained increase by $K B_t/L$ for an absolute $K$; for rejection use $K=0$. Because the pre-halving budgets sum to at most $2B_0$,
+\[
+ \Delta\ \ge\ f(Z_0)-f(Z_N)
+ =\sum_{t<N}\big[f(Z_t)-f(Z_{t+1})\big]
+ \ \ge\ |\mathcal P|\frac{3\,2^{-28}B_0}{16L}-\frac{2KB_0}{L}.
+\]
+The equality cancels values of $f$, not norms of gradients in unrelated charts. The initial gradient and one terminal attempt cost at most $1+4m$ calls; all other attempts cost at most $4m$ each. Using $B_0\ge e^2m^2/3$ gives $O(1+m+L\Delta/(e^2m))$. If $m\ge2$, $r/2<m\le r$, proving \eqref{complexity}. Otherwise each nonterminal unit step decreases by $e^2/(2L)$ or more and $L/e^2=r L^{1/2}\rho^{1/4}e^{-7/4}$ with $r<2$.
+
+\emph{NACC.} A scheduled epoch cannot finish the table without either event: if all source norms exceed $\theta b$, full spending exceeds $\theta^2 b^2 m^2>D$ (use $P_m\le2m^2$). Exhaustion pays at least $D/(8L)$. The single-step case pays $3b^2/(8L)$ by smoothness. All intermediate steps decrease by the cited estimate. Throughout, $b\le B_*=\sqrt{2L\Delta}$ by comparing a hypothetical unit step with $\inf f$. A scheduled degree obeys $m\le (L^2/(3\rho b))^{1/4}$. Set
+$J_e=4+\log_2(1+(L^2/(\rho e))^{1/4})$.
+Infeasibility at $2m$ and $P_{2m}\le8m^2$ give
+$m^2>L/(\sqrt{192\rho b}\,\ell_{2m})$. Since $\ell_{2m}\le J_e$, exhaustion pays at least $c b^{3/2}/J_e$ for some $c>0$ depending only on the fixed parameters. In the single-step case $b>L^2/(3\rho\ell_4^2P_4^2)$, so reducing $c$ gives the same bound. Between payments there are at most $1+\log(B_*/e)/\log(1/q)$ contractions when $B_*>e$, since the next initial norm is at most $qb$. If $B_*\le e$ we stop immediately. Telescoping as above, the number of payments is at most $\Delta J_e/(c e^{3/2})$. With $P$ payments, the $P+1$ intervening or terminal chains each obey the contraction bound (allow one more terminal attempt). Multiplying the resulting attempt count by $O(1+e^{-1/4})$ steps gives the asserted rate as $e\downarrow0$.
+
+In the convex case assume $\n{X-X^*}_M\le R_*$ at starts. This follows for varying metrics from a bounded sublevel radius times $\sqrt\Lambda$. For a fixed metric use Proposition 14 of~\cite{lzz} and nonexpansion for $h=3/2$: integrating the Hessian to the minimizer gives $g=\bar H(y-y^*)$ with $0\preceq\bar H\preceq LI$, so $\n{I-3\bar H/(2L)}_{\op}\le1$. Convexity now bounds the starting gap by $R_* b$. For paying epochs with $2^j e<b\le2^{j+1}e$, all their decreases together are at most $R_*2^{j+1}e$, by monotonicity from the first such epoch. Dividing by $c(2^j e)^{3/2}/J_e$ and summing the geometric series for $j\ge0$ bounds payments by $O(J_e e^{-1/2})$. The same chain and step factors prove the convex claim. In both proofs the only reused vector is the actual gradient at the retained point, re-expressed by the new inverse square root.
+\end{proof}
+
+\subsection{Spectral choices, costs and comparison}
+If $M(V)=AVB$ with symmetric positive definite factors, the outer products of their orthonormal eigenvectors are an orthonormal Frobenius basis with eigenvalues $\lambda_i(A)\lambda_j(B)>0$. This also explains the scope of any tangent-space interpretation: a fixed inner product in a linear chart qualifies. A moving Bures--Wasserstein metric, retraction, or curved feasible domain is not covered by the linear conjugacy.
+
+At an epoch start let $G_0=U\Sigma V^\top$ be a full SVD. Extend the singular values by zeros separately to the two dimensions. For $\delta>0$ define
+\[
+ M(W)=(G_0G_0^\top+\delta I)^{1/4} W
+         (G_0^\top G_0+\delta I)^{1/4}.
+\]
+In the basis $u_iv_j^\top$ its eigenvalue is $w_{ij}=[(s_i^2+\delta)(s_j^2+\delta)]^{1/4}>0$. The left-only version uses $w_{ij}=(s_i^2+\delta)^{1/2}$. Both are self-adjoint and strictly positive even on null spaces. Since $G_0$ has only diagonal coordinates,
+\[
+ M^{-1}G_0=\sum_i\frac{s_i}{\sqrt{s_i^2+\delta}}u_iv_i^\top,\qquad
+ \ip{G_0}{M^{-1}G_0}=\sum_i\frac{s_i^2}{\sqrt{s_i^2+\delta}}.
+\]
+Termwise limits give $\pol(G_0)=\sum_{s_i>0}u_iv_i^\top$ and the nuclear norm $\sum_i s_i$, including at zero. These limits are for the unmodified metric. Dividing by a positive scale and clipping each $w_{ij}$ to $[\mu,\Lambda]$ preserves positivity but need not preserve separability or these limits. The software computes the weights by a scaled SVD and hypotenuses, without squaring a large gradient.
+
+For HJ with known per-attempt $L_t,\rho_t$ one may recompute $m_t,A_t,B_{0,t}$ but keep $\beta$. The preceding proof uses only $\rho_t e m_t^4\le L_t^2$ for $m_t\ge2$ and the uniform multiplier bound. With rejection, unit epochs included,
+\[
+ \sum_{t\in\mathcal P}\frac{e^2 m_t^2}{L_t}\le16\cdot 2^{28}\Delta,\quad
+ N_{\rm grad}\le 1+116\sup_t m_t+
+ 64\cdot 2^{28}\Delta\sup_t\frac{L_t}{e^2m_t}.
+\]
+Indeed each pass pays at least $2^{-28}e^2m_t^2/(16L_t)$; $28$ failures and a terminal attempt cost at most $116\sup_t m_t$. For $m_t=1$ direct unit-step descent gives $e^2/(2L_t)$; $r_t<2$ handles the rate conversion. Thus bounded positive parameters bounded away from zero retain the exponent. For equal numbers of attempted updates, one factorization per update versus one per nonempty attempt gives a ratio equal to the mean attempt length (excluding entry-only checks). It is $\Theta(m)$ only when that mean is $\Theta(m)$; early clipping can reduce it to one.
+
+For positive best global Euclidean constants $L_2,\rho_2$, at equal \emph{dual} tolerances the Euclidean-to-metric leading coefficient ratio is $(L_2/L)^{1/2}(\rho_2/\rho)^{1/4}$. For a common Frobenius target divide this by $\Lambda^{7/8}$. In fact the best global Euclidean constants satisfy $L_2\le\Lambda L$ and $\rho_2\le\Lambda^{3/2}\rho$ by norm conversion. The worst-case conversion alone cannot prove a strict gain. Rescaling $M$ by a scalar cancels exactly. An improvement needs additional information, for example a certified smaller bound on $\n G_F/\n{G}_{M^{-1}}$ at all possible exits, or a separately justified localized analysis.
+
+\section{Polar updates do not inherit prefix descent}
+Take $Q(X)=(X_{11}^2+\lambda X_{22}^2)/2$, $0<\lambda\le1$, $L=1$, and write $x=X_{11}$, $y=\lambda X_{22}$. A polar step of scale $s$ obeys
+\begin{equation}\label{polarstep}
+ x^+=x-hs\,\operatorname{sgn}x,\qquad
+ y^+=y-\lambda hs\,\operatorname{sgn}y,\quad 2Q=x^2+y^2/\lambda ,
+\end{equation}
+where $\operatorname{sgn}0=0$. Use $s=1$ or $s=\n{(x,y)}_p$ (Schatten scaling). The latter is homogeneous of degree one, including the operator norm at $p=\infty$.
+
+\begin{theorem}[Two obstructions]\label{obstruct}
+At $\lambda=10^{-3}$, $x_0=1/10$, $y_0=1$, every $1\le p\le\infty$ has $Q_5>Q_0$ for the raw $F_4$ and $Q_4>Q_0$ for both $A_{4,\pi/2}/2$ and $A_{4,\pi/2}$. Unit scale has the same strict inequalities with $y_0=0$. A single coefficient $h>2$ admits ascent for every scaling, but its presence in an arbitrary list does not guarantee growth from the initial point. Even the smooth polar map can create a gradient component outside the initial Hessian eigenspace on a positive definite quadratic.
+\end{theorem}
+
+\begin{proof}
+For a single step with $(x,y)=(1,0)$ all scales equal one and $2(Q^+-Q)=h(h-2)$. For unit scale and $y_0=0$ the exact magnitude after any prefix is the composition $t\mapsto |t-h|$ starting at $1/10$, provided the preceding inputs are positive. For $F_4=(1,2,4-\sqrt8,1,4+\sqrt8,1)$ the magnitudes through the peak are $9/10,11/10,29/10-\sqrt8,\sqrt8-19/10,59/10$. For the other lists put $c_j=\csc^2(j\pi/16)$ and $a=1/2$ or $1$. Their coefficients are $a(c_5,c_3,c_7,c_1)$. Since $1.44<c_5<1.45$, $3.23<c_3<3.25$, $1.03<c_7<1.05$ and $26<c_1<27$ by half angles, the first three magnitudes are $ac_5-1/10$, $a(c_3-c_5)+1/10$, $a(c_3-c_5-c_7)+1/10$. Subtracting the third from $ac_1$ proves growth. A different fixed positive scale rescales the initial point and all iterates by that scale.
+
+\emph{A finite rational certificate for the continuum of scalings.}
+For a coefficient $h$ define
+\[
+ B_h(x,y)=(x-hs\,\operatorname{sgn}x,\ y-hs\,\operatorname{sgn}y/1000),
+ \qquad s=(|x|^p+|y|^p)^{1/p}
+\]
+with the max convention. The exact twice-growth for the first five HJ entries is
+\[
+ \n{\diag(1,\sqrt{1000}) B_{4+\sqrt8}B_1 B_{4-\sqrt8} B_2 B_1(1/10,1)}_2^2
+ -1000-1/100;
+\]
+for the Chebyshev lists replace the composition by $B_{ac_1}B_{ac_7}B_{ac_3}B_{ac_5}$. We give reproducible integer bounds for these radical/power expressions rather than sampling finitely many $p$'s.
+
+For $p\in[l,u]$, enclose $|x|,|y|$ by $[X_-,X_+]$, $[Y_-,Y_+]$. The scale lies between the $u$-norm of the lower pair and the $l$-norm of the upper pair. Indeed dividing by the smaller-exponent norm gives components in $[0,1]$ whose larger powers sum to at most one. For clarity the entire certificate algorithm follows; all interval endpoints for coordinates are integers in units $1/S$, $S=10^9$.
+\begin{enumerate}
+\item Begin with $[2^j,2^{j+1}]$ for $0\le j<7$ and $[128,\infty]$. At rational $p=a/b$ let $I_k(v)=\lfloor v^{1/k}\rfloor$. For a nonnegative integer pair $X,Y$, use
+\[
+ I_a\!\left((I_b(X^a)+I_b(Y^a)+2d)^b\right)+d
+\]
+with $d=0$ for a lower and $d=1$ for an upper bound. This encloses the norm in integer units since each floor loses less than one. At infinity use the maximum.
+\item Enclose $h$ by nested half-angle square roots with outward rounding. Specifically start at cosine zero, use both signs of $\sqrt{(1+c)/2}$ (negative first), then $2/(1-c)$ at leaves. Use units $2^{-100}$, round outwards at each operation and convert outwards to $1/S$. The HJ raw layers are the same angle trees of sizes $1,2,\ldots$ after the initial unit, by the pair identity. Insert the specified units.
+\item Multiply the positive intervals for $h,s$ outwards. Update both signed intervals by \eqref{polarstep}, using both endpoints for subtraction. If a source sign is unresolved, bisect the exponent interval and restart. For final signed intervals $[l_x,u_x],[l_y,u_y]$ in integer units test
+\[
+ \max(0,l_x,-u_x)^2+1000\max(0,l_y,-u_y)^2>(1000+1/100)S^2.
+\]
+On failure bisect and restart. The unbounded interval must pass directly.
+\end{enumerate}
+The finite checks are implemented as \texttt{witness} in the verifier. Each of the three covers succeeds; the ledger stores every rational interval and its strictly positive integer slack. Their union covers the target range because each split preserves both endpoints. This is a computer-assisted inequality, not a closed-form universal schedule theorem. Figure~\ref{fig:polar} also illustrates why the offending prefix must be specified.
+
+\emph{Why no universal list theorem holds.} For unit scale, two identical steps $h>2$ transform a positive coordinate magnitude $t$ by two reflections of length $h$ (or $\lambda h$ in the second gradient coordinate). For $t$ less than the length it returns to $t$; at equality it stays at zero; above the length it ends at $|t-2h|\le t$ in the first coordinate, with the analogous second formula. Thus final growth is impossible for this list.
+
+Even a claim about \emph{some prefix} fails for homogeneous scaling. Use $p=\infty$, $(h_0,h_1)=(1,2.01)$, $0<\lambda\le.01$. If $|x|\ge|y|$, then $s_0=|x|$ and $x_1=0$. Overshoot can increase $|y|$. For $y\ne0$, expanding $y_1^2=(|y|-\lambda|x|)^2$ gives
+\[
+ 2(Q_1-Q_0)=(\lambda-1)x^2-2|x||y|\le0 .
+\]
+For $y=0$, the sign convention gives $2(Q_1-Q_0)=-x^2\le0$ instead. In both cases $x_2=0$ and $|y_2|=(1-2.01\lambda)|y_1|$. Otherwise write $Y=|y|$. After one step $|x_1|\le Y$ and $|y_1|=(1-\lambda)Y$, so twice the growth is at most $(1-2+\lambda)Y^2<0$. Next $s_1\in[(1-\lambda)Y,Y]$, hence $|x_2|\le2.01Y$. Since $|y_2|=(1-\lambda)Y-2.01\lambda s_1>0$, the loss in $y^2/\lambda$ is at least
+$[2(1+2.01(1-\lambda))-\lambda(3.01)^2]Y^2>(2.01Y)^2$.
+This covers vanishing coordinates as well.
+
+\emph{Smooth obstruction.} In row-major coordinates take $v=(1,1,0,-2)^\top$,
+$H=I/2+vv^\top/12$, $g=(2,0,0,1)^\top$ and $Q(z)=z^\top H z/2+g^\top z$. Since $\n v^2=6$, $H$ has eigenvalues $1/2,1$; $Hg=g/2$. Let $\Phi(G)=G(G^\top G+I)^{-1/2}$ and $G=\diag(2,1)$. Then $\Phi(G)=\diag(2/\sqrt5,1/\sqrt2)$. The second coordinate of $H\,\mathrm{vec}(\Phi(G))$ is $(2/\sqrt5-2/\sqrt2)/12\ne0$. Starting at zero, no polynomial in $H$ applied to $g$ can produce the gradient after a nonzero such step.
+
+For the differential take the symmetric dilation
+$\mathcal D(G)=\left(\begin{smallmatrix}0&G\\G^\top&0\end{smallmatrix}\right)$.
+The upper right block of $r(\mathcal D(G))$ is $\Phi(G)$ for $r(s)=s/\sqrt{1+s^2}$. In the eigenbasis of a real symmetric matrix the derivative multiplies entry $(i,j)$ by $(r(s_i)-r(s_j))/(s_i-s_j)$, with $r'(s_i)$ on coincident nodes. To see the Daleckii--Krein formula here, interpolate values and first derivatives by a Hermite polynomial on the finite spectrum. The scalar remainder is quadratically small near each node; by the variational eigenvalue bound a symmetric perturbation of norm $t$ shifts each ordered eigenvalue by at most $t$, so the matrix remainder is $O(t^2)$. Differentiating monomials by the product rule gives the divided differences. The dilation eigenvectors are $(e_i,\pm e_i)/\sqrt2$. Decomposing an off-diagonal perturbation into its symmetric and skew parts selects equal and opposite signs respectively. Thus $K=D\Phi(G)$ acts on the two diagonal units by $5^{-3/2},2^{-3/2}$, and on $E_{12}\pm E_{21}$ respectively by
+\[
+ r(2)-r(1),\qquad (r(2)+r(1))/3 .
+\]
+In particular $[H,K]_{14}=-(2^{-3/2}-5^{-3/2})/6\ne0$. The derivative and the explicit step exhibit different aspects of the obstruction. This example does not preclude commutation for other data, for instance $H=I$.
+\end{proof}
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=\linewidth]{fig1_polar_obstruction_and_matrix.pdf}
+\caption{Signed change for $(x_0,y_0)=(0.1,1)$, $\lambda=10^{-3}$, on a symmetric logarithmic scale. Hollow markers distinguish overlaps. Both lists are unclipped; panel (b) uses the half-scaled Chebyshev list $A_{4,\pi/2}/2$.}\label{fig:polar}
+\end{figure}
+
+\clearpage
+\section{Noise is a suffix problem}
+\begin{theorem}[Exact response and a safeguarded alternative]\label{noise}
+Condition on a common start, one fixed chart, a positive semidefinite quadratic with chart Hessian $H$ and $Z=H/L$ of spectrum in $[0,1]$, and a predetermined schedule. All expectations here are conditional on these inputs. Suppose the errors are martingale differences with conditional mean squared norm at most $\sigma^2$. For the displacement $d_N$ from the noiseless endpoint define $R_i=\prod_{j>i}(I-h_j Z)$. Then
+\begin{equation}\label{noiseeq}
+ L^2\E\n{d_N}^2=\sum_i h_i^2\E\n{R_i\xi_i}^2,\qquad
+ \E\n{H d_N}^2=\sum_i h_i^2\E\n{Z R_i\xi_i}^2 .
+\end{equation}
+For a full HJ table both root mean squares (the first multiplied by $L$) are at most $10m^2\sigma$. For a fixed scalar mode $z$ with independent variance $\sigma^2$, the exact gradient RMS is $\sigma\Gamma(z)$ where
+$\Gamma(z)^2=\sum_i (zh_i)^2\prod_{j>i}(1-zh_j)^2$.
+For the unshortened Chebyshev list $A_{m,\pi/2}/2$, the gain at $z=1/2$ grows superquadratically in $m$. Neither a universal failure threshold nor automatic safe fallback follows from unbiasedness. With an exact objective oracle a rejection and one-step retry rule guarantees nonincrease of retained objective values.
+\end{theorem}
+\begin{proof}
+Subtract the recursions: $d_{i+1}=(I-h_iZ)d_i-h_i\xi_i/L$. Iteration from zero gives $Ld_N=-\sum_i h_i R_i\xi_i$. The earlier noise and the fixed matrices are measurable before the later noise, so every cross term vanishes by conditioning, also after multiplication by $Z$. This proves \eqref{noiseeq} and the scalar formula. For HJ each suffix norm is at most five, and $\sum h_i^2\le(\sum h_i)^2\le4m^4$. Thus $\sigma\le e/(10m^2)$ suffices for RMS gradient perturbation at most $e$. Even without temporal orthogonality the same upper bound follows by the triangle inequality in $L^2$ for a deterministic table and fixed chart, though the equality need not hold.
+
+The displacement scale can be attained: at $z=0$, a single maximal HJ coefficient is $\csc^2(\pi/(2m))\ge4m^2/\pi^2$ for $m\ge2$, by the last raw layer. Yet the true gradient perturbation there is zero at any noise level. At $z=1$, the gain squared evolves from $V=0$ by $V^+=(1-h)^2 V+h^2$. For $m\ge4$ the final insertion has $q_{m-1}=m$, hence $F_m$ ends in $F_{m/4}$. Recursing reduces the dyadic exponent by two. The suffix is $F_1=(1)$ for $m=4^r$, or $F_2=(1,2)$ for $m=2\cdot4^r$. A unit resets $V$ to one regardless of the preceding variance. A following two gives $V=1+4=5$. Thus for every integer $r\ge0$,
+\[
+ \Gamma_{F_{4^r}}(1)=1,\qquad
+ \Gamma_{F_{2\cdot4^r}}(1)=\sqrt5 .
+\] In contrast, the final unshortened NACC coefficient $P_m/2$ alone gives $\Gamma(1)\ge m^2/2$; the preceding prefix bound cannot be applied to suffixes. At a fixed mode with $\Gamma>0$, the RMS crossing is exactly $e/\Gamma$, not a universal constant times $e/m^2$. 
+
+\emph{A stronger separation for the raw Chebyshev table.}
+In fact even a uniform $O(m^2)$ RMS gain bound fails for the unshortened NACC list. For $m=2^k\ge2$,
+\begin{equation}\label{lower}
+ \frac{2m^2}{\pi^2}(1+\pi^{-4})^{(k-1)/2}
+ \ \le\ \Gamma(1/2)\ \le\ \sup_{0\le z\le1}\Gamma(z)\ \le\ m^{5/2}.
+\end{equation}
+To verify this, work in a node $A_{n,\phi}$ at polynomial argument $t=z/2$. For a leaf $i$ define its normalized absolute impulse
+\[
+ b_i(n,\phi)=\frac{\sin^2(\phi/2)}{n^2}\,
+ a_i\left|\prod_{j>i}(1-t a_j)\right|,
+\]
+where here $a_j$ denotes the $j$th entry of this Chebyshev node and the suffix ends at its boundary. At a singleton this equals one. Put $c=\cos(\phi/2)$. Dividing the parent's normalization by the right child's gives $\cos^2(\phi/4)$ for a right branch. For a left branch the ratio is $\sin^2(\phi/4)$ and the entire right sibling multiplies the suffix. By the Chebyshev identity the combined factor is
+$|T_{n/2}(1-2t)-c|/2$. Both factors are at most one. At the root the actual absolute gradient impulse equals $z m^2 b_i(m,\pi/2)$, proving the upper bound.
+
+For $z=1/2$, $1-2t=1/2$. For every dyadic $n/2\ge2$, $T_{n/2}(1/2)=\cos((n/2)\pi/3)=-1/2$. Each left factor above the bottom split is therefore at least $1/4$. For a run of $r$ consecutive right branches starting with angle $\phi$, repeated halving gives product
+\[
+ \prod_{j=0}^{r-1}\cos^2(\phi/2^{j+2})
+ =\left(\frac{\sin(\phi/2)}{2^r\sin(\phi/2^{r+1})}\right)^2
+ \ge (2/\pi)^2
+\]
+by the chord bound and $\sin u\le u$, also for $r=0$. Restrict to paths whose last branch is right. A path with $l$ left branches has $l+1$ right runs, possibly empty, and thus $b_i\ge (4/\pi^2)\pi^{-2l}$. There are $\binom{k-1}{l}$ such paths. Square, sum, and apply the binomial theorem to get \eqref{lower}. In particular the ratio of RMS gradient error to $e$ at $\sigma=e/m^2$ is unbounded as $m$ grows. This example uses a single positive mode and independent errors; it says nothing adverse about the deterministically clipped algorithm.
+
+These statements concern complete deterministic polynomials. Adaptive clipping can make $R_i$ depend on $\xi_i$. A negative eigenvalue gives factors larger than one, and nonlinear Hessian variation adds further terms. A metric selected from a noisy starting sample may depend on that error. A fresh conditionally centered sample after selection avoids that dependence in the first update. The bound $\sigma_F/\sqrt\mu$ for transformed RMS follows directly from the dual norm inequality.
+
+For a counterexample to automatic safety take $f(x)=Lx^2/2$, $x=0$, noise $\pm a$ independently with equal probability. A unit step raises the value by $a^2/(2L)$. If the next error has the same sign the next observed gradient is zero, so the observed stopping test passes; even if evaluated, the one-step HJ statistic is nonnegative. Bounded variance does not preclude arbitrarily large individual errors. On a flat objective independent signed errors with constant steps give a random walk with linearly growing second moment.
+
+Here is a precise alternative. With $S$ computed using observed gradients, accept only if the HJ test (when applied) passes and the true decrease is at least $S/(16L)$. On rejection, discard the entire trial and try $X-M^{-1}\widehat G/L$ once, requiring decrease $\n{\widehat G}_{M^{-1}}^2/(16L)$; otherwise stay put. Each retained displacement either passes a nonnegative decrease test or is zero. Summing proves monotonicity and confines retained points to the initial sublevel, hence boundedness if it is bounded. With exact gradients the retry passes by smoothness. More generally if $\n{\widehat g-g}\le(7/16)\n{\widehat g}$, the smoothness lower bound on decrease times $L$ is
+$\ip g{\widehat g}-\n{\widehat g}^2/2\ge\n{\widehat g}^2/16$.
+There is no general stochastic stationarity claim. A separate gate can set $m=1$ when $10m^2\widehat\sigma$ exceeds a chosen signal. Its choice is an intervention, not an implication of the HJ test.
+\end{proof}
+
+\paragraph{Finite-precision contract.}
+The results above use exact arithmetic. In the implementation a successfully evaluated clipped update exhausts the cap even if recomputing $S$ rounds down. Exhaustion controls both failure testing and lazy refresh; an unfinished budget prefix alone does not count. A terminal tolerance takes precedence over HJ failure. The guard compares the difference of the supplied finite binary scores to the charge by rational arithmetic. It cannot recover digits lost in the oracle. A nonfinite base stops the run and a nonfinite candidate score cannot pass. With no gradient call left a rejected trial restores the start without retry. A rejected retry reuses the base gradient; a successful one is tested even on the last call. Neither this reuse nor a noisy stopping test certifies stationarity.
+
+\section{CPU experiments}
+We compare practical variants, not the validity of smoothness assumptions. All tasks use binary64 matrices, one CPU thread per numerical library and at most $81$ gradient calls, including the initial observation and rejected trials. Independent child streams generate initialization and sampling; pairing is by oracle call, not accepted update. We use a common grid
+\[
+ \{1/16,1/8,1/4,1/2,3/4,1,1.5,2,3,4,6,8,12,16,24,32,64\}.
+\]
+Within each task, weight ratio and method we minimize mean terminal-to-initial loss on seeds $101,102$, taking the first tie. The two noise policies share one choice per RMS obtained by averaging over both arms as well. The $80$ choices are locked before evaluation on seeds $201,202,203$; none hit a grid endpoint. This revision reuses the original split and seeds, not a fresh replication sample.
+
+A proposed iterate of Frobenius norm above $10^{30}$ triggers an operational radius limit in this harness, not a demonstration of mathematical divergence. Failed validation trials receive $10^{100}$, also the ceiling for finite validation ratios. Radius stops accounted for $305/2924$ validation and $1/258$ evaluation runs. The latter was frozen NACC on factorization ($\kappa=10$, seed $201$, $21$ calls). It enters the ratio median as $+\infty$; timings, counts and traces include work actually performed. All other evaluations used $81$ calls. Timings are single observations including instrumentation, excluding initialization, data loading and final scoring. Three seeds do not support a significance claim.
+
+\paragraph{Problems.}
+We stack the two factors $U,V\in\R^{6\times3}$ and minimize
+\[
+ f(U,V)=\tfrac12\sum_i w_i\n{(UV^\top-T)_{i,:}}^2.
+\] The target is a product of two independent Gaussian factors with entry standard deviation $0.45$ and the initialization uses $0.3$. For $X\in\R^{6\times6}$, coupled Rosenbrock sums $w_i[(1-X_{ij})^2+10(X_{i,j+1}-X_{ij}^2)^2]$ over rows and adjacent columns. Initialize alternating columns at $-1.2,1$ plus Gaussian jitter of standard deviation $0.05$. Geometric row weights span $1/\kappa$ to one for $\kappa\in\{10,100,1000\}$. This is a controlled weight ratio, not a measured Hessian condition number. The objectives are quartic and lack global Lipschitz gradients. Matrix entries in the first table pool all nine paired cases per method. The Up column counts runs with a queried value exceeding $1.00001 f_0$, including intermediate points.
+
+We also train a bias-free $64$--$16$--$10$ tanh classifier with mean cross-entropy on the handwritten digits distributed with scikit-learn~\cite{digits}. The input and transposed output weights form one $74\times16$ matrix, initially independent normal with standard deviation $0.15$. Pixels are divided by $16$. A fixed permutation (seed $42$) partitions the $1797$ examples into $1200$ train, $300$ validation and $297$ test examples. This is a new split of the packaged subset, not the original official split. We use either all training examples or $64$ sampled without replacement per call. Selection uses validation cross-entropy and evaluation uses the held-out test partition.
+
+\paragraph{Implementations.}
+For multiplier $a$, set $L=L_0/a$ with $L_0=5,400,3$ for factorization, Rosenbrock and classification. Scheduled runs cap the degree at eight and use nominal $\rho=10^{-7}$ and stopping tolerance $10^{-9}$. The four HJ arms cross identity versus frozen geometry with absolute versus relative caps. All four reject failed epochs and persistently halve $\beta$ on failure, including the identity controls (unlike the original endpoint-retaining HJ). Absolute uses $e$ and relative uses $0.75\n{g_0}$ for both degree and cap; only the latter is heuristic even before degree truncation. Both absolute arms took $80$ one-update attempts in every plain evaluation. Relative arms allow longer epochs. Frozen NACC refreshes after every epoch without the lazy restriction. Both spectral methods use two-sided weights with $\delta=10^{-4}$ normalized by the largest weight and clamped to $[1/2,1]$.
+
+Raw polar repeats the unshortened HJ table with Frobenius scale. PolarMuon uses the SVD partial isometry of a momentum buffer (coefficient $0.9$) with step $0.06a$ on matrices and $0.2a$ on digits. It is an ablation, not a reproduction of every Muon convention. AdamW on digits uses $0.02a$, moments $(0.9,0.999)$, denominator offset $10^{-8}$ and decay $0.01$. The stochastic GD row uses the same mini-batch stream as its competitors. The matrix trace records one objective per gradient outside the guard; guarded trials also count separate decision queries.
+
+\begin{table}[htbp]\centering\small
+\caption{Factorization (left) and coupled Rosenbrock (right). Median terminal ratio, mean SVD count, median milliseconds and number of runs exceeding the initial loss.}
+\begin{tabular}{lrrrr@{\quad}rrrr}
+\toprule
+& \multicolumn{4}{c}{Factorization} & \multicolumn{4}{c}{Rosenbrock}\\
+Method & Ratio & SVD & ms & Up & Ratio & SVD & ms & Up\\ \midrule
+GD & 0.0077 & 0.0 & 8.3 & 0 & 0.0214 & 0.0 & 7.3 & 0\\
+HJ abs. & 0.0096 & 0.0 & 16.5 & 0 & 0.0172 & 0.0 & 10.0 & 0\\
+HJ rel. & 0.0054 & 0.0 & 12.0 & 4 & 0.0139 & 0.0 & 7.5 & 0\\
+NACC & 0.0020 & 0.0 & 10.9 & 1 & 0.0146 & 0.0 & 8.7 & 0\\
+PolarMuon & 0.0053 & 80.0 & 19.8 & 0 & 0.0127 & 80.0 & 12.5 & 0\\
+Raw polar & 0.0018 & 80.0 & 21.2 & 3 & 0.0072 & 80.0 & 15.0 & 0\\
+Frozen HJ abs. & 0.0079 & 80.0 & 40.3 & 0 & 0.0195 & 80.0 & 26.7 & 0\\
+Frozen HJ rel. & 0.0050 & 16.2 & 22.0 & 3 & 0.0145 & 16.1 & 21.6 & 0\\
+Frozen NACC & 0.0038 & 42.1 & 23.9 & 1 & 0.0183 & 49.3 & 23.9 & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[htbp]\centering\small
+\caption{Digits: full batch (left) and mini-batch (right). Medians of test cross-entropy, accuracy and training time.}
+\begin{tabular}{lrrr@{\quad}rrr}
+\toprule
+& \multicolumn{3}{c}{Full batch} & \multicolumn{3}{c}{Mini-batch}\\
+Method & Loss & Acc. & ms & Loss & Acc. & ms\\ \midrule
+GD & 0.177 & 0.946 & 82.0 & 0.216 & 0.939 & 18.3\\
+HJ abs. & 0.216 & 0.946 & 93.4 & 0.314 & 0.926 & 23.1\\
+HJ rel. & 0.204 & 0.946 & 59.5 & 0.314 & 0.923 & 32.5\\
+NACC & 0.169 & 0.946 & 76.9 & 0.361 & 0.892 & 19.6\\
+PolarMuon & 0.156 & 0.960 & 75.0 & 0.175 & 0.956 & 46.5\\
+Raw polar & 0.138 & 0.960 & 71.3 & 0.192 & 0.943 & 43.6\\
+Frozen HJ abs. & 0.183 & 0.949 & 125.4 & 0.220 & 0.943 & 112.2\\
+Frozen HJ rel. & 0.198 & 0.943 & 104.5 & 0.297 & 0.923 & 69.9\\
+Frozen NACC & 0.171 & 0.946 & 117.0 & 0.360 & 0.886 & 59.3\\
+AdamW & 0.209 & 0.939 & 71.6 & 0.214 & 0.939 & 19.7\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Findings.}
+With the relative cap, frozen HJ uses fewer SVDs than per-step polar but more time than identity HJ on both matrix problems. Its median ratio is slightly lower on factorization and higher on Rosenbrock. With the absolute cap there is no SVD saving. Raw polar has the lowest pooled matrix medians despite intermediate ascents and validation failures. On digits raw polar has the lowest median full-batch loss and PolarMuon the lowest mini-batch loss. The matched HJ controls disentangle the two design choices, but rates are tuned separately; these are comparisons of selected policies, not fixed-rate estimates of a geometry effect.
+
+\paragraph{Ablation under noise.}
+On factorization at $\kappa=100$ we add independent normal entries of variance $\sigma^2/36$ to each gradient. Both policies use the exact objective safeguard; the second additionally enforces the one-step gate with $\widehat\sigma=\sqrt2\,\sigma$ and signal $0.75\n{g_0}$. These are extra function calls, not stochastic-oracle-only guarantees. Figure~\ref{fig:noise} reports medians and the fraction of all attempted epochs configured at degree one (a retry is recorded separately). At RMS $10^{-2}$ and $10^{-1}$ the gated counts were $237/237$ and $240/240$ respectively; the guard alone had $0/121$ and $0/69$. The gate can give up progress early. Its high-noise transition is engineered and does not estimate an intrinsic critical variance. The guard alone does not generally select degree one.
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=\linewidth]{fig2_noise_boundary_and_ablation.pdf}
+\caption{Noisy factorization with and without a conservative degree gate. Both arms can reject steps using the noiseless objective. At each RMS the two arms share a validation-selected multiplier and paired evaluation seeds.}\label{fig:noise}
+\end{figure}
+
+\section{Reproducibility and limits}
+The accompanying \texttt{varstep\_geo\_opt} 0.2.0 release includes both Euclidean algorithms and explicit heuristic switches. The verifier regenerates the coefficient trees independently by half angles. For dyadic degrees through $64$ it encloses the mass and checks the peak using upper interval endpoints; exact mass comes from the recurrence. The HJ unit-mode parity is also checked numerically through $4096$. In detail, for HJ the first unit coefficient gives
+\[
+ \frac{1-p_W^2-E_W}{z(1-z)}
+ =1+(1-z)\sum_{i=1}^{|W|-1} h_i(1-h_i z)
+       \prod_{1\le j<i}(1-h_j z)^2.
+\]
+This follows by telescoping $p_i^2-p_{i+1}^2$ and cancelling the first factor. On each dyadic subinterval it propagates outward bounds on the products and lower bounds on every partial sum, bisecting until these are nonnegative and all suffix absolute products are at most five. Endpoints follow by continuity. Shortening a final coefficient preserves the inequality since $E_W+p_W^2$ is convex in that coefficient and both endpoint choices pass. NACC's tree decomposition and Chebyshev doubling are checked separately; no HJ energy estimate is imposed on NACC. The verifier also recomputes validation selection, aggregates and the printed table strings from individual trial records.
+
+The verification is neither a formalization of the cited Euclidean lemmas nor a proof that floating-point trajectories equal exact arithmetic. Dense full singular bases are appropriate for the small problems studied here. Extending the same argument to approximate polar solves, adaptation within an epoch or an objective test computed from the same noisy batch would require new error estimates.
+
+\begin{thebibliography}{99}\small
+\bibitem{fractal} N. Agarwal, S. Goel and C. Zhang.
+Acceleration via fractal learning rate schedules.
+\emph{ICML}, PMLR 139, 87--99, 2021.
+\bibitem{digits} E. Alpaydin and C. Kaynak.
+Optical recognition of handwritten digits. UCI Machine Learning Repository, 1998.
+\url{https://archive.ics.uci.edu/dataset/80/optical+recognition+of+handwritten+digits}.
+\bibitem{bn} J. Bernstein and L. Newhouse.
+Old optimizer, new norm: An anthology. arXiv:2409.20325, 2024.
+\bibitem{c17} Y. Carmon, J. C. Duchi, O. Hinder and A. Sidford.
+Convex until proven guilty: Dimension-free acceleration of gradient descent on non-convex functions.
+\emph{ICML}, PMLR 70, 654--663, 2017.
+\bibitem{c20} Y. Carmon, J. C. Duchi, O. Hinder and A. Sidford.
+Lower bounds for finding stationary points I. \emph{Math. Program.} 184, 71--120, 2020.
+\bibitem{c21} Y. Carmon, J. C. Duchi, O. Hinder and A. Sidford.
+Lower bounds for finding stationary points II: First-order methods. \emph{Math. Program.} 185, 315--355, 2021.
+\bibitem{hj} C. He and X. Jiang. Gradient descent achieves $O(\eps^{-7/4})$ convergence.
+arXiv:2611.31917v1, 2026.
+\bibitem{muon} K. Jordan, Y. Jin, V. Boza, Y. Jiacheng, F. Cesista, L. Newhouse and J. Bernstein.
+Muon: An optimizer for hidden layers in neural networks. Software, 2024.
+\url{https://github.com/KellerJordan/Muon}.
+\bibitem{li} H. Li and Z. Lin. Restarted nonconvex accelerated gradient descent:
+No more polylogarithmic factor in the $O(\eps^{-7/4})$ complexity. \emph{JMLR} 24(157), 1--37, 2023.
+\bibitem{lzz} Y. Liu, Z. Zeng and J. Zhang.
+Near optimal pure stepsize adaptation acceleration for gradient descent on nonconvex optimization.
+arXiv:2611.33931v1, 2026.
+\bibitem{mt} N. Marumo and A. Takeda. Parameter-free accelerated gradient descent for nonconvex minimization.
+\emph{SIAM J. Optim.} 34, 2093--2120, 2024.
+\bibitem{nest} Y. Nesterov. \emph{Lectures on Convex Optimization}. Springer, 2018.
+\bibitem{zhang} H. Zhang, W. Wu, C. Zhang, Y. Li, C. Zheng, C. Fang, H. Li and Z. Lin.
+Matching lower bounds for randomized first-order methods in Hessian-Lipschitz nonconvex optimization.
+arXiv:2610.00245v2, 2026.
+\bibitem{zhou} H. Zhou, C. Liu and T. Suzuki.
+Gradient descent is optimal for nonconvex optimization when $d\ge7$.
+arXiv:2612.39689v1, 2026.
+\end{thebibliography}
+\end{document}

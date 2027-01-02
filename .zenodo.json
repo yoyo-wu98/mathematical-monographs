@@ -1,5 +1,5 @@
 {
-  "title": "Mathematical Monographs, Arithmetic Tensor Geometry & Production Verification Engines (43 Papers + 11 Python Engines, v3.0.0)",
+  "title": "Mathematical Monographs, Arithmetic Tensor Geometry & Constant-Dimension Nonconvex Optimization (51 Manuscripts + 15 CPU Wheels + bw_mlx, v4.0.0)",
   "upload_type": "publication",
   "publication_type": "preprint",
   "access_right": "open",
@@ -10,19 +10,18 @@
       "affiliation": "Bank of China"
     }
   ],
-  "description": "<p>Shuang (Yoyo) Wu (吴双), Bank of China (中国银行). Release v3.0.0 contains 43 standalone peer-audited manuscripts (1,018 pages), signed PDFs, LaTeX source archives, verification material and 11 production Python engines.</p><h3>Manuscript collections</h3><ul><li><strong>Core Monographs 01–09</strong>: 9 manuscripts, 215 pages.</li><li><strong>Short Papers S01–S04</strong>: 4 manuscripts, 40 pages.</li><li><strong>Frontier &amp; Nonconvex Theory F01–F10</strong>: 10 manuscripts, 293 pages.</li><li><strong>Arithmetic Tensor Geometry — Theory T01–T10</strong>: 10 manuscripts, 222 pages.</li><li><strong>Arithmetic Tensor Geometry — Applied &amp; Tool Optimization A01–A10</strong>: 10 manuscripts, 248 pages.</li></ul><h3>Python wheels</h3><ul><li>F01 — <code>bw_precond-3.10.0-py3-none-any.whl</code>: Calibrate dual preconditioners and measure grouped FP4 rounding error.</li><li>A01 — <code>kv_geom_cache-0.4.0-py3-none-any.whl</code>: Compress attention keys and values under a cache budget.</li><li>A02 — <code>cheby_muon-0.4.0-py3-none-any.whl</code>: Filter noisy matrix updates with Chebyshev polynomials.</li><li>A03 — <code>lambert_rlvr-0.3.0-py3-none-any.whl</code>: Allocate a finite verification budget and monitor collapse.</li><li>A04 — <code>geom_stabilizer-0.3.0-py3-none-any.whl</code>: Guard attention gains and damp unstable polar updates.</li><li>A05 — <code>skip_cayley_ssm-0.3.0-py3-none-any.whl</code>: Route tokens between recurrent memory and an exact cache.</li><li>A06 — <code>tri_quant-0.2.1-py3-none-any.whl</code>: Balance three-factor projections and test low-bit rounding.</li><li>A07 — <code>dyadic_muon-0.3.0-py3-none-any.whl</code>: Compare low-precision matrix stores and polar repair.</li><li>A08 — <code>tt_shampoo-0.3.3-py3-none-any.whl</code>: Precondition with tensor trains and diagnose curvature error.</li><li>A09 — <code>ultrametric_router-0.4.0-py3-none-any.whl</code>: Budget prefix reads and balance hierarchical expert routing.</li><li>A10 — <code>arb_tensor_engine-0.3.0-py3-none-any.whl</code>: Replay finite-state hedge placement and partial fills offline.</li></ul><p>Each archive has been checked with two pdfLaTeX passes. Wheel checks cover package versions and public imports. Individual research verifiers have distinct data requirements.</p><p>Manuscripts and PDFs: CC BY 4.0. Code, engines and verification scripts: MIT.</p><p>Contact: <a href=\"mailto:wushuang.nji@gmail.com\">wushuang.nji@gmail.com</a>. Interactive showcase: <a href=\"https://yoyo-wu98.github.io/\">https://yoyo-wu98.github.io/</a></p>",
+  "description": "<p>Shuang (Yoyo) Wu (吴双), Bank of China (中国银行). Release v4.0.0 contains 51 peer-audited manuscripts (1,149 pages), signed PDFs, LaTeX sources, verification suites, 15 CPU Python wheels, and the Apple Silicon MLX runtime <code>bw_mlx v0.3.0</code>.</p><h3>Manuscript collections</h3><ul><li><strong>Core Monographs 01–09</strong>: 9 manuscripts, 215 pages.</li><li><strong>Short Papers S01–S04</strong>: 4 manuscripts, 40 pages.</li><li><strong>Nonconvex d ≥ 7 &amp; Adaptive Geometry (M01, N01–N07)</strong>: 1 unified synthesis monograph (19 pages) + 7 standalone manuscripts (112 pages), totaling 131 pages.</li><li><strong>Quantization, Attention &amp; Spectral Theory F01–F10</strong>: 10 manuscripts, 293 pages.</li><li><strong>Arithmetic Tensor Geometry — Theory T01–T10</strong>: 10 manuscripts, 222 pages.</li><li><strong>Arithmetic Tensor Geometry — Applied &amp; Tool Optimization A01–A10</strong>: 10 manuscripts, 248 pages.</li></ul><h3>Python wheels (15 CPU reference packages + bw_mlx v0.3.0)</h3><ul><li>F01 — <code>bw_precond-3.10.0-py3-none-any.whl</code> (+ <code>bw_mlx-0.3.0</code>): Calibrate dual preconditioners and optimize grouped MXFP4/NVFP4 quantization.</li><li>N02 — <code>geo_minimax_opt-0.2.14-py3-none-any.whl</code>: Geometry-aware reference optimizers, spectral descent certificates, and directed rounding thresholds.</li><li>N03 — <code>varstep_geo_opt-0.2.17-py3-none-any.whl</code>: Epoch-frozen spectral metrics for variable-step He–Jiang and NACC matrix optimization.</li><li>N04 — <code>lattice_opt-0.2.9-py3-none-any.whl</code>: Block-floating-point lattice optimization, dead-zone/scale-cliff diagnostics, error feedback, and Walsh rotation.</li><li>N05 — <code>reff_geo_opt-0.2.11-py3-none-any.whl</code>: SVD-free stable-rank polar-skipping gates and streaming damped Bures–Wasserstein whitening.</li><li>A01–A10 — <code>kv_geom_cache</code>, <code>cheby_muon</code>, <code>lambert_rlvr</code>, <code>geom_stabilizer</code>, <code>skip_cayley_ssm</code>, <code>tri_quant</code>, <code>dyadic_muon</code>, <code>tt_shampoo</code>, <code>ultrametric_router</code>, <code>arb_tensor_engine</code>.</li></ul><p>Manuscripts and PDFs: CC BY 4.0. Code, engines and verification scripts: MIT.</p><p>Contact: <a href=\"mailto:wushuang.nji@gmail.com\">wushuang.nji@gmail.com</a>. Interactive showcase: <a href=\"https://yoyo-wu98.github.io/\">https://yoyo-wu98.github.io/</a></p>",
   "keywords": [
+    "nonconvex optimization",
+    "query complexity",
+    "variable stepsize",
+    "block floating point",
     "arithmetic tensor geometry",
     "high-dimensional probability",
     "convex geometry",
-    "nonconvex optimization",
     "Bures–Wasserstein transport",
     "quantization",
     "matrix optimization",
-    "tensor trains",
-    "attention",
-    "verification budgets",
-    "deterministic verification",
     "Python wheels"
   ],
   "related_identifiers": [
@@ -33,5 +32,5 @@
     }
   ],
   "notes": "Contact: wushuang.nji@gmail.com. Homepage: https://yoyo-wu98.github.io/. Code, engines and verifiers: MIT. Manuscripts and PDFs: CC BY 4.0.",
-  "version": "v3.0.0"
+  "version": "v4.0.0"
 }

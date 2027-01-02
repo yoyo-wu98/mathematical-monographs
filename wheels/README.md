@@ -1,12 +1,12 @@
-# 11-Engine Showcase & Evaluation Hub / 十一款引擎用途与实测
+# 15-Engine Showcase & Evaluation Hub / 十五款引擎用途与实测
 
 [Original CPU benchmark index / 原始 CPU 图表索引](engines_overview.svg)
 
 **Choose a workload, then read the comparison within that row.** The original CPU charts use locked paper tables and local certificates. Each plot labels its own units and direction; a dot axis may be zoomed. Test counts are archived pytest passes, not new runs or benchmark sample sizes.<br>
 **按工作负载选工具，再看同一行的对照。** 原始 CPU 图表来自锁定论文和本地证书，各自标明单位与优劣方向，点图可局部放大。测试数为归档 pytest 通过项数，不是本轮重跑结果或评测样本量。
 
-The release URLs work once the v3.0.0 assets are published. Before publication use the [local installer and hashes](#install-from-a-checkout). Each example runs on CPU with toy inputs; it checks an API, not the paper result.<br>
-v3.0.0 资产发布后可使用下载链接。此前请用[本地安装与哈希核验](#install-from-a-checkout)。各示例以小型输入检查 CPU 接口，不用于复现论文数值。
+The release URLs work once the v4.0.0 assets are published. Before publication use the [local installer and hashes](#install-from-a-checkout). Each example runs on CPU with toy inputs; it checks an API, not the paper result.<br>
+v4.0.0 资产发布后可使用下载链接。此前请用[本地安装与哈希核验](#install-from-a-checkout)。各示例以小型输入检查 CPU 接口，不用于复现论文数值。
 
 ## Engine comparison / 引擎对照
 
@@ -22,17 +22,21 @@ Tier 1 identifies a measured gain on a named task, not production readiness. Tie
 
 | Tier | Engine / 引擎 | Targets / 对标 | Guide & CPU chart / 指南与 CPU 图表 | Wheel |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 | F01 · [`bw_precond`](../frontier_papers/F01_bures_wasserstein_unified/bw_precond/README.md)<br>v3.10.0 | QuaRot and SmoothQuant for 4-bit weights and activations (W4A4); FlatQuant and SpinQuant for layer calibration.<br>QuaRot、SmoothQuant 的权重与激活 4 位量化（W4A4），以及 FlatQuant、SpinQuant 的逐层校准。 | [Guide / 指南](../frontier_papers/F01_bures_wasserstein_unified/bw_precond/README.md) · [SVG](../frontier_papers/F01_bures_wasserstein_unified/bw_precond/docs/benchmark_chart.svg) · [Code / 示例](#f01) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/bw_precond-3.10.0-py3-none-any.whl) · [pip install ↓](#f01) |
-| 2 | A01 · [`kv_geom_cache`](../atg_applied/A01_kv_geom_cache_engine/README.md)<br>v0.4.0 | KIVI4, a 4-bit key and value cache for attention.<br>KIVI4 注意力键值缓存的 4 位量化。 | [Guide / 指南](../atg_applied/A01_kv_geom_cache_engine/README.md) · [SVG](../atg_applied/A01_kv_geom_cache_engine/docs/benchmark_chart.svg) · [Code / 示例](#a01) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/kv_geom_cache-0.4.0-py3-none-any.whl) · [pip install ↓](#a01) |
-| 2 | A02 · [`cheby_muon`](../atg_applied/A02_cheby_muon_engine/README.md)<br>v0.4.0 | Muon matrix updates, with AdamW as a training baseline.<br>Muon 的矩阵更新步骤，以 AdamW 作训练对照。 | [Guide / 指南](../atg_applied/A02_cheby_muon_engine/README.md) · [SVG](../atg_applied/A02_cheby_muon_engine/docs/benchmark_chart.svg) · [Code / 示例](#a02) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/cheby_muon-0.4.0-py3-none-any.whl) · [pip install ↓](#a02) |
-| 1 | A03 · [`lambert_rlvr`](../atg_applied/A03_lambert_rlvr_engine/BENCHMARK_SHOWCASE.md)<br>v0.3.0 | Best-of-N selection with full RLVR verification of candidate answers.<br>Best-of-N 选答及 RLVR 对候选答案的逐一验证。 | [Guide / 指南](../atg_applied/A03_lambert_rlvr_engine/BENCHMARK_SHOWCASE.md) · [SVG](../atg_applied/A03_lambert_rlvr_engine/docs/benchmark_chart.svg) · [Code / 示例](#a03) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/lambert_rlvr-0.3.0-py3-none-any.whl) · [pip install ↓](#a03) |
-| 1 | A04 · [`geom_stabilizer`](../atg_applied/A04_geom_stabilizer_engine/BENCHMARK_SHOWCASE.md)<br>v0.3.0 | Standard Transformer QK-Norm and fixed attention clipping.<br>标准 Transformer 的 QK-Norm 和固定阈值注意力裁剪。 | [Guide / 指南](../atg_applied/A04_geom_stabilizer_engine/BENCHMARK_SHOWCASE.md) · [SVG](../atg_applied/A04_geom_stabilizer_engine/docs/benchmark_chart.svg) · [Code / 示例](#a04) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/geom_stabilizer-0.3.0-py3-none-any.whl) · [pip install ↓](#a04) |
-| 2 | A05 · [`skip_cayley_ssm`](../atg_applied/A05_skip_cayley_ssm_engine/README.md)<br>v0.3.0 | A fixed-size KV cache versus recurrent state-space memory.<br>固定容量的键值缓存与递归状态空间记忆。 | [Guide / 指南](../atg_applied/A05_skip_cayley_ssm_engine/README.md) · [SVG](../atg_applied/A05_skip_cayley_ssm_engine/docs/benchmark_chart.svg) · [Code / 示例](#a05) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/skip_cayley_ssm-0.3.0-py3-none-any.whl) · [pip install ↓](#a05) |
-| 3 | A06 · [`tri_quant`](../atg_applied/A06_tri_quant_engine/BENCHMARK_SHOWCASE.md)<br>v0.2.1 | Round-to-nearest (RTN) weight quantization in a Transformer decoder.<br>Transformer 解码器的权重就近舍入量化（RTN）。 | [Guide / 指南](../atg_applied/A06_tri_quant_engine/BENCHMARK_SHOWCASE.md) · [SVG](../atg_applied/A06_tri_quant_engine/docs/benchmark_chart.svg) · [Code / 示例](#a06) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/tri_quant-0.2.1-py3-none-any.whl) · [pip install ↓](#a06) |
-| 2 | A07 · [`dyadic_muon`](../atg_applied/A07_dyadic_muon_engine/BENCHMARK_SHOWCASE.md)<br>v0.3.0 | Muon with full-precision momentum or a low-cost update (Cheap).<br>使用全精度动量的 Muon，以及简化更新方案 Cheap。 | [Guide / 指南](../atg_applied/A07_dyadic_muon_engine/BENCHMARK_SHOWCASE.md) · [SVG](../atg_applied/A07_dyadic_muon_engine/docs/benchmark_chart.svg) · [Code / 示例](#a07) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/dyadic_muon-0.3.0-py3-none-any.whl) · [pip install ↓](#a07) |
-| 3 | A08 · [`tt_shampoo`](../atg_applied/A08_tt_shampoo_engine/BENCHMARK_SHOWCASE.md)<br>v0.3.3 | Shampoo, an optimizer that rescales updates using past gradients.<br>用历史梯度调整更新幅度的 Shampoo 优化器。 | [Guide / 指南](../atg_applied/A08_tt_shampoo_engine/BENCHMARK_SHOWCASE.md) · [SVG](../atg_applied/A08_tt_shampoo_engine/docs/benchmark_chart.svg) · [Code / 示例](#a08) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/tt_shampoo-0.3.3-py3-none-any.whl) · [pip install ↓](#a08) |
-| 3 | A09 · [`ultrametric_router`](../atg_applied/A09_ultrametric_router_engine/BENCHMARK_SHOWCASE.md)<br>v0.4.0 | Fixed-budget attention and flat mixture-of-experts routing.<br>固定读取预算的注意力和扁平混合专家路由（MoE）。 | [Guide / 指南](../atg_applied/A09_ultrametric_router_engine/BENCHMARK_SHOWCASE.md) · [SVG](../atg_applied/A09_ultrametric_router_engine/docs/benchmark_chart.svg) · [Code / 示例](#a09) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/ultrametric_router-0.4.0-py3-none-any.whl) · [pip install ↓](#a09) |
-| 3 | A10 · [`arb_tensor_engine`](../atg_applied/A10_arb_tensor_engine/README.md)<br>v0.3.0 | Order-book backtests that assume every leg of a hedge fills immediately.<br>假定对冲各笔订单都能立即成交的订单簿回测。 | [Guide / 指南](../atg_applied/A10_arb_tensor_engine/README.md) · [SVG](../atg_applied/A10_arb_tensor_engine/docs/benchmark_chart.svg) · [Code / 示例](#a10) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/arb_tensor_engine-0.3.0-py3-none-any.whl) · [pip install ↓](#a10) |
+| 1 | F01 · [`bw_precond`](../frontier_papers/F01_bures_wasserstein_unified/bw_precond/README.md)<br>v3.10.0 | QuaRot and SmoothQuant for 4-bit weights and activations (W4A4); FlatQuant and SpinQuant for layer calibration.<br>QuaRot、SmoothQuant 的权重与激活 4 位量化（W4A4），以及 FlatQuant、SpinQuant 的逐层校准。 | [Guide / 指南](../frontier_papers/F01_bures_wasserstein_unified/bw_precond/README.md) · [SVG](../frontier_papers/F01_bures_wasserstein_unified/bw_precond/docs/benchmark_chart.svg) · [Code / 示例](#f01) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/bw_precond-3.10.0-py3-none-any.whl) · [pip install ↓](#f01) |
+| 2 | A01 · [`kv_geom_cache`](../atg_applied/A01_kv_geom_cache_engine/README.md)<br>v0.4.0 | KIVI4, a 4-bit key and value cache for attention.<br>KIVI4 注意力键值缓存的 4 位量化。 | [Guide / 指南](../atg_applied/A01_kv_geom_cache_engine/README.md) · [SVG](../atg_applied/A01_kv_geom_cache_engine/docs/benchmark_chart.svg) · [Code / 示例](#a01) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/kv_geom_cache-0.4.0-py3-none-any.whl) · [pip install ↓](#a01) |
+| 2 | A02 · [`cheby_muon`](../atg_applied/A02_cheby_muon_engine/README.md)<br>v0.4.0 | Muon matrix updates, with AdamW as a training baseline.<br>Muon 的矩阵更新步骤，以 AdamW 作训练对照。 | [Guide / 指南](../atg_applied/A02_cheby_muon_engine/README.md) · [SVG](../atg_applied/A02_cheby_muon_engine/docs/benchmark_chart.svg) · [Code / 示例](#a02) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/cheby_muon-0.4.0-py3-none-any.whl) · [pip install ↓](#a02) |
+| 1 | A03 · [`lambert_rlvr`](../atg_applied/A03_lambert_rlvr_engine/BENCHMARK_SHOWCASE.md)<br>v0.3.0 | Best-of-N selection with full RLVR verification of candidate answers.<br>Best-of-N 选答及 RLVR 对候选答案的逐一验证。 | [Guide / 指南](../atg_applied/A03_lambert_rlvr_engine/BENCHMARK_SHOWCASE.md) · [SVG](../atg_applied/A03_lambert_rlvr_engine/docs/benchmark_chart.svg) · [Code / 示例](#a03) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/lambert_rlvr-0.3.0-py3-none-any.whl) · [pip install ↓](#a03) |
+| 1 | A04 · [`geom_stabilizer`](../atg_applied/A04_geom_stabilizer_engine/BENCHMARK_SHOWCASE.md)<br>v0.3.0 | Standard Transformer QK-Norm and fixed attention clipping.<br>标准 Transformer 的 QK-Norm 和固定阈值注意力裁剪。 | [Guide / 指南](../atg_applied/A04_geom_stabilizer_engine/BENCHMARK_SHOWCASE.md) · [SVG](../atg_applied/A04_geom_stabilizer_engine/docs/benchmark_chart.svg) · [Code / 示例](#a04) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/geom_stabilizer-0.3.0-py3-none-any.whl) · [pip install ↓](#a04) |
+| 2 | A05 · [`skip_cayley_ssm`](../atg_applied/A05_skip_cayley_ssm_engine/README.md)<br>v0.3.0 | A fixed-size KV cache versus recurrent state-space memory.<br>固定容量的键值缓存与递归状态空间记忆。 | [Guide / 指南](../atg_applied/A05_skip_cayley_ssm_engine/README.md) · [SVG](../atg_applied/A05_skip_cayley_ssm_engine/docs/benchmark_chart.svg) · [Code / 示例](#a05) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/skip_cayley_ssm-0.3.0-py3-none-any.whl) · [pip install ↓](#a05) |
+| 3 | A06 · [`tri_quant`](../atg_applied/A06_tri_quant_engine/BENCHMARK_SHOWCASE.md)<br>v0.2.1 | Round-to-nearest (RTN) weight quantization in a Transformer decoder.<br>Transformer 解码器的权重就近舍入量化（RTN）。 | [Guide / 指南](../atg_applied/A06_tri_quant_engine/BENCHMARK_SHOWCASE.md) · [SVG](../atg_applied/A06_tri_quant_engine/docs/benchmark_chart.svg) · [Code / 示例](#a06) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/tri_quant-0.2.1-py3-none-any.whl) · [pip install ↓](#a06) |
+| 2 | A07 · [`dyadic_muon`](../atg_applied/A07_dyadic_muon_engine/BENCHMARK_SHOWCASE.md)<br>v0.3.0 | Muon with full-precision momentum or a low-cost update (Cheap).<br>使用全精度动量的 Muon，以及简化更新方案 Cheap。 | [Guide / 指南](../atg_applied/A07_dyadic_muon_engine/BENCHMARK_SHOWCASE.md) · [SVG](../atg_applied/A07_dyadic_muon_engine/docs/benchmark_chart.svg) · [Code / 示例](#a07) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/dyadic_muon-0.3.0-py3-none-any.whl) · [pip install ↓](#a07) |
+| 3 | A08 · [`tt_shampoo`](../atg_applied/A08_tt_shampoo_engine/BENCHMARK_SHOWCASE.md)<br>v0.3.3 | Shampoo, an optimizer that rescales updates using past gradients.<br>用历史梯度调整更新幅度的 Shampoo 优化器。 | [Guide / 指南](../atg_applied/A08_tt_shampoo_engine/BENCHMARK_SHOWCASE.md) · [SVG](../atg_applied/A08_tt_shampoo_engine/docs/benchmark_chart.svg) · [Code / 示例](#a08) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/tt_shampoo-0.3.3-py3-none-any.whl) · [pip install ↓](#a08) |
+| 3 | A09 · [`ultrametric_router`](../atg_applied/A09_ultrametric_router_engine/BENCHMARK_SHOWCASE.md)<br>v0.4.0 | Fixed-budget attention and flat mixture-of-experts routing.<br>固定读取预算的注意力和扁平混合专家路由（MoE）。 | [Guide / 指南](../atg_applied/A09_ultrametric_router_engine/BENCHMARK_SHOWCASE.md) · [SVG](../atg_applied/A09_ultrametric_router_engine/docs/benchmark_chart.svg) · [Code / 示例](#a09) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/ultrametric_router-0.4.0-py3-none-any.whl) · [pip install ↓](#a09) |
+| 3 | A10 · [`arb_tensor_engine`](../atg_applied/A10_arb_tensor_engine/README.md)<br>v0.3.0 | Order-book backtests that assume every leg of a hedge fills immediately.<br>假定对冲各笔订单都能立即成交的订单簿回测。 | [Guide / 指南](../atg_applied/A10_arb_tensor_engine/README.md) · [SVG](../atg_applied/A10_arb_tensor_engine/docs/benchmark_chart.svg) · [Code / 示例](#a10) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/arb_tensor_engine-0.3.0-py3-none-any.whl) · [pip install ↓](#a10) |
+| 2 | N02 · [`geo_minimax_opt`](../nonconvex_d7/N02_noneuclidean_minimax/README.md)<br>v0.2.14 | Euclidean GD, AdamW, PolarMuon, and streaming/frozen BW under FP32 vs BF16 writes.<br>FP32 与 BF16 权重写回下的 SGD-M、AdamW、PolarMuon 与 BW 预条件对照。 | [Guide / 指南](../nonconvex_d7/N02_noneuclidean_minimax/README.md) · [SVG](../nonconvex_d7/N02_noneuclidean_minimax/benchmarks/geo_opt_chart.svg) · [Code / 示例](#n02) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/geo_minimax_opt-0.2.14-py3-none-any.whl) · [pip install ↓](#n02) |
+| 2 | N03 · [`varstep_geo_opt`](../nonconvex_d7/N03_varstep_polar_muon/README.md)<br>v0.2.17 | Per-step PolarMuon vs epoch-frozen spectral He–Jiang and NACC variable-step schedules.<br>逐步行极分解 Muon 对比周期冻结谱 He–Jiang 与 NACC 变步长方案。 | [Guide / 指南](../nonconvex_d7/N03_varstep_polar_muon/README.md) · [SVG](../nonconvex_d7/N03_varstep_polar_muon/benchmarks/varstep_chart.svg) · [Code / 示例](#n03) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/varstep_geo_opt-0.2.17-py3-none-any.whl) · [pip install ↓](#n03) |
+| 2 | N04 · [`lattice_opt`](../nonconvex_d7/N04_lattice_lowbit_opt/README.md)<br>v0.2.9 | RTN, stochastic rounding, error feedback, Walsh rotation, and polar steps on BF16/FP8/MXFP4/NVFP4 grids.<br>BF16/FP8/MXFP4/NVFP4 格点上的就近舍入、随机舍入、误差反馈、Walsh 旋转与极步对照。 | [Guide / 指南](../nonconvex_d7/N04_lattice_lowbit_opt/README.md) · [SVG](../nonconvex_d7/N04_lattice_lowbit_opt/benchmarks/lattice_opt_chart.svg) · [Code / 示例](#n04) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/lattice_opt-0.2.9-py3-none-any.whl) · [pip install ↓](#n04) |
+| 2 | N05 · [`reff_geo_opt`](../nonconvex_d7/N05_reff_routed_opt/README.md)<br>v0.2.11 | Always-on PolarMuon and frozen BW vs SVD-free stable-rank polar skipping and streaming damped BW.<br>全量 PolarMuon 与冻结 BW 对比免 SVD 稳定秩跳步门控与流式阻尼 BW。 | [Guide / 指南](../nonconvex_d7/N05_reff_routed_opt/README.md) · [SVG](../nonconvex_d7/N05_reff_routed_opt/benchmarks/reff_opt_chart.svg) · [Code / 示例](#n05) | [Wheel](https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/reff_geo_opt-0.2.11-py3-none-any.whl) · [pip install ↓](#n05) |
 
 ## Benchmarks & quick starts / 评测与快速上手
 
@@ -100,7 +104,7 @@ Compare policies within a format. D is Gaussian mean squared error per scalar, d
 > 这些认证积分仅适用于独立标准高斯分块。RMS 降低 MXFP4 误差，却增大单位增益 NVFP4 误差；不能据此推断模型困惑度或硬件吞吐量。
 
 ```bash
-pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/bw_precond-3.10.0-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/bw_precond-3.10.0-py3-none-any.whl
 ```
 
 Round the same CPU tensor twice and print reconstruction MSE.<br>
@@ -157,7 +161,7 @@ Qwen2.5-0.5B，前缀长 8,192 个词元。论文对三层注意力输出的逐�
 > 适合按轨迹比较。在较早的验证轨迹上 Geom4 落后于 KIVI4；匹配测试的输出误差较低，不能保证检索更准、常驻内存更少或解码更快。
 
 ```bash
-pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/kv_geom_cache-0.4.0-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/kv_geom_cache-0.4.0-py3-none-any.whl
 ```
 
 Append one batch and inspect retained bytes. This uses the default codec, not the paper’s calibrated Geom4 recipe.<br>
@@ -215,7 +219,7 @@ Step 150, independently tuned arms. C0 measures clean-response MSE after noisy t
 > 适用于能可靠估计噪声的稠密 CPU 矩阵。Cheby 在 C-noisy-0 上落后于 Gate 和 AdamW，在 D 上落后于 Pure；D 是受控二次问题，不能代表语言模型训练。
 
 ```bash
-pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/cheby_muon-0.4.0-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/cheby_muon-0.4.0-py3-none-any.whl
 ```
 
 Pass two toy half-batch gradients together with their mean.<br>
@@ -275,7 +279,7 @@ Native math replay with replacement. Pass is a percentage; checks are means per 
 > 适合验证分数已校准的场景。这里提前停止的通过率低于完整排序；原生代码语法代理无法区分混合候选池。回放结果不能当作在线训练收益。
 
 ```bash
-pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/lambert_rlvr-0.3.0-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/lambert_rlvr-0.3.0-py3-none-any.whl
 ```
 
 Inspect exact serial failure risk and the size of the action map.<br>
@@ -331,7 +335,7 @@ Mean test perplexity at 2,048 bytes, three seeds. “Any” counts rows with a w
 > 应同时观察预测质量和注意力集中度。初始增益高时，保护机制把过半权重行数从 21,096 降到 990，却提高了困惑度；在常规数据上也没有超过无保护的 QK-Norm。
 
 ```bash
-pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/geom_stabilizer-0.3.0-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/geom_stabilizer-0.3.0-py3-none-any.whl
 ```
 
 Read the peak weight on the last query of a causal attention head.<br>
@@ -391,7 +395,7 @@ Prefix retention, 24 writes, no distractors, 1,288 persistent bytes maximum. H d
 > 该比较仅适用于离散单纯形取值。无损索引使缓存能容纳更多值后，纯 KV 超过混合方案。不能外推到连续值、学习得到的绑定或任意延迟。
 
 ```bash
-pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/skip_cayley_ssm-0.3.0-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/skip_cayley_ssm-0.3.0-py3-none-any.whl
 ```
 
 Run one sequence and inspect the recurrent state carried to the next chunk.<br>
@@ -450,7 +454,7 @@ Qwen2.5-0.5B on twelve WikiText-2 confirmation articles, MXFP4. RTN means direct
 > 用分块替换定位故障。仅替换值与输出投影就使困惑度升至 5528.22。保持线性乘积并不能保证解码质量；这是稠密 CPU 模拟，未测内核速度。
 
 ```bash
-pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/tri_quant-0.2.1-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/tri_quant-0.2.1-py3-none-any.whl
 ```
 
 Check the linear Q Kᵀ V identity before rounding. This is not a softmax test.<br>
@@ -508,7 +512,7 @@ Held-out cross-entropy at 144 steps, five paired seeds per text. Austen also use
 > 用于 CPU 模拟，不能据此声称硬件提速。Full 的均值在 Alice 上优于 Cheap，在 Austen 上落后；两组配对区间均包含零。Austen 上 BSR 也优于 Full。
 
 ```bash
-pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/dyadic_muon-0.3.0-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/dyadic_muon-0.3.0-py3-none-any.whl
 ```
 
 Take a BF16 simulation step and read packed and decoded byte counts.<br>
@@ -567,7 +571,7 @@ Dimension-matched sensitivity grid, terminal-loss selection, four quadratics and
 > 给定因子只用于诊断参照。图中两种拟合方案均未达到目标。这组受控二次问题不能证明神经网络训练受益。
 
 ```bash
-pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/tt_shampoo-0.3.3-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/tt_shampoo-0.3.3-py3-none-any.whl
 ```
 
 Refresh a two-term preconditioner on toy gradients. For this CPU smoke test use NumPy 2.6.0; the local NumPy 2.2.6 / SciPy 1.15.3 environment raised a matrix-multiply overflow.<br>
@@ -629,7 +633,7 @@ Study A: strict attention at 256 frozen rows, layer 1, 64 reads. Study B: paired
 > 适合离线比较。所有稀疏路径都未抵消 CPU 成本。研究 B 中，三步 MoE 控制器相对一步使负载变异系数恶化 +0.07688（95% 配对区间 0.05104 至 0.10273）。
 
 ```bash
-pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/ultrametric_router-0.4.0-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/ultrametric_router-0.4.0-py3-none-any.whl
 ```
 
 Count hard top-k assignments per expert; the counts need not be equal.<br>
@@ -685,7 +689,7 @@ Total cash in model units. Compare the joint allowance rule with a prefix-traine
 > 仅适用于合成情景分析。即时交割逆转原排序；延迟退出且剩余损失封顶时，两种规则都亏损。没有实盘交易所适配器，现金合计不代表市场收益。
 
 ```bash
-pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/arb_tensor_engine-0.3.0-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/arb_tensor_engine-0.3.0-py3-none-any.whl
 ```
 
 Send a limit order to a local book. Inspect the partial fill and remaining asks.<br>
@@ -731,30 +735,99 @@ Alternatively, [install_all.sh](install_all.sh) checks every local SHA-256 befor
 | A08 | [`tt_shampoo`](tt_shampoo-0.3.3-py3-none-any.whl) | 0.3.3 | Precondition with tensor trains and diagnose curvature error. | `88b30145f6110315ed8dd7cf18f10d2caf2a54a3081a3a134e9a22c5590c2f9f` |
 | A09 | [`ultrametric_router`](ultrametric_router-0.4.0-py3-none-any.whl) | 0.4.0 | Budget prefix reads and balance hierarchical expert routing. | `f89fadba1d034a74443b794e4f98849918ced4fe0f5536eb3162f54518c7bfe1` |
 | A10 | [`arb_tensor_engine`](arb_tensor_engine-0.3.0-py3-none-any.whl) | 0.3.0 | Replay finite-state hedge placement and partial fills offline. | `79b2fd3bdf1384317f6dc37556c241c6a83f31a14adbd6c75925b1a50bd91203` |
+| N02 | [`geo_minimax_opt`](geo_minimax_opt-0.2.14-py3-none-any.whl) | 0.2.14 | Geometry-aware CPU optimizers, spectral descent certificates, and directed rounding thresholds (813/813 pytest). | `8b4e2bb76e9f98e24fa13637d83d925dfb0657d465c38cb8970b9a7a90206b97` |
+| N03 | [`varstep_geo_opt`](varstep_geo_opt-0.2.17-py3-none-any.whl) | 0.2.17 | Epoch-frozen spectral metrics for variable-step He–Jiang and NACC matrix optimization (4,565/4,565 pytest; `audit` scoped to schema/count sanity checks, use `replay_c.py` for full trajectories). | `3773891f938ba0f80a312f46599bb3ba225ff4672e623eab68e9d1f84dbf9a9f` |
+| N04 | [`lattice_opt`](lattice_opt-0.2.9-py3-none-any.whl) | 0.2.9 | Block-floating-point lattice optimization, dead-zone/scale-cliff diagnostics, error feedback, and Walsh rotation (1,479/1,479 pytest). | `7963a444f805cd59da21a0f590ec952dde78e722a79b4230184a1dd6e05e514a` |
+| N05 | [`reff_geo_opt`](reff_geo_opt-0.2.11-py3-none-any.whl) | 0.2.11 | SVD-free stable-rank polar-skipping gates and streaming damped Bures–Wasserstein whitening (3,352/3,352 pytest). | `d99f71e57ac589f5434feacb7806561e46c77c24742f42bff0ffc399f197a574` |
+
+## Nonconvex d ≥ 7 CPU Reference Engines (`N02–N05`) / 非凸优化系列 CPU 参考引擎
+
+<a id="n02"></a>
+
+### N02 · geo_minimax_opt v0.2.14
+
+Transactional binary64 CPU reference implementations of `EuclideanGD`, `AdamWRef`, `PolarMuon`, `BWPrecondGD`, and `LowPrecisionAdapter` with exact rational history replay inside the bounded window (`size <= 32, t <= 64`). On the WikiText-2 byte model (120 updates, 3 paired seeds), `AdamW` achieved `2.5315` (FP32) / `2.5312` (BF16) held NLL vs `PolarMuon (NS6+EMA)` `2.5748` / `2.5777` and `SGD-M` `2.6695` / `2.6869`. Verified `813/813` pytest, 3/3 Codex-locked.
+
+```python
+import numpy as np
+from geo_minimax_opt import PolarMuon, audit
+w = np.eye(4)
+opt = PolarMuon(lr=0.05)
+print(audit(w))
+```
+
+<a id="n03"></a>
+
+### N03 · varstep_geo_opt v0.2.17
+
+Epoch-frozen spectral preconditioning (`EpochSpectralHJ`, `EpochSpectralNACC`) transferring log-free $O(\varepsilon^{-7/4})$ variable-stepsize schedules to matrix polar geometry while cutting mean SVD counts from `80.0` (`PolarMuon`) to `16.2` (`Frozen HJ rel.`) on factorization and `16.1` on Rosenbrock. Candidly, fewer SVDs did not produce consistent CPU wall-time or generalization wins over `PolarMuon` on digits (`0.943` vs `0.960` full-batch accuracy). Verified `4,565/4,565` pytest and `258/258` evaluation parity (`0C/0M` across 5 consecutive 3× Codex rounds); `varstep-geo-opt audit` is scoped strictly to schema/count sanity validation (`code/replay_c.py` handles trajectory replay).
+
+```python
+import numpy as np
+from varstep_geo_opt import EpochSpectralHJ
+x0 = np.full((2, 3), 0.4)
+out = EpochSpectralHJ(L=6, rho=6, eps=1e-6).minimize(lambda x: x - 2*np.sin(x), x0, budget=200)
+print(out.status, out.evaluations, out.solves)
+```
+
+<a id="n04"></a>
+
+### N04 · lattice_opt v0.2.9
+
+Block-floating-point lattice simulator and optimizer (`LatticeSGD`, `LatticeAdamW`, `LatticePolarMuon`) covering BF16, FP8 E4M3FN, MXFP4, and local NVFP4 grids with exact dead-zone, scale-cliff, error-feedback (`EF32`/`EF16`), and Walsh-Hadamard rotation diagnostics. On WikiText-2 byte LM, error feedback prevents catastrophic NVFP4 RTN divergence (`352.6 → 2.426` NLL, PPL `11.32`) and improves MXFP4 RTN (`2.550 → 2.430` NLL with `R-EF`); candidly, neither 4-bit polar variant matches FP32 Polar (`2.390` NLL). Verified `1,479/1,479` pytest, 3/3 Codex-locked.
+
+```python
+import numpy as np
+from lattice_opt import LatticeSGD
+w = np.r_[6., np.zeros(31)]
+opt = LatticeSGD([w], lr=0.125, fmt="mxfp4", mode="ef")
+for _ in range(3):
+    opt.step([-np.eye(32)[1]])
+print(w[1])  # 0.5
+```
+
+<a id="n05"></a>
+
+### N05 · reff_geo_opt v0.2.11
+
+SVD-free two-sided stable-rank gate (`SpectralGate`, `ReffRoutedOptimizer`) and scale-independent streaming damped Bures–Wasserstein whitening (`StreamingDampedBW`). Skips `100%` of polar calls in near-rank-1 and near-flat regimes (`0` misses vs `4` misses for point power estimates) and prevents `FrozenBW` stress divergence (`3/3` failures → `0/3` for `StreamingDampedBW`). Candidly, on WikiText-2 byte CPU LM, the Python/NumPy power-iteration gate overhead (`59.2 ms/step`) slows wall-clock training compared to direct `Polar` (`14.9 ms/step`, Step PPL `14.053` vs Routed `14.735`). Verified `3,352/3,352` pytest, 3/3 Codex-locked.
+
+```python
+import numpy as np
+from reff_geo_opt import ReffRoutedOptimizer, audit
+w = np.eye(4)
+opt = ReffRoutedOptimizer([w], lr=0.01, tau=1.25)
+opt.step([w.copy()])
+print(opt.telemetry())
+```
 
 ## Install from GitHub Releases / 从发布页安装
 
-These commands target the v3.0.0 assets and require the release to be published. `./wheels/install_all.sh --release` sends all eleven URLs with SHA-256 fragments to pip. Use `--release --check` to print the pinned URLs without downloading them.
+These commands target the v4.0.0 assets and require the release to be published. `./wheels/install_all.sh --release` sends all fifteen URLs with SHA-256 fragments to pip. Use `--release --check` to print the pinned URLs without downloading them.
 
 To install just one package, copy its line:
 
 ```bash
-pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/bw_precond-3.10.0-py3-none-any.whl
-pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/kv_geom_cache-0.4.0-py3-none-any.whl
-pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/cheby_muon-0.4.0-py3-none-any.whl
-pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/lambert_rlvr-0.3.0-py3-none-any.whl
-pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/geom_stabilizer-0.3.0-py3-none-any.whl
-pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/skip_cayley_ssm-0.3.0-py3-none-any.whl
-pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/tri_quant-0.2.1-py3-none-any.whl
-pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/dyadic_muon-0.3.0-py3-none-any.whl
-pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/tt_shampoo-0.3.3-py3-none-any.whl
-pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/ultrametric_router-0.4.0-py3-none-any.whl
-pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v3.0.0/arb_tensor_engine-0.3.0-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/bw_precond-3.10.0-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/kv_geom_cache-0.4.0-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/cheby_muon-0.4.0-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/lambert_rlvr-0.3.0-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/geom_stabilizer-0.3.0-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/skip_cayley_ssm-0.3.0-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/tri_quant-0.2.1-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/dyadic_muon-0.3.0-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/tt_shampoo-0.3.3-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/ultrametric_router-0.4.0-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/arb_tensor_engine-0.3.0-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/geo_minimax_opt-0.2.14-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/varstep_geo_opt-0.2.17-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/lattice_opt-0.2.9-py3-none-any.whl
+pip install https://github.com/yoyo-wu98/mathematical-monographs/releases/download/v4.0.0/reff_geo_opt-0.2.11-py3-none-any.whl
 ```
 
 ## Verify the imports / 核对导入与版本
 
-Each line imports one public entry point. These imports were tested using Python 3.13.5 with all eleven wheels installed into an isolated target and dependencies supplied by the CPU environment.
+Each line imports one public entry point. These imports were tested using Python 3.13.5 with all fifteen wheels installed into an isolated target and dependencies supplied by the CPU environment.
 
 ```python
 from bw_precond import BWLinear
@@ -768,6 +841,10 @@ from dyadic_muon import DyadicMuon
 from tt_shampoo import TTShampoo
 from ultrametric_router import UltrametricMoERouter
 from arb_tensor_engine import Book
+from geo_minimax_opt import PolarMuon
+from varstep_geo_opt import EpochSpectralHJ
+from lattice_opt import LatticeSGD
+from reff_geo_opt import ReffRoutedOptimizer
 ```
 
 Check installed versions against the table:
@@ -786,7 +863,11 @@ expected = {
   "dyadic_muon": "0.3.0",
   "tt_shampoo": "0.3.3",
   "ultrametric_router": "0.4.0",
-  "arb_tensor_engine": "0.3.0"
+  "arb_tensor_engine": "0.3.0",
+  "geo_minimax_opt": "0.2.14",
+  "varstep_geo_opt": "0.2.17",
+  "lattice_opt": "0.2.9",
+  "reff_geo_opt": "0.2.11"
 }
 for name, wanted in expected.items():
     installed = version(name)

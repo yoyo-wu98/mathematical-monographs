@@ -1,0 +1,667 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1.04in,headheight=15pt,headsep=17pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,graphicx,xcolor,fancyhdr}
+\definecolor{ink}{HTML}{152941}
+\definecolor{ocean}{HTML}{006862}
+\usepackage[colorlinks=true,linkcolor=ocean,citecolor=ocean,urlcolor=ocean]{hyperref}
+\hypersetup{pdftitle={Stationarity with a Lipschitz Hessian in Six Dimensions},pdfauthor={Shuang Wu}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink}Shuang Wu}
+\fancyhead[R]{\small\color{ink}Stationarity in six dimensions}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlength{\parskip}{2pt}
+\setlength{\parindent}{1.2em}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\Lip}{\operatorname{Lip}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\topic}[1]{\par\noindent\textbf{#1.}\enspace}
+\newcommand{\dif}{\mathrm D}
+\newcommand{\Q}{Q^{(d)}_{\rm rand,FO}}
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\LARGE\bfseries\color{ink}Stationarity with a Lipschitz Hessian\\[4pt] in Six Dimensions\par}
+\vspace{7pt}
+{\large\color{ocean}Smooth riverbeds, serial sheets and the cost of quadratic gates\par}
+\vspace{14pt}
+{\large Shuang Wu}\\[3pt]
+Bank of China\quad$\cdot$\quad\href{https://github.com/yoyo-wu98}{\texttt{yoyo-wu98}}
+\end{center}
+\begin{abstract}
+We construct a distribution of smooth functions on $\R^6$ requiring
+$\Omega(\Delta\sqrt{L_2}\,\eps^{-3/2})$ exact value--gradient queries for randomized stationarity search, provided $L_1\ge C\Delta^{1/3}L_2^{2/3}$ and the displayed scale is sufficiently large. A quartic well controls the third derivative; a growing hierarchy with a bounded terminal scale removes the loss in the exponent. The same six coordinates suffice for the regularization exponent at every integer order $p\ge2$.
+We solve the associated scale programs, including a version with several axial coordinates and a serial descent constraint. Its threshold is a property of the certificate, not a converse for arbitrary hard functions. Finally we quantify the dimension cost of a scheduled quadratic cascade. A separate application of a recent mixed-oracle construction gives matching dimension dependence above a logarithmic threshold in a joint smoothness regime.
+\end{abstract}
+
+\section{Which dimension is needed?}
+A Hessian can be approximated to any prescribed accuracy with $d$ additional gradient queries. At fixed $d$ this observation changes the relevant benchmark for first-order lower bounds. Write
+\[
+ N=\Delta L_2^{1/2}\eps^{-3/2},\qquad
+ M=L_1^{1/2}(L_2\eps)^{-1/4}.
+\]
+The two benchmarks are $N$ and $NM$. In particular, no fixed dimension can require the latter rate as $\eps\downarrow0$ with the other parameters fixed.
+
+We use Euclidean norms and induced multilinear norms. In $\Q(\eps;\Delta,L_1,L_2)$ functions on $\R^d$ are bounded below, twice continuously differentiable, and satisfy
+\[
+ f(0)-\inf f\le\Delta,\qquad \Lip(\nabla f)\le L_1,\qquad
+ \Lip(\nabla^2 f)\le L_2 .
+\]
+At any chosen $x$, the oracle returns $(f(x),\nabla f(x))$. The algorithm knows the parameters and uses an independent random seed. Its decision maps are measurable on all histories. It must output a point with gradient norm at most $\eps$ with probability at least $2/3$ on each input. We minimize the worst-case query cap. An output need not be queried. A cap holding almost surely on each input can be enforced by truncation without changing success. Parameters are positive.
+
+\begin{theorem}[Fixed dimension]\label{main}
+There are absolute $c,C>0$ such that if $N\ge C$ and $\Delta L_2^2/L_1^3\le c$, then
+\[
+ cN\le \Q(\eps;\Delta,L_1,L_2)\le C_d(1+N),\qquad d\ge6 .
+\]
+The lower bound holds already against success probability $1/2$ and for globally $C^3$ instances. For arbitrary fixed positive budgets the accuracy power is still exactly $3/2$ in these dimensions.
+\end{theorem}
+
+For the last statement replace $\Delta$ in the lower bound by $\min(\Delta,cL_1^3/L_2^2)$. This can cost a parameter-dependent factor. We make no priority assertion or claim that six is the smallest possible ambient dimension. In fact our schedule bound in dimension five has power $(1662+30\sqrt{145})/1523<3/2$; this is not an upper bound on the complexity.
+
+\topic{Context}
+Cubic regularization \cite{np} and general derivative-oracle lower bounds \cite{cdhs1} explain the first benchmark. First-order lower bounds in high dimension have a different history \cite{cdhs2,zhang}. The restarted method of Li and Lin \cite{li} achieves the $7/4$ power, as does the stepsize result of He and Jiang \cite{hj}; see also Liu, Zeng and Zhang \cite{lzz}. The question on p.~4 of \cite{zhang} concerns the cost at a given dimension. Section~\ref{dim} gives an explicit lower envelope and a range where the dimension dependence is sharp.
+
+Our construction uses the time partition, well localization and dated-draw argument of Zhou, Liu and Suzuki (ZLS) \cite{zls}, and the terminal-scale and affine-support method of Wu \cite{a}. We give the proofs, since the width condition and uniformity in depth matter here. The fourth question in the conclusion of ZLS concerns higher-order smoothness. We study exact first-order queries, not a restriction to gradient descent iterates. Their second question concerns constraints. Unit-box trapping \cite{bm,zss} and low-dimensional stationarity \cite{hz} motivate our comparison below.
+
+\topic{Fixed-dimensional upper bound}
+More generally let $\nu=p+\beta$, $p\ge1$ integral, $0<\beta\le1$, and $[\dif^p f]_\beta\le L$, where brackets denote the global H\"older seminorm. Put
+\[
+ a=1/\nu,\quad b=1-a,\quad m=p+1,\quad
+ N_\nu=\Delta L^{1/(\nu-1)}\eps^{-\nu/(\nu-1)}.
+\]
+We give a short value-only version of the model argument (compare \cite{zss}). On the unit ball approximate $f(x+\ell u)$ by its tensor polynomial interpolant of degree at most $p$ per variable on a fixed $(p+1)^d$ product grid in the ball containing zero. Taylor's integral formula along rays, also applied to the gradient, bounds the errors of the Taylor polynomial in value and $u$-gradient by $C_p L\ell^\nu$: subtract the order-$p$ derivative at the center in the remainder. Interpolation reproduces this polynomial. The sum of the suprema of the tensor Lagrange basis functions and their first derivatives on the ball is finite, so the same estimate holds for the interpolant $P$ with a dimension-dependent constant. Choose $\ell=c_{d,p,\beta}(\eps/L)^{1/(\nu-1)}$ to make both errors at most $\eps\ell/16$.
+Minimize $P(u)+\eps\ell\norm u^2/4$ on the closed ball. An interior minimizer has true gradient norm below $\eps$ in physical coordinates. A boundary minimizer reduces the true value by at least $\eps\ell/8$ relative to the center. Repeat there. A minimizer can be selected measurably: recursively bisect the enclosing cube, keeping the first closed subcube whose ball intersection attains the global minimum. Minima on fixed nonempty compact sets depend continuously on the coefficients. The resulting bound is $O_{d,p,\beta}(1+N_\nu)$.
+
+\section{A scale theorem for smooth channels}\label{scale}
+Write $n=d-1\ge1$, $w(X)=X^a$. At a node of duration $X$ split into children of duration $D$. Write $R$ for a jump radius, $W$ for a platform width and $\sigma$ for the child's jump radius. For a finite schedule let $S$ be the root duration and put
+\[
+ X=S^{x_i},\quad D=S^{x_{i+1}},\quad R=S^{r_i},\quad
+ W=20S^{w_i},\quad \sigma=S^{s_i},\quad H=S^h .
+\]
+Here $w_i$ denotes an exponent, distinct from the map $w$. Set $s_i=r_{i+1}$ except $s_{K-1}=w_{K-1}$, and use jump radius $\sigma$ also for a leaf. With $x=x_i,y=x_{i+1},r=r_i,v=w_i,s=s_i$, the rows are
+\begin{align}
+ 1=x_0>x_1>\cdots>x_K=h>0,\quad & ax<v<r<y,\quad s\le v,\label{order}\\
+ ma x&< v+(m-1)a y,\label{wall}\\
+ x-h&<n(r-v),\label{stage}\\
+ y-h&<n(s-ay),\label{pre}\\
+ y-h&<r+(n-1)s-na x.\label{connection}
+\end{align}
+These are, respectively, ordering and containment, the derivative condition, the future-stage charge, the waiting charge and the moving-connection charge. For $\nu=3$ the wall is $x<v+2y/3$, stronger than the second-derivative comparison $2x/3<v+y/3$.
+
+\begin{theorem}[Channel theorem]\label{channel}
+Every fixed schedule gives a lower bound $\Omega(N_\nu^{1-h})$ for $[\dif^p f]_\beta\le L$ and gap at most $\Delta$, as $N_\nu\to\infty$. The examples may simultaneously be required to satisfy
+\begin{equation}\label{lowerjets}
+ \|\dif^j f\|_\infty\le C_{d,\nu}\Delta^{1-j/\nu}L^{j/\nu},
+ \qquad 1\le j\le p .
+\end{equation}
+For $p\ge2,\ \beta=1,\ n\ge5$, the lower bound improves to $\Omega(N_\nu)$, with no arbitrarily small exponent loss. For $p=\beta=1$ the same assertion holds for $n\ge6$.
+\end{theorem}
+
+\subsection{Splits, motion and platforms}
+We first prove the geometric estimates. All constants are independent of depth. Comparisons requiring small ratios hold either as $S$ grows at fixed depth or by choosing a sufficiently large terminal cutoff in Section~\ref{end}. In particular $D/X,R/D,W/R,w(X)/W$ are small and $\sigma\le W/20$. Within a leaf take $X=H$, its assigned $R$, and $W=w(H)$ for motion only. We require $w(H)/R$ and $R/H$ small.
+
+At a node $j$ starting at $a_j$ take $k=\lfloor X/(D+16R)\rfloor$ children separated and flanked by $k+1$ gaps of common length $G=(X-kD)/(k+1)$. Then
+\[
+ 8R\le G<16R+D/(k+1)<2D,\qquad
+ 1-kD/X\le16R/D+D/X.
+\]
+Indeed $G\ge16Rk/(k+1)$ and the upper bound follows from the strict floor remainder inequality. For a leaf use $k=0,G=H$. Put $\tau_i=iG+(i-1)D$ at a split. Child $i$ starts at $a_j+\tau_i$, $1\le i\le k$. Gap $i$ follows child $i$ and gap zero comes first. The number of leaves below $j$ is at most $X/H$ by disjointness. At fixed depth the total count is $(1-o(1))S/H$ by multiplication.
+
+\topic{Smoothing}
+Let $s$ be the normalized integral from zero to $u$ of $v^m(1-v)^m$ on the unit interval, extended by constants zero and one. For $m=3$,
+\[
+ s(u)=35u^4-84u^5+70u^6-20u^7,\qquad s'(u)=140u^3(1-u)^3
+\]
+on the interval. This $C^m$ step is flat through order $m$ at both ends. Write
+\[
+ p_Y(u)=u\,s(u/w(Y)),\qquad d_Y(z)=(w(Y)^2+\norm z^2)^{1/2}.
+\]
+Then $0\le u_+-p_Y(u)\le w(Y)$, $p'_Y\ge0$, and derivatives of orders $1\le j\le m$ of both maps are $O_m(w(Y)^{1-j})$, by scaling. For the norm this follows also from homogeneity of its derivatives off zero applied at $(w(Y),z)$.
+
+\topic{Independent draws}
+The root entrance is $U_{\rm root}=0$. At node $j$ draw independent vectors $u_i$ relative to its entrance $U_j$, with
+\[
+ (-1)^{k+1-i}u_i\sim {\rm Unif}([R,2R]\times B_{n-1}(0,R)),\qquad 1\le i\le k+1 ,
+\]
+where $B_q$ is the Euclidean $q$-ball and $B_0$ here is a singleton. For $n=1$ all transverse tests after fixing the first coordinate have cost at most one. Use fresh draws at all nodes. The first $k$ give child entrances $U_j+u_i$; the last gives the exit, including at a leaf. For a child's own relative exit draw $V_i$ put $v_i=u_i+V_i$, and $v_0=0$. On gap $i$ ending at $T$ set
+\[
+ Y=u_{i+1}-v_i,\quad J=|Y_1|,\quad P=p_X(T-t-2W),\quad
+ q=p_X(J-P),\qquad C(t)=U_j+v_i+(q/J)Y .
+\]
+The alternating signs, $\norm{u_i}<3R$ and $\norm{V_i}<3\sigma$ give $R\le J\le5R$, $\norm Y\le7R$. For $i>0$ the sign of $Y_1$ is $(-1)^{k-i}$. The motion starts flat since $G>J+2W+w(X)$ and ends constant for the last $2W$; $q$ is nondecreasing. All endpoints agree. Extend $C$ constantly outside $[0,S]$. Differentiation yields $\norm{C^{(j)}}\lesssim w(X)^{1-j}$ on a gap for $1\le j\le m$. Throughout the node $\norm{C-U_j}<4R$: this holds on gaps by convexity and in children by $3R+4\sigma<4R$ and induction.
+
+\topic{Depth field}
+For child $l$ of index $i$ put $b_l=a_l+D+G$, $P_l=X+2\tau_i-D$ and
+\begin{align*}
+ \Pi_l&=P_l\,s((b_l-t)/W)
+ s\big(2-(d_D(z-U_l)+p_D(a_l-t))/W\big),\qquad \Pi=\sum_l\Pi_l,\\
+ A&=S+2t+2p_S(-t)-2p_S(t-S)-\Pi .
+\end{align*}
+Each $0<P_l\le3X$ uses its parent's scales. On the path to $j$ the full heights telescope: subtracting them from $S+2t$ leaves $X+2(t-a_j)$.
+
+A nonzero platform requires $a_l-2W<t<b_l$ and $\norm{z-U_l}<2W$. Its time support is inside the parent and misses every sibling interval. At a time in $j$, the only possibilities are the path and descendants: at a first divergence the sibling misses $j$, and its descendants are inside that sibling. Every active descendant has $\norm{z-U_j}<4R$ since its entrance is within $3R+4\sigma$ of $U_j$ and its width is at most $W$. In a gap only adjacent children can contribute off-path, and their $2W$-balls are disjoint.
+
+Descend while the time lies in a child interval and $d_D(z-U_l)\le W$. Selected platforms are full. A failed spatial test excludes deeper platforms since $w(D)+4\sigma<W$. At the stopping node at most one extra platform remains. With $\tau=t-a_j$, we have $A\le X+2\tau\le3X$ and, if the extra platform occurs,
+\[
+ A\ge X+2\tau-P_l=D+2(\tau-\tau_i)>D-4W\ge D/2 .
+\]
+Otherwise $A=X+2\tau$. For $t<0$ the depth is between $S-2w(S)$ and $S$; for $t>S$ it is between $3S$ and $3S+2w(S)$. In particular $H/2\le A\le4S$.
+
+\subsection{Well derivatives and seams}\label{jets}
+Write $\rho=(1+\norm{z-C(t)}^2)^{1/2}$, $Z=\rho^\nu$, $k_0=m+1$ and define
+\begin{align}
+ U&=A-(A-Z)_+^{k_0}/A^{k_0-1},\notag\\
+ g_S&=-S-t+2p_S(t-S)+U+\kappa d_S(z)\notag\\
+ &=t+2p_S(-t)+\kappa d_S(z)-\Pi-(A-Z)_+^{k_0}/A^{k_0-1}.\label{well}
+\end{align}
+Here $\kappa>0$ is a small constant chosen below. Outside $Z<A$ the last term and all derivatives through order $m$ vanish. The well has $Z\le U\le k_0 Z$ by the geometric sum, and everywhere $1\le U\le A$. All maps are $C^m$ since $A>0$.
+
+\begin{lemma}[Depth-independent jets]\label{jet}
+For $1\le j\le m$,
+\[
+ \norm{\dif^j U}+\norm{\dif^j g_S}\lesssim U^{1-ja}.
+\]
+\end{lemma}
+\begin{proof}
+A zero or full platform has zero jets of positive order through $m$. For the only possible remaining platform, a differentiated argument of order $l$ costs $O(1/(Ww(D)^{l-1}))$. Terms with more differentiated factors are no larger since $w(D)\le W$. Thus
+\begin{equation}\label{platform}
+ \norm{\dif^j\Pi}\lesssim\frac{X}{W w(D)^{j-1}}
+ =\frac{w(X)^m}{Ww(D)^{m-1}}X^{1-ma} w(D)^{m-j}.
+\end{equation}
+The fraction tends to zero at fixed depth by \eqref{wall}. As $ma\ge1$ and $D/2\le A\le3X$ here, the product after the fraction is $O(A^{1-ja})$. In particular $\norm{\nabla\Pi}\le\delta A^b$ for an arbitrarily small fixed $\delta$ once scales are large. The exterior terms give $\norm{\dif^j A}\lesssim A^{1-ja}$ by their derivative estimates and $A\asymp S$ outside. For $\nu=3$ the three platform costs are $X/W$, $X/(WD^{1/3})$, $X/(WD^{2/3})$; the last is $o(1)$ as the local parent scale grows.
+
+In the well, at every containing node of length $X$ all path platforms are full. Indeed starting at the root, $A\le3X$ implies $\rho<4w(X)$. On a child interval,
+$d_D(z-U_l)\le w(D)+4w(X)+4\sigma<W$, proving the induction. In particular on a gap the derivative estimates on $C$ apply with $w(X)\ge\rho/4$. An order-$j$ derivative of $\rho$ is a sum of norm derivatives of order $l$ bounded by $C\rho^{1-l}$ times $l$ factors of total order $j$ bounded in product by $C\rho^{l-j}$. Off the tree $C$ is constant. Thus
+\[
+ \norm{\dif^j\rho}\lesssim\rho^{1-j},\qquad
+ \norm{\dif^j Z}\lesssim \rho^{\nu-j}=Z^{1-ja}.
+\]
+In the binomial expansion of $U$ each monomial $A^{1-l}Z^l$, $1\le l\le k_0$, after $i$ spatial differentiations on its first factor and $j-i$ on the second, costs at most
+\[
+ C A^{1-l-ai}Z^{l-a(j-i)}
+ =C Z^{1-ja}(Z/A)^{l-1+ai}.
+\]
+This argument also covers $1-ja<0$. Outside use $U=A$. The remaining terms of $g_S$ have bounded first derivatives and higher derivatives $O(S^{a(1-j)})$, admissible since $1\le U\le4S$ and $a\le1$.
+\end{proof}
+
+\topic{The quartic explicitly}
+For $m=3$ write $r=Z/A<1$. Then $U=Z(4-6r+4r^2-r^3)$ and
+\begin{align*}
+ U_A&=r^2(6-8r+3r^2),& U_Z&=4(1-r)^3,\\
+ A\nabla^2_{A,Z}U&=-12(1-r)^2(-r,1)^{\otimes2},\\
+ A^2 U_{AAA}&=12r^2(r-1)(5r-3),& A^2 U_{AAZ}&=-24r(r-1)(2r-1),\\
+ A^2 U_{AZZ}&=12(r-1)(3r-1),& A^2 U_{ZZZ}&=24(1-r).
+\end{align*}
+The $AAA$ coefficient vanishes only quadratically at the floor, not cubically. For $\nu=3$ Lemma~\ref{jet} gives costs $U^{2/3},U^{1/3},1$ without assuming the stronger cancellation.
+
+\topic{Global seminorm}
+The first estimate makes $w(U)$ Lipschitz with constant $B\ge1$. On a segment of length $\ell$ let $V$ be the maximum of $w(U)$. If $2B\ell\le V$, the minimum is at least $V/2$, and the order-$m$ bound gives variation of $\dif^p g_S$ at most $C\ell V^{\beta-1}\lesssim\ell^\beta$. Otherwise sum the endpoint estimates $CV^\beta$. Hence $[\dif^p g_S]_\beta\le C_\nu$ (allowing dependence on fixed dimension). At the origin $Z=1$, so $g_S(0)\le-S+k_0+\kappa w(S)$. Everywhere $g_S\ge-2S+|t-S|-2w(S)$. The gap is at most $3S$ for large $S$.
+
+\subsection{Excluding small gradients}
+\begin{lemma}[Only the exit works]\label{exit}
+For constants $\kappa,\delta_0>0$ depending only on the fixed smoothness and dimension,
+\[
+ \norm{\nabla g_S}\le\delta_0\quad\Longrightarrow\quad
+ S<t<S+w(S),\quad Z<A,\quad \norm{z-C(S)}<4w(S).
+\]
+\end{lemma}
+\begin{proof}
+Set $F=g_S-\kappa d_S(z)$ and $r=\min(Z/A,1)$. Differentiation gives
+\[
+ u=U_A=1-(1-r)^m(1+mr),\quad v=U_Z=(m+1)(1-r)^m.
+\]
+Thus $0\le u\le1$, $u\le C r^2$ by $u'=m(m+1)r(1-r)^{m-1}$, and $1-u\le v$.
+
+On $[0,S]$ use $\mathcal D=\partial_t+C'(t)\cdot\nabla_z$, so $\mathcal D Z=0$. If $\norm{\nabla F}\le\eta$ for a sufficiently small fixed $\eta$, bounded speed implies
+\[
+ 3/4\le u(2-\mathcal D\Pi)\le5/4.
+\]
+The lower bound forces $1\lesssim Z^2 A^{b-2}$; hence $Z$ is uniformly large for large minimum depth. Then $\norm{\nabla_z Z}=\nu Z^b\sqrt{1-Z^{-2a}}\ge Z^b/2$.
+Since $\nabla_z F=-u\nabla_z\Pi+v\nabla_z Z$ and $u\norm{\nabla_z\Pi}\le C\delta Z^b$, we obtain $v\le 2\eta/Z^b+C'\delta<1/4$. Choose $\eta$ small first and the cutoff large enough for $\delta$ small. Thus $u>3/4$ and $\mathcal D\Pi>1/3$. A unique nonflat platform, say that of $l$, is required.
+
+If $t\ge a_l$, its time partial is nonpositive and its transverse derivative is $-\mu h_z$ with $h_z=z-U_l$, $\mu\ge0$. Outside the well $\partial_t F\ge1$. Inside, localization precludes the child interval, so we are in the outgoing gap. Write $\xi=q/J$. Then $\norm{h_z-\xi Y}\le3\sigma+4w(X)<W/2$. If $\mu>0$, then $d_D(h_z)>W$ and $\norm{h_z}>W/2$. Consequently
+$\xi\ip{h_z}{Y}\ge\norm{h_z}(\norm{h_z}-\norm{h_z-\xi Y})>0$.
+As $\xi'\ge0$, in all cases $\mathcal D\Pi\le0$.
+
+If $t<a_l$, we are in the final $2W$ of the preceding gap where $C=U_l$ and $C'=0$. The bound on $u$ implies $r\ge c_m>0$, so $Z\ge c_m D/2$ and $\norm{h_z}\gtrsim w(D)$ for large $D$. The first cutoff is one and
+\[
+ \mathcal D\Pi=p_D'(a_l-t)\,\frac{d_D(h_z)}{\norm{h_z}}\norm{\nabla_z\Pi}
+ \lesssim\norm{\nabla_z F}.
+\]
+Indeed $-\nabla_z\Pi$ and $\nabla_z Z$ point along $h_z$ or vanish. Choose $\eta$ also below the reciprocal of three times the implied constant. This is again a contradiction. Take $\kappa<\eta/2$.
+
+For $t<0$ and $\norm z\le c w(S)$, $r\le(c+1/w(S))^\nu S/(S-2w(S))$, so a small fixed $c$ gives $\partial_t g_S=-1+2u(1-p'_S(-t))\le-1/2$. Otherwise the radial terms add and $\norm{\nabla_z g_S}\ge\kappa c/\sqrt{1+c^2}$. For $t>S$, $\partial_t g_S=1-2(1-u)(1-p'_S(t-S))$, equal to one outside the well or for $t\ge S+w(S)$. Taking $\delta_0$ smaller than all exclusion constants proves the claim.
+\end{proof}
+
+\section{Charging an adaptive transcript}\label{charge}
+Use left-closed, right-open intervals, extending the last root gap to infinity. A stage is child $i$ and its outgoing gap, $1\le i\le k$. A connection hit is a query in that gap either in the well or within $2W$ transversely of $U_j+u_{i+1}$. A stage hit adds the event of being anywhere in the stage within $2W$ of $U_j+u_i$. On a connection miss in the gap the oracle needs only the public background in \eqref{well}, the path platforms through $j$ and that of child $i$. On a stage miss even the latter is absent. This follows from support and well localization, including at the seam. Derivatives of the omitted terms vanish there.
+
+\begin{lemma}[Two types of disclosure]\label{hit}
+Condition on information fixing the query and $U_j$. If $u_i$ is known and $V_i,u_{i+1}$ are fresh independent draws, a connection hit has conditional probability at most
+\[
+ C_n\left\{(W/R)^n+(w(D)/\sigma)^n+
+ \frac{w(X)}R\left(\frac{w(X)}{\sigma}\right)^{n-1}\right\}.
+\]
+If all three draws are fresh, a stage hit costs at most $C_n(W/R)^n$.
+\end{lemma}
+\begin{proof}
+Write $\sigma_*=\sigma$ in the first case, $R$ in the second. In the second case fix $V_i$ first. The independent starting and ending vectors $v_i,u_{i+1}$ have translated product laws of radii $\sigma_*,R$. Ball probabilities are bounded by the volume ratio $C_n(l/\text{radius})^n$ at test radius $l$, and after fixing first coordinates the transverse exponent is $n-1$. This already treats the fresh entrance tests.
+
+On a well hit with $q=0$, $T-t-2W\ge P\ge J$. The departing platform is full: its second cutoff uses $d_D(z-U_l)\le w(D)+4w(X)+3\sigma<W$. Hence $A\le D+2(t-a_l)\le3D+2G<7D$. Thus $v_i$ lies in a fixed ball of radius $7w(D)$ about $z-U_j$. On a well hit with $q>0$ we have $0\le J-q-P\le w(X)$, giving
+\[
+ |(u_{i+1})_1-(z-U_j)_1-(-1)^{k-i}P|\le5w(X).
+\]
+This holds also past $S$ with $P=0$. The window costs at most $10w(X)/R$. Given both axial coordinates, $\xi=q/J$ is fixed. Of $1-\xi,\xi$ at least one is at least $1/2$. Fix the other transverse vector. The remaining one must lie in a ball of radius $8w(X)$ by the well bound. Integration gives the stated product, without conditioning on motion or well membership. For a fresh stage both terms are absorbed by the entrance cost.
+\end{proof}
+
+\topic{Pointer}
+Order the $B_0$ leaves chronologically. Scan the queries and finally the output until all leaves have been counted. At each scan start with the first uncounted leaf $l$. Visit the root and let $i$ denote the child containing $l$ at the current node.
+\begin{enumerate}
+\item On a hit in a later stage, count through the last leaf of this node.
+\item Otherwise on a connection hit of $i$, count through the last leaf of child $i$.
+\item Otherwise descend into $i$ if the time is in its interval. In all other cases, including arrival at a leaf, count just $l$.
+\end{enumerate}
+Call leaves counted by the first two rules skipped. Each scan counts at least one leaf. A successful output counts through the last leaf by Lemma~\ref{exit}, unless counting already finished.
+
+\topic{Why independence is available}
+Date each entrance draw at its node's start and each exit draw at its node's end. For fixed $l$ let $\mathcal F_l$ be generated by the seed and draws dated through the start of $l$. There is an $\mathcal F_l$-measurable candidate query or output agreeing with the real point whenever a scan starts at $l$. Here are details, since conditioning on the start event itself would be invalid.
+
+All tests and replies in a stage are determined by draws through its finite end: inside the child use path and subtree, on its outgoing gap add the next entrance or node exit. The extended root gap needs no later draw. An initial gap needs only the path and the first entrance (the exit for a leaf). Before zero everything is public.
+
+Simulate scans starting earlier than $l$, needing exact counts and replies only when the real new count is below $l$. At a visited node the current child entrance is known. Initial gaps and earlier stages can be answered through this entrance; inside the current child recurse. At an earlier leaf its exit is known. For the current outgoing gap or a later stage, use the actual test if its finite end is by the start of $l$. Otherwise a hit counts through $l$: the current child starts no later than $l$, and the tested stage ends after its start. Simulate a miss, counting one and using the miss reply above. A disagreement then implies the real count reached $l$. Stop at count $l-1$ and take the next point before scanning it; on overshoot or exhaustion take a fixed dummy point. Finite induction gives the asserted agreement, including $l=1$.
+
+At each ancestor of $l$, the current entrance is known, its relative exit and next entrance are fresh, and each later stage has a fresh triple. Conditional on $\mathcal F_l$ the candidate time picks at most one later stage. Thus Lemma~\ref{hit} bounds the probability of starting at $l$ and using either skip rule, with no union factor for the number of stages.
+
+\topic{Fixed target}
+For a specified target leaf, at an ancestor of duration $X$ there are at most $X/H$ possible starting leaves for the first rule and $D/H$ in its own child for the second. A union bound gives the following cost at that ancestor:
+\begin{equation}\label{chargeeq}
+ C_n\left[\frac{X+D}H(W/R)^n+
+ \frac DH\left\{(w(D)/\sigma)^n+
+ \frac{w(X)}R(w(X)/\sigma)^{n-1}\right\}\right].
+\end{equation}
+At fixed depth this sums to $o(1)$ by \eqref{stage}--\eqref{connection}. If the sum is at most $1/4$ for each target, the expected skipped count is at most $B_0/4$. With budget $q_0$, success probability is at most $(q_0+1)/B_0+1/4$, strictly below $1/2$ for $q_0\le B_0/16$ and $B_0\ge16$. Averaging over the presampled function and independent seed contradicts a per-instance guarantee.
+
+\subsection{The endpoint and the two smoothness budgets}\label{end}
+At integer smoothness $\nu=m$ use local scales
+\[
+ D=X^y,\quad R=X^r,\quad W=20X^{ry},\quad \sigma=X^{ry}.
+\]
+For $m\ge3,n\ge5$ take $(r,y)=(721,722)/1000$; for $m=2,n\ge6$ take $(782,783)/1000$. To see strictness substitute $x=1,h=0,v=s=ry$ in the local rows. For $m=3,n=5$ the wall and future margins are $2843/1500000$ and $219/100000$, and the waiting and connection margins both exceed $2/5$. For $m=2,n=6$ the wall and future margins are $1903/500000$ and $4541/250000$, and the other two exceed $1/20$. Duration has margin $1/1000$. The rows only improve as $a=1/m$ decreases or $n$ increases (in particular $ry>a$).
+
+Fix a large constant $B$. Split while $X\ge B$. Then $B^y\le H<B$ for $S\ge B$, and the leaf jump is $H^r$. For any fixed $\eta>0$ the sum of $X^{-\eta}$ over internal ancestors is bounded by
+\[
+ \sum_{j\ge0}B^{-\eta y^{-j}}
+ \le B^{-\eta}/(1-B^{-\eta(1/y-1)}),
+\]
+using Bernoulli's inequality. Both the discarded fractions and \eqref{chargeeq} are bounded by $C X^{-\eta}$ for some $\eta>0$, even replacing $H$ in the denominator by one. Choose $B$ once to make each sum at most $1/4$ and all earlier small ratios sufficient. In particular, the wall factor $w(X)^m/[Ww(D)^{m-1}]$ in \eqref{platform} is uniformly small for large $B$; it need not tend to zero at the last split when $B$ is fixed. The product of retained fractions is at least $3/4$, so $B_0\ge3S/(4B)$. This is an actual linear bound. Taking a succession of fixed-depth limiting powers alone would not prove it.
+
+\topic{Rescaling}
+Let $C_*$ dominate the seminorm constant, $h_0=2\eps/\delta_0$, $\ell=(C_*h_0/L)^{1/(\nu-1)}$, $v_0=h_0\ell$, and $S=\Delta/(3v_0)\asymp N_\nu$. Set $f(x)=v_0g_S(x/\ell)$. Its gap is at most $\Delta$, its seminorm at most $C_*v_0/\ell^\nu=L$, and any successful output has unscaled gradient norm at most $\delta_0/2$. Simulation is one for one. By Lemma~\ref{jet},
+\[
+ \|\dif^j f\|_\infty\lesssim v_0\ell^{-j}S^{1-j/\nu}
+ =(\Delta/3)^{1-j/\nu}(L/C_*)^{j/\nu},\qquad 1\le j\le p .
+\]
+This proves Theorem~\ref{channel}. At $\nu=3$ the Hessian estimate is specifically
+\[
+ \sqrt{L_2\eps}\,(\Delta L_2^{1/2}\eps^{-3/2})^{1/3}
+ =\Delta^{1/3}L_2^{2/3}\eps^{1/2-1/2}.
+\]
+Hence $L_1\ge C\Delta^{1/3}L_2^{2/3}$, equivalently $\Delta L_2^2/L_1^3\le C^{-3}$, suffices. This is a sufficient budget condition, not an identified sharp numerical constant. Padding the six-dimensional instance by unused coordinates costs no information. Together with the interpolation upper bound this proves Theorem~\ref{main}.
+
+\topic{Constraints}
+The value-only unit-cube bound of \cite[Theorem 3.1]{zss} has power $(d-1)/\nu$ up to logarithmic factors for the box stationarity problem. At $\nu=3$, dimensions three and four give $2/3,1$, strictly below the respective powers in Table~\ref{c21}. Thus the fixed-depth strict witnesses separate the gap model from that constrained benchmark in these dimensions for fixed positive budgets. No comparison at a tied exponent is inferred.
+
+For the literal second question of ZLS, take $p=\beta=1$ instead. In dimensions five and six the one-axis powers in Table~\ref{rtable} exceed $1.53$ and $1.80$ respectively. Even allowing a small loss, they exceed the cube powers $4/3$ and $10/7$ from \cite{bm}. This recovers the separation in \cite{a}. It leaves dimensions three and four of that question unresolved; the preceding Hessian comparison changes the smoothness class.
+
+\section{Exact solution of the schedule problem}\label{schedule}
+We call the supremum of $(1-h)/b$ over finite strict schedules the schedule power. A limiting power certifies every smaller positive power, not necessarily its endpoint. Put $k=(m-1)a$, $A_0=a+k$, and let $\lambda\in(0,1)$ satisfy
+\[
+ n(A_0-k\lambda)(1-\lambda)=\lambda,\quad
+ c=A_0-k\lambda+1/n,\quad g=c-\lambda .
+\]
+The left side strictly decreases and the right side increases. Explicitly, with $z=A_0+k+1/n$,
+\[
+ \lambda=\frac{z-\sqrt{z^2-4kA_0}}{2k},\quad
+ c\lambda=A_0-k\lambda,\quad c(1-\lambda)=1/n .
+\]
+Let $L_*=(\sqrt{k^2+4A_0}-k)/2$ and $n_*=1/[L_*(1-L_*)]$. We have $1/2<L_*<1$: the defining polynomial at $1/2$ is $1/4-(m+1)a/2<0$, and at one it is $1-a>0$.
+
+\begin{theorem}[Exact schedule frontier]\label{lp}
+Write $\Phi_p(n,\beta)$ for the schedule power. If $n\ge n_*$ it is $1/b$. Otherwise put $B_0=c$, $B_{i+1}=1/[n(1-B_i)]$ while $B_i<1$, and $J=\min\{i:B_i\ge1\}$. Then
+\begin{equation}\label{formula}
+ \Phi_p(n,\beta)=\left(b+g\prod_{i=0}^{J-1}B_i\right)^{-1}.
+\end{equation}
+At $\beta=1$ the first ambient dimension with full power is seven for $p=1$ and six for every $p\ge2$. These endpoints are attained by Section~\ref{end}.
+\end{theorem}
+\begin{proof}
+The sign of $g$ is the sign of $A_0-k\lambda-\lambda^2$; $\lambda$ increases with $n$. At equality $\lambda=c=L_*$ gives $n=n_*$. In the subcritical case $c=A_0/\lambda-k>L_*>1/2$. If $c<1$, then $c(1-c)<c(1-\lambda)=1/n$. Since $x(1-x)$ decreases above $1/2$, the $B_i$ strictly increase until they reach one. They cannot converge below one by the same strict inequality, or to one without the next iterate exceeding one.
+
+\topic{Shifted coordinates}
+Set $t_i=(x_i-h)/(bh)$, $u_i=(r_i-ah)/(bh)$, $v_i=(w_i-ah)/(bh)$, so $t_K=0$ and the objective is $P(t_0)=t_0/(1+bt_0)$. Write $t=t_i$, $y=t_{i+1}$, $u=u_i$, $v=v_i$, $s=u_{i+1}$ except $s=v$ on the last row. Substitution, temporarily allowing weak inequalities, gives
+\begin{align}
+ 0\le y\le t,\qquad at\le v\le u\le1+y,\quad s\le v,\qquad
+ v&\ge A_0t-ky,\notag\\
+ u\ge v+t/n,\qquad s\ge(a+1/n)y,\qquad
+ u+(n-1)s&\ge nat+y.\label{reduced}
+\end{align}
+Here $h=1/(1+bt_0)$. At any depth mix a weak point with an arbitrarily small positive proportion of $t_i=4^{-i}/(100n)$ for $i<K$, $t_K=0$, $u_i=\gamma_n t_i$, $v_i=3t_i$, with $\gamma_1=5$ and $\gamma_n=4$ otherwise. Indeed $A_0\le2$, $s=\gamma_n t_i/4$ before the last split and $s=3t_i$ there, so all required inequalities are strict.
+
+\topic{Lower templates}
+For $g>0$ start with $(T_0,U_0)=(1/g,c/g)$ and repeat $y=\lambda t,\ u=ct,\ v=s=c\lambda t$. Duration slack is $1-gt$. Wall and stage bind; the waiting slack is $k(1-\lambda)y$. The connection slack divided by $t$ is
+\[
+ c+(n-1)c\lambda-na-\lambda
+ =(1-\lambda)\left(c-\frac{\lambda a}{a+k(1-\lambda)}\right)
+ +\frac{\lambda^2(k-a)}{a+k(1-\lambda)}>0 .
+\]
+For $i<J$ prepend a new first row with
+\[
+ T_{i+1}=n(1+T_i-U_i),\quad U_{i+1}=1+T_i,\quad v=s=U_i .
+\]
+The first ratio $T_0/T_1=c$ follows from $nc(1-\lambda)=1$; thereafter $T_{i+1}=n(T_i-T_{i-1})$, giving $T_i/T_{i+1}=B_i<1$. As $y/t=B_i\ge c>\lambda$ and $s\ge cy$, wall and waiting follow and $u\ge ct$ by induction. Connection slack divided by $t$ is at least $1/n+(nc-1)B_i-na$, no smaller than in the tail. The resulting root is $T_J=1/(g\prod_{i<J}B_i)$.
+
+For $g\le0$ take any finite root $T>0$ and use $y=\lambda t,\ u=\lambda t,\ v=s=\lambda^2t$. Wall and stage follow from $\lambda\ge c$; waiting follows from $c>a+1/n$. For connection, $a(2-\lambda)\le c\lambda\le\lambda^2$ and $n(1-\lambda)=1/c\ge1/\lambda>2-\lambda$ give $(n-1)\lambda^2>na$. Duration slack is one.
+
+To terminate either template, multiply all entries by $1-\gamma$, $0<\gamma<1$. Duration slack becomes at least $\gamma$. Truncate far down the tail at time $z'=t_K$; subtract $z'$ from all retained times and $az'$ from all retained radii and widths. The last row formerly had $v=u_K$, so the terminal convention works exactly. Wall and containment slacks are unchanged, stage and waiting slacks increase by $z'/n$, connection by $z'$, and duration loses $bz'<\gamma$. Width follows from wall and order. Strictify as above. Let $\gamma$ and the mixing weight tend to zero, choosing $K$ accordingly, and in the saturated case allow $T$ to grow.
+
+\topic{Upper certificates}
+Only $g>0$ needs proof. Backward induction gives
+\[
+ u\ge t/n+\max(A_0t-ky,cy)\ge ct
+\]
+since the lines intersect at $y=\lambda t$ and $v\ge0$ at the terminal split. If $c\ge1$, subtract $y$ before minimizing; the two slopes become $-k-1$ and $c-1$, giving $1\ge u-y\ge gt$.
+
+Otherwise let $L_i(t)=B_i t-H_i$ where $H_0=0$ and $H_{i+1}=(B_i+H_i)/(1-B_i)$ for $i<J$. We have $u\ge L_i(t)$ simultaneously at all positions through $i=J$. Indeed $u\ge t/n+B_i y-H_i\ge t/n+B_i(u-1)-H_i$ proves the induction; at the terminal position $v\ge L_i(0)$. These are nonnegative row combinations.
+Consecutive lines $L_i,L_{i+1}$ meet at $(T_i,U_i)$. For $i=0$, $U_0-1=\lambda T_0$ gives $U_0=T_0/n+L_0(U_0-1)$. Inductively $U_i-1=T_{i-1}$ gives $U_i=T_i/n+L_j(U_i-1)$ for $j=i-1,i$, which is precisely the claimed intersection. A convex combination of $L_{J-1},L_J$ has slope one. Apply it to $v$ at $y$ to obtain $t/n\le1+y-v\le1+T_{J-1}-U_{J-1}=T_J/n$. This proves \eqref{formula}.
+
+For integer $\nu=m$, $A_0=1$, $k=1-1/m$. At $m=2$ one has $5<n_*<6$ by substitution. For $m\ge3$, $L_*$ lies between $(\sqrt5-1)/2$ and $(\sqrt{10}-1)/3$, inclusive, so $4<n_*<5$. This proves the threshold statement.
+\end{proof}
+
+\subsection{Finite certificates}
+In dimension two the single transverse coordinate gives $\Phi_2(1,1)=(4+5\sqrt{10})/39$ by \eqref{formula}. In dimension one the test has no transverse coordinate and cannot satisfy \eqref{stage}. Table~\ref{c21} starts at the first dimension with a nontrivial transverse ball after fixing the axial component of a jump.
+
+The LP solver keeps only duration, the wall with $v$ eliminated using stage, nesting with the same elimination, and connection. It omits the last nesting and connection. This is a relaxation; each reported solution lifts by $v=u-t/n$ and is checked in every original row, including both terminal hit tests. For slacks $b_i+A_i z$ the rational dual weights obey
+$\sum_i\pi_i b_i=t_0^*$, $\sum_i\pi_i A_i=-e_0^\top$, $\pi_i\ge0$. This proves optimality without relying on floating-point tolerances. The strict column uses mixing weight $10^{-9}$. The closed and strict powers differ even where their truncated decimals agree.
+
+\begin{table}[htbp]
+\centering
+\caption{Lipschitz Hessian: depth 25 and the unrestricted-depth schedule power $\Phi_2(n,1)$. Decimals are rounded down to six places.}\label{c21}
+\small\renewcommand{\arraystretch}{1.13}
+\begin{tabular}{rrrrrc}
+\toprule
+$d$ & $n$ & Strict & Closed & $\Phi_2$ & Exact limit \\
+\midrule
+3 & 2 & 0.807536 & 0.807536 & 0.807536 & $(13+5\sqrt{73})/69$ \\
+4 & 3 & 1.088540 & 1.088540 & 1.088540 & $(90+9\sqrt{3})/97$ \\
+5 & 4 & 1.328462 & 1.328462 & 1.328462 & $(1662+30\sqrt{145})/1523$ \\
+6 & 5 & 1.499715 & 1.499715 & 1.500000 & $3/2$ \\
+7 & 6 & 1.499849 & 1.499849 & 1.500000 & $3/2$ \\
+8 & 7 & 1.499905 & 1.499905 & 1.500000 & $3/2$ \\
+9 & 8 & 1.499934 & 1.499934 & 1.500000 & $3/2$ \\
+10 & 9 & 1.499950 & 1.499950 & 1.500000 & $3/2$ \\
+11 & 10 & 1.499960 & 1.499960 & 1.500000 & $3/2$ \\
+12 & 11 & 1.499967 & 1.499967 & 1.500000 & $3/2$ \\
+13 & 12 & 1.499972 & 1.499972 & 1.500000 & $3/2$ \\
+14 & 13 & 1.499975 & 1.499975 & 1.500000 & $3/2$ \\
+15 & 14 & 1.499978 & 1.499978 & 1.500000 & $3/2$ \\
+16 & 15 & 1.499980 & 1.499980 & 1.500000 & $3/2$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{How many sheets can be charged?}\label{sheet}
+A count of visible boxes and a count of compulsory sequential visits need not agree. We formalize one distinction for $C^{1,\beta}$, with $a=1/(1+\beta)$ and $m=2$. In this section $r$ denotes the axial dimension, $1\le r\le d-2$, and $n=d-r$.
+
+\topic{Serial sheet model}
+Use a fixed-depth hierarchy in $\R^r\times\R^n$. At scale $X$, projected child footprints are axis-parallel cubes of side $D$ with disjoint interiors inside a cube of side $X$. Each stage charged to a single execution must be visited by the projection of a common rectifiable route in that parent. Along this route the objective drops at least $c>0$ per unit of arclength and the available drop is at most $CX$. The same condition is imposed locally inside every visited child. A terminal charge costs at least $cH$ in drop. Constants do not scale with $S$. One may have many alternative branches, but only visits on a common descent route are counted together. We use level-homogeneous scales and maximum subtree counts at each level.
+
+The transverse tests are those of Lemma~\ref{hit} in $n$ coordinates: the fresh translation law has one interval and an $(n-1)$-ball, and the connecting interpolation fixes its coefficient from the first coordinate and the query time. For a graph translated by such a vector, at fixed axial coordinates a ball test of radius $W$ costs at most $C_n(W/R)^n$ by volume; for an interior ball the ratio is exact up to the fixed ball-volume constant. Boundedly many simultaneous tests change only constants. Use the same localization, duration and derivative rows as for the channel. The model certifies by multiplying the three small-ball bounds by the available numbers of starting leaves, with strictly decaying powers required. This specifies a proof class, not necessary conditions for all smooth sheets.
+
+\begin{lemma}[Serial packing]
+The number of visited child cubes in one parent is $O_r(1+X/D)$, although the full volume ratio is $(X/D)^r$.
+\end{lemma}
+\begin{proof}
+The route has length at most $CX/c$. Sample by arclength at spacing $D$, including its initial point. Its projection is covered by $1+\lfloor CX/(cD)\rfloor$ balls of radius $D$. A child meeting such a ball is contained in the concentric ball of radius $(1+\sqrt r)D$. Compare volumes using disjoint interiors and sum.
+\end{proof}
+
+\topic{The enlarged LP}
+Write $\ell_i$ for the log-base-$S$ powers of maximum compulsory subtree counts, $x_i$ for side powers, $\rho_i$ for jump powers and $v_i$ for width powers. Set $\ell_K=0$, $x_K=h>0$. Along with \eqref{order}--\eqref{wall} (replace $r_i$ by $\rho_i$), use
+\begin{align}
+ 0\le \ell_i-\ell_{i+1}&\le \min\{r(x_i-x_{i+1}),x_i-x_{i+1}\},
+ &\ell_i&\le x_i-h,\notag\\
+ \ell_i&< n(\rho_i-v_i),&
+ \ell_{i+1}&<n(s_i-a x_{i+1}),\notag\\
+ \ell_{i+1}&<\rho_i+(n-1)s_i-na x_i .\label{sheetlp}
+\end{align}
+The first line records volume, serial packing and drop; the last two are precisely the exponent test of \eqref{chargeeq}. The objective is $\ell_0/b$. For nonuniform counts take level maxima: a parent's count is bounded by the maximum child count times the packing bound, and every visited child belongs to some parent. We compare powers, ignoring fixed multiplicative constants, or pass to a common convergent subsequence of log ratios at fixed depth.
+
+\begin{theorem}[Classification within serial charging]\label{serial}
+The supremum of \eqref{sheetlp} with the stated geometric rows equals $\Phi_1(d-r,\beta)$. Thus $r=1$ is always optimal. Below saturation it is the unique optimum; at saturation the maximizing ranks are precisely $1\le r\le d-\lceil n_*\rceil$. At $d=6,\beta=1$ no such rank reaches two, even with the wall removed.
+\end{theorem}
+\begin{proof}
+The dense choice $\ell_i=x_i-h$ realizes the original program. It is geometrically consistent: use the one-axis channel independent of the other $r-1$ axial variables, with child cubes centered in those variables and disjoint time interiors. On the floor $Z=1$, all path platforms are full. Along a gap any changing platform derivative contributes $O(A^{-2}A^b)$ to the floor derivative by $u=O(A^{-2})$ and bounded speed. Thus \eqref{well} has derivative $-1+O(A^{b-2})+O(\kappa)$ there and throughout the channel by continuity. Taking $\kappa$ small and the cutoff large makes the drop comparable to time, hence to arclength. The unused coordinates provide no additional information. This example does not need nontrivial branching.
+
+Conversely, if $\ell_0>0$ put $\bar h=1-\ell_0\ge h$. The packing inequalities imply $\ell_i\ge x_i-\bar h$. Stop at the first split with $x_{i+1}\le\bar h$, replacing that child power by $\bar h$. All earlier hit rows hold with costs $x_i-\bar h,x_{i+1}-\bar h$. At the new last split duration and wall only improve, the waiting cost is zero and $s=v_i>a x_i>a\bar h$. The connection cost is zero and its right side cannot decrease. Hence the original program certifies the same objective.
+
+In comparing dimensions, $s>ay$ but potentially $s<ax$ in connection, so monotonicity of that row alone would not suffice. Instead use the explicit templates. Below saturation, $\lambda$ increases, $c=A_0/\lambda-k$ and $g$ strictly decrease. Starting from a smaller $c$ every common prefix factor decreases, and any extra factors are below one. Thus \eqref{formula} strictly increases up to saturation, proving the rank statements.
+
+For the wall-free claim take $a=1/2,n\le5$. The preceding truncation still works since width remains. In shifted variables set $u_K=v_{K-1}$, extend by zero times and subsequent zero radii. The added first dummy radius is at most one by terminal duration. For $n=5$ put
+\[
+ D_i=1+t_{i+1}-u_i,\quad R_i=u_i-u_{i+1}-t_i/5,\quad
+ C_i=u_i+4u_{i+1}-5t_i/2-t_{i+1}.
+\]
+As in \cite[Theorem 3]{a}, these are nonnegative and
+\begin{align*}
+ 2000-89t_0={}&445D_0+1205D_1+350D_2\\
+ &+445R_0+1600R_1+1400R_2+50C_1+350C_2 .
+\end{align*}
+For $2\le n<5$ use the same definitions with $5,4,5/2$ replaced by $n,n-1,n/2$, respectively.
+In triples of coefficients on $(D_i,R_i,C_i)$, in increasing order of $i$, direct expansion gives
+\begin{align*}
+ n=2:\quad 12-5t_0&\quad (8,6,2),\ (4,4,4);\\
+ n=3:\quad 234-61t_0&\quad (162,156,6),\ (72,144,72);\\
+ n=4:\quad 192-25t_0&\quad (100,100,0),\ (76,144,32),\ (16,48,16).
+\end{align*}
+Here each left expression is the sum with the indicated weights. Therefore $P(t_0)\le2000/1089<2$ throughout.
+\end{proof}
+
+\begin{table}[htbp]
+\centering
+\caption{Serial sheet powers for Lipschitz gradients. Each entry is $\Phi_1(d-r,1)$ rounded down to three places. Dashes exclude codimension less than two.}\label{rtable}
+\small\renewcommand{\arraystretch}{1.13}
+\begin{tabular}{rrrrrrrrr}
+\toprule
+$d$ & $r=1$ & $r=2$ & $r=3$ & $r=4$ & $r=5$ & $r=6$ & $r=7$ & $r=8$ \\
+\midrule
+4 & 1.200 & 0.891 & -- & -- & -- & -- & -- & -- \\
+5 & 1.532 & 1.200 & 0.891 & -- & -- & -- & -- & -- \\
+6 & 1.806 & 1.532 & 1.200 & 0.891 & -- & -- & -- & -- \\
+7 & 2.000 & 1.806 & 1.532 & 1.200 & 0.891 & -- & -- & -- \\
+8 & 2.000 & 2.000 & 1.806 & 1.532 & 1.200 & 0.891 & -- & -- \\
+9 & 2.000 & 2.000 & 2.000 & 1.806 & 1.532 & 1.200 & 0.891 & -- \\
+10 & 2.000 & 2.000 & 2.000 & 2.000 & 1.806 & 1.532 & 1.200 & 0.891 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth]{fig1_c21_and_multisheet.pdf}
+\caption{Limiting schedule powers (vertical axes). A: a single time coordinate, varying ambient dimension. B: a serial route, varying core dimension. Segments join discrete cases; they do not represent nonintegral dimensions.}
+\end{figure}
+
+\topic{Limits of the obstruction}
+An $r$-dimensional region can support many parallel descent routes with the same range of values. For example, on a cube a linear height depending only on the first coordinate charges only one side length per straight crossing. The global gap alone does not impose the serial hypothesis. The theorem does not rule out search over many alternatives, sheet-dependent information, or other tests. It bounds exactly the stipulated volume-and-skip certificate.
+
+\section{A finite-dimensional lower envelope}\label{dim}
+Return to $C^{2,1}$ and $N,M$ of Section 1. In units $\ell=\sqrt{\eps/L_2}$ and $v=\eps\ell$, an instance $f(x)=vF(x/\ell)$ has the required budgets if
+\begin{equation}\label{units}
+ F(0)-\inf F\le N,\qquad \|\nabla^2 F\|_\infty\le M^2,\qquad
+ \Lip(\nabla^2 F)\le1 .
+\end{equation}
+The normalized target is one. The condition in Theorem~\ref{main} is $M^2\ge C N^{1/3}$.
+
+\begin{theorem}[Dimension budget]\label{pareto}
+Suppose $N$ is sufficiently large, $M^2\ge C N^{1/3}$ and $d=6+D$. A product of a riverbed and a scheduled quadratic cascade gives
+\begin{equation}\label{front}
+ \Q\ \gtrsim\ N+\min\{\sqrt D,NM\}.
+\end{equation}
+Using instead the hierarchical marked tasks of Wu et al.\ \cite{trade}, if $d\ge C\log(2+N)$ then
+\begin{equation}\label{strong}
+ \Q\ \gtrsim\ N\min\{d^{1/3},M,\sqrt N\}.
+\end{equation}
+In particular when $M\le\sqrt N$ and $d\ge C\log(2+N)$,
+\[
+ \Q\asymp N\min\{d^{1/3},M\}.
+\]
+\end{theorem}
+The first bound is proved independently below, adapting the disclosure idea of \cite[Sections 4--7]{zhang} with exact latent weights and equal multiplicities. It holds without a logarithmic dimension condition. Its sum is up to constants: independent components imply a maximum, not a sequential direct-sum theorem. A smooth equivalent lower envelope is $N+NM\sqrt{D/(D+(NM)^2)}$. The second bound uses a separate preprint result; its logarithmic threshold is not removed here. For fixed budgets and high accuracy, $M\le\sqrt N$ eventually and $M^3$ grows as $\eps^{-3/4}$. In the stated regime this is the dimension scale for the full $NM$ rate.
+
+\subsection{An explicit inverse witness}
+For an integer $m\ge2$ (local notation for the delay), use the point $\lambda_0=1$ and the $m$ affine images $\lambda_1<\cdots<\lambda_m$ of the extrema of $T_{m-1}$ on $[-1,1]$ in $[4,4+64m^2]$. Here $T_l(\cos t)=\cos(lt)$ is a polynomial by the cosine recurrence. Let $w_j$ be the Lagrange evaluation weights at 1 on those $m$ nodes. Their signs alternate starting positive by the product formula. Therefore
+\[
+ \sum_{j=1}^m |w_j|=T_{m-1}(1+6/(64m^2))<2.
+\]
+Indeed the alternating extrema interpolate the signed Chebyshev polynomial, and $T_l(\cosh u)=\cosh(lu)$ by the same recurrence. Since $\cosh u\ge1+u^2/2$, the last hyperbolic argument is below $1/2$.
+
+Let $\omega=(1,-w_1,\ldots,-w_m)$ and $W=\sum|\omega_j|<3$. In an orthogonal sum of $m+1$ eigenspaces of multiplicity $K$, let $\Lambda$ have the indicated eigenvalues. Choose one fixed unit vector $e_j$ per space and put
+\[
+ b=\sum_j\sqrt{|\omega_j|/W}\,e_j,\qquad
+ a=\sum_j\operatorname{sign}(\omega_j)\sqrt{|\omega_j|/W}\,e_j .
+\]
+These unit vectors obey
+\begin{equation}\label{inverse}
+ a^\top P(\Lambda)b=0\quad(\deg P<m),\qquad
+ \alpha=a^\top\Lambda^{-1}b\ge(1-2/4)/3=1/6 .
+\end{equation}
+The first equality is polynomial reproduction. Unlike a uniform physical forcing independent of the matrix, the rotated forcing below has exact spectral masses regardless of multiplicity.
+
+\subsection{A bounded positive coupling}
+Take $B$ independent Haar orthogonal matrices $U_i$ on $\R^{(m+1)K}$ and set $A_i=U_i\Lambda U_i^\top$, $b_i=U_i b$, $a_i=U_i a$. Use the clamped septic step of Section~\ref{scale} to define
+\[
+ \chi(t)=s(24t-1),\qquad \theta(t)=\int_0^t[1-s(|u|-3)]\,du .
+\]
+Then $\chi$ goes from zero to one on $[1/24,1/12]$, $0\le\theta'\le1$, $\theta'=1$ on $[-3,3]$ and $|\theta|\le4$. For a large absolute $R$ set $J(z)=z[1-s(\norm z/R-1)]$. It is identity on the radius-$R$ ball, zero beyond $2R$ and $\|\dif^jJ\|_\infty\lesssim R^{1-j}$ for $1\le j\le3$ by scaling and the norm derivative on the annulus. With $v_i=a_i^\top J(z_i)$, $q_i=b_i^\top z_i$, $c_1=1$, $c_{i+1}=\chi(v_i)$, define
+\begin{equation}\label{cascade}
+ G(z)=\sum_{i=1}^B\left[\tfrac12 z_i^\top A_i z_i-c_i(5+\theta(q_i))\right].
+\end{equation}
+The gap is at most $9B$. Its Hessian is bounded by $C m^2$ and third derivative by $C$, since each nonquadratic term has bounded derivatives independent of $R\ge1$. Split adjacent pairs into even and odd families: for disjoint supports the sum of products of two or three restricted direction norms is at most the product of the full norms by Cauchy--Schwarz and the maximum bound on the third factor.
+
+\begin{lemma}[Readout is necessary]
+If $\norm{\nabla G}\le1/100$ then $v_i\ge1/12$ for all $i$, including the last.
+\end{lemma}
+\begin{proof}
+The nonquadratic contribution to each block gradient is bounded absolutely independently of $R$. Since $A_i\succeq I$, choose $R$ large enough that the assumed gradient bound forces every $J$ to be identity locally. Suppress indices. Then
+\[
+ Az=c\theta'(q)b_i+F a_i+g_i,\qquad
+ F=\chi'(v)(5+\theta(q_{i+1}))\ge0,\quad \norm{g_i}\le1/100 ,
+\]
+where $F=0$ at the last block and $A=A_i$. Put $\rho=b_i^\top A^{-1}b_i$, $\zeta=a_i^\top A^{-1}a_i$. Both are at most one, and $\zeta\ge\alpha^2$ by Cauchy--Schwarz. Projection gives
+\[
+ q=\rho c\theta'(q)+\alpha F+e_q,\qquad
+ v=\alpha c\theta'(q)+\zeta F+e_v,\qquad |e_q|,|e_v|\le1/100 .
+\]
+If $F>0$ then $v\le1/12$, so $\alpha F\le6(1/12+1/100)$. Thus in either case $|q|<3$ and $\theta'=1$. Starting from $c_1=1$, induction gives $v\ge1/6-1/100>1/12$ at every block.
+\end{proof}
+
+\subsection{Disclosure and the actual dimension}
+Set $T=Bm$, $K=\lceil C_0 T\rceil$ with $C_0$ a large absolute constant. There are $B(m+1)K=O(T^2)$ coordinates. Scan up to $T$ points, including a terminal output. For the proof only, at time $\tau_i=1+(i-1)m$ disclose $b_i$ before choosing the point; at $\sigma_i=\tau_i+m$ disclose $U_i$. Return every $A_i z_i$ and $U_i^\top z_i$, together with the value and gradient omitting couplings with $\tau_i>t$ (term $-c_i(5+\theta(q_i))$). Included terms have a disclosed forcing and either no predecessor or a fully disclosed predecessor. Thus this response is computable without other information. Run the original strategy ignoring the extra data. Fix its seed, and pad short executions with zero points.
+
+\begin{lemma}[Information before retirement]\label{haar}
+With probability at least $5/6$, for every block and selected point before its retirement, $|v_i|\le1/24$.
+\end{lemma}
+\begin{proof}
+Fix one block, conditioning on raw draws for the others. Until retirement its only new information comes from pairs $U^\top z,A z$ and the scheduled $Ub$. In latent coordinates, the span $L$ of already exposed vectors consists of previous $\xi=U^\top z$, $\Lambda\xi$, and $b$ if disclosed. Conditional on the exposed pairs the remaining orthogonal map $L^\perp\to(UL)^\perp$ is Haar. Indeed a uniform orthogonal map sends a fixed unit vector to a uniform direction by invariance; given the image, the map on complements is uniform by the stabilizer invariance. The same holds for a fixed inverse image query. Applying this successively to the orthogonal residuals proves the assertion for adaptive choices, which are fixed given the past. Disclosing $Ub$ is one such forward exposure.
+
+For each point decompose $z$ along $UL$ and its orthogonal complement. For a nonzero residual its normalized inverse image is uniform in $L^\perp$. Multiply by an independent chi radius of dimension $\dim L^\perp$ and add an independent standard Gaussian on $L$ to obtain $g_t$. If the residual vanishes use a fresh standard Gaussian. These have conditional standard normal law given the past including earlier innovations, hence are independent over time. The added randomness does not reveal any further rotation: the residual direction is already exposed by $\xi$. Then $\xi\in L+\operatorname{span}(g_t)$, and the reply exposes at most $\xi,\Lambda\xi$. In particular the actual exposed space has dimension at most $2T+1$, not the size of its polynomial enlargement. Pad innovations independently after retirement.
+
+By induction, before retirement every $\xi$ is in $\mathcal W+\mathcal P$, where $\mathcal W$ is the orthogonal sum over eigenspaces of the spans of the $T$ projected innovations and $\mathcal P=\operatorname{span}\{\Lambda^j b:0\le j<m\}$. In fact $\mathcal W$ is invariant and the disclosed start can reach degree at most $t-\tau_i$ in query $t$ (absent before $\tau_i$).
+
+Fix small $\delta>0$. In each eigenspace the projection of $e_j$ on the innovation span has squared norm distributed as $X/(X+Y)$ for independent chi-squares of $T,K-T$ degrees by rotation invariance and normalization of a Gaussian. The chance it exceeds $\delta^2$ is at most
+\[
+ \PP(X>\delta^2 K/2)+\PP(X+Y<K/2)
+ \le 2^{T/2}e^{-\delta^2K/8}+e^{K/4}2^{-K/2}.
+\]
+These follow by exponential Markov at $1/4,-1/2$ and the Gaussian integral. Choose $C_0$ large enough that a union over $B(m+1)\le2T$ tests costs at most $1/6$. No independence across blocks is needed.
+
+On this event projection onto $\mathcal W$ contracts $\operatorname{span}\{e_j\}$ in the sense that $\|P_{\mathcal W}x\|\le\delta\|x\|$. Write $\xi=y+w$ with $y\in\mathcal P,w\in\mathcal W$. Then $\|\xi\|^2\ge(1-\delta)(\|y\|^2+\|w\|^2)$, and \eqref{inverse} gives $|a^\top\xi|\le\delta\|w\|$. Since $J$ is radial with norm at most $2R$, $|v_i|\le2R\delta/\sqrt{1-\delta}$. Choose $\delta$ first to make this at most $1/24$, then $C_0$ as above.
+\end{proof}
+
+Every omitted coupling has an unretired predecessor and therefore vanishes with its gradient. Induction on the selected points couples the scheduled and true runs. At every such point the last block is still unretired, excluding success by the readout lemma. Averaging over the seed shows that a cap of $T-1$ is insufficient.
+
+To meet \eqref{units}, take $\widetilde G(x)=100l G(x/l)$ with a sufficiently large absolute $l$. The third norm is at most one, the gradient threshold transfers to $1/100$, the gap is $O(B)$ and the Hessian norm $O(m^2)$. Choose $B=\lfloor cN\rfloor$ and $m=\lfloor c'\min(M,\sqrt D/B)\rfloor$ with small absolute constants. When $m\ge2$ the dimension is at most $D$, the gap at most $N/2$, and the Hessian norm at most $M^2$. Add the independent normalized channel with half the gap in six other coordinates. The Hessian norms and Hessian Lipschitz bounds on the sum are bounded by the maxima by disjoint supports. A successful output solves both components. Either component alone can simulate the other by sampling its law, so the lower bound is at least the larger distributional bound. If $m<2$, the second term of \eqref{front} is $O(N)$ and the channel alone suffices. This proves \eqref{front}.
+
+\subsection{What can be preprocessed?}
+\begin{proposition}[Visible matrix obstruction]\label{preprocess}
+An unknown linear map on $\R^k$ accessible by exact products can be learned in $k$ products, and an affine response in $k+1$. For a positive definite symmetric matrix with spectrum allowed in a nondegenerate interval of positive numbers, $k$ is necessary for guaranteed exact identification by deterministic product queries. Once learned, every subsequent linear solve with a disclosed right-hand side is free in the oracle model.
+\end{proposition}
+\begin{proof}
+Query the basis vectors, subtracting the response at zero in the affine case. Conversely run any shorter strategy on an interior scalar matrix. For a unit vector $u$ orthogonal to its queried span, adding a sufficiently small positive multiple of $uu^\top$ preserves every reply and changes the inverse on $u$. This also covers quadratic values obtained from the products. The upper procedure is deterministic and works for randomized tasks.
+\end{proof}
+In \eqref{cascade}, query all blocks in parallel at small basis multiples of norm below $1/24$ and subtract the gradient at zero. Every outgoing gate is flat and the first forcing is linear in this region. This learns every matrix in one block dimension plus one calls. The initial gradient gives $b_1$. With a known matrix and forcing, $A_i^{-1}b_i$ opens its gate by \eqref{inverse}. Set the solved prefix to these points and the rest to zero. The first unsolved gradient gives the negative next forcing; derivatives of every preceding gate are zero. Finally the all-solved point has gradient zero since $|q_i|\le1$. Thus this architecture admits a cap of one block dimension plus $O(B)$, irrespective of its condition number. The same product count applies to one visible matrix reused across many right-hand sides. In particular a pure $B m$ solve charge with $m$ growing needs block dimension $\Omega(Bm)$ in this visible setting. This does not identify a hidden nonlinear gate or imply that arbitrary translated quadratic pieces are globally accessible.
+
+\subsection{A stronger transfer above logarithmic dimension}\label{transfer}
+In \cite[Theorem 3.2]{trade} take their $(M,n,h,T)=(P,b_0,0,N)$, with $P=1+4096J^2$ and $b_0=8^l$ for integers $J\ge J_0$ and $l\ge1$. The hypotheses are
+\[
+ N\ge C_E b_0P,\qquad d\ge C_d\{P^{3/2}+\log(2+b_0)\}.
+\]
+Their presampled instances require $\Omega(b_0P^{3/2})$ ordinary queries at tolerance one, including provision for an unqueried output \cite[Theorem 14.1]{trade}. The gap and Hessian Lipschitz bounds in \eqref{units} follow from their Section~15. We check the additional Hessian-norm constraint on these same instances.
+
+\topic{Recovering the missing norm budget}
+The numerical baseline $P\norm y^2$ has Hessian norm $2P$. The leaf and height-one register quadratics $4\norm{U_j}^2/r_j$ have norms $8/r_j\le8$ for $r_j\ge1$ \cite[Eqs.~(23), (30) and Section~9]{trade}. At heights $q\ge2$ the baseline adds radial terms with $R_q\ge1$ \cite[Eqs.~(31), (48)--(49)]{trade}. Writing $s=\sqrt{R_q^2+\norm U^2}$ gives
+\[
+ P_{R_q}(U)=16\bigl(\sqrt{R_q^2+\norm U^2}-R_q\bigr),\qquad
+ \nabla^2 P_{R_q}(U)=16(I/s-UU^\top/s^3).
+\]
+The norm is at most $16/s$, with supremum $16/R_q\le16$ attained at zero. The baseline blocks are disjoint, so their combined norm is at most $\max\{2P,8,16\}$. Adding the relative payload costs $O(P)$ uniformly in height \cite[Theorem 11.2, Eq.~(52)]{trade}. Their normalization $F\mapsto bF(\cdot/b)$, $b\ge1$, divides the Hessian by $b$; padding by a public unit quadratic preserves the $O(P)$ bound.
+
+Choose the largest admissible $P\le c\min(d^{2/3},M^2,N)$, then the largest power of eight $b_0\le c'N/P$. Take $c'$ small to meet the gap bound and then $c$ small enough to ensure $b_0\ge8$, the norm budget and $C_d P^{3/2}\le d/2$. Existence follows for sufficiently large $N$ in the stated regime. Adjacent admissible sizes have ratio at most four, and $d\ge C''\log(2+N)$ pays for the other half. Thus the cost is $\Omega(N\sqrt P)$, proving \eqref{strong}. For $M\le\sqrt N$, if $d^{1/3}\le M$, then $d^{2/3}\le N$ and the ordinary upper bound $O(d+Nd^{1/3})$ of \cite[Proposition A.1(ii)]{trade} matches. Otherwise apply the $O(NM)$ upper bound \cite{li,zhang} in its high-accuracy regime ($M,N$ large). This finishes Theorem~\ref{pareto}.
+
+\section{Scope and reproducibility}
+The full $3/2$ power in six dimensions uses a nonvanishing retained fraction over a growing number of levels. The serial obstruction uses a geometric hypothesis beyond bounded drop. The dimension bounds do not determine the minimax exponent in dimensions three through five, nor the uniform dependence on a growing dimension below the logarithmic threshold. The visible-matrix argument rules out repeated charges for solving a learned system; it does not rule out an information cost for locating the right-hand sides.
+
+The accompanying Python verifier constructs rational primal and dual data, checks the unshifted rows and strict margins, and runs an independently parameterized floating-point LP. It checks the quartic partials and composition, scale identities, selected dual identities, rational endpoint margins and both tables. Integer orders beyond the illustrative certificates use the proof of Theorem~\ref{lp}. These checks are algebraic tests, not a formalization of the probability arguments, the analytical inequalities, or the cited theorems.
+
+\begin{thebibliography}{99}\small
+\bibitem{bm} S. Bubeck and D. Mikulincer.
+\href{https://doi.org/10.1137/21M1397854}{How to trap a gradient flow}.
+\emph{SIAM J. Comput.} 53 (2024), 803--824.
+\bibitem{cdhs1} Y. Carmon, J. C. Duchi, O. Hinder and A. Sidford.
+\href{https://doi.org/10.1007/s10107-019-01406-y}{Lower bounds for finding stationary points I}.
+\emph{Math. Program.} 184 (2020), 71--120.
+\bibitem{cdhs2} Y. Carmon, J. C. Duchi, O. Hinder and A. Sidford.
+\href{https://doi.org/10.1007/s10107-019-01431-x}{Lower bounds for finding stationary points II: first-order methods}.
+\emph{Math. Program.} 185 (2021), 315--355.
+\bibitem{hj} C. He and X. Jiang. Gradient descent achieves $\mathcal O(\eps^{-7/4})$ convergence.
+\href{https://arxiv.org/abs/2611.31917}{arXiv:2611.31917}, 2026.
+\bibitem{hz} A. Hollender and M. Zampetakis.
+\href{https://doi.org/10.1007/s10107-024-02139-3}{The computational complexity of finding stationary points in non-convex optimization}.
+\emph{Math. Program.} 213 (2025), 281--341.
+\bibitem{li} H. Li and Z. Lin.
+\href{https://jmlr.org/papers/v24/22-0522.html}{Restarted nonconvex accelerated gradient descent: no more polylogarithmic factor in the $O(\eps^{-7/4})$ complexity}.
+\emph{J. Mach. Learn. Res.} 24 (157), 1--37, 2023.
+\bibitem{lzz} Y. Liu, Z. Zeng and J. Zhang. Near optimal pure stepsize adaptation acceleration for gradient descent on nonconvex optimization.
+\href{https://arxiv.org/abs/2611.33931}{arXiv:2611.33931}, 2026.
+\bibitem{np} Y. Nesterov and B. T. Polyak.
+\href{https://doi.org/10.1007/s10107-006-0706-8}{Cubic regularization of Newton method and its global performance}.
+\emph{Math. Program.} 108 (2006), 177--205.
+\bibitem{a} S. Wu. Mesoscopic non-self-similar riverbeds: randomized first-order lower bounds in dimensions 4--6, constrained--unconstrained separation, and a scaling obstruction for Hessian-Lipschitz smoothness. Companion manuscript, 2026.
+\bibitem{trade} W. Wu, H. Zhang, C. Zhang, Y. Li, C. Zheng, C. Fang, H. Li and Z. Lin. Gradient--Hessian query tradeoffs: matching lower bounds in logarithmic dimension.
+\href{https://arxiv.org/abs/2610.22208v2}{arXiv:2610.22208v2}, 2026.
+\bibitem{zhang} H. Zhang, W. Wu, C. Zhang, Y. Li, C. Zheng, C. Fang, H. Li and Z. Lin. Matching lower bounds for randomized first-order methods in Hessian-Lipschitz nonconvex optimization.
+\href{https://arxiv.org/abs/2610.00245v2}{arXiv:2610.00245v2}, 2026.
+\bibitem{zls} H. Zhou, C. Liu and T. Suzuki. Gradient descent is optimal for nonconvex optimization when $d\ge7$.
+\href{https://arxiv.org/abs/2612.39689v1}{arXiv:2612.39689v1}, 2026.
+\bibitem{zss} H. Zhou, M. Sugiyama and T. Suzuki. Finding stationary points under higher-order smoothness: trapping algorithms and first-order lower bounds.
+\href{https://arxiv.org/abs/2610.02791}{arXiv:2610.02791}, 2026.
+\end{thebibliography}
+\end{document}

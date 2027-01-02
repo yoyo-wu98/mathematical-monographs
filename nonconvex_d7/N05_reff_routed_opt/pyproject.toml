@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reff-geo-opt"
+version = "0.2.11"
+description = "CPU spectral certificates and routed matrix optimizers"
+authors = [{name = "Shuang Wu"}]
+license = "MIT"
+license-files = ["LICENSE"]
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.26"]
+
+[project.optional-dependencies]
+torch = ["torch>=2.2"]
+research = ["torch>=2.2","sympy","matplotlib","pyarrow","pytest","setuptools>=77","wheel"]
+
+[project.scripts]
+reff-geo-opt = "reff_geo_opt.cli:main"
+
+[tool.setuptools]
+packages = ["reff_geo_opt"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
+[tool.setuptools.data-files]
+"share/doc/reff-geo-opt" = ["README.md"]
